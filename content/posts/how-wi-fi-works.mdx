@@ -1,0 +1,135 @@
+import { Callout } from '@/components/Callout';
+
+You open your laptop, it connects to the network, and the internet is simply there — no cable, no visible connection, nothing to plug in. It feels like magic, and in a sense it is: your device is talking to a router by shouting into the air with radio waves, and the router is shouting back. The air between them is crowded with dozens of other conversations — your neighbours' networks, Bluetooth headphones, a microwave oven — yet somehow your video call stays smooth.
+
+Wi-Fi is the technology that makes this possible. It is a set of rules, published as the IEEE 802.11 standards, for how devices share the invisible radio spectrum to move data through the air. This guide explains how it works: what radio waves carry your data, why some bands are fast and others reach further, how your device and router agree on a channel, how the network keeps its data private, and why the signal is perfect in one room and useless in the next.
+
+<Callout title="The short version" tone="green">
+Wi-Fi sends data as radio waves between your device and a router. Devices take turns talking on shared channels, split their data into frames, and encode those frames onto radio frequencies using modulation. The 2.4 GHz band travels further and through walls; the 5 GHz and 6 GHz bands are faster but shorter range. Encryption (WPA2/WPA3) scrambles everything so only devices with the password can read it.
+</Callout>
+
+## Radio waves: the invisible cable
+
+Everything wireless starts with the same physics. A **radio wave** is an electromagnetic wave, like visible light but with a much longer wavelength and lower frequency. When an antenna carries an alternating electric current, it radiates waves; when those waves pass another antenna, they induce a tiny alternating current in it. That is the whole trick: a changing current in one antenna becomes a changing current in another, across empty space.
+
+Wi-Fi uses radio frequencies in unlicensed bands — slices of spectrum that regulators have set aside for anyone to use without a licence, provided devices follow the rules. The two classic bands are **2.4 GHz** and **5 GHz**, and newer Wi-Fi 6E and Wi-Fi 7 devices add **6 GHz**. The number is the frequency: 2.4 GHz means the wave oscillates 2.4 billion times per second. Higher frequencies can carry more data, because there is more room to pack information into each second of signal — but they are also absorbed more easily by walls, furniture, and even water in the air.
+
+A helpful way to think about it: frequency is like the pitch of a voice. A low voice carries through walls and down a corridor; a high voice carries more detail but fades quickly. That is exactly the trade-off between Wi-Fi bands, and it is why your router offers both.
+
+## Channels: lanes on a shared road
+
+Each band is divided into **channels**, like lanes on a road. The 2.4 GHz band has channels numbered 1 to 13 (in most of the world), each 20 MHz wide, but they overlap — only channels 1, 6, and 11 are completely separate from each other. The 5 GHz band has many more channels, and they do not overlap, which is one reason 5 GHz feels cleaner in a crowded building.
+
+When your router starts up, it picks a channel, and every device on the network uses that channel. But the channel is shared with every other network nearby, and with other devices using the same band. Wi-Fi has no traffic lights and no central controller. Instead, devices follow a polite protocol called **CSMA/CA** — carrier sense multiple access with collision avoidance. Before transmitting, a device listens: if the channel is busy, it waits. If the channel is quiet, it transmits — but it also picks a small random back-off delay, so that two devices that were both waiting do not start talking at the same instant and talk over each other.
+
+This is why Wi-Fi slows down in a crowded place. It is not that your router is weak; it is that dozens of devices are politely taking turns on the same channel, and each one spends a large fraction of its time waiting. A coffee shop full of laptops is a room full of people all trying to speak in turn: the more people, the less each one gets to say.
+
+## From bits to radio waves: modulation
+
+A radio wave by itself carries no information — it is just a wave. To send data, the transmitter must change the wave in a pattern that encodes ones and zeros, a process called **modulation**. The earliest Wi-Fi modulated the wave simply, changing its phase a few times per symbol; modern Wi-Fi uses a far richer scheme called **OFDM** (orthogonal frequency-division multiplexing), which splits the channel into dozens of narrow sub-channels and transmits on all of them at once, plus **QAM** (quadrature amplitude modulation), which encodes several bits into each symbol by varying both the amplitude and the phase of the wave.
+
+| Wi-Fi generation | Standard | Typical band | What changed |
+|---|---|---|---|
+| Wi-Fi 4 | 802.11n (2009) | 2.4 / 5 GHz | MIMO: multiple antennas sending at once |
+| Wi-Fi 5 | 802.11ac (2013) | 5 GHz | Wider channels, faster speeds |
+| Wi-Fi 6 | 802.11ax (2019) | 2.4 / 5 GHz | OFDMA: serving many devices at once |
+| Wi-Fi 6E | 802.11ax (2020) | Adds 6 GHz | A whole new, empty band |
+| Wi-Fi 7 | 802.11be (2024) | 2.4 / 5 / 6 GHz | Wider channels, multi-link operation |
+
+**MIMO** (multiple-input, multiple-output) deserves a special mention, because it is the reason modern Wi-Fi is so much faster than early Wi-Fi. A router with four antennas does not just transmit four times louder; it transmits four different streams at once on the same channel, and the receiver — which also has several antennas — separates them out, using the fact that each stream arrives with a slightly different pattern of reflections. Radio waves bounce off walls and furniture, and MIMO turns that multipath mess into extra capacity. It is a beautiful idea: the reflections that once corrupted the signal now carry extra data.
+
+**OFDMA**, introduced with Wi-Fi 6, solves a different problem: small packets. Most of what your devices send is tiny — a message, a DNS lookup, a sensor reading — and giving a whole channel to one small packet wastes most of it. OFDMA divides the channel into small resource units and lets the router serve many devices in a single transmission, each getting just the slice it needs. In a home with dozens of connected devices — phones, laptops, a TV, a doorbell, a thermostat — this is what keeps everything responsive at once.
+
+## How a device joins a network
+
+When you select a network name — an **SSID** (service set identifier) — your device and the router go through a short handshake. The device sends a probe, the router responds, and they agree on the capabilities they share: which Wi-Fi generation, which channel width, which security. Then comes **authentication**: your device proves it knows the password, and the router proves it is the real network, using a four-way handshake that derives fresh encryption keys for the session without ever sending the password itself over the air.
+
+Once connected, your device gets an **IP address** from the router, usually via DHCP (Dynamic Host Configuration Protocol): the router leases it an address on the local network, tells it the gateway (the router itself) and the DNS server to use, and from then on your device can send packets to the internet. The whole process takes a second or two, and it repeats every time you come home and your phone reconnects.
+
+Roaming is a subtler version of the same process. If your home has two access points, your device must decide when to switch from one to the other. It does this by watching the signal strength: when the current access point gets weak and another looks stronger, it re-authenticates with the new one. A bad roam — holding on to a weak access point for too long — is the classic cause of a video call that freezes in the hallway. Modern mesh systems handle this better by coordinating the handoff between access points, but the decision still ultimately belongs to the device.
+
+## Frames: the envelopes of Wi-Fi
+
+Data does not travel over Wi-Fi as a continuous stream. It travels in **frames**, each one an envelope with a header and a payload. The header says where the frame is from, where it is going, and what kind of frame it is; the payload carries the actual data — part of a web page, a slice of a video, a message.
+
+Wi-Fi frames come in three kinds: management frames (which set up and maintain the connection), control frames (which coordinate access to the channel — the "clear to send" and acknowledgements), and data frames (which carry your traffic). Every data frame is acknowledged: when the receiver gets a frame intact, it sends back a short ACK frame. If the sender does not receive an ACK in time, it assumes the frame was lost — corrupted by interference or a collision — and retransmits it. This acknowledgement system is why Wi-Fi is reliable despite the messy radio environment: the protocol simply keeps retrying until the data gets through.
+
+Retransmission also explains why a weak signal feels so slow. A frame that has to be sent three times before it arrives intact uses three times the airtime, and airtime is the one resource all the devices on the channel share. A single device with a weak connection can slow down everyone else on the network, because it occupies the channel for longer to move the same amount of data. This is the real reason your router's advice to move closer matters: it is not only about your speed, it is about everyone else's too.
+
+## Security: keeping the airwaves private
+
+Radio waves do not respect walls. Anyone nearby with an antenna can receive your Wi-Fi frames, which is why Wi-Fi without encryption is like shouting your banking password across a crowded room. Early Wi-Fi security, WEP, was badly broken — its encryption could be cracked in minutes. Its successor, WPA, was a stopgap. The standards that matter today are **WPA2** and **WPA3**.
+
+WPA2, in use since the mid-2000s, encrypts traffic with AES, the same cipher that protects most of the internet, and derives a fresh key for each device from the network password. It is still secure for home use, provided the password is strong. WPA3, the current standard, improves on it in several ways: it replaces the four-way handshake with a stronger one (SAE), so an attacker who captures the handshake cannot guess the password offline; it gives each device its own encryption even on open networks (a feature called opportunistic wireless encryption); and it uses longer keys. If your router and devices support WPA3, use it; if some older device only supports WPA2, a mixed mode works, but the network is only as strong as its weakest participant.
+
+One important consequence: on an encrypted network, an eavesdropper sees only that frames are flowing, not what they contain. The contents are scrambled, and only devices holding the session key can unscramble them. That is why the advice about public Wi-Fi has changed: a decade ago, an open coffee-shop network meant anyone could read your traffic; today, most websites use HTTPS, which encrypts the data independently of Wi-Fi, so the risk is much lower. The remaining risk on public networks is mostly impersonation — a fake access point pretending to be the coffee shop's network — which is why you should check the network name carefully and avoid doing anything sensitive on a network you do not trust.
+
+## The bands, compared
+
+| Band | Range | Speed | Best for |
+|---|---|---|---|
+| 2.4 GHz | Longest, passes through walls well | Slowest, most crowded | Smart home devices, far rooms, basic browsing |
+| 5 GHz | Shorter, weaker through walls | Much faster, more channels | Video streaming, video calls, gaming in the same room |
+| 6 GHz | Shortest, barely passes through walls | Fastest, empty spectrum | Wi-Fi 6E/7 devices close to the router, VR, high-speed file transfers |
+
+The practical advice follows from the physics. Put the router in the centre of the home, up high, out in the open — not in a cupboard, not behind the TV, not on the floor. Use 5 GHz when you are near the router and want speed; let devices fall back to 2.4 GHz when they are far away or behind thick walls. And if your home is large or has thick walls, a mesh system — several access points that work as one network — will beat a single powerful router, because no amount of power fixes the fact that high-frequency waves are absorbed by walls.
+
+## What slows Wi-Fi down
+
+Most Wi-Fi complaints have one of a handful of causes:
+
+- **Distance and obstacles.** Signal strength falls with distance, and walls — especially concrete, brick, and metal — absorb radio waves. Water absorbs 2.4 GHz particularly well, which is why a fish tank or a human body between you and the router can matter.
+- **Interference.** The 2.4 GHz band is shared with Bluetooth, baby monitors, wireless cameras, and microwave ovens, which leak radiation in exactly that band. A running microwave can visibly degrade a 2.4 GHz connection. Neighbouring networks on the same channel add contention: more devices waiting their turn.
+- **Channel width.** A 5 GHz network can use 40, 80, or even 160 MHz-wide channels for more speed, but wider channels overlap more with neighbours and are more vulnerable to interference. In a crowded apartment block, a narrower channel is often faster in practice than a wide one.
+- **Old devices.** A single old device using an early Wi-Fi standard can force the whole network to slow down while it transmits, because it occupies the channel for longer to send the same data. Keeping old devices on a separate 2.4 GHz network is a common fix.
+- **The internet connection itself.** Sometimes the Wi-Fi is fine and the bottleneck is the broadband line. A quick test: if a wired device is slow too, the problem is the internet connection, not the Wi-Fi.
+
+A useful diagnostic on a laptop is to look at the network directly. On Linux, for example, you can list the networks your wireless card can see and the channels they occupy:
+
+```bash
+# Show nearby Wi-Fi networks, their signal strength, and their channels
+sudo iw dev wlan0 scan | grep -E 'SSID|signal|primary channel'
+
+# Show which channel your own connection is using
+iw dev wlan0 link
+```
+
+If every network in your building is on channel 6, moving your router to channel 1 or 11 can make a real difference. If your 5 GHz network is on a crowded channel, picking a quieter one often helps more than buying a new router.
+
+<Callout title="One change that helps most homes" tone="orange">
+If you do one thing, move the router. Put it in the open, roughly in the middle of your home, about head height. A router hidden in a cabinet behind a television is fighting through furniture and metal before its signal even reaches the room — and no settings change compensates for that.
+</Callout>
+
+## Mesh networks and access points
+
+A single router is a single point of radiation: the further you go, the weaker the signal. A **mesh network** replaces it with several small access points that cooperate as one network, with one network name and one password. Your device connects to whichever node is closest, and the nodes forward traffic between themselves — ideally over a dedicated backhaul radio, so the traffic between nodes does not compete with your devices for airtime.
+
+Mesh is the right answer for large homes, thick walls, and gardens. A traditional **range extender**, by contrast, is a weaker solution: it receives the signal and rebroadcasts it, but it does so on the same channel, halving the available airtime. If you have a choice, a mesh system with a dedicated backhaul is worth the extra cost.
+
+Businesses go a step further with **managed access points**: dozens or hundreds of ceiling-mounted radios, all controlled centrally, which balance the load, hand devices between each other smoothly, and adapt their channels automatically to avoid interference. The Wi-Fi in an airport or a stadium is the same technology as the Wi-Fi in your home, operated at a completely different scale.
+
+## Frequently asked questions
+
+### Why does Wi-Fi get slower when more people use it?
+
+Because the channel is shared and devices take turns. Every device must wait for a quiet moment to transmit, and each transmission occupies the channel for a fixed time. More devices means more waiting for everyone. Wi-Fi 6's OFDMA helps by letting the router serve many devices in one transmission, but the fundamental limit — one shared channel — remains.
+
+### Is 5 GHz always better than 2.4 GHz?
+
+No. 5 GHz is faster and less crowded, but it travels a shorter distance and passes through walls poorly. In the same room as the router, 5 GHz wins. Two rooms away, behind a brick wall, 2.4 GHz may be the only band that reaches at all — and a slow connection beats no connection.
+
+### Does Wi-Fi harm your health?
+
+Wi-Fi uses low-power, non-ionising radio waves, the same kind of radiation as a radio broadcast or a baby monitor. Decades of research have found no established health effect from Wi-Fi at the power levels used by consumer devices. The radio waves from a router are far weaker than those from a mobile phone pressed against your head, and both are far below the levels that can heat tissue.
+
+### Why does my phone show full signal but the internet is slow?
+
+Signal strength and internet speed are different things. Full signal bars only mean the radio link to the router is strong. The bottleneck may be the router's connection to the internet, congestion on the channel, or the server you are reaching. A strong signal with a slow connection usually means the problem is upstream of the Wi-Fi.
+
+### What is the difference between Wi-Fi and the internet?
+
+Wi-Fi is the wireless link between your device and your router — the last few metres. The internet is everything beyond the router: the broadband line, the provider's network, and the servers around the world. Wi-Fi can be perfect while the internet is down, and the internet can be fine while the Wi-Fi is the bottleneck. Knowing which side a problem is on is the first step to fixing it.
+
+## The bottom line
+
+Wi-Fi works by turning data into radio waves and sharing the airwaves politely. Devices take turns on channels, encode data onto radio frequencies with modulation, and acknowledge every frame so nothing is lost to interference. The 2.4 GHz band reaches further, the 5 and 6 GHz bands go faster, and encryption keeps the conversation private. The next time your video call freezes in the hallway, you will know what happened: your device is holding on to a fading signal, waiting its turn on a crowded channel, and retransmitting frames that never arrived. Move closer to the router — or add another access point — and the invisible cable becomes strong again.

@@ -1,0 +1,194 @@
+import { Callout } from '@/components/Callout';
+
+Every programmer has lived through the same small disaster: you change a few lines of code, the program stops working, and you cannot remember what it looked like an hour ago. Or you email a file called `project-final-v2-REALLY-FINAL.zip` to a colleague, they send back `project-final-v2-REALLY-FINAL-edited.zip`, and nobody knows which version is real. Git exists to end that chaos. It is a version control system — a tool that remembers every version of your work, who changed what and when, and lets you experiment freely without ever losing the version that worked.
+
+Git was created in 2005 by Linus Torvalds, the creator of Linux, after the Linux kernel project lost access to the proprietary version control system it had been using. He needed something fast, reliable, and distributed, and he built it in a matter of weeks. Two decades later, Git is the standard version control system for software development, and platforms like GitHub, GitLab, and Bitbucket are built on top of it. Understanding how Git actually works — not just which commands to type — is one of the highest-leverage skills a developer can build.
+
+## What version control is and why it exists
+
+Version control is the practice of tracking changes to files over time so that you can recall any earlier version, compare versions, and combine work from different people. Before it, developers relied on manual copies and comments like `// old version, do not delete`. That breaks the moment two people edit the same file, or you need to undo a change from three days ago.
+
+A version control system solves four problems at once:
+
+- **History.** Every change is recorded with a message, a timestamp, and an author, so you can always answer the question "when did this line change, and why?"
+- **Reversibility.** Any earlier state of the project can be restored. A bad change is never permanent.
+- **Branching.** You can work on a new feature in isolation without disturbing the working version, then combine the work later.
+- **Collaboration.** Many people can work on the same project at the same time, and the system helps combine their changes instead of overwriting each other.
+
+There are two broad families of version control. Centralized systems, such as the older Subversion, keep the one true history on a central server. Distributed systems, of which Git is the dominant example, give every developer a complete copy of the entire history on their own machine — so you can commit, branch, and browse history entirely offline, and the server is a place to share work, not the only place it exists.
+
+## What a Git repository is
+
+A Git repository, or repo, is a directory whose history Git is tracking. You create one with `git init`, which adds a hidden `.git` directory inside your project folder, or you copy an existing one with `git clone`, which downloads the whole repository — every file, every commit, every branch — to your machine.
+
+The `.git` directory is where Git keeps everything: the objects that store your files and history, the references that point at branches and tags, and the configuration. A repository is self-contained — copy a project folder including `.git` and you copy its entire history; delete `.git` and the history is gone.
+
+A repository tracks files in two states: tracked files, which Git already knows about and watches for changes, and untracked files, which are new files Git has not been told about yet. Both are handled through the staging area, which we will come to next.
+
+## Snapshots, not diffs
+
+Most version control systems store history as diffs: the original file, plus a list of changes to apply to get to each later version. Git stores snapshots instead. Every time you commit, Git takes a picture of what every tracked file looks like at that moment. If a file has not changed since the previous commit, Git stores a pointer to the identical file it already has rather than a second copy. Checking out an old version is therefore fast, because Git does not have to replay a long chain of diffs to reconstruct it.
+
+This snapshot model is the key to Git's speed. A commit is not a list of changes, even though tools usually display it as one — it is a complete snapshot of the project at a point in time, plus metadata: who made it, when, a message describing it, and a pointer to the commit (or commits) that came before it. The diff you see in a pull request is computed on demand, by comparing two snapshots. Because commits are snapshots, switching between versions is cheap: you are pointing your working files at a different snapshot, not undoing edits one by one.
+
+## The three areas: working directory, staging area, repository
+
+Nearly everything confusing about Git becomes clear once you understand its three separate areas, and how files move between them.
+
+1. **The working directory** is the ordinary folder of files you edit in your editor. This is where you write code, and it is the only area you touch directly.
+2. **The staging area**, also called the index, is a holding zone. It is the list of changes you intend to include in your next commit — a draft of the next snapshot.
+3. **The repository** is the permanent history: the commits themselves, stored inside `.git`.
+
+The normal flow goes like this: you edit files in the working directory, stage the changes you want with `git add`, and record a snapshot of everything staged with `git commit`. Staging is the step beginners most often misunderstand, because most other tools commit directly — but it is what gives Git its precision. You can edit three files, stage only two, and commit a snapshot containing exactly those two; the third file's changes stay in your working directory for a later commit. You can even stage part of a file, one hunk at a time, with `git add -p`.
+
+That precision is what makes a clean history possible: a good commit is one logical change — one bug fix, one feature, one refactoring — even when your actual editing session was messier.
+
+| Area | What lives there | How files get there |
+| --- | --- | --- |
+| Working directory | The files you edit | You edit them directly |
+| Staging area (index) | The draft of the next commit | `git add` |
+| Repository | Commits — permanent snapshots | `git commit` |
+
+## Commits and the commit graph
+
+A commit is identified by a hash: a long string of hexadecimal characters produced by the SHA-1 algorithm (newer versions of Git can use SHA-256). The hash is computed from the commit's contents — the snapshot, the author, the timestamp, the message, and the parent commit. Change any of those, even by one character, and the hash changes completely, which makes Git history tamper-evident.
+
+Each commit points to its parent, the commit that came before it. Follow those pointers backwards and you get the full history, from the latest commit back to the very first one. Because a merge commit can have two parents, and because branches diverge, the history is not a straight line. It is a directed acyclic graph, or DAG: a network of commits connected by parent pointers, with no cycles, because a commit can only point at commits that already existed when it was created. `git log --graph --oneline --all` draws that graph as it actually is, with branches splitting apart and coming back together.
+
+A commit message deserves care: it is the only place where you explain *why* a change was made, and future readers — including you, six months from now — will rely on it. A good message has a short summary line written as an instruction ("Fix login crash on empty password" rather than "fixed stuff"), and, when the change is not obvious, a body explaining the reasoning. The code shows what changed; the message should explain why.
+
+## Blobs, trees, and commits
+
+Under the hood, Git stores everything as objects, and there are only a few kinds. You do not need to manipulate them directly, but knowing they exist makes the rest of Git feel less like magic.
+
+- **A blob** is the contents of one file — just the bytes, with no filename attached.
+- **A tree** is a directory listing: it maps filenames to blobs (for files) and to other trees (for subdirectories). A tree is, in effect, one level of the snapshot.
+- **A commit** points at one tree — the snapshot of the whole project — plus its metadata and its parent or parents.
+- **A tag** is a named pointer to a commit, usually used to mark a release such as `v1.0.0`.
+
+When you commit, Git creates a blob for each changed file, a tree describing the directory structure, and a commit object pointing at that tree. Files that did not change are referenced by the same blob as before, which is why Git's storage stays efficient despite the snapshot model. Identical content anywhere in the repository is stored once, because blobs are addressed by the hash of their contents.
+
+## Branches and HEAD
+
+A branch in Git is nothing more than a lightweight, movable pointer to a commit. That surprises people from other version control systems, where creating a branch means copying a whole directory. In Git, creating a branch costs almost nothing — it is a small file containing a hash — which is why Git encourages branching freely: a branch per feature, per bug fix, per experiment you might throw away.
+
+`HEAD` is a special pointer that says which branch you are currently on — or, more precisely, which commit your working directory currently reflects. Normally `HEAD` points at a branch, and the branch points at a commit. When you commit, Git creates the new commit with the current commit as its parent and moves the branch pointer forward. If you check out a specific commit directly instead of a branch, you enter "detached HEAD" state, and any commits you make there will not belong to a branch unless you create one — treat it as a place to look around, not to work.
+
+The default branch used to be called `master`; most projects now call it `main`. The name does not matter to Git. What matters is the convention your team agrees on: typically, `main` holds the version that is always releasable, and all new work happens on short-lived branches merged back into it.
+
+## Merging and merge commits
+
+Merging is how two lines of history are combined. When you run `git merge feature` while on `main`, Git looks at three commits: the tip of `main`, the tip of `feature`, and their merge base — the most recent commit both branches share, the point where they diverged.
+
+A **fast-forward merge** happens when the branch you are merging into has not moved since the other branch split off. There is nothing to combine, because all the new work is on the one branch. Git simply moves the `main` pointer forward to the tip of the feature branch. No new commit is created, and the history stays a straight line. Fast-forwarding is the default behavior when it is possible, and it keeps history tidy.
+
+A **three-way merge** happens when both branches have moved since they diverged. Git compares each branch against the merge base, combines the two sets of changes, and creates a new commit — a merge commit — with two parents, one pointing at each branch tip. It preserves the full history of both branches, so you can always see exactly what was merged and when.
+
+Some teams prefer to avoid merge commits and keep history linear, using rebasing — replaying one branch's commits on top of the other. Rebasing rewrites history, so the rule is simple: rebase your own private branches as much as you like, and never rebase commits other people have already based their work on. Merging never rewrites anything, which is why it is the safe default for shared work.
+
+## Merge conflicts and how to resolve them
+
+A merge conflict happens when Git cannot automatically combine two changes. The classic case is two people editing the same lines of the same file in different ways: Git has no way to know which version is correct, so it stops and asks you. Conflicts can also arise when one branch deletes a file that another branch modified.
+
+When a conflict occurs, Git marks the conflicted areas in the file with conflict markers:
+
+```text
+<<<<<<< HEAD
+const timeout = 5000;
+=======
+const timeout = 3000;
+>>>>>>> feature/faster-timeout
+```
+
+Everything between `<<<<<<< HEAD` and `=======` is your branch's version; everything between `=======` and `>>>>>>>` is the incoming branch's version. Resolving it means editing the file to the version you actually want — one side, the other, or a combination — removing the markers, staging the file with `git add`, and completing the merge with `git commit`.
+
+A few habits make conflicts much less painful:
+
+- **Merge or rebase often.** Small, frequent merges produce small, easy conflicts.
+- **Keep branches short-lived and focused.** A branch that changes one feature is far less likely to collide with other work.
+- **Communicate before touching shared code.** If you know a colleague is rewriting the same module, agree on who goes first.
+- **Use a merge tool.** VS Code's built-in merge editor shows both versions side by side and lets you pick changes with a click, which is much easier than editing markers by hand.
+
+Conflicts are not a sign that something has gone wrong. They are Git refusing to guess when two humans disagree — the markers are a question, and you are the only one who can answer it.
+
+<Callout title="The golden rule of shared history" tone="orange">
+Never rewrite history that other people have already pulled. Amending a commit, rebasing, or force-pushing a shared branch can strand your teammates' work on commits that no longer exist. On your own private branch, rewrite freely; on a shared branch, add new commits instead.
+</Callout>
+
+## Remotes: clone, fetch, pull, push
+
+Everything so far works entirely on your own machine. Remotes are how Git becomes collaborative. A remote is a pointer to another copy of the repository, usually hosted on a server such as GitHub. The conventional name for the main remote is `origin`, but a repository can have several remotes with any names.
+
+The four commands that move work between your machine and a remote are:
+
+- **`git clone <url>`** copies a remote repository to your machine, including its full history, and sets up `origin` automatically. You only do this once per project.
+- **`git fetch`** downloads new commits and branches from the remote into your local repository, without touching your working files. It is safe because it only updates your picture of the remote; your branches stay exactly as they were.
+- **`git pull`** is `fetch` followed by `merge`: it downloads the new work and merges the remote branch into your current branch. This is the command that can produce a merge conflict, because it is the merge step that does the combining.
+- **`git push`** uploads your local commits to the remote, updating the remote branch to point at your latest commit. A push is rejected if someone else has pushed new commits to the same branch since you last fetched, because your push would overwrite their work — in that case, pull first, resolve any conflicts, and push again.
+
+`fetch` is inspection; `pull` is action. Experienced developers often fetch first, look at what changed with `git log origin/main`, and only then decide how to integrate it.
+
+## A worked example: a feature-branch workflow
+
+Here is the complete lifecycle of a small feature, from an empty folder to a merged pull request. This is the workflow most professional teams use, in miniature.
+
+```bash
+git init
+git add README.md
+git commit -m "Add project README"
+
+git checkout -b feature/dark-mode
+
+git add styles.css
+git commit -m "Add dark color variables"
+git add settings.js
+git commit -m "Add dark mode toggle to settings"
+
+git push -u origin feature/dark-mode
+
+git checkout main
+git pull
+git merge feature/dark-mode
+
+git branch -d feature/dark-mode
+git push origin --delete feature/dark-mode
+```
+
+A few things to notice. The branch name describes the work. Each commit is one logical step, with a message that says what it does. The branch is pushed to the remote before merging, because that is what makes a pull request possible: a proposal, hosted on GitHub or a similar platform, to merge one branch into another, with a place for review and discussion. After the merge, the feature branch is deleted — its commits now live on in `main`'s history, and deleting a branch never deletes commits reachable from another branch. In a team, the merge is usually done through the pull request interface and may be gated by checks such as passing tests and reviewer approval. None of that changes the underlying Git operation: a pull request is a social process wrapped around a merge.
+
+## Common pitfalls
+
+Most Git frustration comes from a small set of mistakes, and all of them are recoverable once you know what is happening.
+
+**Committing the wrong files.** A `git add .` can sweep in a local configuration file, a log file, or a credentials file. The fix is a `.gitignore` file listing patterns Git should never track, and the habit of checking `git status` before every commit.
+
+**Committing secrets.** Passwords, API keys, and private tokens should never enter a repository. Once a secret is pushed to a shared remote, it must be treated as compromised and rotated, because removing it from the latest commit does not remove it from history. Use environment variables or a secrets manager instead.
+
+**A giant commit with the message "fix stuff".** Large, vague commits are hard to review, hard to revert, and hard to understand later. Commit early and often, one logical change at a time.
+
+**Losing work with a careless reset.** `git reset --hard` discards uncommitted changes permanently — there is no undo. Before running it, make sure you mean to throw the work away, and consider `git stash`, which shelves changes safely so you can bring them back later.
+
+**Pushing to the wrong branch.** It happens to everyone at least once. The commits still exist and can be moved, but check `git status` before pushing, and protect important branches on the hosting platform so all changes must arrive through pull requests.
+
+**Fear of the reflog.** Git keeps a log of every move `HEAD` has made, including commits no longer on any branch, and `git reflog` lets you find them. Almost nothing in Git is lost the moment it happens. If you think you have lost work, check the reflog before panicking.
+
+## Frequently asked questions
+
+**Is Git the same thing as GitHub?**
+No. Git is the version control system — the tool that tracks history on your machine. GitHub is a hosting platform built around Git, where repositories live online and pull requests, issues, and code review are provided. You can use Git entirely without GitHub, and GitLab and Bitbucket are built on the same Git underneath.
+
+**Do I need to be online to use Git?**
+No. Committing, branching, merging, and browsing history all work offline, because your machine holds a complete copy of the repository. You only need a network connection to fetch, pull, push, or clone.
+
+**What is the difference between `git pull` and `git fetch`?**
+`fetch` downloads new work without changing your files. `pull` fetches and then merges the remote branch into your current branch. Fetching is always safe; pulling can produce a merge conflict.
+
+**What should I do when I have a merge conflict?**
+Open each conflicted file, read both versions, decide what the correct result is, remove the markers, stage the file, and complete the merge. Do not just pick one side without reading the other — the right answer is often a combination.
+
+**How big can a Git repository get?**
+Git handles very large codebases — the Linux kernel, with decades of history, is managed in Git. What Git handles poorly is large binary files, such as videos or large datasets, because its snapshot model stores a full copy of a changed binary each time it changes. For those, Git LFS (Large File Storage) stores the large files separately and keeps only small pointers in the repository.
+
+## The bottom line
+
+Git looks complicated because it exposes its model instead of hiding it. But that model is small: snapshots of files, organized into commits, linked into a graph, with branches as movable pointers and a staging area between your edits and your history. Everything else — merging, remotes, pull requests, rebasing — is a consequence of those few ideas. Learn the model and the commands stop being incantations to memorize; they become tools you can reason about. Once you can reason about Git, you can recover from any mistake, collaborate with a team of any size, and keep a complete record of everything your code has ever been.

@@ -1,0 +1,179 @@
+import { Callout } from '@/components/Callout';
+
+Imagine you want to teach a computer to tell spam from real email. The old-fashioned way would be to sit down and write rules: if the message contains the word "lottery", mark it as spam; if it mentions an inheritance from a distant relative, mark it as spam; if it comes from your boss, let it through. That works for a while — until the spammers learn your rules and start writing "l-o-t-t-e-r-y", or your boss really does send you a message about a lottery. Rules are brittle because the world keeps changing faster than any programmer can update them.
+
+Machine learning takes the opposite approach. Instead of writing the rules yourself, you show the computer thousands of examples of spam and thousands of examples of real mail, and you let it discover the patterns on its own. The program that results is not a list of instructions you wrote. It is a model: a mathematical machine whose behaviour was shaped by data. That single shift — from writing rules to learning from examples — is the idea behind nearly every piece of modern artificial intelligence you use, from the recommendations on a streaming service to the voice assistant on your phone.
+
+## What machine learning actually is
+
+Machine learning is a subfield of artificial intelligence in which a computer system improves its performance on a task through experience, rather than through explicit programming. The classic definition, given by computer scientist Tom Mitchell, is still the clearest: a program is said to learn from experience with respect to some class of tasks and a performance measure, if its performance at those tasks improves with experience.
+
+That definition has three parts, and each one matters:
+
+- **The task.** What should the system do? Sort email, predict a house price, recognise a face in a photograph, translate a sentence.
+- **The experience.** What data does it learn from? Past emails labelled spam or not spam, past house sales with their prices, photographs with names attached.
+- **The performance measure.** How do we know whether it is getting better? The fraction of emails classified correctly, or the average error in a price prediction.
+
+Traditional programming gives the computer a set of rules and some data, and the computer produces answers. Machine learning gives the computer data and answers, and the computer produces the rules. That inversion is the whole game. You never write down what spam looks like. You show the system enough labelled examples and it works out, in numbers, what spam tends to look like.
+
+## Training data and labels
+
+Everything in machine learning starts with data, and the quality of the data decides the quality of the result. Training data is the collection of examples the model learns from. Each example is usually a pair: an input and, for many kinds of learning, the correct output for that input. The correct output is called a label.
+
+Think of a spam filter. Its training data might look like this:
+
+```text
+Email 1: "You have won a free cruise! Claim now!"        → spam
+Email 2: "Meeting moved to 3pm, see you in room 4."      → not spam
+Email 3: "Your package is ready for collection."          → not spam
+Email 4: "Double your money in 24 hours, guaranteed!"     → spam
+```
+
+The labels — spam or not spam — are the ground truth the model is trying to learn to reproduce. Somebody, or some process, had to decide them. In practice, labels often come from people: users marking messages as spam or doctors annotating medical scans.
+
+Two properties of training data matter more than its sheer size. First, **it must be representative**. A spam filter trained only on English email will fail on email in other languages. A face-recognition system trained mostly on photographs of one group of people will perform worse on everyone else. A model only knows the world its training data showed it. Second, **it must be clean enough**. Mislabeled examples, duplicates, and corrupted records all teach the model the wrong lessons. A common rule of thumb is that time spent improving data usually pays off more than time spent tuning the model — "garbage in, garbage out".
+
+## Features: turning the world into numbers
+
+A model cannot read an email or look at a house. It works with numbers, so every input must first be converted into numbers. The measurable properties used to describe an example are called features.
+
+For a spam filter, features might include the number of exclamation marks, whether the sender is in your contacts, the fraction of words written in capital letters, and whether certain words appear. For a house-price model, features might include the number of bedrooms, the floor area, the age of the building, and the distance to the nearest station. For an image, the features are often the brightness values of the pixels themselves, though modern models learn better features on their own.
+
+## Supervised, unsupervised, and reinforcement learning
+
+Machine learning is usually divided into three broad families, distinguished by what kind of feedback the learner gets.
+
+### Supervised learning: learning from answers
+
+Supervised learning is the most common kind. The training data comes with labels, and the model's job is to learn the mapping from inputs to labels so that it can predict the label for new, unseen inputs. There are two main kinds of supervised task:
+
+- **Classification**, where the output is a category: spam or not spam, a photograph of a cat or a dog, a transaction that is fraudulent or legitimate.
+- **Regression**, where the output is a continuous number: the price of a house, tomorrow's temperature, the number of minutes a delivery will take.
+
+Almost everything you think of as a typical machine learning application — email filtering, medical diagnosis support, credit scoring — is supervised learning.
+
+### Unsupervised learning: finding structure without answers
+
+In unsupervised learning there are no labels at all. The model is given a pile of data and asked to find structure in it. The most common unsupervised tasks are:
+
+- **Clustering**, grouping similar examples together. A retailer might cluster customers into groups with similar buying habits, without deciding in advance what the groups are.
+- **Dimensionality reduction**, compressing data into fewer features while keeping the important information, which is useful for visualization and for removing noise.
+- **Anomaly detection**, finding the examples that do not fit the pattern — a transaction unlike any the customer has ever made, a sensor reading unlike any seen before, a possible sign of fraud or equipment failure.
+
+Unsupervised learning is powerful because unlabeled data is cheap and abundant.
+
+### Reinforcement learning: learning from rewards
+
+Reinforcement learning works differently again. There is no dataset of correct answers. Instead, an agent acts in an environment and receives rewards or penalties for what it does, and it learns, through trial and error, a strategy that maximizes its total reward over time. This is how computers learned to play board games and video games at superhuman level, and how robots learn to walk or grasp objects. A game-playing agent does not start out knowing the best move in any position. It plays millions of games against itself, wins some and loses some, and gradually adjusts its strategy toward the moves that tend to lead to winning.
+
+| Type of learning | Training signal | Typical tasks | Example |
+| --- | --- | --- | --- |
+| Supervised | Labelled examples | Classification, regression | Spam filter, house-price prediction |
+| Unsupervised | No labels, structure in the data | Clustering, anomaly detection | Customer segments, fraud spotting |
+| Reinforcement | Rewards and penalties | Sequential decisions | Game playing, robot control |
+
+## How a model learns: training, loss, and gradient descent
+
+### The model and its parameters
+
+A model is a mathematical function with adjustable numbers inside it, called parameters. Think of a simple model for predicting house prices: price equals a number times the floor area, plus another number times the number of bedrooms, plus a base amount. Those numbers — the weights — are the parameters. At the start of training they are essentially random, so the model's predictions are nonsense. Learning means adjusting those numbers until the predictions get good.
+
+### Loss: measuring how wrong the model is
+
+To improve, the model needs a way to know how wrong it is. That is the job of the loss function, which takes the model's predictions and the true labels and returns a single number: the error. A common loss for regression is the mean squared error — the average of the squared differences between predicted and actual values. Squaring the errors means large mistakes count much more than small ones, which pushes the model to avoid big misses.
+
+### Gradient descent: walking downhill
+
+Once you can measure the error, you need a way to reduce it. The standard method is gradient descent. Picture the loss as a landscape of hills and valleys, where the height at any point is the error of a particular set of parameters. Training is the search for the lowest valley.
+
+Gradient descent works like this:
+
+1. Start with the current parameters and compute the loss on a batch of training examples.
+2. Compute the gradient — the direction in which the loss increases fastest — for each parameter. This is done efficiently by an algorithm called backpropagation, which traces the error backwards through the model to work out how much each parameter contributed to it.
+3. Move each parameter a small step in the opposite direction, downhill. The size of the step is controlled by the learning rate.
+4. Repeat, thousands or millions of times, until the loss stops improving.
+
+<Callout title="Why training needs so much data and compute" tone="blue">
+Gradient descent only works if the gradient — the direction downhill — is estimated from enough examples to be reliable. One email tells you almost nothing about spam in general; ten thousand emails start to give a stable picture. That is why modern machine learning is hungry for data, and why training large models takes weeks of work on specialized hardware. The algorithm itself is simple. Running it at scale is the hard part.
+</Callout>
+
+## Overfitting and underfitting
+
+The greatest danger in machine learning is a model that performs brilliantly on its training data and badly on anything new. That failure has a name: overfitting.
+
+An overfit model has effectively memorized the training examples, including their noise and quirks, instead of learning the general pattern. Imagine a student who memorizes last year's exam paper word for word. They will score perfectly on that paper and fail the new exam, because they learned the answers rather than the subject. A spam filter that memorizes the exact wording of the spam in its training set will miss new spam written in slightly different words.
+
+The opposite failure is underfitting: a model too simple to capture the pattern at all. A model that predicts every house costs the same amount, regardless of size or location, is underfitting. It has not learned enough, and it will be wrong on the training data as well as on new data.
+
+- **More and more varied training data.** The more examples the model sees, the harder it is to memorize them all, and the more it is forced to generalize.
+- **Simpler models.** Fewer parameters mean less capacity to memorize. Sometimes a simple model beats a fancy one.
+- **Regularization.** A penalty added to the loss for large parameter values, which discourages the model from relying too heavily on any single feature.
+- **Early stopping.** Watching performance on held-out data during training and stopping as soon as it starts getting worse, before memorization sets in.
+- **Cross-validation.** Training and testing the model on different slices of the data, so that a lucky split cannot hide a bad model.
+
+## Evaluation: how do you know the model is any good?
+
+A model that is only tested on the data it trained on tells you nothing. Evaluation therefore starts with a strict rule: hold out some data the model never sees during training, and test it on that. The standard split is a training set, used to fit the parameters, and a test set, used only at the end to measure performance on unseen examples. Often a third slice, the validation set, is used during development to tune choices like the learning rate.
+
+The right metric depends on the task. For regression, the usual measures are the mean absolute error — the average size of the mistakes, in the original units — and the mean squared error, which punishes large mistakes more. For classification, accuracy — the fraction of examples classified correctly — is the simplest measure, but it can be dangerously misleading. A fraud detector that labels every transaction legitimate would be highly accurate on typical data, because fraud is rare, and completely useless.
+
+That is why classification is usually judged with precision and recall as well:
+
+- **Precision** answers: of all the examples the model flagged as positive, how many really were? High precision means few false alarms.
+- **Recall** answers: of all the examples that really were positive, how many did the model find? High recall means few missed cases.
+
+## A worked example: building a spam filter
+
+**Step 1: collect and label data.** You gather 10,000 of your old emails and label each one spam or not spam, using your own past judgements and the spam folder. Already you have made a decision that shapes everything: your labels define what "spam" means for this model.
+
+**Step 2: split the data.** You set aside 2,000 emails as the test set, and you will not touch them until the end. The remaining 8,000 are the training set.
+
+**Step 3: turn emails into features.** You convert each email into numbers: the count of exclamation marks, the proportion of capital letters, whether the sender is in your address book, and the presence of words like "free", "winner", "urgent", and "invoice". A real system would use thousands of such features; this toy version uses a few dozen.
+
+**Step 4: choose a model and train it.** You pick a simple classifier — logistic regression, say — and run gradient descent on the training set. With each batch, the model adjusts the weight of each feature: "free" pushes the score toward spam, a known sender pushes it away. After a few epochs the loss stops falling, and training ends.
+
+**Step 5: evaluate on the test set.** You run the trained model on the 2,000 held-out emails. Suppose it gets 1,900 right, misses 60 spam messages, and wrongly flags 40 real messages. The accuracy is 95 percent, but those 40 false alarms matter most — a real email sent to the spam folder can cost you a meeting — so you might tune the model to be more cautious before flagging anything.
+
+**Step 6: deploy and watch it decay.** You ship the filter, and it works — for a while. Then the spammers adapt, your interests change, and new kinds of mail arrive that look nothing like the training data. Performance drifts downward. So you collect fresh labelled data, retrain, and redeploy. A machine learning system is never finished; it is a loop of training, evaluation, and retraining that lasts as long as the system is in use.
+
+## Common algorithms, at a high level
+
+You do not need to implement these to understand machine learning, but it helps to know the names and what each is good at.
+
+- **Linear regression.** Fit a straight line through the data. Fast and interpretable, but it cannot capture curves or interactions between features.
+- **Logistic regression.** Despite the name, this is a classification algorithm: it fits a linear model and squeezes the output into a probability between zero and one. Its weights show which features push toward which class.
+- **Decision trees.** A tree of yes-or-no questions, each answer leading down a branch until the model reaches a prediction. Easy to explain, which is why they are popular in regulated areas like banking, but a single deep tree overfits easily.
+- **Random forests and gradient boosting.** These build many trees and combine them: a random forest trains many trees on random slices of the data and lets them vote, while gradient boosting builds trees one after another, each correcting the errors of the ones before it.
+- **Support vector machines.** These find the boundary between classes that leaves the widest margin to the nearest examples. They were the dominant classification method before deep learning and remain strong on small and medium-sized datasets.
+- **K-nearest neighbours.** To classify a new example, look at the most similar examples in the training data and take a vote. There is no real training phase, but prediction is slow on large datasets.
+- **Neural networks.** Layers of simple units, each computing a weighted sum of its inputs and passing it through a non-linear function. A network with many layers can learn its own features from raw data, which is why deep learning dominates image recognition, speech, and language — but a network with millions of parameters is hard to inspect and needs large amounts of data and compute.
+- **Clustering algorithms such as k-means.** Given a chosen number of groups, k-means assigns each example to the nearest group centre, then moves the centres to the middle of their groups, repeating until the groups stabilize.
+
+## Where machine learning is used — and where it struggles
+
+Machine learning is already woven into daily life: search engines rank results with learned models, streaming services recommend what to watch next, banks score transactions for fraud in milliseconds, and hospitals use models to flag scans that deserve a second look.
+
+But the technology has real limits, and honest coverage of machine learning has to name them:
+
+- **It needs data, and the right kind.** Problems with little data, or data that does not cover the cases that matter, are poor candidates — a rare disease with only a handful of recorded cases cannot be learned from examples alone.
+- **It inherits the biases in its data.** A hiring model trained on past hiring decisions will learn the patterns in those decisions, including any discrimination. Fixing this requires examining the data, not just tuning the algorithm.
+- **It cannot explain itself easily.** Many models, especially deep networks, are black boxes: they give an answer but no reason — a serious problem in medicine, law, and finance, where a decision needs a justification.
+- **It fails silently on new situations.** A model trained on sunny-day driving data may behave unpredictably in snow. It does not know what it does not know, and it can be confidently wrong about inputs far from anything it has seen.
+- **It can be fooled.** Small, carefully chosen changes to an input — invisible to a person — can flip a model's prediction entirely. These adversarial examples are a genuine security concern.
+- **It costs energy and money.** Training large models consumes enormous amounts of electricity, and running them at scale is expensive. For many tasks, a simpler model — or no model at all — is the better choice.
+
+<Callout title="The question to ask about any machine learning system" tone="orange">
+Do not ask only "how accurate is it?" Ask: accurate on what data, measured how, and at what cost when it is wrong? A model that is 99 percent accurate on last year's data, tested on data that looks like its training set, and deployed in a world that has since changed, may be far less reliable than its headline number suggests. Accuracy is a property of a model on a dataset, not a property of the model in the world.
+</Callout>
+
+## Frequently asked questions
+
+**Is machine learning the same thing as artificial intelligence?**
+No. Artificial intelligence is the broad field of making computers do things that would require intelligence in humans. Machine learning is one approach within it — the approach of learning from data. Other approaches exist, such as rule-based expert systems, though machine learning now dominates the field.
+
+**Do I need to be good at mathematics to use machine learning?**
+To use existing tools and libraries, you need surprisingly little: an understanding of data, a sense of what the metrics mean, and the discipline to evaluate honestly. To design new algorithms, or to debug a model that is failing in a subtle way, you need linear algebra, calculus, and probability.
+
+## The bottom line
+
+Machine learning is a practical inversion of traditional programming: instead of writing down the rules, you provide examples and let the machine find the rules for itself. Training data and labels define what the model can learn; features turn the world into numbers; supervised, unsupervised, and reinforcement learning cover the main ways a system can receive feedback; and training itself is optimization — measuring error with a loss function and reducing it with gradient descent. Overfitting and underfitting are the twin dangers, and honest evaluation on held-out data, with the right metrics, is the only defence against fooling yourself.

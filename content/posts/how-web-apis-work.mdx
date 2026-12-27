@@ -1,0 +1,193 @@
+import { Callout } from '@/components/Callout';
+
+Every time you check the weather on your phone, order a taxi, or see a map inside a food delivery app, you are watching an API at work. The app on your screen did not compute the forecast, dispatch the car, or draw the map by itself. It asked another system for that information, and that system answered. The conversation between those two systems — the asking and the answering — is what a web API is.
+
+API stands for Application Programming Interface, but the name hides how simple the idea is. An API is an agreement: if you send a request shaped in a particular way, you will get a response shaped in a particular way. You do not need to know how the other side stores its data, what language it is written in, or how many servers it runs. You only need to know the agreement.
+
+This post explains how web APIs actually work, from the ground up: what an HTTP request and response contain, how REST turns the web's own verbs into an interface, how data is encoded as JSON, how authentication proves who you are, and how good APIs handle errors, versioning, and heavy traffic. By the end you will be able to read an API's documentation and know exactly what to send, what to expect back, and what to do when things go wrong.
+
+## What an API really is
+
+Think of a restaurant. You sit at a table and read a menu. You do not walk into the kitchen, open the fridge, and cook your own meal. You tell the waiter what you want, the waiter carries the order to the kitchen, and the kitchen sends back a plate. The menu is the API: it lists what you can ask for, in what form, and what you will get back.
+
+A web API works the same way. Your app is the customer, the API is the menu, and the server is the kitchen. The app sends a request — "give me the weather in Dhaka" — and the server sends back a response — the temperature, the humidity, the forecast. Neither side needs to understand the other's internals. The app does not care whether the server runs on one machine or a thousand; the server does not care whether the app is written in JavaScript, Swift, or Python. The menu is the only contract.
+
+This separation has a powerful consequence. Because the interface is separate from the implementation, either side can change independently. The server team can rewrite their entire database layer or switch programming languages, and as long as the API keeps answering the same way, no app breaks. That is why companies can expose the same API to their own mobile app, their website, and thousands of outside developers at the same time.
+
+APIs are not only for other companies. Inside a single product, the frontend and backend usually communicate through an API too. The web page you see is often a thin client: it loads, then calls the product's own API to fetch your data, your messages, your settings.
+
+## The request and the response
+
+A web API runs on top of HTTP, the same protocol your browser uses to load pages. Every interaction is a pair: a request from the client, and a response from the server. There is no ongoing conversation and no memory between pairs — each request stands alone, carrying everything the server needs to answer it.
+
+A request has four parts:
+
+1. **A method.** A verb that says what you want to do: read something, create something, change something, or delete something.
+2. **A URL.** The address of the thing you want, including any parameters that narrow it down.
+3. **Headers.** Extra information about the request: who you are, what format you accept, what kind of client you are.
+4. **A body.** Optional data sent with the request, used when you are creating or updating something.
+
+A response has three parts:
+
+1. **A status code.** A number that says what happened: success, a client mistake, or a server failure.
+2. **Headers.** Extra information about the response: what format the data is in, how long you may cache it, how many requests you have left.
+3. **A body.** The data itself, usually encoded as JSON.
+
+Here is a real request and response, the kind you might send to a weather API:
+
+```http
+GET /v1/weather?city=Dhaka&units=metric HTTP/1.1
+Host: api.example-weather.com
+Authorization: Bearer abc123xyz
+Accept: application/json
+```
+
+And the response that comes back:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: application/json
+Cache-Control: max-age=300
+X-RateLimit-Remaining: 98
+
+{
+  "city": "Dhaka",
+  "temperature_celsius": 24,
+  "humidity_percent": 71,
+  "condition": "partly cloudy",
+  "forecast": [
+    { "day": "tomorrow", "high_celsius": 27, "low_celsius": 19 }
+  ]
+}
+```
+
+Notice how much of the work is done by the format itself. The request line says what to do and where. The `Authorization` header proves the caller is allowed in. The `Accept` header says JSON is wanted. The response's `200` says it worked, `Content-Type` says the body is JSON, and the `X-RateLimit-Remaining` header quietly tells the client it has 98 requests left before it is throttled. Nothing here required a special library or a proprietary protocol — it is all plain HTTP, which is why APIs built this way work from any language and any platform.
+
+<Callout title="HTTP is the API's native language" tone="green">
+A web API is not a separate technology bolted onto the web — it is the web, used deliberately. Methods, URLs, status codes, headers, and caching are all features HTTP already had. REST, the dominant style of API design, is essentially a discipline for using those features consistently instead of inventing new ones. When an API feels clean and predictable, it is usually because its designers let HTTP do the work instead of fighting it.
+</Callout>
+
+## REST: using the web's own verbs
+
+REST — Representational State Transfer — is less a strict standard than a set of habits that make an API behave like the web. It was described by Roy Fielding in his 2000 doctoral dissertation, and it caught on because it maps naturally onto what HTTP already does. The core ideas are few, and they explain most of what you see in API documentation.
+
+The first habit is to treat everything as a **resource** with a URL. A user is a resource at `/users/42`; that user's orders are a collection at `/users/42/orders`. The URL names the thing, not the action — actions come from the method, so a well-designed API never has URLs like `/getUser` or `/deleteOrder`.
+
+The second habit is to use the standard HTTP methods, each with a precise meaning:
+
+| Method | Purpose | Safe | Idempotent |
+| --- | --- | --- | --- |
+| GET | Read a resource | Yes | Yes |
+| POST | Create a new resource | No | No |
+| PUT | Replace a resource entirely | No | Yes |
+| PATCH | Update part of a resource | No | Yes |
+| DELETE | Remove a resource | No | Yes |
+
+Two words in that table do heavy lifting. **Safe** means the request does not change anything on the server — a GET should never delete data, charge a card, or send an email, which is why browsers, caches, and crawlers feel free to repeat GET requests. **Idempotent** means sending the same request twice has the same effect as sending it once. A PUT that sets a user's name to "Mina" can be retried safely; if the network drops the first response, the client can send it again without creating a duplicate. A POST that creates an order is not idempotent — retrying it blindly might create two orders, which is why careful APIs give clients a way to make POSTs safe, such as an idempotency key sent in a header.
+
+The third habit is **statelessness**. The server keeps no memory of the client between requests. Every request must carry everything the server needs: authentication, the resource identifier, the data. This sounds wasteful, but it is what lets an API scale — any server in a fleet can answer any request, because no server holds private session state. When you log in to an API, you typically receive a token, and you send that token with every request instead of the server remembering your login.
+
+The fourth habit is a **uniform response format**. A REST API answers in a predictable shape, most often JSON, and uses HTTP status codes honestly instead of hiding errors inside a `200 OK` response. When every endpoint behaves the same way, a developer can learn one endpoint and guess the rest.
+
+None of this is enforced by any authority. REST is a style, and real APIs deviate from it all the time — some use POST for everything, some invent their own error formats. But the closer an API stays to these habits, the easier it is to learn, cache, debug, and scale. The habits exist because thousands of APIs discovered, independently, that violating them causes pain.
+
+## JSON: the language APIs speak
+
+If HTTP is the transport, JSON is the cargo. JSON — JavaScript Object Notation — is the format nearly every modern API uses to encode its data. It is text, so it can travel inside an HTTP body unchanged. It has only a handful of shapes: objects (key-value pairs), arrays, strings, numbers, booleans, and null. And it maps directly onto the data structures every programming language already has, which makes parsing it trivial.
+
+A JSON response for a user might look like this:
+
+```json
+{
+  "id": 42,
+  "name": "Mina Rahman",
+  "email": "mina@example.com",
+  "verified": true,
+  "roles": ["reader", "commenter"],
+  "address": {
+    "city": "Dhaka",
+    "country": "Bangladesh"
+  },
+  "last_login": "2026-12-15T08:30:00Z"
+}
+```
+
+A few conventions keep JSON APIs sane. Dates are usually written in ISO 8601 format with a `Z` for UTC, as above, because a bare string like "15/12/2026" is ambiguous across countries. Money is usually sent in the smallest unit — cents, not dollars — as an integer, because floating-point arithmetic cannot represent most decimal fractions exactly.
+
+JSON replaced XML as the default API format for a simple reason: it is lighter and easier to read. XML wraps every value in opening and closing tags, which roughly doubles the size of a message and makes it painful to skim. JSON's only real weakness is that it has no built-in way to represent dates, binary data, or comments, and its numbers have no distinction between integers and decimals. APIs work around those gaps with conventions, and the trade has been worth it.
+
+## Status codes: the API's short answers
+
+Before a client reads a single byte of a response body, the status code has already told it the outcome. Status codes are grouped by their first digit, and learning the groups is more useful than memorizing every code:
+
+- **2xx — Success.** `200 OK` means the request worked. `201 Created` means a new resource was created — a good API returns this after a POST, often with the new resource's URL in a `Location` header. `204 No Content` means success with nothing to return, common after a DELETE.
+- **3xx — Redirection.** `301 Moved Permanently` and `304 Not Modified` matter mostly for caching. A `304` tells a client its cached copy is still fresh, so the server sends no body at all.
+- **4xx — Client error.** The request was wrong and retrying it unchanged will fail again. `400 Bad Request` means the data was malformed. `401 Unauthorized` means authentication is missing or invalid. `403 Forbidden` means the caller is authenticated but not allowed to do this. `404 Not Found` means the resource does not exist. `429 Too Many Requests` means the caller has hit a rate limit.
+- **5xx — Server error.** The request was fine but the server failed. `500 Internal Server Error` is the generic failure. `502 Bad Gateway` and `503 Service Unavailable` usually mean a downstream service or an overloaded server.
+
+The `401` versus `403` distinction trips up beginners, but it is simple once you see it: `401` is "I don't know who you are," and `403` is "I know who you are, and the answer is no." A good API also explains itself in the body when it returns an error, with a machine-readable code and a human-readable message, so the client can show the user something useful instead of a bare number.
+
+## Authentication: proving who you are
+
+A public API that anyone can call with no limits would be abused within hours. So most APIs require callers to prove who they are, and the proof travels in a header on every request. The common methods form a ladder of security and complexity.
+
+The simplest is an **API key**: a long random string the provider gives you, sent in a header like `X-Api-Key`. Keys are easy to issue and easy to revoke, and they identify which application is calling. Their weakness is that anyone who sees the key can use it, so keys must travel over HTTPS and never be baked into public client-side code, where anyone can read them.
+
+A step up is **token authentication**, most often a bearer token. The client logs in once, receives a token, and sends it in an `Authorization: Bearer <token>` header with every request. Tokens can expire — typically in minutes or hours — which limits the damage if one leaks. Many APIs use JSON Web Tokens, or JWTs, which are self-contained: the token itself carries claims like the user ID and expiry time, signed so the server can verify them without looking anything up.
+
+The strongest common method is **OAuth 2.0**, the protocol behind "Sign in with Google" buttons. Instead of the app ever seeing your password, you grant it a limited permission — an access token scoped to specific actions — which you can revoke at any time. OAuth is more work to implement, which is why it appears mostly on APIs that touch user data: social networks, email, cloud storage, payment providers.
+
+Whichever method is used, the rules are the same: credentials go in headers, never in URLs (URLs get logged everywhere); everything travels over HTTPS, so credentials cannot be read on the wire; and tokens expire, so a leaked token has a short shelf life. An API that returns your password in a response, or accepts credentials over plain HTTP, is not an API to trust.
+
+## Versioning, pagination, and rate limits
+
+Three practical problems appear in every API that survives contact with real users, and the solutions are worth knowing before you build or consume one.
+
+**Versioning.** APIs change, but existing clients cannot be broken overnight. So providers version their APIs, most often in the URL: `/v1/users`, `/v2/users`. When version 2 launches, version 1 keeps working for months or years, giving clients time to migrate. The discipline that makes versioning work is restraint: never change the meaning of an existing field, never remove a field clients depend on, only add.
+
+**Pagination.** A request for "all users" might match ten million rows, and no API sends them all at once. Instead it sends a page, typically 20 to 100 items, with a way to ask for the next one: an offset (`?page=3&limit=50`) or a cursor, an opaque token pointing at where the last page ended. Cursor pagination is preferred for data that changes, because offset pagination can skip or repeat items if rows are inserted or deleted between requests.
+
+**Rate limits.** To protect themselves from accidents and abuse, APIs cap how many requests a caller may make: perhaps 100 per minute, or 10,000 per day. The limit is usually communicated in response headers, and exceeding it returns `429 Too Many Requests`, often with a `Retry-After` header saying how long to wait. Well-behaved clients read those headers, slow down, and retry with backoff — waiting 1 second, then 2, then 4 — instead of hammering the server in a tight loop.
+
+## Errors, retries, and the network's lies
+
+The network is unreliable, and APIs must be designed for that fact. A request can fail in several ways, and each one demands a different response from the client:
+
+- **The server answers with a 4xx error.** The request itself was wrong. Do not retry it — fix the request first.
+- **The server answers with a 5xx error.** The server failed. Retry, but with backoff, and only a few times.
+- **The request times out.** This is the treacherous case. The client does not know whether the server received the request. If the request was a GET, retry freely — it is safe. If it was a POST that creates something, retrying blindly might create a duplicate, which is exactly the problem idempotency keys solve: the client sends a unique key with the request, and the server uses it to recognize a retry and return the original result instead of doing the work twice.
+
+Good APIs help their clients through all of this by being predictable: the same request always produces the same shape of response, and errors carry structured codes. The difference between an API developers love and one they curse is rarely the features — it is whether the API behaves the same way twice.
+
+## REST is not the only style
+
+REST dominates, but two other styles are common enough to recognize.
+
+**GraphQL** lets the client describe exactly what data it wants in a single query, and the server returns exactly that — no more, no less. Instead of calling five REST endpoints to assemble a page, the client sends one query asking for a user, their recent orders, and each order's items. The trade-off is complexity: GraphQL servers are harder to build and cache, because every query is different, and a single bad query can ask for an enormous amount of data.
+
+**Webhooks** flip the direction. Instead of the client asking the server "anything new?", the server calls the client when something happens — a payment succeeds, a file finishes processing, a message arrives. The client registers a URL, and the server sends an HTTP POST to it on each event. Webhooks are how payment providers tell your app a charge cleared without your app polling them every minute.
+
+Most systems mix styles: REST for everyday operations, GraphQL for a flexible client-facing layer, webhooks for events. Knowing which tool fits which job matters more than loyalty to one style.
+
+## Frequently asked questions
+
+**Is an API the same thing as a web service?**
+Not quite. A web service is a system that provides functionality over the network, and an API is the interface through which you reach it. Every web service has an API, but an API can also exist inside a single machine — the operating system's functions, or a library's exported functions, are APIs too. "Web API" means the interface is reached over HTTP.
+
+**Do I need to learn a special language to use an API?**
+No. Any language that can send an HTTP request and parse JSON can use a web API, which is all of them. Tools exist to test APIs without writing code, and to generate client code from an API's description, but underneath it is always the same request and response.
+
+**What is the difference between REST and HTTP?**
+HTTP is the protocol — the rules for how requests and responses are formatted and delivered. REST is a style for designing APIs on top of HTTP. You can use HTTP without following REST, and many APIs do, but REST's conventions are what make an API predictable.
+
+**Why do APIs use JSON instead of sending a web page?**
+Because the client is a program, not a person. A web page mixes data with presentation — headings, styles, layout — which a program must scrape apart. JSON carries only the data, in a shape the program can parse directly, and it is far smaller.
+
+**What happens if an API changes and my app breaks?**
+That is what versioning prevents. If the provider follows the discipline, your app keeps calling version 1 while new clients use version 2. If a provider breaks its API without versioning, you must update your code — and consider whether that provider is worth depending on.
+
+## The bottom line
+
+A web API is an agreement between two systems, written in the language the web already speaks. The client sends an HTTP request — a method, a URL, headers, and optionally a body. The server sends back a status code, headers, and usually a JSON body. REST turns that exchange into a predictable discipline: resources with URLs, standard methods with precise meanings, stateless requests, honest status codes. Authentication proves who is calling, versioning protects existing clients, pagination keeps responses manageable, and rate limits keep everyone polite.
+
+None of this requires exotic technology. The same protocol that loads a web page also powers the APIs behind weather apps, payment systems, maps, and messaging. Once you can read a request and a response, you can use any API — and once you understand why the conventions exist, you can design one that other developers will actually enjoy using.

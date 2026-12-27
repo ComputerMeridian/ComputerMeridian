@@ -1,0 +1,163 @@
+import { Callout } from '@/components/Callout';
+
+Every program you run — a web browser, a video game, the operating system itself — is ultimately a list of instructions, and the processor is the machine that carries them out, one by one, billions of times per second. It sounds almost too simple to explain the whole of computing, yet that simple loop is exactly what happens inside your laptop, your phone, and the servers that run the internet. The central processing unit, or CPU, fetches an instruction from memory, works out what it means, executes it, and then moves on to the next one. Everything else — windows, files, networks, graphics — is built on top of that loop.
+
+This guide explains how that loop works in practice: what an instruction really is, where the CPU keeps its working data, how the memory hierarchy feeds it fast enough, and the clever tricks — pipelining, branch prediction, out-of-order execution — that let a modern chip do far more than one thing per clock tick. No electronics background is needed; we will build up from switches to a working mental model of a processor.
+
+<Callout title="The short version" tone="green">
+A CPU is a machine that endlessly repeats three steps: fetch an instruction from memory, decode what it asks for, and execute it. The program counter tracks which instruction is next, registers hold the data being worked on, and the clock sets the pace. Modern CPUs speed the loop up with caches, pipelines, and multiple cores — but the loop itself has not changed since the first computers.
+</Callout>
+
+## What a CPU actually is
+
+Strip away the marketing and a CPU is a slab of silicon containing billions of tiny switches called **transistors**. A transistor is a switch that can be on or off, and by wiring switches together you can build circuits that do arithmetic: add two numbers, compare two values, decide which of two paths to take. A modern processor contains tens of billions of them, organised into functional blocks that each do one job — adding numbers, multiplying, loading data from memory, and so on.
+
+The CPU does not think, and it does not understand your program. It is a machine for following instructions with absolute literalness. If you give it a sequence that adds two numbers and stores the result, it will do exactly that, every time, without ever wondering why. The magic of computing comes from the fact that a long enough sequence of such simple steps can produce anything: a spreadsheet, a video call, a chess engine, a language model.
+
+A processor's speed is usually quoted as a **clock speed** in gigahertz (GHz) — billions of cycles per second. The clock is a metronome: a crystal that produces a regular electrical pulse, and on each pulse (each "tick") the CPU advances its work by one step. A 3 GHz processor ticks three billion times per second. But clock speed alone does not tell you how fast a CPU is, because different designs do different amounts of work per tick. A modern chip may complete several instructions per tick, while an older design needed several ticks per instruction. What matters is the combination of clock speed and how much work happens in each cycle.
+
+## The fetch–decode–execute cycle
+
+The heart of every CPU is a three-step loop called the **instruction cycle**, and it runs from the moment the machine is switched on until it is switched off:
+
+1. **Fetch** — the CPU reads the next instruction from memory.
+2. **Decode** — the CPU works out what the instruction is asking for.
+3. **Execute** — the CPU carries out the instruction.
+
+Then the loop repeats, with the next instruction. This is all a CPU ever does. Your browser is not doing something fundamentally different from a pocket calculator; it is just running a vastly longer and more intricate sequence of these same three steps.
+
+The CPU keeps track of where it is in the program with a special register called the **program counter** (PC). The program counter holds the memory address of the next instruction to fetch. After fetching an instruction, the CPU increments the program counter so it points at the following instruction. Most of the time the program simply flows forward, one instruction after another. When the program needs to make a decision or repeat something — an `if` statement or a loop — an instruction changes the program counter to a different address, and execution jumps there. That is how control flow works at the lowest level: a jump is nothing more than a new value written into the program counter.
+
+## What an instruction looks like
+
+A program stored in memory is not text. It is a sequence of numbers, and each number encodes an instruction. An instruction has two parts: an **opcode**, which says what operation to perform, and **operands**, which say what data to operate on. The classic analogy is a recipe: the opcode is the verb ("add", "move", "compare"), and the operands are the ingredients (which registers, which memory address, which constant value).
+
+Here is a small example in a readable assembly-style notation, the kind of thing a compiler produces from a simple line of code like `total = price + tax`:
+
+```asm
+LOAD  R1, [price]    ; copy the value at memory address "price" into register R1
+LOAD  R2, [tax]      ; copy the value at address "tax" into register R2
+ADD   R3, R1, R2     ; add R1 and R2, put the result in R3
+STORE [total], R3    ; write R3 back to the memory address "total"
+```
+
+Each of these four lines is one instruction. The real machine code is binary — a string of ones and zeros that the CPU's decoder understands — but the structure is the same. Notice how much work is just moving data around: most instructions in a real program are loads and stores, shuttling values between memory and registers, with relatively few doing arithmetic. A typical program spends the majority of its time fetching data, not computing with it, which is why the memory system matters so much.
+
+## Registers: the CPU's workbench
+
+If memory is the warehouse, registers are the workbench. A **register** is a tiny, extremely fast storage slot built directly into the CPU. There are only a few dozen of them, each holding a single value — typically 64 bits on a modern processor — but they can be read and written in a single clock cycle, with no waiting.
+
+Registers have specific jobs. Some are general-purpose, free for the program to use as scratch space. Others have dedicated roles: the program counter we already met, the **stack pointer** (which tracks the top of the call stack, the region of memory where function calls and local variables live), and the **status register** (which records the results of the last comparison, such as whether two numbers were equal or whether an addition overflowed). When a function is called, the CPU pushes the return address onto the stack so it knows where to come back to; when the function finishes, it pops the address back into the program counter. That is all a function call is at the machine level — a jump there and a jump back, with the return address saved on the stack.
+
+The scarcity of registers is one of the things a compiler worries about most: a program may have thousands of variables alive at once, but only a handful of registers to hold them, so the compiler must constantly decide which values deserve a register and which must be "spilled" back to memory.
+
+## The instruction set: the CPU's vocabulary
+
+The set of instructions a CPU understands is called its **instruction set architecture** (ISA). It is the contract between the hardware and the software: a program compiled for one ISA will not run on a CPU that speaks another. The two dominant ISAs today are **x86-64**, used in most desktop and laptop computers, and **ARM**, used in nearly every phone and tablet and increasingly in laptops and servers.
+
+| Feature | x86-64 (CISC) | ARM (RISC) |
+|---|---|---|
+| Design philosophy | Complex instructions that do more per instruction | Simple instructions that each do one small thing |
+| Typical instruction | Can load from memory, add, and store in one step | Separate instructions for load, add, and store |
+| Where you find it | Most desktops, laptops, and servers | Phones, tablets, Apple Silicon Macs, many servers |
+| Power efficiency | Generally higher power draw | Generally lower power draw per unit of work |
+| Code size | Often smaller programs (fewer instructions) | Often more instructions for the same task |
+| Decoder complexity | Complex, because instructions vary in length | Simpler, because most instructions are the same size |
+
+The labels describe a design philosophy, not a hard boundary — modern x86 chips internally translate complex instructions into simpler micro-operations that look a lot like RISC instructions, and modern ARM chips have added complex instructions of their own.
+
+## Memory: the hierarchy that makes it fast
+
+A CPU can execute billions of instructions per second, but main memory (RAM) is far slower than the CPU. If the processor had to wait for RAM on every fetch, it would spend most of its time idle. The solution is a **memory hierarchy**: small amounts of very fast memory close to the CPU, backed by larger and slower memory further away.
+
+| Level | Typical size | Speed | What it holds |
+|---|---|---|---|
+| Registers | A few dozen values | Instant (same cycle) | Data being worked on right now |
+| L1 cache | Tens of kilobytes per core | A few cycles | The hottest instructions and data |
+| L2 cache | Hundreds of kilobytes per core | Around a dozen cycles | Recently used instructions and data |
+| L3 cache | Tens of megabytes, shared | A few dozen cycles | Data shared between cores |
+| Main memory (RAM) | Gigabytes | Hundreds of cycles | Everything the running programs need |
+| Storage (SSD/disk) | Terabytes | Millions of cycles | Everything else |
+
+A **cache** is a small, fast memory that keeps copies of the data the CPU is most likely to need next. When the CPU asks for data, it checks the L1 cache first; if the data is there — a **cache hit** — it arrives in a few cycles. If not — a **cache miss** — the CPU looks in L2, then L3, then RAM, each step slower than the last. Because programs tend to use the same data repeatedly and to access memory addresses near the ones they just used — a principle called **locality** — caches hit far more often than they miss, and the processor rarely has to wait for RAM.
+
+This is also why the order you access data can matter more than the amount of data. A program that walks through an array in order will hit the cache constantly, because fetching one element pulls its neighbours into the cache too. The same program accessing the array in a random order will miss the cache constantly and run many times slower, even though it does the same number of operations.
+
+## Pipelining: the assembly line
+
+Fetching, decoding, and executing an instruction takes several steps, but the CPU does not have to finish one instruction before starting the next. Instead, it uses a **pipeline**: while one instruction is being executed, the next is being decoded, and the one after that is being fetched. Like an assembly line in a factory, several instructions are in flight at once, each at a different stage.
+
+A classic five-stage pipeline works like this:
+
+- **Fetch** — read the instruction from memory.
+- **Decode** — work out what the instruction means and which registers it needs.
+- **Execute** — perform the operation in the arithmetic logic unit (ALU).
+- **Memory** — read or write memory, if the instruction needs it.
+- **Write back** — store the result in a register.
+
+With all five stages busy, the CPU can finish one instruction per clock cycle on average, even though any single instruction takes five cycles to get through. The catch is that the pipeline only works smoothly when instructions are independent. If an instruction needs a result that the previous instruction has not finished computing, the pipeline must wait — a **stall**. And when the program jumps to a new address, every instruction already in the pipeline is suddenly wrong and must be thrown away — a **pipeline flush**. Modern CPUs have pipelines ten or twenty stages deep, so a flush is expensive, and a great deal of processor design is about keeping the pipeline full.
+
+## Branch prediction: guessing the future
+
+Every `if` statement and every loop is a **branch**: a point where the program counter may go one way or another. The problem for a pipelined CPU is that it must fetch the next instruction before it knows which way the branch goes. Waiting would stall the pipeline, so instead the CPU **predicts**.
+
+A **branch predictor** is a piece of hardware that keeps a record of how each branch has behaved in the past and guesses which way it will go this time. Loops are highly predictable — a loop that has repeated a thousand times will probably repeat again — so a simple predictor that bets on history gets it right the overwhelming majority of the time. When the prediction is right, the pipeline never stalls and the branch costs nothing. When it is wrong, the CPU must discard the instructions it fetched on the wrong path and start again, which costs a dozen or more cycles.
+
+Branch prediction is why the same code can run at very different speeds depending on its data. A loop that always takes the same branch is nearly free; a loop that takes a different branch each time, unpredictably, forces the CPU to flush its pipeline again and again. It is also, famously, a source of security problems: the Spectre vulnerability, disclosed in 2018, exploited the fact that a CPU speculatively executes instructions on a predicted path before knowing the prediction was correct, leaving traces in the cache that a clever attacker can read.
+
+<Callout title="A useful rule of thumb" tone="orange">
+If your code's speed depends on a branch, make the branch predictable. Sorting data before a loop, or restructuring a condition so the common case comes first, can make a real difference — not because the work is less, but because the CPU stops guessing wrong.
+</Callout>
+
+## Doing more than one thing at a time
+
+Pipelining squeezes more work out of a single stream of instructions, but modern CPUs go further. Three techniques work together:
+
+**Superscalar execution.** A superscalar CPU has several execution units — several adders, several load/store units — and can start multiple independent instructions in the same clock cycle. A four-wide superscalar core can, in the best case, finish four instructions per cycle.
+
+**Out-of-order execution.** Real programs are full of dependencies: instruction B needs the result of instruction A. An out-of-order CPU looks ahead in the instruction stream, finds instructions whose inputs are already ready, and executes them first, while the ones still waiting for data sit in a queue. The results are then put back in the original order before they become visible to the program. The program behaves exactly as if instructions ran in order, but the hardware is free to rearrange the work behind the scenes. This is a large part of why a modern CPU is fast even on code that was never optimised for it.
+
+**Simultaneous multithreading.** When one thread of execution stalls — waiting for memory, say — its execution units sit idle. Simultaneous multithreading (SMT, known as Hyper-Threading on Intel chips) lets a single core hold the state of two threads at once and fill the gaps in one thread's work with instructions from the other.
+
+## Multicore: more CPUs on one chip
+
+Around the mid-2000s, chip designers hit a wall: raising clock speeds further produced too much heat. The industry's answer was to put several complete CPUs — **cores** — on a single chip. A laptop today might have eight or sixteen cores; a phone has a mix of fast cores and efficient cores; a server can have more than a hundred.
+
+Each core is an independent processor with its own registers, pipeline, and L1/L2 caches, sharing the L3 cache and main memory. A program that can split its work into independent pieces — rendering different parts of a scene, handling different network connections — can run those pieces on different cores simultaneously and finish much faster. But a program that is inherently sequential, one step depending on the last, gains nothing from extra cores. This is the content of **Amdahl's law**: the speedup from parallel hardware is limited by the fraction of the work that cannot be parallelised. If half your program is sequential, even an infinite number of cores can at most double its speed.
+
+That is why adding cores has not made every program faster, and why the most important performance question for software today is often not "how fast is one core?" but "how much of this work can be split up?" Video encoding, image processing, and scientific simulation split beautifully. A single chain of dependent calculations does not split at all.
+
+## Why your computer feels fast — or slow
+
+With this model in place, most everyday performance mysteries have simple explanations:
+
+- **A program that waits on the disk or network feels slow** because the CPU is idle while data arrives, no matter how fast the processor is. A fast SSD or a good network connection matters more than a faster CPU for many tasks.
+- **A laptop that gets hot and slows down** is usually **thermal throttling**: the CPU deliberately reduces its clock speed to avoid overheating. The same laptop is fast when cool and slow when hot.
+- **More RAM helps when programs run out of it**, because without enough RAM the operating system must swap data to storage, which is far slower than memory. Adding RAM does not make the CPU faster; it stops the CPU from waiting.
+- **A single-threaded task on a sixteen-core machine** uses one core, and its speed depends on that core's performance, not on the core count. That is why a fast single core still matters.
+
+## Frequently asked questions
+
+### How many instructions can a CPU execute per second?
+
+A modern desktop CPU running at around 4–5 GHz with a wide superscalar design can retire several instructions per cycle, so its peak is in the tens of billions of instructions per second. Real programs run well below the peak, because they stall on memory, branches, and dependencies. The useful measure is not the peak but the sustained rate on real workloads, which is why benchmarks run actual programs rather than counting instructions.
+
+### What is the difference between a CPU and a GPU?
+
+A CPU has a small number of powerful cores designed to run one complex stream of instructions very fast, with sophisticated prediction and out-of-order execution. A GPU has thousands of small, simple cores designed to run the same operation on many pieces of data at once. Graphics, machine learning, and scientific computing fit the GPU's shape; running an operating system or a web browser does not. The two are complementary, not competitors.
+
+### Does a higher clock speed always mean a faster CPU?
+
+No. Clock speed is only one factor. A chip that does more work per cycle can be faster at a lower clock speed, and a chip with a higher clock speed can be slower if it stalls more often or has a less efficient design. Comparing clock speeds is only meaningful between chips of the same design. Between different designs, the honest comparison is a benchmark on the work you actually do.
+
+### What happens when you turn a computer on?
+
+When power is applied, the CPU starts executing instructions from a fixed address in firmware (the BIOS or UEFI), which initialises the hardware and then loads the operating system's bootloader from storage into memory. The bootloader loads the kernel, the kernel starts the system services, and only then does the login screen appear. The CPU is fetching, decoding, and executing from the very first instant — it never does anything else.
+
+### Can a CPU run out of instructions?
+
+No. When a program finishes, the operating system simply points the CPU at another program's instructions — or, if there is nothing to do, at an idle loop that waits for the next interrupt. The CPU always has something to execute, even if that something is just waiting.
+
+## The bottom line
+
+A CPU is a machine that repeats three steps — fetch, decode, execute — billions of times a second. The program counter tracks the next instruction, registers hold the data in flight, and the memory hierarchy keeps the data flowing. Pipelines, branch prediction, out-of-order execution, and multiple cores are all ways of keeping that loop busy and hiding the waits, but they do not change the loop itself. Once you can see a program as a list of instructions and a processor as a machine that works through that list one step at a time, the rest of computing — operating systems, compilers, networks, applications — starts to look like what it is: layers of cleverness built on top of a beautifully simple idea.
