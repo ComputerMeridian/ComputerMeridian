@@ -1,0 +1,127 @@
+import { Callout } from '@/components/Callout';
+
+You press play, and two seconds later a video starts. It never stutters, never asks you to wait for a download, and if your connection gets worse, the picture gets slightly softer instead of stopping. Behind that boring, reliable experience sits one of the most impressive engineering systems ever built — a global network that moves an almost unimaginable amount of data every second. Video is the dominant traffic on the internet: depending on the year and the measurement, it accounts for roughly two-thirds of all bytes that cross the network. This post follows a single video from the server where it lives to the pixels on your screen, and explains every clever trick along the way.
+
+## A video is too big to send as a file
+
+The first problem is size. Raw video is enormous. A single second of 1080p video — 1,920 by 1,080 pixels, three colour values per pixel, 30 frames per second — is about 186 megabytes of raw data. One second. A two-hour film would be more than a terabyte. Nobody's internet connection could stream that, and no company could afford to store it, so the entire industry is built on a simple observation: most of that data is redundant.
+
+Compression is the art of throwing away what you will not miss. A video codec — a compressor-decompressor — does this in two ways. First, it compresses each frame like a photograph, using the same tricks JPEG uses: smooth areas of colour need fewer numbers than busy ones, and the human eye is less sensitive to fine detail in colour than in brightness. Second, and far more powerfully, it exploits the fact that consecutive frames are almost identical. In a scene of a person talking, the background does not change at all from one frame to the next. Instead of sending the whole picture again, the codec sends only the parts that moved. A typical compressed video is a few hundred times smaller than the raw version, and to your eyes it looks the same.
+
+The codec that dominates the web today is H.264 (also called AVC), which has been the default for more than a decade because every device can play it. Its successor, H.265 (HEVC), squeezes the same quality into roughly half the bytes but is tangled in patent licensing. The open alternative, AV1 — developed by a consortium including Google, Netflix, Amazon, and Mozilla — matches H.265's efficiency with no royalties, and is steadily taking over. Your device's support for these codecs is decided by hardware: modern phones and computers have dedicated chips that decode video with almost no battery cost, which is why watching video barely warms your phone while playing a game does.
+
+| Codec | Compression (vs H.264) | Licensing | Where you meet it |
+| --- | --- | --- | --- |
+| H.264 / AVC | Baseline | Patent pool, widely licensed | Almost everywhere |
+| H.265 / HEVC | ~50% smaller | Patent pool, expensive | Apple devices, 4K Blu-ray |
+| AV1 | ~30–50% smaller | Royalty-free | YouTube, Netflix, newer devices |
+| VP9 | ~30–50% smaller | Royalty-free | YouTube, older Android |
+
+## From one file to a thousand little pieces
+
+Even compressed, a video is still a big file, and streaming it as one download would be a bad design. If you clicked halfway through a two-hour film, you would have to wait for the first half to arrive before you could watch the second. If your connection dropped, you would lose everything. The solution, used by every major streaming service, is to chop the video into small segments — typically between two and ten seconds long — and deliver those segments one at a time over ordinary HTTP.
+
+This technique is called adaptive bitrate streaming, and the two dominant formats are HLS (HTTP Live Streaming, from Apple) and DASH (Dynamic Adaptive Streaming over HTTP, the open standard). The process works like this:
+
+1. **Encoding.** The original video is compressed several times at different quality levels — say 240p, 480p, 720p, 1080p, and 4K — each cut into the same small segments.
+2. **The manifest.** A small text file (a playlist in HLS, a manifest in DASH) lists every segment and every quality level, like a menu.
+3. **The player asks for segments.** Your video player downloads the manifest, picks a quality that fits your connection, and fetches the first segments.
+4. **It adapts, constantly.** Every few seconds the player measures how fast segments are arriving. If they come quickly, it switches to a higher quality for the next segments. If they arrive slowly, it drops to a lower one. This is why the picture softens instead of freezing when your Wi-Fi weakens — and why it sharpens again a few seconds later.
+
+<Callout title="Why it starts in two seconds" tone="green">
+Because the player only needs the first few seconds of video to begin, startup is fast: it downloads a handful of small segments and starts playing while the rest arrive in the background. The player also keeps a buffer — a few seconds of video held in reserve — so a brief hiccup in your connection is invisible to you.
+</Callout>
+
+There is one more cleverness hidden in the segment design. Because segments are fetched over plain HTTP — the same protocol as web pages — they pass through every cache, proxy, and firewall on the internet without special treatment. Early video systems used custom protocols that network operators had to support specially; adaptive streaming piggybacks on the most debugged protocol in history, which is a large part of why it works so reliably.
+
+## The CDN: the video is closer than you think
+
+When you press play on a popular video, the bytes almost certainly do not come from the company's central servers. They come from a content delivery network, a CDN — a fleet of thousands of small servers spread across the world, placed inside internet providers' data centres and in cities near viewers. Netflix calls its version Open Connect; YouTube, Cloudflare, and Akamai run some of the largest.
+
+Here is how the journey works. When a video becomes popular, copies of its segments are pushed out to CDN servers in the regions where people watch it. When you request the video, the service's DNS system — the internet's phone book — answers with the address of the CDN server nearest to you, not the distant origin server. Your player then downloads segments from a machine that might be in your own city, or even inside your internet provider's network. The result is less distance, less congestion, and a faster start.
+
+The CDN also absorbs the enormous scale of the problem. A single viral video might be watched by millions of people at once. If every one of them connected to the same server, it would collapse. With a CDN, the load is spread across thousands of machines, each serving the viewers near it. This is why a major live event — a sports final, a product launch — can be watched by a hundred million people simultaneously without the internet falling over. The load is distributed before it ever becomes a problem.
+
+- **Origin server:** the single source of truth, where the video is stored and encoded.
+- **CDN edge server:** a nearby cache that serves the segments to viewers in its region.
+- **DNS routing:** the mechanism that quietly points your player at the nearest edge server.
+- **Cache hit vs miss:** if the segment is already on the edge server, it is served instantly; if not, the edge server fetches it once from the origin and keeps a copy for the next viewer.
+
+## Live streaming: the same idea, on a stopwatch
+
+Recorded video is the easy case, because the whole file exists before anyone watches it. Live streaming is the same architecture with the clock running: the video is being captured right now, and it has to reach millions of people with as little delay as possible.
+
+A live broadcast starts at the camera or the broadcaster's software, which encodes the raw video in real time and sends it to an ingest server using a protocol designed for low latency, most often RTMP or the newer SRT. The ingest server hands the stream to a transcoder, which produces the same stack of quality levels as a recorded video, cuts them into segments, and publishes them to the CDN. Viewers' players then fetch segments exactly as before.
+
+The delay you experience — typically somewhere between a few seconds and half a minute — comes mostly from the buffer. Live players deliberately keep several segments in reserve so that a network hiccup does not cause a freeze in front of a live audience. Lower-latency variants exist: WebRTC-based streaming can get delay under a second, which is why video calls feel instant while a live sports stream lags behind the radio by twenty seconds. For a video call the trade-off is worth it; for a football match, a few seconds of delay is a fair price for a picture that never stutters.
+
+```bash
+# Inspect an HLS playlist — the manifest your player downloads first
+curl -s https://example.com/stream/master.m3u8
+
+# It lists one playlist per quality level:
+#   1080p.m3u8  (bandwidth 5,000,000)
+#   720p.m3u8   (bandwidth 2,800,000)
+#   480p.m3u8   (bandwidth 1,400,000)
+#   240p.m3u8   (bandwidth 800,000)
+```
+
+The manifest is plain text, and you can read one yourself with `curl`. It is an honest, readable design: a list of URLs, one per segment, with a bandwidth number next to each quality level. Everything your player does — choosing a quality, switching mid-stream, resuming after a pause — is visible in that little file.
+
+## What happens inside your player
+
+The last leg of the journey is the player itself — the app or the `<video>` element in your browser — and it does far more than show pictures. As segments arrive, the player feeds them into a media pipeline: a demuxer splits each segment into video and audio streams, the decoder turns compressed data back into frames (usually on a dedicated hardware chip), and the renderer puts those frames on the screen in sync with the audio. All of this happens dozens of times a second.
+
+Synchronization is the quiet hero here. Video and audio travel as separate streams, and they must stay aligned to within a few dozen milliseconds, or the result is the badly dubbed feeling of lips moving after the words. Each frame and each audio sample carries a timestamp, and the player uses those timestamps as the single source of truth, speeding up or slowing down playback by tiny amounts to keep them together. When you change the playback speed to 1.5x, the player does not just play frames faster — it resamples the audio so voices stay at a normal pitch, a trick called time-stretching.
+
+Digital rights management, or DRM, also lives in the player. Services like Netflix and Disney+ encrypt their segments so they cannot be copied by simply saving the files, and the player holds the decryption keys in a protected area of the device — a hardware enclave on modern phones and computers. This is why a video that plays perfectly in the official app may refuse to play in a browser without DRM support, and why screen recording a protected stream sometimes produces a black video: the system is designed to keep decrypted frames inside the protected path from the decoder to the display.
+
+## When it goes wrong: buffering, and why it happens
+
+Buffering — the spinning circle — is the visible symptom of the buffer running dry: the player has played everything it downloaded, and the next segment has not arrived yet. The causes are almost always one of four things:
+
+- **Your connection slowed down.** The player should have switched to a lower quality, but if the drop is sudden and severe, even the lowest quality may arrive too slowly.
+- **The CDN edge is overloaded or far away.** A rare event, but it happens during extraordinary spikes — a global live event, a sudden viral moment — when even a distributed network strains.
+- **Your device is busy.** Decoding video is cheap on modern hardware, but a phone running hot may throttle its processor, or a computer with a hundred tabs open may starve the player of attention.
+- **The segment itself is missing.** A misconfigured encoder, a failed upload, or a broken manifest can leave a hole in the playlist. Good players skip ahead; bad ones stall.
+
+The most common fix is also the most boring: a wired connection or a closer position to your router removes most of the variance that causes buffering, and lowering the quality manually gives the player more headroom than automatic switching alone. The industry's own solution has been to shrink segments — some services now use one-second segments — so the player can react to changing conditions faster, and to preload more aggressively when the connection is good.
+
+<Callout title="A useful rule of thumb" tone="orange">
+A smooth 1080p stream needs roughly 5 megabits per second of sustained bandwidth, 4K needs about 25, and the numbers are roughly double what the bitrate alone suggests — because your connection is never as steady as the average implies. If your speed test says 25 Mbps, a 4K stream will be fragile; if it says 100 Mbps, it will be comfortable.
+</Callout>
+
+## Who pays for all of this
+
+Streaming looks free to the viewer, but the infrastructure behind it is one of the most expensive systems on the internet — and the bill is paid in three different ways. Subscription services like Netflix charge viewers directly, and their largest single cost after content is delivery: the bandwidth and CDN capacity to serve billions of hours of video. Advertising-supported services like YouTube earn money from the ads shown before and during videos, which means the economics depend on keeping you watching: every second of buffering is not just an annoyance, it is lost advertising revenue. And a third group — the platforms that host video for others, from video calls to online courses — charges the people who publish the video, not the people who watch it.
+
+This money shapes the engineering. A service that pays per gigabyte delivered has a direct financial reason to compress better, cache more aggressively, and push bits through the cheapest path. That is one reason codecs keep improving: the jump from H.264 to AV1 is not just a technical achievement, it is a cost saving measured in billions of dollars a year across the industry. It is also why services care so much about the first two seconds of playback. Research consistently shows that viewers abandon a video quickly if it does not start promptly — and an abandoned viewer is a viewer who never sees an ad or a subscription prompt. Startup time is a business metric, not just an engineering one.
+
+The same economics explain a pattern you may have noticed: the same film can look different on different services, or even on the same service at different times of day. Streaming services encode every title multiple times — not only at different resolutions, but with different settings tuned by content type. A slow, dark drama compresses easily and needs little bitrate; a fast football match with constant camera movement needs far more. Some services now use per-title encoding, analysing each video and choosing the bitrate ladder that fits it best, rather than applying one fixed ladder to everything. It is a small optimisation, repeated across millions of titles, that saves a fortune in bandwidth.
+
+## The hidden cost: energy and the network
+
+Video's scale has a physical price. Moving two-thirds of the internet's traffic takes electricity — in data centres, in the networks between them, and in the billions of devices decoding it. The industry has spent the last decade making that cheaper: better codecs mean fewer bytes for the same picture, CDNs mean shorter journeys, and hardware decoders mean less battery per minute watched. AV1, the royalty-free codec, exists largely because of this pressure: shaving 30% off the bytes of every video on Earth is worth billions of dollars in bandwidth and energy.
+
+There is also a quieter trade-off in quality. The "4K" badge on a stream describes the resolution, not the bitrate, and a heavily compressed 4K stream can look worse than a generous 1080p one. Compression artefacts — blocky patches in dark scenes, smearing in fast motion, banding in smooth gradients — are the visible cost of squeezing a video into a small pipe. When viewers complain that a stream "doesn't look like 4K", the cause is usually not the resolution but the bitrate the service was willing to pay for.
+
+## Frequently asked questions
+
+**Why does video quality drop when my internet slows down?**
+Your player is switching to a lower-quality version of the same segments — that is adaptive bitrate streaming working as designed. It would rather show you a softer picture than stop the video entirely, and it switches back up when conditions improve.
+
+**Why is there a delay on live streams?**
+The delay is mostly the player's safety buffer, plus the time spent encoding, segmenting, and distributing the stream. Broadcasters accept a delay of seconds to tens of seconds in exchange for a picture that never freezes. Video calls use different technology (WebRTC) to achieve sub-second delay.
+
+**Do I need a fast connection to watch 4K?**
+Roughly 25 Mbps sustained, and ideally more. The advertised number on your internet plan is a maximum, not a guarantee, and real-world speeds vary with time of day and how many people share your connection.
+
+**What is the difference between HLS and DASH?**
+Both are adaptive bitrate streaming over HTTP. HLS was created by Apple and is the default on Apple devices; DASH is the open international standard and is used almost everywhere else. Modern players support both, and from a viewer's perspective they are indistinguishable.
+
+**Why can't I download a streaming video like a file?**
+Technically you often can — the segments are ordinary HTTP downloads — but services split, encrypt, and protect them precisely so that casual copying is difficult. Downloading for offline viewing is a feature services offer on their own terms, through their own apps.
+
+## The bottom line
+
+Video streaming works because it never tries to solve the hard problem directly. Sending a two-hour film as one enormous file would be slow, fragile, and wasteful — so the industry chopped it into seconds-long segments, compressed it until only the visible information remained, copied it onto servers near every viewer, and built players that adapt to conditions in real time. None of the pieces is exotic on its own: compression, HTTP, caching, and a little bit of clever buffering. The magic is in how they fit together, so well that pressing play feels like nothing happened at all. The next time a video starts in two seconds and never stutters, you will know how much engineering went into making it boring.

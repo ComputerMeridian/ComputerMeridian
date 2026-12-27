@@ -1,0 +1,175 @@
+import { Callout } from '@/components/Callout';
+
+Every web page you have ever opened — a news article, a shopping cart, a social media feed, this very page — is built on the same foundation. Beneath the colours, the animations, and the interactive widgets, every page is a plain text document written in a language that is over thirty years old: HyperText Markup Language, or HTML. It has no logic, no loops, no variables. It cannot calculate anything. And yet nothing on the web works without it, because HTML does the one job everything else depends on: it says what each piece of a page *is*.
+
+HTML is often the first language a new developer learns, and it is often the first one they stop thinking about. That is a mistake. A page written in sloppy HTML is harder to style, harder to make accessible, harder for search engines to understand, and harder for other developers to maintain. A page written in good HTML works almost by itself: screen readers can navigate it, search engines can read it, and browsers can render it sensibly even before a single line of CSS or JavaScript arrives. This guide explains how HTML actually works — from tags and the document tree to semantic markup, forms, and accessibility.
+
+<Callout title="The short version" tone="green">
+HTML is a markup language that describes the structure and meaning of a web page using elements: a start tag, content, and usually an end tag. The browser reads the document, builds a tree called the DOM, and renders it. Semantic elements like header, nav, main, article, and footer tell browsers, search engines, and screen readers what each part of the page means — not just how it looks. Learn the document structure and the semantic elements, and every other web technology becomes easier.
+</Callout>
+
+## What HTML actually is
+
+HTML stands for HyperText Markup Language, and each word matters. **HyperText** means text with links — the idea that a document can point to other documents, which is what turned isolated files into the web. **Markup** means the language does not describe actions or calculations; it annotates text, marking parts of it as headings, paragraphs, lists, or links. **Language** means it has a defined grammar, maintained as a living standard by the WHATWG and the W3C, and implemented by every browser.
+
+A web page is an HTML document, and an HTML document is a text file. You can open one in any text editor. What makes it a web page is that the browser knows how to read it. When you type a URL, the browser downloads the document, reads it from top to bottom, and builds a page from it. If the document is malformed, the browser does not give up — it repairs the mistakes as best it can and renders something anyway. This forgiveness is one of the web's greatest strengths and one of its greatest sources of confusion, because a page can look right while its underlying markup is a mess.
+
+## Elements, tags, and attributes
+
+Everything in HTML is built from **elements**. An element is usually made of three parts: a start tag, some content, and an end tag.
+
+```html
+<p>This is a paragraph element.</p>
+```
+
+The start tag `<p>` says "a paragraph begins here". The text in the middle is the content. The end tag `</p>` — note the slash — says "the paragraph ends here". Some elements have no content and no end tag; they are called **void elements**. An image, for example, is a single tag:
+
+```html
+<img src="photo.jpg" alt="A cat sitting on a windowsill">
+```
+
+Start tags can carry **attributes**, which are extra pieces of information written as name-value pairs inside the tag. In the image above, `src` tells the browser where to find the image file, and `alt` provides a text alternative that is shown if the image cannot load and read aloud by screen readers. Attributes are how HTML elements get their configuration: links get their destination from `href`, form fields get their names from `name`, and elements get their unique identity from `id` or their reusable grouping from `class`.
+
+A few rules govern all of this. Tags are written in lowercase by convention. Attribute values are wrapped in quotes. And elements nest: an element can contain other elements, but they must close in the reverse order they were opened — like properly nested brackets, never overlapping. `<strong><em>text</em></strong>` is correct; `<strong><em>text</strong></em>` is not, and while the browser will fix it, the result may not be what you intended.
+
+## The anatomy of a document
+
+Every HTML document follows the same skeleton. Here is the smallest complete page that is still valid:
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>My first page</title>
+</head>
+<body>
+  <h1>Hello, world</h1>
+  <p>This is a web page.</p>
+</body>
+</html>
+```
+
+Each line has a job:
+
+- **`<!DOCTYPE html>`** is not an element at all. It is a declaration that tells the browser to render the page in standards mode, using the modern rules rather than the quirks of the 1990s. Without it, browsers fall back to quirks mode and pages render inconsistently.
+- **`<html lang="en">`** is the root element that wraps the whole document. The `lang` attribute declares the page's language, which helps screen readers choose the right pronunciation and search engines classify the content.
+- **`<head>`** contains information *about* the document that is not displayed on the page itself: the character encoding, the page title, links to stylesheets, and metadata for search engines and social media previews.
+- **`<meta charset="utf-8">`** declares the character encoding. UTF-8 can represent essentially every character in every language, and it should be the first thing in the head so the browser decodes the rest of the document correctly.
+- **`<title>`** sets the text shown in the browser tab and used as the default name for bookmarks. It is also one of the strongest signals search engines use to understand what a page is about.
+- **`<body>`** contains everything the reader actually sees: headings, paragraphs, images, links, forms, and everything else.
+
+This skeleton is the same for a personal blog and for a billion-user social network. The difference is only what goes inside the body.
+
+## From text to a tree: the DOM
+
+When the browser reads an HTML document, it does not keep it as text. It parses it into a tree structure called the Document Object Model, or DOM. Every element becomes a node in the tree, nested exactly the way the tags are nested in the document. A page with a heading and two paragraphs becomes a small tree: the `html` node at the root, with `head` and `body` as its children, and the heading and paragraphs as children of `body`.
+
+```html
+<body>
+  <article>
+    <h1>How HTML works</h1>
+    <p>First paragraph.</p>
+    <p>Second paragraph.</p>
+  </article>
+</body>
+```
+
+The DOM is the reason HTML, CSS, and JavaScript can work together. CSS selectors match nodes in the tree — `article p` means "every paragraph node inside an article node". JavaScript reads and changes the tree: it can add a node, remove one, or change an attribute, and the browser re-renders the page to match. The HTML document is the recipe; the DOM is the dish the browser actually serves. And because the DOM is a tree, the relationships matter: a node's **parent** is the element that contains it, its **children** are the elements it contains, and its **siblings** are the elements at the same level. Developers talk about "walking the tree" because so much of web work is navigating these relationships.
+
+This is also why closing tags matter. If you open a `<div>` and never close it, the browser has to guess where it ends, and its guess changes the shape of the tree — which can change how CSS selectors match and how JavaScript finds elements. Well-formed HTML produces a predictable tree; sloppy HTML produces a tree that depends on the browser's error-recovery rules.
+
+## Semantic HTML: meaning, not just looks
+
+The oldest HTML elements describe appearance by accident: `<b>` makes text bold, `<i>` makes it italic. Modern HTML prefers elements that describe *meaning*. A `<nav>` element says "this is navigation". An `<article>` says "this is a self-contained piece of content". A `<footer>` says "this is the closing section of a page or section". These are called **semantic elements**, and they exist so that something other than a human eye can understand the page.
+
+| Element | Meaning | Typical use |
+|---|---|---|
+| `<header>` | Introductory content | Page header, article title block |
+| `<nav>` | Navigation links | Menus, tables of contents |
+| `<main>` | The page's main content | The one primary content area |
+| `<article>` | Self-contained content | A blog post, a news story |
+| `<section>` | A thematic grouping | A chapter of a page |
+| `<aside>` | Tangentially related content | Sidebars, pull quotes |
+| `<footer>` | Closing content | Copyright, contact links |
+| `<figure>` / `<figcaption>` | An illustration with a caption | Images, diagrams, code samples |
+
+Why does this matter? Three audiences read your HTML, and only one of them is a sighted human. **Search engines** use semantic structure to understand what a page is about; a heading inside an `<article>` carries more weight than the same text inside a generic `<div>`. **Screen readers** use it to navigate: a blind user can jump from heading to heading, or skip straight to the `<main>` content, but only if the page actually uses those elements. And **other developers** — including your future self — use it to understand a page at a glance. `<div class="header">` tells a reader nothing that `<header>` does not say more clearly, in fewer characters, with no class needed.
+
+Headings deserve special attention. There are six levels, `<h1>` through `<h6>`, and they form an outline of the document. A page should have one `<h1>` — its main title — and the levels should not be skipped: an `<h3>` should not follow an `<h1>` directly, because the outline is broken. This outline is how screen readers build a table of contents for the page, and how search engines judge the relative importance of the content. Using a heading just to make text big is a common mistake; if the text is not actually a heading, style a paragraph instead.
+
+## Links, images, and media
+
+Two elements made the web what it is. The anchor, `<a>`, creates a hyperlink — the "hyper" in hypertext. Its `href` attribute holds the destination, and its content is the clickable text:
+
+```html
+<a href="/guides">Read the guides</a>
+```
+
+Good link text describes the destination: "Read the guides" tells the reader where the link goes, while "click here" tells them nothing, especially to a screen reader user who may be listening to a list of links read out of context. Links can also point to places within the same page, using an `id` as the target, which is how "back to top" links and tables of contents work.
+
+The image element, `<img>`, embeds a picture. It is a void element — no end tag — and it needs two attributes to do its job well: `src` for the file, and `alt` for the text alternative. The `alt` text is one of the most commonly neglected parts of HTML, and one of the most important. It is read aloud to blind users, shown when the image fails to load, and indexed by search engines. A good `alt` text describes the image's content and purpose: "A bar chart showing monthly visitors rising from 1,000 to 8,000" is useful; "image" is not. Decorative images that add nothing should have an empty `alt=""`, which tells assistive technology to skip them entirely.
+
+Modern HTML also has dedicated elements for other media: `<video>` and `<audio>` embed playable media with built-in controls, `<picture>` lets the browser choose between image files for different screen sizes, and `<iframe>` embeds another page — commonly a map or a video player — inside the current one. All of them share the same philosophy: the element describes what the content is, and the browser decides how to present it.
+
+## Forms: how the web talks back
+
+Everything so far has been one-way: the page tells the reader something. Forms are how the reader talks back. A `<form>` wraps a set of input elements — text fields, checkboxes, radio buttons, dropdowns, and a submit button — and when the user submits it, the browser sends the data to a server.
+
+```html
+<form action="/subscribe" method="post">
+  <label for="email">Email address</label>
+  <input type="email" id="email" name="email" required>
+  <button type="submit">Subscribe</button>
+</form>
+```
+
+Three details in this small example carry most of good form design. The `<label>` element, connected to its input by the `for` and `id` attributes, gives the field a proper name — clicking the label focuses the field, and screen readers announce the label when the field is reached. The `type="email"` attribute does two jobs at once: on mobile it brings up a keyboard with an `@` key, and the browser checks the value looks like an email address before submitting. And `required` tells the browser to refuse an empty submission, with a built-in error message, before any JavaScript runs.
+
+The `method` attribute chooses how the data travels: `get` puts it in the URL, which is appropriate for a search form whose results can be bookmarked, while `post` sends it in the request body, which is appropriate for anything that changes something on the server — a subscription, a comment, an order. Getting this distinction right is not a nicety; it is how the web's architecture expects forms to behave.
+
+## Accessibility: HTML for everyone
+
+Roughly one person in six lives with a significant disability, and many more use the web in ways designers never imagined: with a keyboard instead of a mouse, with a screen magnifier, with a voice assistant, or on a tiny screen in bright sunlight. Accessible HTML is not a feature to add at the end; it is a consequence of writing HTML the way it was designed to be written.
+
+- **Use real elements for real jobs.** A button should be a `<button>`, not a `<div>` with a click handler. A real button can be reached by keyboard, activated with Enter or Space, and announced as a button by screen readers — a `<div>` does none of that without a great deal of extra work.
+- **Give every image meaningful `alt` text**, and an empty `alt` for decorative images.
+- **Label every form field**, and group related fields with `<fieldset>` and `<legend>`.
+- **Use headings in order** so the page has a real outline.
+- **Make sure links make sense out of context**, because screen reader users often navigate by jumping between links.
+- **Do not rely on colour alone** to convey information; pair it with text or shape.
+
+None of this requires special tools or extra frameworks. It is mostly a matter of choosing the right element for the job, which is what semantic HTML is for in the first place. The accessible way to build a page and the correct way to build a page are, in HTML, very nearly the same thing.
+
+## Common mistakes and how to avoid them
+
+**Div soup.** A page made entirely of `<div>` elements with class names is the most common HTML mistake. It works visually, but it throws away all the meaning that browsers, search engines, and assistive technology rely on. Reach for `<header>`, `<nav>`, `<main>`, `<article>`, `<section>`, `<footer>`, `<button>`, and `<ul>` first, and use `<div>` only for the generic containers that are genuinely left over.
+
+**Skipping heading levels.** Going from `<h1>` straight to `<h3>` breaks the document outline. If the text does not look right at the correct level, fix it with CSS, not by choosing the wrong heading.
+
+**Forgetting the viewport meta tag.** On mobile, a page without `<meta name="viewport" content="width=device-width, initial-scale=1">` renders at desktop width and shrinks to fit, producing tiny unreadable text. One line in the head fixes it.
+
+**Inline styles everywhere.** Putting `style="..."` attributes on elements works, but it mixes presentation back into the document, makes the same style impossible to reuse, and defeats the whole separation of concerns that HTML and CSS exist to provide. Keep styling in a stylesheet.
+
+**Unclosed or overlapping tags.** Browsers will repair them, but the repair may not match your intention, and the resulting DOM can surprise you. A validator — the W3C's free validator is the standard one — catches these in seconds.
+
+## Frequently asked questions
+
+**Is HTML a programming language?**
+Not in the usual sense. HTML has no variables, no loops, and no conditions; it cannot compute anything. It is a markup language: it describes structure and meaning. That said, modern HTML includes elements with real behaviour — a `<details>` element can expand and collapse, a form can validate its own inputs — so the line is blurrier than it used to be. The honest answer is that HTML is not a programming language, but it is a language that programs (browsers) execute.
+
+**Do I still need HTML if I use a framework like React?**
+Yes — frameworks generate HTML; they do not replace it. A React component ultimately renders elements, and the same rules about semantics, headings, labels, and alt text apply. In fact they matter more, because frameworks make it easy to build everything from generic `<div>` elements and lose the meaning entirely.
+
+**What is the difference between HTML and XHTML?**
+XHTML was an attempt to make HTML follow the strict rules of XML: every tag closed, every attribute quoted, no forgiveness. It never took over, and modern HTML5 returned to a forgiving parser with a defined error-recovery algorithm. Today, XHTML is a historical footnote; HTML5 is the standard.
+
+**How do I know if my HTML is valid?**
+Run it through the W3C Markup Validation Service. It is free, and it reports every error with a line number. Valid HTML is not a badge of honour — browsers tolerate invalid HTML — but validation catches the mistakes that cause real problems, like unclosed elements and duplicate IDs.
+
+**Can a page work with HTML alone?**
+Yes, and it should. A page written in clean HTML is readable, navigable, and usable before any CSS or JavaScript loads. This principle has a name — progressive enhancement — and it is the reason the web still works on slow connections, old devices, and text-only browsers. Style and interactivity are layers on top of a solid document, not replacements for one.
+
+## The bottom line
+
+HTML is the skeleton of every web page, and like a skeleton, it works best when it is sound and invisible. Its job is to say what things are: this is a heading, this is a paragraph, this is navigation, this is a form field. The browser turns that description into a tree, the DOM, and everything else — CSS, JavaScript, search engines, screen readers — builds on the tree. Write semantic HTML, close your tags, label your forms, describe your images, and keep your headings in order. Do that, and your pages will be faster to build, easier to maintain, understandable by search engines, and usable by everyone. The fanciest framework in the world cannot rescue a page whose HTML does not mean what it says.

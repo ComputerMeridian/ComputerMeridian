@@ -1,0 +1,149 @@
+import { Callout } from '@/components/Callout';
+
+You type a question into a small box, press Enter, and in less than a second you get ten blue links. It feels like magic, and it feels instant — but behind that box is one of the largest engineering systems ever built. A search engine has already read a substantial fraction of the entire public web, organized it into an index it can search in milliseconds, and worked out, for your exact query, which pages deserve to come first. This post explains how that happens: crawling, indexing, and ranking, the three jobs every search engine performs, and the engineering that makes them work at the scale of billions of queries a day.
+
+## What a search engine actually does
+
+A search engine has three jobs, and they run on different schedules. Crawling is the slow, continuous work of discovering pages and fetching their content. Indexing is the work of organizing that content into a data structure that can be searched fast. Ranking is the work that happens at query time: given a question, decide which of the billions of indexed pages best answer it, and in what order to show them.
+
+The important thing to understand is that a search engine never searches the live web when you ask a question. That would take far too long. It searches its own copy — the index — which was built in advance. Your query is answered from that index, and the results are usually hours or days old, sometimes older. When a page changes, the engine does not know until its crawler comes back and re-reads it. The whole system is a trade-off between freshness and speed, and almost every design decision in search follows from it.
+
+The first web search tools were tiny by today's standards. Archie, built in 1990, indexed filenames on FTP servers. Then came tools that indexed page contents: Wandex, Aliweb, Lycos, and in 1995 AltaVista, the first engine that felt modern, indexing the full text of pages. Google arrived in 1998, built by two Stanford graduate students, Larry Page and Sergey Brin, around a new idea: a page's importance could be judged by how other pages linked to it. That idea, called PageRank, changed search from a keyword-matching exercise into a reputation system, and it is still the foundation of how ranking works today.
+
+## Crawling: how the web gets discovered
+
+Crawling starts with seeds: a list of known pages. From each page, the crawler extracts the links and adds the new addresses to a queue called the crawl frontier. It then works through that queue, fetching pages, extracting their links, and adding more addresses. The web is a graph, and the crawler walks it, one link at a time. A search engine with a large index runs thousands of crawlers in parallel, fetching millions of pages every day, forever — because the web never stops changing.
+
+But a crawler cannot simply download everything as fast as possible. Every fetch costs the site being crawled: bandwidth, server load, and log noise. So crawlers follow rules of politeness. They limit how many requests they make to a single site per second, they retry gently when a server is slow, and they respect the site owner's wishes as expressed in a file called `robots.txt`, placed at the root of a website. That file can say which parts of a site the crawler may visit and which it should leave alone — for example, admin pages, or the infinite calendar pages that some sites generate forever.
+
+Crawlers also have to decide what is worth fetching at all. The web contains an effectively infinite number of URLs: calendars with a link to every day forever, search-result pages that generate a new URL for every query, and faceted product listings that multiply combinations endlessly. These are called crawl traps, and a naive crawler can spend its whole budget walking in circles. Modern crawlers learn which URL patterns produce new content and which produce near-duplicates, and they stop following patterns that never lead anywhere new.
+
+<Callout title="Robots.txt is a request, not a lock" tone="green">
+A `robots.txt` file tells well-behaved crawlers where not to go, and the major search engines honor it. But it is a voluntary convention, not a security mechanism: it does not hide anything from a crawler that ignores it, and the file itself is public — anyone can read it. Never put sensitive paths in `robots.txt` expecting them to stay secret; if a page should not be found, protect it with authentication instead.
+</Callout>
+
+Sitemaps help crawlers too. A sitemap is an XML file, usually at `/sitemap.xml`, that lists a site's important pages and when each was last updated. It does not guarantee that a page will be indexed — the engine still decides — but it tells the crawler where to look first, which matters for large sites and for new pages that no other page links to yet. A brand-new page with no links pointing at it is nearly invisible to a crawler; a sitemap is one of the few ways to introduce it.
+
+Here is what those two files look like in practice:
+
+```text
+# robots.txt — which parts of the site crawlers may visit
+User-agent: *
+Disallow: /admin/
+Disallow: /search?
+Allow: /
+Sitemap: https://example.com/sitemap.xml
+```
+
+```xml
+<!-- sitemap.xml — the pages a site wants crawled first -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://example.com/how-search-engines-work</loc>
+    <lastmod>2026-11-27</lastmod>
+  </url>
+  <url>
+    <loc>https://example.com/about</loc>
+    <lastmod>2026-11-20</lastmod>
+  </url>
+</urlset>
+```
+
+Every engine also assigns each site a crawl budget: roughly, how much attention it is willing to spend on that site. Popular sites that change often get crawled constantly. A small site that rarely changes may be revisited every few days or weeks. This is why a new post on an established site can appear in search results within hours, while the same post on a brand-new site can take days: the crawler simply has not come back yet.
+
+## Indexing: turning pages into a searchable library
+
+Once a page is fetched, the engine has to decide what it is about and how to store it so that it can be found later. This is indexing, and its heart is a data structure called an inverted index.
+
+A normal book index maps a topic to the pages where it appears. An inverted index does the same thing for the web: it maps every word to the list of documents that contain it. For each term, the index stores which pages contain it, where in the page it appears, and how often. When you search for "how to bake sourdough," the engine looks up the postings lists for "bake" and "sourdough," finds the pages that contain both, and starts from there. Without an inverted index, every search would have to scan every page — billions of them — which would take far too long.
+
+Building the index involves several processing steps:
+
+1. **Parsing.** The raw HTML is stripped of markup, scripts, and styles. What remains is the visible text, plus signals like the title, headings, and link text pointing at the page.
+2. **Tokenization.** The text is split into individual terms. This is trickier than it sounds: in English, splitting on spaces mostly works, but languages like Chinese and Japanese have no spaces between words, and a good tokenizer has to know where one word ends and the next begins.
+3. **Normalization.** Words are reduced to a standard form so that different spellings of the same idea match. Common steps include lowercasing, removing stop words like "the" and "and" that appear everywhere, and stemming — reducing "running," "runs," and "ran" toward their shared root.
+4. **Link extraction.** The page's outgoing links are recorded, because links are votes: when many pages link to a page using particular words, that tells the engine what the linked page is about, even if those words never appear on the page itself.
+5. **Deduplication.** The web is full of near-identical pages: the same article behind different URLs, printer-friendly versions, pages that differ only in a sidebar. The index keeps one canonical copy and folds the duplicates into it, so results are not flooded with the same page five times.
+
+The index also stores far more than words. For each page it records its title, its headings, the words used in links pointing to it, its language, how fresh it is, and hundreds of other signals. The index is distributed across thousands of machines — no single server holds all of it — and it is built in layers: a huge base index rebuilt periodically, plus smaller, faster-updating layers for fresh content such as news, so that a story published an hour ago can still appear in results.
+
+## Ranking: deciding what comes first
+
+Crawling finds pages and indexing organizes them, but ranking is the part users actually judge. Given a query, the engine must choose a handful of pages from billions and put them in an order. It does this by scoring each candidate page against the query using hundreds of signals, grouped into a few big families.
+
+**Relevance.** The simplest question: does the page actually talk about what the user asked? Signals include whether the query words appear in the title and headings, how often they appear in the body, whether synonyms and related terms appear, and whether the page covers the topic in depth rather than mentioning it once in passing. A page that answers the question thoroughly tends to rank better than a page that merely contains the keywords.
+
+**Authority.** Not all pages are equal, and links are the engine's way of measuring reputation. PageRank, the idea Google was built on, treats a link as a vote: a page linked to by many other pages, especially by pages that are themselves important, is probably worth reading. It is not a simple count — a hundred links from obscure pages matter less than one link from a page everyone trusts. Modern engines use many link-based signals, but the principle is the same: the web's own structure is a map of what people found valuable.
+
+**Freshness.** For some queries, newness matters enormously; for others, it does not. A search for "election results" wants today's news, while a search for "how to tie a bowline" is happy with a page written ten years ago. Engines classify queries by how time-sensitive they are — a concept called query deserves freshness — and boost recent pages when the query calls for it.
+
+**User experience.** A page that is slow, hard to read on a phone, or full of intrusive pop-ups ranks worse than an equivalent page that is fast and clean, all else being equal. This is why site speed, mobile-friendliness, and secure connections (HTTPS) have become ranking factors: the engine wants to send users somewhere they will be glad to land.
+
+**Intent.** The same words can mean different things. "Jaguar" might be a car, an animal, or a sports team. "Apple" might be a fruit or a company. Engines use the searcher's location, language, search history, and the behavior of other searchers to guess which meaning is intended, and they often hedge by mixing meanings in the results. They also classify intent into types — informational ("how does a toaster work"), navigational ("youtube"), and transactional ("buy running shoes") — and shape the results accordingly: a navigational query gets the official site first, while a transactional one gets shops and reviews.
+
+The scoring itself happens in stages, because scoring billions of pages for every query would be far too slow. First, a fast retrieval step pulls a few thousand candidate pages using the inverted index. Then a ranking step scores those candidates with the full set of signals. Finally, a re-ranking step adjusts the order — promoting diverse results, demoting near-duplicates, and sometimes inserting special results such as news boxes, maps, or direct answers. The whole pipeline runs in a fraction of a second.
+
+| Signal family | What it measures | Example |
+| --- | --- | --- |
+| Relevance | Does the page answer the query? | Query words in the title, headings, and body |
+| Authority | Do others trust this page? | Quality and quantity of incoming links |
+| Freshness | Is the content current enough? | Recent updates for time-sensitive queries |
+| User experience | Is the page pleasant to use? | Load speed, mobile-friendliness, HTTPS |
+| Intent | Which meaning of the query is meant? | Location, language, and search history |
+
+## What happens when you press Enter
+
+Put it together, and a single search looks like this:
+
+1. Your query travels to the engine's data centers, where it is parsed, spell-checked, and expanded with synonyms.
+2. The retrieval layer consults the inverted index and pulls a candidate set of pages containing the query terms.
+3. The ranking layer scores those candidates on relevance, authority, freshness, and the rest, using signals computed in advance and stored alongside the index.
+4. A final layer diversifies the results and adds special features — a direct answer, a knowledge panel, local results, images, or videos.
+5. The results travel back to your browser, typically in well under a second.
+
+None of this touches the live web. The engine searched a copy of the web it made earlier. That is why a page you published five minutes ago is not in the results yet, why a deleted page can linger in results for a while, and why a cached copy of a page sometimes survives after the original is gone.
+
+## Spam and the cat-and-mouse game
+
+Wherever there is a ranking, there is someone trying to game it. In the early days, the trick was keyword stuffing: repeating a word hundreds of times in invisible text. Then came link farms — networks of sites built only to link to each other — and cloaking, showing the search engine one page and visitors another. Each trick worked until the engines learned to detect it, and the history of search is largely a history of this arms race.
+
+Modern defenses are statistical. An engine can tell that a page's link profile looks unnatural — hundreds of new links appearing overnight, all using identical anchor text, all from unrelated sites. It can tell that a page's text is machine-generated filler, or that a site exists only to funnel visitors toward ads. Pages caught doing this are demoted or removed from the index entirely. The engines rarely explain exactly what they detected, because explaining the detection teaches spammers how to evade it.
+
+The practical lesson is simple and has been stable for years: the most reliable way to rank is to publish something genuinely useful, on a fast and well-built site, that other people naturally link to. Everything else is a shortcut, and shortcuts in search have a short shelf life.
+
+## How to be found: what site owners can control
+
+Understanding crawling, indexing, and ranking also explains what a site owner can actually do to be found. None of it is mysterious once the machinery is clear:
+
+- **Make pages crawlable.** Use plain links a crawler can follow, keep the important content in the HTML rather than locked behind scripts that require interaction, and publish a sitemap.
+- **Say what the page is about, clearly.** A descriptive title, honest headings, and text that actually answers the question beat keyword tricks every time.
+- **Earn links by being worth linking to.** A link is a vote, and votes are earned by content other people want to reference — original research, a genuinely helpful guide, a tool people use.
+- **Keep the site fast and usable.** Speed and mobile-friendliness are ranking factors, and they are also what keeps a visitor from leaving the moment they arrive.
+- **Be patient.** A new site has no history, no links, and a small crawl budget. Engines are cautious with new sites, and trust is built over months of consistent publishing, not days.
+
+## FAQ
+
+**Why does the same search give different results on different devices?**
+Because ranking uses context: your location, your language, and sometimes your past searches. A search for "pizza" in Dhaka and the same search in London should give different answers — each is showing what is near you. Even two people in the same city can see slightly different results if their search histories differ.
+
+**How long does it take for a new page to appear in search results?**
+It depends on the site. A page on a popular, frequently crawled site can appear within hours. A page on a new or rarely updated site can take days or weeks, because the crawler visits less often. Submitting a sitemap and earning a few links to the page both speed things up.
+
+**What is the difference between crawling and indexing?**
+Crawling is fetching the page; indexing is storing and organizing what was fetched so it can be found later. A page can be crawled but not indexed — for example, if it is a near-duplicate of another page, or if the engine decides it is too thin to be useful. Being crawled is necessary but not sufficient.
+
+**Do search engines read images and videos?**
+They cannot "see" an image the way a person does, but they read everything around it: the filename, the alt text, the caption, and the words on the page. Modern engines also use machine learning to recognize objects in images, which is why image search has become so good. For video, they use titles, descriptions, transcripts, and thumbnails.
+
+**Why do some results show a direct answer instead of links?**
+For questions with a short factual answer — the height of a mountain, the date of an event — the engine can extract the answer from a page and show it directly, with a link to the source. This is convenient for the searcher and controversial for publishers, because the answer is consumed without a visit.
+
+**Is Google the only search engine that matters?**
+No. Google is the largest by far, but Bing powers a large share of searches through its own site and through partners, and regional engines are dominant in some countries. The machinery — crawl, index, rank — is the same everywhere, even if the details differ.
+
+**What is PageRank, exactly?**
+It is an algorithm that scores a page by the quantity and quality of links pointing to it, treating the web as a reputation network. It was described in a 1998 paper by Larry Page and Sergey Brin, and it was Google's founding idea. Modern ranking uses hundreds of signals, but link-based authority is still one of the most important.
+
+## The bottom line
+
+A search engine is three machines working together: a crawler that walks the web and fetches pages, an index that organizes what was fetched into a structure searchable in milliseconds, and a ranking system that weighs relevance, authority, freshness, and intent to choose what you see. You never search the live web — you search a copy the engine made earlier, and that single fact explains most of search's quirks: why new pages take time to appear, why deleted pages linger, and why the same question can give different answers in different places. The machinery is enormous and constantly refined, but its goal has never changed: given a question, find the page that answers it best, and do it before the user notices the wait.

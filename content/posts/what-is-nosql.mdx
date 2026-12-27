@@ -1,0 +1,148 @@
+import { Callout } from '@/components/Callout';
+
+For fifty years, the relational database ruled the world. If you had data, you put it in tables, gave it a schema, and queried it with SQL. The model was so successful that "database" and "relational database" became synonyms in most people's minds. Then, in the late 2000s, a new family of systems appeared that broke nearly every rule the relational world had established: no fixed tables, no fixed schema, no SQL, and no insistence that every copy of the data agree at every instant. They were called NoSQL databases — "not only SQL" — and they now store a large share of the world's data, from social media feeds to shopping carts to sensor readings from millions of devices.
+
+NoSQL is not a single technology. It is a family of very different systems that share a philosophy: choose the data model that fits the problem, and trade away some of the relational model's guarantees in exchange for flexibility and scale. This guide explains the four main kinds of NoSQL database, the trade-offs they make, and — just as importantly — when you should not use them at all.
+
+<Callout title="The short version" tone="green">
+NoSQL databases store data without the fixed tables and schemas of relational databases. The four main kinds are document stores (JSON-like documents), key-value stores (simple lookups), wide-column stores (massive sparse tables), and graph databases (nodes and relationships). They scale horizontally and accept flexible schemas, but they trade away the strong consistency and joins that relational databases guarantee. Choose NoSQL when your data shape varies or your scale is enormous; choose relational when correctness and relationships matter most.
+</Callout>
+
+## Why tables stopped being enough
+
+The relational model, invented by Edgar Codd in 1970, is a masterpiece of engineering. Data lives in tables with rows and columns, each table has a fixed schema, and relationships between tables are expressed with keys. SQL lets you ask complex questions — joins across tables, aggregations, transactions that are atomic, consistent, isolated, and durable — and the database guarantees the answers are correct. For a bank ledger, a payroll system, or an airline booking, nothing else will do.
+
+But three things changed. First, **the data changed**. Web applications began storing things that do not fit neatly into rows: user profiles with different fields for different users, product catalogues where a laptop has a screen size and a shirt has a sleeve length, content with comments nested inside comments. Forcing all of that into rigid tables meant either many empty columns or a maze of extra tables joined together.
+
+Second, **the scale changed**. A single database server, however powerful, has a limit. When a service grows to millions of users, the database must grow too, and there are only two ways to grow: buy a bigger machine (scaling up) or spread the data across many machines (scaling out). Relational databases were designed in an era when scaling up was the norm, and scaling them out — sharding a single logical database across servers — is painful, because joins and transactions do not work well when the tables live on different machines.
+
+Third, **the pace of development changed**. In the agile era, applications change weekly, and a schema migration on a live database with billions of rows is a risky, slow operation. A database that accepts documents of varying shapes, with no migration needed when a new field appears, matches the way modern teams actually work.
+
+NoSQL was the answer to all three pressures at once: flexible data, horizontal scale, and fast iteration.
+
+## The four kinds of NoSQL
+
+"Not only SQL" covers four genuinely different data models. Confusing them is the most common mistake newcomers make, because the right choice depends entirely on which model fits the problem.
+
+| Type | How data is stored | Best for | Examples |
+|---|---|---|---|
+| Document store | JSON-like documents in collections | Content, catalogues, user profiles | MongoDB, CouchDB |
+| Key-value store | A key pointing to a value | Caching, sessions, queues | Redis, DynamoDB |
+| Wide-column store | Rows with many flexible columns | Time series, huge event logs | Cassandra, HBase |
+| Graph database | Nodes connected by relationships | Social networks, recommendations, fraud detection | Neo4j, Amazon Neptune |
+
+A **document store** keeps data as documents — usually JSON or something very close to it. Each document is self-contained: a blog post document can hold its title, its author, and its comments nested inside it, so reading the post is a single lookup instead of a join across three tables. Documents in the same collection do not need identical fields, so a product catalogue can hold laptops and shirts side by side. This is the most popular kind of NoSQL, and for many applications it is the only one they will ever need.
+
+A **key-value store** is the simplest model of all: a giant dictionary. You ask for a value by its key, and the database returns it — usually in under a millisecond. That is all it does, and that is the point. Key-value stores are the workhorses of caching (store the result of an expensive computation under a key), session storage (a user's login state under their session ID), and real-time leaderboards. They do not do queries, joins, or aggregations; they do one thing, extremely fast.
+
+A **wide-column store** looks like a table, but with a twist: each row can have different columns, and there can be millions of columns. It is designed for data that arrives as an endless stream — sensor readings, click events, log lines — where you write far more than you read, and you read by a known key such as a device ID or a time range. Wide-column stores spread data across many machines by design, and they can absorb write rates that would overwhelm a relational database.
+
+A **graph database** stores data as nodes connected by relationships, and it treats the relationships as first-class citizens. In a relational database, asking "friends of friends of friends who also bought this product" requires several expensive joins. In a graph database, the same question is a walk along the connections, and it stays fast even as the data grows. Social networks, recommendation engines, and fraud detection — where the connections matter as much as the things themselves — are the natural home of graph databases.
+
+## A document, up close
+
+To make the document model concrete, here is what a product in a document store might look like. Notice how the data that belongs together lives together — the variants, the reviews, and the stock levels are nested inside the document instead of spread across five tables.
+
+```json
+{
+  "_id": "prod_4821",
+  "name": "Trailhead Hiking Boots",
+  "price": 129.99,
+  "category": "footwear",
+  "tags": ["hiking", "waterproof", "sale"],
+  "variants": [
+    { "size": 9, "colour": "brown", "stock": 14 },
+    { "size": 10, "colour": "brown", "stock": 3 },
+    { "size": 10, "colour": "black", "stock": 0 }
+  ],
+  "reviews": [
+    { "user": "ana", "rating": 5, "text": "Survived three muddy weekends." }
+  ]
+}
+```
+
+Reading this product is one lookup by its `_id`. Updating the stock of one variant is one update to one document. Adding a new field — say, a `weight_grams` — requires no migration at all: the next document written simply includes it, and older documents carry on without it. That is the flexibility that developers love.
+
+The cost is duplication. The same reviewer's name might appear in hundreds of documents, and if the reviewer changes their name, every document must be updated — or left stale. Relational databases avoid this by storing each fact once and joining it in when needed. Document stores accept duplication as the price of speed and simplicity, and they provide tools to manage it, but the trade-off is real and permanent.
+
+## The CAP theorem and the consistency trade-off
+
+The deepest idea behind NoSQL is a theorem proved by Eric Brewer in 2000, and it explains why NoSQL databases behave the way they do. The CAP theorem says that a distributed data store can guarantee only two of three properties at once:
+
+- **Consistency** — every read returns the most recent write, no matter which server answers.
+- **Availability** — every request gets an answer, even if some servers are down.
+- **Partition tolerance** — the system keeps working even when servers cannot talk to each other.
+
+In a distributed system, network partitions are not a hypothetical; they happen. So a real system must choose between consistency and availability when the network breaks. Relational databases traditionally choose consistency: if the servers cannot agree, the request waits or fails rather than return a possibly wrong answer. Many NoSQL systems choose availability: the request is answered from whatever copy is reachable, and the copies are reconciled later. The result is **eventual consistency** — the data will agree eventually, but not necessarily right now.
+
+```text
+A shopper in London adds a book to their cart.
+A shopper in Sydney sees the same product page.
+
+Relational (strong consistency):
+  Both shoppers always see the same stock count.
+  If the servers cannot agree, one shopper waits.
+
+NoSQL (eventual consistency):
+  Both shoppers always get an answer immediately.
+  For a few seconds, they may see different stock counts.
+```
+
+For a shopping cart or a social media feed, a few seconds of disagreement is harmless. For a bank transfer, it is unthinkable. That is why the CAP theorem is not an abstract idea but a practical decision: the consistency model you choose must match the consequences of being briefly wrong. NoSQL's answer is usually "briefly wrong is fine", and for many applications that is true — but it must be a conscious choice, not an accident.
+
+## Scaling out: sharding and replication
+
+The other great NoSQL idea is how the data is spread across machines. Two mechanisms do most of the work.
+
+**Sharding** splits the data: different records live on different servers. A common rule is to shard by a key — all users whose names start with A–M on one server, N–Z on another — but real systems use hashing so the split is even and no single server becomes a hotspot. The advantage is that adding capacity means adding a server, not buying a bigger one. The disadvantage is that any question spanning shards is expensive, which is why NoSQL systems discourage the cross-record queries that relational databases do so easily.
+
+**Replication** copies the data: the same record lives on several servers. Replication serves two purposes. It provides availability — if one server fails, another has the copy — and it provides speed, because reads can be served from the nearest replica. The cost, again, is consistency: when a record is updated, the copies must be brought up to date, and during that window different readers may see different versions. Most NoSQL systems let you tune this: read from more replicas for stronger consistency, or from one replica for maximum speed.
+
+## Data modelling: embed or reference?
+
+The hardest part of using a document store is not the query language — it is deciding how to shape the data. In a relational database the answer is settled by normalisation: store each fact once, and join it in when needed. In a document store there are two patterns, and choosing between them is the single most important design decision you will make.
+
+**Embedding** means putting related data inside the same document. The blog post holds its comments; the order holds its line items; the user profile holds its addresses. The advantage is speed: one lookup returns everything, and one write updates everything together, which keeps the data consistent within the document. The disadvantage is duplication and size: the same commenter's name appears in many documents, documents can grow without bound — a post with ten thousand comments becomes a ten-thousand-comment document — and there is a hard limit on how large a document can be (in MongoDB, 16 MB).
+
+**Referencing** means storing related data in separate documents and linking them by ID, much like a foreign key in a relational database. The advantage is that each fact lives in one place: change a user's name once and every reference sees the new name. The disadvantage is that reading the full picture now needs several lookups, and the database will not do them for you in a single query the way a join does — the application must fetch each document and assemble the result itself.
+
+| Pattern | Read speed | Update cost | When to use it |
+|---|---|---|---|
+| Embed | One lookup gets everything | Must update every copy | Data that belongs together and is read together |
+| Reference | Several lookups needed | One update fixes everything | Data shared by many documents, or unbounded in size |
+
+A useful rule of thumb: embed data that is read together with its parent and rarely changes independently — comments on a post, line items on an order, the chapters of a book. Reference data that is shared across many parents or grows without a natural limit — the user who wrote the comments, the product catalogue that thousands of orders point to, the activity log of a busy service. Most real applications use both patterns in different places, and the mix is what data modelling in NoSQL actually is: not the absence of design, but a different kind of design, optimised for how the application reads rather than for how the data is stored.
+
+There is one more habit worth adopting early: design for the queries, not for the data. In a relational database you model the data first and trust SQL to answer any question later. In a document store you should start from the questions the application will actually ask — the screens it will render, the reports it will run — and shape the documents so those questions are cheap. If a screen needs a user's last five orders with their totals, a document that holds exactly that is better than a perfectly normalised model that needs five lookups to assemble the same view. The schema follows the access pattern, and when the access pattern changes, the documents change with it — which is precisely the flexibility NoSQL was built to offer.
+
+## When NoSQL is the wrong choice
+
+NoSQL is fashionable, and fashion causes mistakes. There are problems for which a relational database remains clearly better, and choosing NoSQL for them is a decision you will regret at the worst possible moment — when the data is already large and the flaws are already baked in.
+
+- **When money or safety is involved.** Bank balances, medical records, inventory that must never go negative, bookings that must never double-sell a seat — these need transactions that are atomic and consistent. Relational databases have spent fifty years getting this right.
+- **When the data is deeply relational and the questions are ad hoc.** If your application constantly asks questions you did not anticipate — "show me every customer who bought X, lives in Y, and has not ordered in six months" — SQL's joins and aggregations are unmatched. NoSQL systems are fast at the queries they are designed for and awkward at the ones they are not.
+- **When the schema is stable and the scale is modest.** A well-designed relational schema with a few million rows is fast, simple, and well understood. NoSQL's flexibility is a benefit only if you actually need it.
+- **When the team does not know the trade-offs.** A NoSQL database chosen because it is trendy, without understanding eventual consistency or data modelling, produces systems that are slower and buggier than the relational database they replaced.
+
+The honest summary is that NoSQL did not kill the relational database. It gave the industry more tools, and the skill is now in choosing the right one. Many modern systems use both: a relational database for the ledger, and a document store for the content; a key-value store for the cache, and a graph database for the recommendations. This is called polyglot persistence, and it is the normal shape of a serious system today.
+
+## Frequently asked questions
+
+**Does NoSQL mean "no SQL at all"?**
+No. The name is usually read as "not only SQL". Many NoSQL systems now offer SQL-like query languages — MongoDB has an aggregation pipeline and a SQL-like query API, Cassandra has CQL — because SQL turns out to be a good way to ask questions even when the data is not in tables. The distinction is the data model and the guarantees, not the query syntax.
+
+**Is NoSQL faster than SQL?**
+At the operations it is designed for — a lookup by key, a write of one document, a scan of one partition — yes, often dramatically so, because there are no joins and no locking across tables. At complex analytical queries across the whole dataset, a relational database is usually faster. "Faster" depends entirely on the workload.
+
+**What happened to ACID?**
+Relational databases guarantee ACID: atomicity, consistency, isolation, durability. Many NoSQL systems offer a deliberately weaker set of guarantees, sometimes nicknamed BASE: basically available, soft state, eventually consistent. In recent years the lines have blurred — MongoDB added multi-document transactions, for example — but the default posture remains different, and it matters.
+
+**Can I migrate from SQL to NoSQL later?**
+You can, but it is rarely a simple move, because the data model is different, not just the storage. Moving from tables to documents means rethinking how data is grouped, duplicated, and queried, and it usually means rewriting the parts of the application that touch the database. It is far cheaper to choose correctly at the start.
+
+**Which NoSQL database should I learn first?**
+A document store — MongoDB is the usual choice — because its data model is the most general and its concepts transfer to the others. Learn to model data as documents, understand indexes and aggregation, and then learn a key-value store like Redis for caching. That combination covers most of what working developers actually use.
+
+## The bottom line
+
+NoSQL databases exist because the relational model, for all its strengths, was not the right tool for every job. Document stores let data of varying shape live together. Key-value stores answer simple questions in milliseconds. Wide-column stores absorb endless streams of events. Graph databases make relationships cheap to follow. The price is always the same: weaker consistency guarantees and the loss of joins, paid in exchange for flexibility and horizontal scale. The right question is never "SQL or NoSQL?" but "what does this data need?" — and the honest answer, for a great many systems, is both. Choose the store that fits the problem, understand the trade-off you are making, and your data will be fast, flexible, and — when it matters — correct.

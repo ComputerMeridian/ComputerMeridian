@@ -1,0 +1,145 @@
+import { Callout } from '@/components/Callout';
+
+One morning, you open your laptop and every file you own has a new extension. Your photos, your documents, your spreadsheets — all unreadable. A note on the desktop demands payment in cryptocurrency, and a timer counts down the hours until the price doubles. This is ransomware, and it is one of the most damaging kinds of cybercrime in existence: it does not steal your data to sell it, it holds your data hostage and sells it back to you. This post explains how ransomware works, step by step, how it spreads, why paying is a bad bargain, and — most importantly — how to protect yourself so that an attack becomes an annoyance instead of a disaster.
+
+## What ransomware actually is
+
+Ransomware is malicious software that encrypts a victim's files and demands a ransom for the decryption key. The word covers two main forms. Crypto-ransomware scrambles your files so you cannot open them. Locker ransomware locks you out of the whole device — you cannot even reach your desktop. Most modern attacks are crypto-ransomware, and the worst of them are double-extortion attacks: the criminals first copy your data out, then encrypt it, and then threaten to publish the stolen copy if you refuse to pay. You are squeezed twice: pay to unlock your files, and pay again to keep them private.
+
+The business model is industrial now. Ransomware-as-a-service operations sell ready-made attack kits to affiliates, who do the breaking in and split the profits with the kit's developers. The affiliate needs little technical skill: the kit provides the malware, the payment portal, and even customer support for victims. This division of labor is a big reason the threat has grown so fast — the number of people able to launch an attack is far larger than the number able to write the malware.
+
+The history is instructive. Early ransomware in the 2000s was crude and often beatable. CryptoLocker, which appeared in 2013, changed the game by using strong encryption properly — victims genuinely could not recover their files without the key. In 2017, WannaCry spread automatically across networks using a leaked exploit, encrypting hundreds of thousands of computers in more than 150 countries in a matter of days, and crippling hospitals, factories, and government offices. The same year, NotPetya — disguised as ransomware but designed to destroy rather than extort — shut down shipping terminals, factories, and offices worldwide. In 2021, an attack on the Colonial Pipeline fuel network in the United States disrupted fuel supplies across the east coast and showed that ransomware had become a matter of national infrastructure, not just individual bad luck.
+
+## The ransomware economy
+
+Understanding why ransomware keeps growing means understanding the business around it. The ecosystem has specialists at every stage, and each one takes a cut.
+
+**Initial access brokers** do the breaking in and sell the access. They phish credentials, exploit vulnerabilities, or buy logins, then sell "access to company X's network" on underground forums. The buyer never has to do the hard work of getting in — they just pay for a door that is already open. This specialization is why attacks are so frequent: the people doing the entry are different from the people doing the encrypting, and each group gets better at its own job.
+
+**Ransomware-as-a-service developers** build the malware and run the infrastructure: the encryption tools, the leak sites where stolen data is published, the payment portals, and even the negotiation chat rooms where victims talk to their extortionists. They recruit affiliates, who carry out the attacks and typically keep the majority of each ransom, while the developers take a percentage. Some operations even run like real businesses, with support staff, quality control, and brand reputations to protect — a group that fails to decrypt after payment loses future victims' trust, and therefore its income.
+
+**Negotiators and insurers** form the grey middle. When a company is hit, it often hires a specialist negotiator to talk the price down, and cyber-insurance policies sometimes cover part of the loss. This has created a strange dynamic: insurers quietly became some of the biggest indirect payers in the ransomware economy, which in turn made insured companies attractive targets. The industry has begun to push back, with policies increasingly requiring basic defenses — tested backups, multi-factor authentication, patched systems — before they will pay a claim.
+
+**Leak sites** are the newest pressure tool. Groups maintain public websites where they post samples of stolen data and count down to full publication. The site is both a threat and an advertisement: it proves the group really has the data, and it warns the next victim what will happen if they refuse. Some groups have even started auctioning stolen data to the highest bidder.
+
+This economy explains why the problem does not fade. Every successful payment funds the brokers, the developers, and the affiliates, and each of them invests in getting better. The only reliable way to shrink the market is to make attacks fail: backups that work, networks that resist lateral movement, and victims who can restore without paying.
+
+## How an attack unfolds
+
+A ransomware attack is rarely a single event. It is a sequence, and understanding the sequence is what makes defense possible. Most attacks follow the same five stages.
+
+**1. Initial access.** The attackers get in. The most common way in is still a phishing email: a message that looks like an invoice, a delivery notice, or a message from a colleague, carrying a malicious attachment or a link to a booby-trapped page. Other common entries are exposed remote-desktop services with weak passwords, unpatched software with a known vulnerability, and compromised credentials bought on underground markets. The entry point is usually mundane — an ordinary user clicking an ordinary-looking thing.
+
+**2. Establishing a foothold.** Once inside, the malware makes sure it survives a restart and stays quiet. It may disable or blind security software, hide its files, and open a channel back to the attackers so they can control the infected machine remotely. At this stage the victim usually notices nothing at all.
+
+**3. Privilege escalation and lateral movement.** The attackers look for more powerful accounts. They harvest saved passwords, exploit unpatched local vulnerabilities, and move sideways across the network — from one workstation to a file server, from a file server to a domain controller. A well-run attack can spend days or weeks inside a network before the encryption begins, quietly mapping where the valuable data and the backups live. This is the stage where a single infected laptop turns into a whole-organization disaster.
+
+**4. Encryption.** When the attackers are ready, they deploy the encryptor to as many machines as possible at once, often at night or over a weekend when nobody is watching. The encryption itself uses strong, standard cryptography — the same kind that protects your online banking — which is why it cannot simply be broken. Every file is scrambled, and the ransom note appears.
+
+**5. Extortion.** The note gives instructions: how much to pay, in which cryptocurrency, and by when. In double-extortion attacks, a second threat follows: pay, or the stolen data gets published. Some groups now add a third pressure — contacting a victim's customers or partners directly to tell them about the breach.
+
+<Callout title="The 3-2-1 backup rule" tone="green">
+The single most effective defense against ransomware is a backup strategy called 3-2-1: keep three copies of your data, on two different types of storage, with one copy off-site — and make sure at least one copy is offline or immutable, meaning it cannot be changed or deleted by anything that reaches your network. An attacker who encrypts your live files and your connected backup drive at the same time wins. An attacker who finds an offline backup waiting, untouched, loses.
+</Callout>
+
+## The cryptography: why you cannot just break it
+
+Victims often ask whether the encryption can be cracked. The honest answer is: almost never. Modern ransomware uses hybrid encryption. Each file is encrypted with a fresh, randomly generated symmetric key — fast enough to scramble gigabytes quickly. Then each of those file keys is encrypted with the attacker's public key, using an asymmetric algorithm. The private key that could reverse the process exists only on the attacker's server.
+
+This design means there is nothing to brute-force. The symmetric keys are random and unique per file; the private key never touches the victim's machine. The only exceptions are rare: some early or badly written ransomware used weak keys or left keys in memory, and security researchers occasionally find and publish free decryptors for those strains. But the major ransomware operations use cryptography correctly, and for their victims, decryption without the key is not a realistic option. That is exactly why backups matter so much: the encryption is genuinely strong, so the defense has to be about not needing the key at all.
+
+## How it spreads
+
+Ransomware reaches victims through a small number of well-worn paths:
+
+- **Phishing.** Emails and messages engineered to look trustworthy. Modern phishing is often targeted: the attacker researches a company, impersonates a supplier or an executive, and sends a message that fits the victim's daily work. One click on a malicious attachment or link is enough.
+- **Exposed remote access.** Remote desktop services left open to the internet with weak or reused passwords are scanned constantly by automated tools. Once an attacker logs in, they have a foothold inside the network.
+- **Unpatched software.** Known vulnerabilities in widely used software are exploited within hours of disclosure. WannaCry spread through a vulnerability in a Windows network protocol for which a patch had existed for months — the victims simply had not applied it.
+- **Malicious downloads and malvertising.** Compromised or fake software downloads, and malicious advertisements on legitimate sites, deliver the initial payload to machines whose owners were only browsing.
+- **Supply chain attacks.** Compromising one software vendor or managed-service provider can deliver ransomware to all of its customers at once. This is rarer than phishing, but far more damaging when it happens.
+
+## To pay or not to pay
+
+When the timer is running and the files are locked, paying feels like the only option. It is a bad bargain, for several reasons. First, payment does not guarantee recovery: a meaningful share of victims who pay never receive a working decryptor, or receive one that only partially works. Second, paying marks you as a payer — a victim who can be squeezed again, sometimes by the same group returning for a second ransom. Third, payment funds the next attack, against someone else. And in many jurisdictions, paying a ransom to a sanctioned group can itself be illegal.
+
+Law enforcement agencies and security experts are consistent on this point: do not pay. The practical alternative is recovery from backups, and that only works if the backups exist and survived. This is why the 3-2-1 rule is the centerpiece of ransomware defense: it is the difference between a bad week and a catastrophe. Organizations that have tested their restore process — actually restoring files from backup, on a schedule, before disaster strikes — recover in hours. Organizations that discover during an attack that their backups were connected to the same network, and encrypted along with everything else, do not.
+
+## Protecting yourself: what actually works
+
+Ransomware defense is not one product. It is layers, and most of them are unglamorous. Here is what matters, in rough order of impact:
+
+1. **Back up, and test the restore.** Keep backups offline or immutable, and actually test restoring from them. An untested backup is a hope, not a plan.
+2. **Patch promptly.** Apply security updates to operating systems and applications quickly, especially for software exposed to the internet. WannaCry's victims had a patch available for months.
+3. **Use multi-factor authentication everywhere it matters.** A stolen password alone should not open the door. MFA on email, remote access, and admin accounts stops the most common break-ins.
+4. **Be skeptical of email.** Verify unexpected invoices, password-reset messages, and urgent requests through a separate channel — a phone call, a new message — before clicking or opening anything. The best phishing defense is a habit, not a filter.
+5. **Use least privilege.** Nobody should have more access than their job requires. An account that can only reach its own files cannot encrypt the whole file server. Admin rights should be rare and separate from daily-use accounts.
+6. **Segment the network.** If a workstation can reach the backup server directly, so can the ransomware. Keep backups and critical systems on networks that ordinary workstations cannot touch.
+7. **Keep security software current.** Modern endpoint protection does more than match known malware signatures: it watches behavior, and can stop a process that suddenly starts encrypting thousands of files. It is not perfect, but it catches a lot.
+8. **Have a plan.** Decide in advance who does what when an attack is discovered: who disconnects machines from the network, who calls the incident response team, who talks to customers, who contacts law enforcement. An attack is the worst possible time to invent a plan.
+
+The first action when an attack is discovered matters enormously: isolate the affected machines from the network immediately — unplug the cable, disable Wi-Fi — so the encryption cannot spread to shared drives and other machines. Then preserve evidence, contact your IT security team or an incident response provider, and report the crime to law enforcement. Speed at this stage saves files.
+
+A backup is only as good as its last successful test. A five-minute check on a Linux or Mac machine shows whether your most important files are actually restorable and unchanged:
+
+```bash
+# List the newest backup and confirm it exists and has a sane size
+ls -lh /backups/latest/
+
+# Verify a backed-up file matches the original using its checksum
+sha256sum ~/Documents/taxes-2025.pdf /backups/latest/taxes-2025.pdf
+
+# Confirm the backup drive is disconnected after the check,
+# so ransomware cannot reach it later
+umount /backups
+```
+
+If the two checksums match, the backup copy is intact. If they differ, or the backup is missing entirely, you have found the problem on a quiet afternoon instead of during a crisis — which is the entire point of testing.
+
+| Defense | What it stops | What it costs you |
+| --- | --- | --- |
+| Offline / immutable backups | Total data loss — you restore instead of paying | Discipline: backups must be maintained and tested |
+| Prompt patching | Exploits of known vulnerabilities | A few minutes of updates, and occasional restarts |
+| Multi-factor authentication | Stolen-password break-ins | A few extra seconds at sign-in |
+| Least privilege | One compromised account encrypting everything | Some inconvenience when access is genuinely needed |
+| Network segmentation | Ransomware spreading across the whole network | Planning and some infrastructure work |
+| Email skepticism | Phishing, the most common entry point | A habit of pausing before clicking |
+| Endpoint protection | Many attacks caught mid-encryption | A subscription and occasional false alarms |
+
+## If it happens to you
+
+If your files are encrypted, do not panic, and do not pay immediately. Disconnect the machine from the network. Do not turn it off and on repeatedly or try random decryption tools — some ransomware deletes data or corrupts it further if tampered with. Photograph or save the ransom note, including any identifiers it contains. Check whether a free decryptor exists for the strain that hit you — security researchers publish them for the strains that are breakable. Restore from your backups. And report the attack: law enforcement agencies track ransomware groups, and your report helps them build cases and warn others.
+
+If the attack hit a business, the same steps apply, plus: notify affected customers and partners honestly and early, involve your insurer if you have cyber insurance, and get professional incident response help. The first 24 hours shape the outcome more than the following month.
+
+## FAQ
+
+**Can antivirus software stop ransomware?**
+It can stop a lot of it, especially known strains and attacks that behave suspiciously. But no single product is perfect, and new variants appear constantly. Treat endpoint protection as one layer among several, not as a guarantee.
+
+**Is my phone at risk too?**
+Mobile ransomware exists but is much rarer than on desktop computers, and it is usually locker-style rather than file-encrypting. Keeping your phone's software updated and installing apps only from official stores covers most of the risk.
+
+**What is double extortion?**
+The attacker steals a copy of your data before encrypting it, then demands two payments: one for the decryption key, one to prevent the stolen data from being published. It is now the standard approach of major ransomware groups, because it works even against victims who have good backups.
+
+**Are small businesses targeted, or only big companies?**
+Small businesses are targeted heavily — often more than large ones, because attackers know they have weaker defenses and are more likely to pay. Automated scanning and phishing make small targets cheap to attack at scale.
+
+**Can ransomware spread through Wi-Fi?**
+Not usually by itself. Ransomware spreads through networks once it is inside — through shared drives, remote access, and network vulnerabilities — and Wi-Fi is just the connection. The risk on Wi-Fi is the same as on a cable: once an infected machine is on the network, the malware looks for other machines it can reach.
+
+**Does paying the ransom make the attackers go away?**
+Often it does not. A significant share of victims who pay are attacked again, sometimes by the same group, because they have proven they will pay. Paying also funds the next wave of attacks.
+
+**What is the single most important protection?**
+Offline, tested backups. Everything else reduces the chance of an attack succeeding; backups decide whether a successful attack is a disaster or a bad day.
+
+**How do I know if my backups would survive an attack?**
+Test them. Restore a sample of files to a clean machine on a schedule — monthly at least — and check that the restored files actually open. Also check that at least one backup copy is offline or immutable, so ransomware running on your network cannot reach it. A backup you have never restored from is a hope, not a plan.
+
+**Why do attackers encrypt on weekends and holidays?**
+Because fewer people are watching. An attack launched on a Friday night can spend the whole weekend spreading through a network before anyone notices on Monday morning. This is why automated monitoring matters: the encryption phase often starts when the office is empty, and the first person to notice may be a system, not a human.
+
+## The bottom line
+
+Ransomware works because it attacks the one thing most people have no spare of: their data. It gets in through ordinary doors — a phishing email, a weak password, an unpatched program — then uses genuinely strong encryption to make recovery without the key effectively impossible. The defense is not a single product but a set of habits: keep offline backups and test them, patch promptly, use multi-factor authentication, limit what any one account can reach, and pause before clicking. Do those things and ransomware becomes what it should be: an expensive lesson for the attacker, not a catastrophe for you. Your files are only hostage if you have no other copy.

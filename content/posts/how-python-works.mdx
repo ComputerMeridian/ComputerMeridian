@@ -1,0 +1,150 @@
+import { Callout } from '@/components/Callout';
+
+If you have used the internet at all in the last few years, Python has touched your life — probably today, probably several times. The chatbot that answered your question runs on Python. The recommendation engine that picked your next video was trained with Python. The data dashboard your bank uses, the automation script that deploys your favourite app, the scientific paper about a new drug: Python is underneath an astonishing share of it. It is, by most measures, the most widely used programming language on the planet — and yet it began as one person's Christmas holiday project.
+
+Python was created by Guido van Rossum, a Dutch programmer working in Amsterdam, who started writing it in December 1989 as a side project to keep himself busy over the holidays. He wanted a language that was easy to read, easy to write, and powerful enough for real work — a successor to the ABC language he had worked on, with the practicality of C and the friendliness of a scripting language. He named it not after the snake, but after the British comedy group Monty Python, whose sketches he enjoyed. The first public release came in 1991. Thirty-five years later, that holiday project powers machine learning research, web servers, space telescopes, and high-school classrooms alike.
+
+This post explains how Python actually works under the hood: how the interpreter turns your code into instructions a computer can run, why the language feels so different from its rivals, what the infamous Global Interpreter Lock really is, and how a language famous for being slow became the default language of artificial intelligence.
+
+## Why Python reads like English
+
+The first thing anyone notices about Python is how much it looks like plain English. Compare the same small task — printing the numbers from one to five — in two languages:
+
+```python
+for number in range(1, 6):
+    print(number)
+```
+
+```c
+for (int i = 1; i <= 5; i++) {
+    printf("%d\n", i);
+}
+```
+
+Both do the same thing. The Python version has no semicolons, no curly braces, no type declarations, and no parentheses around the condition. This is deliberate. Python's design philosophy, written down in a document called "The Zen of Python", includes lines like "Beautiful is better than ugly", "Simple is better than complex", and the most quoted of all: "Readability counts." You can read the whole Zen yourself by opening a Python prompt and typing `import this`.
+
+The most controversial part of that readability is indentation. In most languages, indentation is cosmetic — the computer ignores it, and the braces tell it where blocks begin and end. In Python, the indentation *is* the structure. A block of code is defined by being indented one level deeper than the line above it. This means that badly indented code is not just ugly in Python; it is wrong. It is also the reason Python code written by different people tends to look consistent: the language forces a clean visual shape on every program.
+
+<Callout title="Try it yourself" tone="green">
+Open a terminal and type `python3`. You are now inside the Python interpreter. Type `print("Hello, world!")` and press Enter — it prints immediately. This read-eval-print loop, or REPL, is one of the best ways to learn the language, because you get an answer to every experiment in under a second.
+</Callout>
+
+Python is also dynamically typed. You write `name = "Ada"` and Python figures out that `name` holds text. You write `age = 36` and it holds a number. You never declare a type in advance, and the same variable can hold a string in one moment and a list in the next. This makes the language feel fluid and fast to write, but it shifts a whole class of errors from compile time to run time: a program can run for an hour before it hits a line where a value is the wrong type. Python 3.5 added optional type hints — annotations you can write, like `def greet(name: str) -> str:`, which tools can check without changing how the program runs.
+
+| Feature | Python | C | JavaScript |
+| --- | --- | --- | --- |
+| Typing | Dynamic, optional hints | Static | Dynamic |
+| Blocks defined by | Indentation | Braces | Braces |
+| Compiled or interpreted | Interpreted (to bytecode) | Compiled | Interpreted (JIT) |
+| Memory management | Automatic (garbage collected) | Manual | Automatic |
+| Typical first program | `print("Hello")` | 10+ lines | `console.log("Hello")` |
+
+## The interpreter: what happens when you run Python
+
+A common piece of trivia says "Python is an interpreted language", and it is mostly true — but the reality is more interesting. When you run a Python program, it is not executed line by line from the source text. CPython, the standard implementation of Python (written in C, and the one almost everyone uses), does two things. First it compiles your source code into bytecode: a compact set of low-level instructions for a virtual machine. Then it executes that bytecode.
+
+You can see this yourself. Create a file called `hello.py` containing `print("Hello")`, run it, and look in the folder: Python has quietly created a `__pycache__` directory containing a `hello.cpython-312.pyc` file. That `.pyc` file is the compiled bytecode, cached so the next run can skip the compile step. Bytecode is the reason Python starts fast on the second run of a large program, and it is also the reason Python files are sometimes described as "compiled, just not to machine code".
+
+The bytecode runs on the Python virtual machine, a loop that fetches each instruction and carries it out. You can inspect the bytecode for any function with the `dis` module:
+
+```python
+import dis
+
+def add(a, b):
+    return a + b
+
+dis.dis(add)
+```
+
+The output shows instructions like `LOAD_FAST`, `BINARY_ADD`, and `RETURN_VALUE` — the small steps the virtual machine performs to add two numbers. Each instruction operates on a stack: values are pushed onto it, operations pop them off, and results are pushed back. This stack-based design is simple and portable, which is why the same Python program runs unchanged on Windows, macOS, and Linux. It is also one reason Python is slower than compiled languages: every operation passes through the interpreter's dispatch loop instead of running directly as machine code.
+
+That slowness is often overstated. For most programs, the bottleneck is not the interpreter but waiting on a network, a disk, or a database. And when raw speed does matter, Python has an escape hatch: the heavy lifting can be handed to code written in C. NumPy's matrix maths, for example, runs in compiled C while you drive it from Python. This pattern — Python as the steering wheel, C as the engine — is the secret of the language's success in performance-sensitive fields.
+
+## Everything is an object
+
+One of Python's deepest design decisions is that everything is an object. Numbers, strings, lists, functions, classes, even modules — all are objects, all live on the heap, and all carry a type and a reference count. When you write `x = 42`, you are not putting the number 42 into a box called `x`. You are creating an integer object somewhere in memory and attaching the name `x` to it. Assign `y = x` and you have two names pointing at the same object, not a copy.
+
+This explains a behaviour that surprises beginners:
+
+```python
+a = [1, 2, 3]
+b = a
+b.append(4)
+print(a)  # [1, 2, 3, 4] — a changed too!
+```
+
+Because `a` and `b` refer to the same list object, changing it through one name changes it for the other. Numbers and strings, by contrast, are immutable: you cannot change the object `42` or the string `"hello"`, you can only point a name at a different object. Understanding names-versus-objects is the single most useful mental model for writing correct Python, and it explains most of the "why did my list change?" bugs beginners hit.
+
+Memory for all these objects is managed automatically. Python tracks how many names refer to each object — its reference count — and frees the object when the count reaches zero. A separate garbage collector handles the trickier case of reference cycles, where two objects refer to each other and their counts never reach zero. You almost never need to think about any of this, which is exactly the point: in C you manage memory yourself and a mistake can crash the program or leak memory for hours; in Python, the runtime does it for you.
+
+## The Global Interpreter Lock, explained honestly
+
+No discussion of how Python works is complete without the Global Interpreter Lock, the GIL — the most argued-about feature in the language's history. The GIL is a lock inside CPython that allows only one thread to execute Python bytecode at a time. It exists because CPython's memory management is not thread-safe: the reference counts that track objects could be corrupted if two threads changed them simultaneously. The simplest correct solution, chosen in the early 1990s, was a single lock around the interpreter.
+
+The practical consequence is that Python threads cannot speed up CPU-bound work by running on multiple cores. If you start four threads to crunch numbers, they will take turns on one core rather than running in parallel, and the program may even run slower than a single-threaded version because of the overhead of switching. For a language that wants to be taken seriously, that sounds like a fatal flaw — and people have been predicting its doom over the GIL for twenty years.
+
+But three things keep it from mattering as much as the arguments suggest. First, most real programs are not CPU-bound in Python: they wait on networks, disks, and databases, and the GIL is released during those waits, so threads still help. Second, the heavy number-crunching usually happens in C extensions like NumPy, which release the GIL while they work, so a NumPy program can use all your cores. Third, when you genuinely need parallel CPU work, Python offers the `multiprocessing` module, which runs separate processes — each with its own interpreter and its own GIL — and sidesteps the problem entirely.
+
+The GIL also has a subtler effect on everyday code: it makes simple operations thread-safe by accident. Appending to a list from two threads will not corrupt the list, because the append happens while holding the GIL. This is not a guarantee you should rely on — it is an implementation detail, not a promise — but it is one reason multi-threaded Python programs rarely crash in the ways multi-threaded C programs do.
+
+<Callout title="The GIL is changing" tone="orange">
+Python 3.13, released in 2024, ships an experimental build of CPython without the GIL — the so-called "free-threaded" build — after decades of work led by Sam Gross at Meta. It is not yet the default, and many popular libraries are still catching up, but the direction is clear: the most famous limitation in Python's history is finally being removed.
+</Callout>
+
+## The standard library and the package ecosystem
+
+Python ships with what programmers call "batteries included": a standard library covering files, networks, dates, mathematics, data formats, compression, email, testing, and much more. A remarkable number of real programs can be written without installing anything at all. Need to fetch a web page? The `urllib` module does it. Need to read a CSV file? That is `csv`. Need to run a test suite? `unittest` is built in.
+
+When the standard library is not enough, the Python Package Index (PyPI) is — the largest public collection of reusable code in the world, with hundreds of thousands of packages. You install them with `pip`, the package installer:
+
+```bash
+pip install requests
+```
+
+That one command downloads the `requests` library, the friendliest way to make HTTP calls in any language, and makes it available to your programs. The pattern is the same for everything: `pip install numpy` for numerical computing, `pip install flask` for a web framework, `pip install pandas` for data analysis. Python's own answer to dependency chaos is virtual environments, created with `python -m venv`, which give each project its own isolated set of installed packages so that one project's library versions never clash with another's.
+
+The list below shows what the ecosystem looks like in practice — the layers most Python developers actually use, from the language itself to the tools built on top of it:
+
+- **The language:** CPython, the interpreter, and the standard library
+- **Web:** Django and Flask for servers; FastAPI for modern APIs
+- **Data:** NumPy for arrays, pandas for tables, Matplotlib for charts
+- **AI:** scikit-learn for classical machine learning, PyTorch and TensorFlow for deep learning
+- **Automation:** scripts, web scrapers, and system tools — Python's original home
+- **Science:** SciPy, Jupyter notebooks, and the whole scientific stack
+
+## Why Python became the language of AI
+
+This is the question that makes the whole story click. Python is slow, it has the GIL, and it was designed in 1989 for teaching and scripting — so how did it become the language in which nearly all modern AI is built? The answer is a chain of accidents and advantages that compounded over fifteen years.
+
+First, researchers already used Python for quick experiments because it was easy to write and easy to read — an experiment that takes an afternoon in Python might take a week in C++. Second, NumPy arrived and gave Python fast arrays, which made numerical work practical. Third, the scientific community built on top of NumPy: pandas for data, Matplotlib for plotting, SciPy for algorithms. By the time deep learning exploded in the 2010s, Python already had the largest scientific computing ecosystem of any language, and the new frameworks — TensorFlow from Google, PyTorch from Meta — were built with Python interfaces because that is where the researchers were.
+
+The pattern is worth naming: Python rarely wins on speed or on features. It wins on the size of the room. When the people doing the work all use the same language, the libraries, the tutorials, the answers on forums, and the hiring pool all accumulate around it. Today, if you want to build a machine learning model, the honest answer is that you can do it in other languages — but you would be working alone, while in Python you would be standing on the shoulders of millions.
+
+There is a genuine trade-off. A Python program can use ten or a hundred times more CPU than the same program in a compiled language, and that costs real money at scale — which is why the largest AI systems are trained with Python orchestrating code that runs on GPUs in compiled languages. Python is the language you use to say what should happen; the GPU is what does the happening. Understanding that division of labour is understanding how modern AI is actually built.
+
+## When Python is the wrong tool
+
+Fairness requires the other side. Python is a poor choice when raw single-threaded speed is the whole job — a game engine's inner loop, a high-frequency trading system, a video codec. It is a poor choice for mobile apps, where the ecosystem is thin. It can be the wrong choice for a program that must run with tiny memory on a microcontroller, though MicroPython exists for exactly that niche. And its dynamic typing, which makes small programs joyful, can make very large codebases harder to navigate without discipline and type hints.
+
+The rule of thumb used by experienced engineers is simple: use Python to explore, to automate, to glue pieces together, and to build anything where developer time matters more than computer time. Switch to a compiled language only when measurements show Python is actually the bottleneck — and even then, keep Python in charge and push only the hot spot into C.
+
+## Frequently asked questions
+
+**Is Python hard to learn?**
+It is widely considered the easiest major programming language to learn. Its syntax is close to English, the community is enormous, and you can write your first working program in minutes. The hard parts — thinking clearly about problems, debugging, designing systems — are hard in every language.
+
+**Is Python still worth learning in 2026?**
+Yes. It remains the dominant language for AI and data work, one of the top choices for web backends and automation, and the most common first language taught in schools and universities. AI coding assistants have changed how code is written, but they are themselves mostly written in Python.
+
+**What is the difference between Python 2 and Python 3?**
+Python 3, released in 2008, cleaned up several old design decisions and broke compatibility with Python 2 in the process. The two versions coexisted for over a decade, but Python 2 reached end of life in 2020. Any new code should be Python 3; if you find a Python 2 tutorial, it is out of date.
+
+**Can Python build websites?**
+Yes. Django and Flask are mature frameworks that power many large sites, and FastAPI is popular for modern APIs. Python is usually the server-side language; the browser side is still JavaScript.
+
+**Do I need to learn C to use Python well?**
+No. You can be a productive Python developer for years without touching C. But knowing roughly how the interpreter, the bytecode, and the GIL work — the things this post covers — makes you a noticeably better one, because you understand why your programs behave the way they do.
+
+## The bottom line
+
+Python works the way it does because of a handful of decisions made in 1989 and kept ever since: readability over brevity, dynamic typing, automatic memory management, a batteries-included standard library, and an interpreter that compiles to bytecode before running it. Those decisions cost raw speed and created the GIL, but they bought something more valuable — a language that millions of people can read, write, and teach, with an ecosystem that now spans almost every field of computing. It became the language of AI not by being the fastest tool, but by being the easiest place for the smartest people to work together. That is a lesson about technology that goes well beyond one programming language: the tools that win are rarely the most powerful. They are the ones that get out of the way.
