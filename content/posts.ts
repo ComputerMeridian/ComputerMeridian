@@ -64,6 +64,12 @@ import HowCdnWorks from './posts/how-cdn-works.mdx';
 import HowMalwareIsDetected from './posts/how-malware-is-detected.mdx';
 import HowServerlessWorks from './posts/how-serverless-works.mdx';
 import WhatIsTimeSeriesData from './posts/what-is-time-series-data.mdx';
+import HowGpsWorks from './posts/how-gps-works.mdx';
+import WhatIsNaturalLanguageProcessing from './posts/what-is-natural-language-processing.mdx';
+import HowBiometricAuthenticationWorks from './posts/how-biometric-authentication-works.mdx';
+import HowGameEnginesWork from './posts/how-game-engines-work.mdx';
+import HowCssAnimationsWork from './posts/how-css-animations-work.mdx';
+import WhatIsAbTesting from './posts/what-is-ab-testing.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -1148,6 +1154,102 @@ export const posts: Post[] = [
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
     ],
     Content: WhatIsTimeSeriesData,
+  },
+  {
+    slug: 'how-gps-works',
+    tags: ['gps', 'satellites', 'navigation', 'location', 'trilateration'],
+    title: 'How GPS works: satellites, signals, and your location',
+    description: 'How GPS works — from atomic clocks in orbit to the four-satellite fix in your phone — explaining trilateration, the error budget, and why Einstein\'s relativity is built into every position fix.',
+    category: 'Computer Science', date: '2026-10-22', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-gps-works.webp', popular: 12,
+    tools: [
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Time Zone Converter', url: 'https://meridianparagon.com/time-zone-converter' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowGpsWorks,
+  },
+  {
+    slug: 'what-is-natural-language-processing',
+    tags: ['nlp', 'language', 'tokenization', 'sentiment', 'transformers'],
+    title: 'What is natural language processing: how machines read',
+    description: 'How machines learn to read — tokenization, embeddings, and the transformer — from the statistical turn to the large language models that now summarize, translate, and answer in everyday apps.',
+    category: 'Artificial Intelligence', date: '2026-10-21', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-natural-language-processing.webp', popular: 10,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+      { name: 'Keyword Density Checker', url: 'https://meridianparagon.com/keyword-density-checker' },
+    ],
+    Content: WhatIsNaturalLanguageProcessing,
+  },
+  {
+    slug: 'how-biometric-authentication-works',
+    tags: ['biometrics', 'fingerprint', 'face id', 'authentication', 'privacy'],
+    title: 'How biometric authentication works: fingerprints and faces',
+    description: 'How the body itself became the password — fingerprint minutiae and sensor types, face recognition with depth maps and neural embeddings, iris and voice biometrics, the false-acceptance vs false-rejection trade-off, secure-enclave storage, and the privacy law that treats your body differently from a password.',
+    category: 'Cybersecurity', date: '2026-10-20', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-biometric-authentication-works.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Blur Face', url: 'https://meridianparagon.com/blur-face' },
+    ],
+    Content: HowBiometricAuthenticationWorks,
+  },
+  {
+    slug: 'how-game-engines-work',
+    tags: ['game engines', 'graphics', 'physics', 'rendering', 'unity'],
+    title: 'How game engines work: building virtual worlds',
+    description: 'The machinery underneath every game — the 16.7-millisecond game loop, scene graphs and entity-component systems, the rendering pipeline from triangles to physically based lighting, physics and collision detection, skeletal animation and 3D audio, state-machine AI, scripting and editors, and multiplayer networking with prediction.',
+    category: 'Programming', date: '2026-10-19', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-game-engines-work.webp', popular: 6,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowGameEnginesWork,
+  },
+  {
+    slug: 'how-css-animations-work',
+    tags: ['css animations', 'transitions', 'keyframes', 'motion', 'web design'],
+    title: 'How CSS animations work: motion on the web',
+    description: 'The web\'s built-in motion system explained — transitions vs. keyframe animations, easing curves that make movement feel natural, why `transform` and `opacity` are the fast lane, and how to respect `prefers-reduced-motion`.',
+    category: 'Web Development', date: '2026-10-18', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-css-animations-work.webp', popular: 4,
+    tools: [
+      { name: 'CSS Animation Generator', url: 'https://meridianparagon.com/css-animation-generator' },
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+    ],
+    Content: HowCssAnimationsWork,
+  },
+  {
+    slug: 'what-is-ab-testing',
+    tags: ['ab testing', 'experiments', 'statistics', 'conversion', 'product'],
+    title: 'What is A/B testing: experiments that decide',
+    description: 'How split testing actually works — random assignment, pre-decided sample size, p-values and what they really mean, the peeking problem, and the pitfalls (novelty effect, Simpson\'s paradox, multiple comparisons) that turn confident answers into wrong ones.',
+    category: 'Data Science', date: '2026-10-17', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-ab-testing.webp', popular: 2,
+    tools: [
+      { name: 'Percentage Calculator', url: 'https://meridianparagon.com/percentage-calculator' },
+      { name: 'Percentage Increase Decrease Calculator', url: 'https://meridianparagon.com/percentage-increase-decrease-calculator' },
+      { name: 'Random Number Generator', url: 'https://meridianparagon.com/random-number-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: WhatIsAbTesting,
   },
 ];
 
