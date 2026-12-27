@@ -82,6 +82,12 @@ import HowRansomwareNegotiatorsWork from './posts/how-ransomware-negotiators-wor
 import HowDebuggersWork from './posts/how-debuggers-work.mdx';
 import HowWebFontsWork from './posts/how-web-fonts-work.mdx';
 import WhatIsFeatureEngineering from './posts/what-is-feature-engineering.mdx';
+import HowSsdsWork from './posts/how-ssds-work.mdx';
+import WhatIsGenerativeAi from './posts/what-is-generative-ai.mdx';
+import HowPhishingKitsWork from './posts/how-phishing-kits-work.mdx';
+import HowLintersWork from './posts/how-linters-work.mdx';
+import HowWebComponentsWork from './posts/how-web-components-work.mdx';
+import WhatIsDataLineage from './posts/what-is-data-lineage.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -198,7 +204,7 @@ export const posts: Post[] = [
     description: 'A browser turns raw HTML, CSS, and JavaScript into the page you see — in milliseconds. Follow the rendering pipeline from parsing to pixels, and learn what actually makes pages slow.',
     category: 'Web Development', date: '2026-12-22', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-web-browsers-render-pages.webp', popular: 86,
-        tools: [
+    tools: [
       { name: 'HTML Markdown Converter', url: 'https://meridianparagon.com/html-markdown-converter' },
       { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
       { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
@@ -390,14 +396,14 @@ export const posts: Post[] = [
     description: 'How compression shrinks text, photos, music, and video — from ZIP and Huffman coding to JPEG, video codecs, and the entropy limit that no compressor can beat.',
     category: 'Data Science', date: '2026-12-10', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-data-compression-works.webp', popular: 62,
-        tools: [
+    tools: [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
       { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
       { name: 'Compress PDF', url: 'https://meridianparagon.com/compress-pdf' },
       { name: 'Compress Image to KB', url: 'https://meridianparagon.com/compress-image-to-kb' },
       { name: 'Audio Compressor', url: 'https://meridianparagon.com/audio-compressor' },
     ],
-        Content: HowDataCompressionWorks,
+    Content: HowDataCompressionWorks,
   },
   {
     slug: 'how-dns-works',
@@ -597,7 +603,7 @@ export const posts: Post[] = [
     title: 'How search engines work: crawling, indexing, and ranking',
     description: 'A search engine never searches the live web — it searches a copy it made earlier. This post explains the three machines behind every search: the crawler that walks the web, the index that organizes it, and the ranking system that decides what you see first.',
     category: 'Computer Science', date: '2026-11-27', readTime: 14, author: AUTHOR,
-        authorInitials: INITIALS, image: '/images/how-search-engines-work.webp', popular: 36,
+    authorInitials: INITIALS, image: '/images/how-search-engines-work.webp', popular: 36,
     tools: [
       { name: 'Keyword Density Checker', url: 'https://meridianparagon.com/keyword-density-checker' },
       { name: 'Meta Tag Generator', url: 'https://meridianparagon.com/meta-tag-generator' },
@@ -796,7 +802,7 @@ export const posts: Post[] = [
       { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
       { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
       { name: 'URL Parser', url: 'https://meridianparagon.com/url-parser' },
-          ],
+    ],
     Content: HowSpamFiltersWork,
   },
   {
@@ -997,7 +1003,7 @@ export const posts: Post[] = [
     title: 'How data centers work: the buildings behind the cloud',
     description: 'The physical reality behind the word "cloud" — what is inside a data center, how racks, power, and cooling work, the tier system and five-nines uptime, why locations are chosen, the environmental cost, and the rise of edge data centers.',
     category: 'Computer Science', date: '2026-11-02', readTime: 13, author: AUTHOR,
-        authorInitials: INITIALS, image: '/images/how-data-centers-work.webp', popular: 10,
+    authorInitials: INITIALS, image: '/images/how-data-centers-work.webp', popular: 10,
     tools: [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
       { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
@@ -1196,7 +1202,7 @@ export const posts: Post[] = [
       { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
       { name: 'Keyword Density Checker', url: 'https://meridianparagon.com/keyword-density-checker' },
-          ],
+    ],
     Content: WhatIsNaturalLanguageProcessing,
   },
   {
@@ -1397,7 +1403,7 @@ export const posts: Post[] = [
     title: 'How ransomware negotiators work: the business of extortion',
     description: 'Inside the strange profession of negotiating with criminals — the ransomware-as-a-service economy it sits in, the playbook of stalling, proof-of-decryption, and low anchors, the tactics on the other side, the sanctions and legal lines, and why the best negotiation is the one that never has to happen.',
     category: 'Cybersecurity', date: '2026-10-08', readTime: 13, author: AUTHOR,
-        authorInitials: INITIALS, image: '/images/how-ransomware-negotiators-work.webp', popular: 8,
+    authorInitials: INITIALS, image: '/images/how-ransomware-negotiators-work.webp', popular: 8,
     tools: [
       { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
       { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
@@ -1454,6 +1460,102 @@ export const posts: Post[] = [
       { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
     ],
     Content: WhatIsFeatureEngineering,
+  },
+  {
+    slug: 'how-ssds-work',
+    tags: ['ssd', 'flash memory', 'storage', 'nvme', 'wear leveling'],
+    title: 'How SSDs work: flash memory and wear leveling',
+    description: 'How a solid-state drive stores data without any moving parts — floating-gate transistors and NAND flash, why cells come in SLC/MLC/TLC/QLC flavours, the erase-before-write rule, the controller\'s Flash Translation Layer, wear leveling, garbage collection and TRIM, NVMe vs SATA, and why a nearly full SSD slows down.',
+    category: 'Computer Science', date: '2026-10-04', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-ssds-work.webp', popular: 12,
+    tools: [
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+    ],
+    Content: HowSsdsWork,
+  },
+  {
+    slug: 'what-is-generative-ai',
+    tags: ['generative ai', 'diffusion', 'llm', 'creativity', 'content generation'],
+    title: 'What is generative AI: beyond chatbots',
+    description: 'What generative AI actually is — models that learn the patterns in data and produce new examples of their own — covering the transformer and diffusion engines, how language models predict one token at a time, how diffusion models paint from noise, training at internet scale, hallucination and bias, real uses beyond chatbots, and where the technology is heading.',
+    category: 'Artificial Intelligence', date: '2026-10-03', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-generative-ai.webp', popular: 10,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: WhatIsGenerativeAi,
+  },
+  {
+    slug: 'how-phishing-kits-work',
+    tags: ['phishing kits', 'cybercrime', 'supply chain', 'phishing as a service', 'fraud'],
+    title: 'How phishing kits work: the criminal supply chain',
+    description: 'How phishing kits work — what is inside a ready-made kit, who builds and sells them, how the criminal supply chain is organized, how phishing-as-a-service and adversary-in-the-middle attacks work, and how defenders fight back.',
+    category: 'Cybersecurity', date: '2026-10-02', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-phishing-kits-work.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'URL Parser', url: 'https://meridianparagon.com/url-parser' },
+    ],
+    Content: HowPhishingKitsWork,
+  },
+  {
+    slug: 'how-linters-work',
+    tags: ['linters', 'static analysis', 'eslint', 'code quality', 'ast'],
+    title: 'How linters work: catching bugs before they run',
+    description: 'How linters catch bugs before code runs — tokenizing and parsing into an abstract syntax tree, how rules walk the tree, how autofix changes code safely, editor and CI integration, and how to write your own rule.',
+    category: 'Programming', date: '2026-10-01', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-linters-work.webp', popular: 6,
+    tools: [
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+    ],
+    Content: HowLintersWork,
+  },
+  {
+    slug: 'how-web-components-work',
+    tags: ['web components', 'custom elements', 'shadow dom', 'html templates', 'javascript'],
+    title: 'How web components work: custom elements and shadow DOM',
+    description: 'How the browser\'s own component model works — custom elements, the shadow DOM, templates, and slots — and how to build reusable, encapsulated UI that works in any framework or in no framework at all.',
+    category: 'Web Development', date: '2026-09-30', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-components-work.webp', popular: 4,
+    tools: [
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'HTML Entity Encoder', url: 'https://meridianparagon.com/html-entity-encoder' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+    ],
+    Content: HowWebComponentsWork,
+  },
+  {
+    slug: 'what-is-data-lineage',
+    tags: ['data lineage', 'data governance', 'pipelines', 'provenance', 'metadata'],
+    title: 'What is data lineage: tracing data from source to dashboard',
+    description: 'Data lineage is the map of a dataset\'s journey — its sources, the transformations applied to it, and its destinations — covering table-level vs. column-level tracking, the four capture methods, SQL parsing, ML lineage, and governance, so teams can debug pipelines, assess change impact, and trust their numbers.',
+    category: 'Data Science', date: '2026-09-29', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-lineage.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
+    ],
+    Content: WhatIsDataLineage,
   },
 ];
 
