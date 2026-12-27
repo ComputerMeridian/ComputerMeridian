@@ -1,0 +1,152 @@
+import { Callout} from '@/components/Callout';
+
+In 2014, a researcher named Ian Goodfellow was in a bar with friends, arguing about whether a computer could ever learn to generate images on its own. The problem seemed impossible: to create a photograph of a face that never existed, a program would have to understand what a face is — eyes, skin, light, shadow, expression — well enough to invent one from nothing. That night, Goodfellow sketched an idea that would reshape artificial intelligence. Instead of teaching one network to make images, teach two networks to compete: one that tries to create fake images, and one that tries to catch the fakes. Let them fight, and both get better. The forger learns to make better fakes; the detective learns to spot subtler flaws. In the end, the forger becomes so good that even the detective cannot tell the difference.
+
+That idea became the generative adversarial network, or GAN. A decade later, GANs have generated photorealistic faces of people who do not exist, turned sketches into photographs, restored damaged artworks, designed new molecules, and created the deepfakes that now worry governments. They are one of the most creative and most controversial ideas in modern machine learning — and they work because of a beautifully simple trick: learning through competition.
+
+This post explains how GANs actually work: the two networks, the game they play, why training them is famously unstable, the variants that fixed the worst problems, and what they are genuinely good at — and bad at — today.
+
+<Callout title="The one-sentence version" tone="green">
+A GAN is two neural networks locked in a contest: a generator that creates fake data and a discriminator that tries to spot the fakes, and each one improves by learning from the other's mistakes until the fakes are nearly indistinguishable from the real thing.
+</Callout>
+
+## The two players
+
+A GAN has two networks, and they have opposite jobs.
+
+The generator is the forger. It takes random noise — a meaningless string of numbers — and transforms it into something that looks like real data: an image, a sound, a piece of text. At the start of training, its output is pure garbage, a smear of colour with no structure at all. It has no idea what a face looks like. Its only teacher is the discriminator, and its only signal is a single number: how convincing was this attempt?
+
+The discriminator is the detective. It looks at examples — some real, taken from the training data, and some fake, produced by the generator — and assigns each a score: how likely is this to be real? At the start, the job is easy, because the generator's output is obviously fake. Over time, as the generator improves, the detective's job gets harder, and it has to learn finer and finer distinctions: the shape of an ear, the reflection in an eye, the texture of hair.
+
+Neither network is ever told what a face is. The generator never sees a real image directly; it only learns from the discriminator's verdicts. The discriminator never sees the generator's internals; it only sees the output. All the knowledge about what faces look like is smuggled through that one number, repeated millions of times. It is a remarkable fact that this works at all — and the reason it works is the structure of the game.
+
+The analogy that helps most people is a counterfeiter and a police officer. The counterfeiter prints banknotes and the officer inspects them. Each time the officer catches a flaw — the paper is wrong, the portrait is off — the counterfeiter fixes it. Each time the counterfeiter improves, the officer must look more closely. Eventually the notes are so good that the officer's judgement is no better than a coin flip, and at that point the counterfeiter has learned to make banknotes. In a GAN, the "banknotes" are images, and the learning is the point: when the generator can fool a well-trained discriminator, it has learned the structure of the data.
+
+## The game: a minimax contest
+
+Underneath the metaphor, a GAN is a two-player game with a precise mathematical form. The discriminator tries to maximise its accuracy — correctly labelling real examples as real and fake examples as fake. The generator tries to minimise the discriminator's accuracy — to make fakes that the discriminator calls real. Each player adjusts its own parameters to improve its own score, and the other's parameters are treated as part of the environment.
+
+In the original formulation, this is a minimax game: the generator minimises a loss that the discriminator maximises. The ideal outcome is a Nash equilibrium, a point where neither player can improve by changing its own behaviour alone. At that equilibrium, the discriminator is guessing — it assigns a fifty-fifty probability to every example, real or fake — because the generator's distribution exactly matches the real data distribution. The generator has, in a mathematical sense, learned the data.
+
+Reaching that equilibrium is the hard part. In ordinary supervised learning, there is one network and one loss, and training means walking downhill to a minimum. In a GAN, there are two networks pulling in opposite directions, and the "downhill" for one is "uphill" for the other. The training dynamics are not a walk downhill; they are a chase around a landscape that keeps changing as the opponent learns. That is why GAN training is famously unstable, and why so much of the research since 2014 has been about making it behave.
+
+A training step looks like this. First, the discriminator is trained on a batch of real examples and a batch of freshly generated fakes, learning to tell them apart. Then the generator is trained: it produces fakes, the discriminator scores them, and the generator updates itself to produce fakes that score higher. The two steps alternate, thousands or millions of times. If either player learns too fast, the game breaks: a discriminator that is too strong gives the generator no useful signal — every fake scores zero, and the gradient that should guide improvement vanishes. A generator that is too strong fools the discriminator completely, and the discriminator stops learning. Keeping the two in balance is the central craft of training a GAN.
+
+```python
+# The core training loop, in pseudocode
+for step in range(training_steps):
+    # Train the discriminator: real examples vs. fresh fakes
+    real = sample_real_batch()
+    fake = generator(random_noise())
+    discriminator.train(real, label=1)   # real
+    discriminator.train(fake, label=0)   # fake
+
+    # Train the generator: fool the discriminator
+    fake = generator(random_noise())
+    score = discriminator(fake)
+    generator.train_to_maximise(score)   # make the fakes score as real
+```
+
+## Why training is so hard
+
+Three failure modes haunt GAN training, and every practitioner has met all of them.
+
+Mode collapse is the most famous. The generator discovers one output that fools the discriminator — say, one particular face — and produces it over and over, with tiny variations. The discriminator cannot catch it, so the generator has no reason to explore. The result is a model that generates the same image a thousand times. It has learned to win the game, but it has not learned the data. Mode collapse happens because the generator's objective is to fool the discriminator, not to cover the full diversity of the data, and a single convincing mode is the easiest way to do that.
+
+Vanishing gradients are the opposite problem. If the discriminator becomes too good too quickly, it separates real from fake perfectly, and its scores saturate: every fake gets a score of essentially zero, every real a score of essentially one. In that regime, the gradient — the signal that tells the generator how to improve — becomes almost zero. The generator is being told "wrong" with no hint of how to be less wrong, like a student whose exam is returned with a mark of zero and no corrections. Training stalls, and no amount of additional steps helps.
+
+Oscillation and non-convergence are the third failure. Because the two players keep adapting to each other, training can circle forever: the generator exploits a weakness, the discriminator patches it, the generator finds a new weakness, and the system never settles. The loss curves of a GAN do not look like the smooth descent of ordinary training; they wobble, spike, and sometimes diverge. Judging whether a GAN is trained is itself a problem — a low generator loss can mean the generator is excellent, or it can mean the discriminator has collapsed, and the number alone cannot tell you which.
+
+The practical fixes are a mix of engineering and architecture. Training the discriminator and generator at different rates, using different optimisers or learning rates, keeps one from outrunning the other. Feature matching — asking the generator to match the statistics of real data inside the discriminator's layers, rather than just the final score — gives a richer learning signal. Spectral normalisation constrains the discriminator's weights so it cannot become too sharp too fast. And the choice of loss function matters enormously, which is where the most important variant comes in.
+
+## The Wasserstein GAN and the loss function revolution
+
+The original GAN loss has a subtle mathematical flaw: when the real and generated distributions do not overlap — which is almost always true early in training, when the generator is producing garbage — the loss stops giving useful gradients. The discriminator can separate them perfectly, and the generator learns nothing. It is like trying to navigate with a compass that only says "wrong".
+
+The Wasserstein GAN, introduced in 2017, replaced the loss with a different measure of distance between distributions: the Earth Mover's distance, or Wasserstein distance. Intuitively, it measures how much "work" it would take to reshape one pile of probability into another — like moving earth from one pile to form a second pile. Unlike the original loss, this distance is meaningful even when the distributions do not overlap at all: a generator that is far from the real data gets a large distance, and as it improves, the distance shrinks smoothly. The gradient never vanishes, because there is always a direction that reduces the distance.
+
+In practice, the Wasserstein GAN replaces the discriminator with a "critic" that scores realness on a continuous scale rather than a probability, and constrains that critic to be smooth — originally by clipping its weights, later by penalising the gradient directly. The result was dramatically more stable training, and a loss number that actually correlates with sample quality: when the Wasserstein distance falls, the images genuinely get better. That made the single most important practical difference in the field: for the first time, researchers could watch a number go down and trust that the model was improving.
+
+Later variants refined the idea further. The Wasserstein GAN with gradient penalty fixed the crude weight-clipping hack. The least-squares GAN changed the loss so that even confident mistakes produce gradients. The hinge loss, used in BigGAN, gave strong results at scale. Each of these is a different answer to the same question: how do we keep the learning signal alive when one player is winning?
+
+## The architecture ladder: from DCGAN to StyleGAN
+
+The loss function is only half the story. The architecture of the two networks — how they are built — decides what the model can learn and how well it learns it.
+
+The first big architectural step was the Deep Convolutional GAN, or DCGAN, in 2015. It replaced the fully connected layers of the original GAN with convolutional layers, the same kind that made image classification work. The generator learned to build images progressively, from a small feature map up to a full image, using transposed convolutions; the discriminator learned to read images with ordinary convolutions, batch normalisation, and leaky activations. The DCGAN recipe — no pooling, strided convolutions, batch normalisation everywhere — became the standard starting point, and it showed for the first time that GANs could generate recognisable images of bedrooms, faces, and objects, not just blurry blobs.
+
+Progressive growing, introduced in 2017, solved a different problem: high resolution. Generating a 1024 by 1024 image in one step is hard, because the generator must get every scale right at once. The progressive approach starts at 4 by 4 pixels, trains until that works, then adds a layer for 8 by 8, then 16 by 16, doubling the resolution step by step. Each stage only has to learn the details at its own scale, because the coarse structure is already settled. The result was the first GAN images that looked photographic at high resolution, and the technique became the foundation for the next breakthrough.
+
+StyleGAN, released in 2018 and refined in 2019 and 2020, rebuilt the generator around a different idea: control. Instead of feeding random noise directly into the first layer, StyleGAN maps the noise into an intermediate "style" space, and then injects that style into every layer of the generator at different scales. Coarse layers control the big structure — pose, face shape, age; middle layers control features — hairstyle, eyes; fine layers control colour and texture. Because the styles at different scales are independent, you can mix them: take the pose from one face and the colouring from another, and generate a coherent new face that combines them. StyleGAN's faces — the "this person does not exist" images that circulated widely — remain the most famous GAN outputs ever produced, and the model's ability to disentangle attributes made it a tool for editing as well as generating.
+
+| Model | Year | Key idea | What it fixed |
+|---|---|---|---|
+| Original GAN | 2014 | Two networks in a minimax game | The concept itself |
+| DCGAN | 2015 | Convolutional layers, batch normalisation | Recognisable images |
+| Wasserstein GAN | 2017 | Earth Mover's distance as the loss | Vanishing gradients, meaningful loss |
+| Progressive GAN | 2017 | Grow resolution step by step | High-resolution images |
+| StyleGAN | 2018 | Style injection at every scale | Controllable, disentangled generation |
+| BigGAN | 2018 | Very large models, class conditioning | Diversity and fidelity at scale |
+| StyleGAN2 / 3 | 2019–21 | Redesigned normalisation, alias-free design | Fewer artefacts, cleaner images |
+
+## What GANs are genuinely good at
+
+Image generation is the headline use, and it is real. GANs generate faces, landscapes, and objects that are difficult to distinguish from photographs, and they do it fast: once trained, a generator produces an image in a single forward pass, unlike diffusion models, which need many iterative steps. That speed matters in interactive applications — a tool that turns a sketch into a photo as you draw, or a game that generates textures on the fly, cannot wait for a slow sampler.
+
+Image-to-image translation is the second strength. A GAN can learn to convert one kind of image into another without paired examples: turn a photograph into a painting, a summer scene into a winter one, a satellite image into a map, a sketch into a photograph. The CycleGAN architecture does this by learning two generators — one in each direction — and requiring that translating an image there and back returns the original. This consistency constraint is enough to learn the mapping from unpaired data, which is how the technique works on problems where paired training data does not exist and never will.
+
+Super-resolution and restoration are a third strength. A GAN trained to upscale images learns what detail should be there, not just how to interpolate pixels — it can turn a blurry, low-resolution photograph into a sharp one by inventing plausible detail. The same idea restores damaged photographs, removes noise, and colourises black-and-white images. The detail is invented, which is a caveat: the result looks real, but it is a plausible guess, not a recovery of what was actually there. In medical imaging, that distinction matters enormously.
+
+Beyond images, GANs generate data where data is scarce or sensitive. In medicine, they synthesise patient scans to train diagnostic models without exposing real patient data. In drug discovery, they propose new molecular structures. In finance, they generate synthetic market data for testing trading systems. In each case, the value is the same: a generator that has learned the distribution of the real data can produce unlimited fresh examples from it.
+
+<Callout title="The speed advantage" tone="orange">
+A trained GAN generates an image in one forward pass, while a diffusion model needs dozens or hundreds of iterative steps. For real-time applications, that difference decides which technology is usable.
+</Callout>
+
+## What GANs are bad at — and the diffusion takeover
+
+For all their power, GANs have real weaknesses, and the last few years have seen diffusion models take over many of the tasks GANs once owned.
+
+The first weakness is coverage. A GAN is trained to fool the discriminator, and fooling the discriminator does not require covering the full diversity of the data. Mode collapse is the extreme case, but even healthy GANs tend to underrepresent rare examples: the unusual faces, the odd angles, the edge cases. Diffusion models, trained to model the data distribution directly, cover it more faithfully, and they produce more diverse samples.
+
+The second weakness is evaluation. There is no simple, reliable number that says "this GAN is good". The Inception Score and the Fréchet Inception Distance are the standard metrics, and both are flawed: they depend on a separate image classifier, they can be gamed, and they disagree with human judgement in important cases. The practical result is that GAN research has always relied heavily on looking at the pictures — which is honest, but slow and subjective.
+
+The third weakness is training difficulty. The instability, the balancing act, the sensitivity to hyperparameters — all of it makes GANs harder to train than diffusion models, which have a stable, well-understood training objective. For most teams building a generative model today, diffusion is the default choice, and GANs are the specialist tool: chosen when speed matters, when the task is translation rather than generation from scratch, or when a trained GAN already exists and works.
+
+That is not the end of GANs. They remain the best option for real-time generation, for interactive editing where a single forward pass matters, and for domains where diffusion models are too slow or too heavy. And the ideas behind them — adversarial training, the discriminator as a learned loss function — have spread far beyond image generation, into reinforcement learning, domain adaptation, and semi-supervised learning. The contest between a forger and a detective turned out to be a general way of teaching a machine what "real" means.
+
+## The deepfake problem
+
+No honest account of GANs can skip their most notorious application: deepfakes. The same technology that generates a face that never existed can also swap one person's face onto another's body in a video, or clone a voice from a few seconds of audio. The results have been used for fraud, for non-consensual intimate imagery, and for political disinformation — and the quality improves every year.
+
+The technical response has been detection: classifiers trained to spot the artefacts that generators leave behind, and provenance systems that attach cryptographic signatures to authentic media. It is an arms race, and the generators currently have the advantage — every detection method eventually meets a generator trained to beat it. The more durable responses are institutional: laws against non-consensual synthetic media, platform policies, and norms around verifying the provenance of surprising content.
+
+The lesson is not that the technology is evil — the same generator that makes a deepfake also restores a damaged family photograph and generates training data for a cancer detector. The lesson is that a technology which can manufacture convincing reality needs a society that can verify reality, and that verification is now part of the engineering problem, not someone else's.
+
+## The bottom line
+
+A GAN is a wager: that two networks competing can learn what one network, trained alone, cannot. The generator learns the structure of the data not by being shown it, but by trying to fool a critic that has seen it. The result is a model that can create — faces, landscapes, molecules, music — with a speed and a fidelity that still impresses a decade after the idea was sketched in a bar.
+
+The training is unstable, the coverage is imperfect, and diffusion models have taken the crown for many tasks. But the idea behind GANs — learning through competition, with a learned critic replacing a hand-designed loss — has become part of the permanent toolkit of machine learning. Every time a model is trained by trying to fool another model, it is, in spirit, a GAN.
+
+The next time you see a photograph of a person who does not exist, remember the game behind it: a forger and a detective, each getting better by studying the other, until the forgery is good enough that the detective gives up. The image is the product of that contest — and the contest is the point.
+
+## Frequently asked questions
+
+**Who invented GANs?**
+Ian Goodfellow and colleagues introduced generative adversarial networks in a 2014 paper. The idea — two networks trained against each other, one generating and one discriminating — came from a discussion about whether computers could learn to generate images, and it became one of the most influential ideas in modern machine learning.
+
+**Why are GANs hard to train?**
+Because two networks are optimising opposite objectives at the same time. If the discriminator gets too strong, the generator's learning signal vanishes; if the generator finds one trick that works, it can collapse to producing only that output. Keeping the two in balance requires careful choices of architecture, loss function, and learning rates.
+
+**What is mode collapse?**
+A failure where the generator produces only a small number of outputs — sometimes just one — that reliably fool the discriminator, instead of covering the full diversity of the training data. The model wins the game without learning the data.
+
+**What is the difference between a GAN and a diffusion model?**
+A GAN generates data in one forward pass through a generator trained adversarially against a discriminator. A diffusion model generates data by starting from noise and iteratively removing it, following a learned denoising process. Diffusion models are more stable to train and cover the data distribution better, but they are slower to sample from. GANs are faster and remain the choice when speed matters.
+
+**What is StyleGAN?**
+A family of GAN architectures that gives fine-grained control over the generated image by injecting a learned "style" at each layer of the generator. Coarse layers control structure, middle layers control features, and fine layers control colour and texture, so attributes can be mixed and edited independently.
+
+**Are GANs still used now that diffusion models exist?**
+Yes. Diffusion models dominate text-to-image generation, but GANs are still the standard for real-time generation, interactive editing, image-to-image translation, and domains where a single forward pass matters. The adversarial training idea has also spread into many other areas of machine learning.

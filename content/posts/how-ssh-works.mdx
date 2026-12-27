@@ -1,0 +1,133 @@
+import { Callout} from '@/components/Callout';
+
+Somewhere in the world, right now, a system administrator is typing commands into a server that sits in a data centre a thousand miles away — installing updates, reading logs, restarting a service — as if the machine were sitting on the desk in front of them. The connection carrying those keystrokes crosses the public internet, past routers owned by strangers, through networks the administrator does not control. Every password, every command, every byte of output travels in the open. And yet it is safe, because the connection is wrapped in one of the most trusted protocols on the internet: SSH, the Secure Shell.
+
+SSH is how the internet's professionals do their work. It is the tool that replaced the old, trusting protocols of the early internet — Telnet, rlogin, FTP — which sent passwords in plain text for anyone to read. It is also, quietly, the tool that underpins much of the modern software world: every `git push` to GitHub, every automated deployment, every tunnel that carries a database connection safely across a network, probably runs over SSH. This post explains how it works: the handshake, the keys, the encryption, the authentication, and the features that make it far more than a remote terminal.
+
+<Callout title="The one-sentence version" tone="green">
+SSH is a cryptographic protocol that gives you a secure, encrypted, authenticated connection to a remote computer — a shell, a file transfer, or a tunnel — over an untrusted network.
+</Callout>
+
+## Before SSH: the internet that trusted everyone
+
+To appreciate SSH, you have to remember what it replaced. In the early internet, remote login meant Telnet. You typed `telnet server.example.com`, the server asked for your username and password, and you typed them in. The problem was that every keystroke travelled across the network in plain text. Anyone on the same network — a student in the same university lab, a compromised router, a curious network administrator — could watch your password go by. In 1995, Tatu Ylönen, a researcher at Helsinki University of Technology, found that his university's network was being sniffed and passwords stolen. His response was to write SSH, and to give the first version away for free.
+
+Telnet's flaw was not carelessness; it was a product of its time. The early internet was a network of researchers who trusted each other, and nobody had imagined a world where the network itself was hostile. SSH was built for the world that came after: a network where you must assume that someone is listening, and design accordingly. The protocol's job is to make eavesdropping useless and impersonation impossible — and it has done that job so well that it has barely changed in thirty years.
+
+## The handshake: agreeing on secrets in public
+
+When an SSH client connects to a server, the two sides have never met before, they share no secret, and they are talking over a channel that an attacker may be watching. From that starting point, they have to end up with a shared encryption key that only they know. The handshake is the choreography that makes that possible, and it runs in a few distinct steps.
+
+First, the two sides introduce themselves. The client and server exchange version strings — "I am OpenSSH 9.6" — and agree on which algorithms to use for key exchange, encryption, and message authentication. This is the algorithm negotiation, and it matters because cryptography ages: algorithms that were safe in 2000 are not safe now, and both sides must agree on something they both support and both trust.
+
+Then comes the key exchange, the heart of the handshake. SSH uses the Diffie-Hellman key exchange, a piece of mathematics that lets two strangers agree on a secret over a public channel. Each side picks a random private number, combines it with a public value, and sends the result to the other side. Each side then combines what it received with its own private number, and both arrive at the same shared secret — without the secret ever crossing the wire. An eavesdropper sees only the public values, and deriving the shared secret from them is a problem that is, for practical purposes, impossible. Modern SSH usually uses elliptic-curve Diffie-Hellman, which achieves the same result with smaller keys and less computation.
+
+At the same time, the server proves its identity. The server has a **host key** — a long-term public/private key pair that identifies the machine itself. During the handshake, the server signs a piece of the exchange with its host private key, and the client verifies the signature against the host public key it knows. If the signature checks out, the client knows it is talking to the real server and not an impostor.
+
+That is why the first time you connect to a new server, SSH shows you a fingerprint and asks whether to trust it:
+
+```bash
+$ ssh user@example.com
+The authenticity of host 'example.com (93.184.216.34)' can't be established.
+ED25519 key fingerprint is SHA256:uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s.
+This key will automatically be added to your known hosts file.
+Are you sure you want to continue connecting (yes/no)?
+```
+
+That fingerprint is a short, human-readable hash of the server's host public key. If you accept it, the key is saved in `~/.ssh/known_hosts`, and from then on SSH checks every connection against it. If the key ever changes, SSH refuses to connect and warns you loudly — because a changed host key is exactly what an attacker impersonating the server would produce. The warning is alarming on purpose: it is the one moment SSH would rather break your workflow than let you be fooled.
+
+## Encryption: what the handshake protects
+
+Once the handshake completes, both sides share a secret key, and everything after that is encrypted. But encryption alone is not enough — SSH also needs to guarantee that messages have not been tampered with, and that old messages cannot be replayed. So each packet is encrypted with a symmetric cipher and protected with a message authentication code, and each packet carries a sequence number that makes replays detectable.
+
+The algorithms in use today are a roll call of modern cryptography: ChaCha20-Poly1305, which combines a fast stream cipher with authentication and is the default in OpenSSH, or AES in Galois/Counter mode, which does the same job with hardware acceleration on most processors. The key exchange uses elliptic-curve Diffie-Hellman, and the host keys and user keys are usually Ed25519, an elliptic-curve signature scheme that is fast, small, and widely trusted.
+
+Two design decisions deserve attention. The first is **forward secrecy**: the session key is generated fresh for every connection, from random numbers that are discarded when the connection ends. If someone records your encrypted session today and steals the server's host key next year, they still cannot decrypt the recording, because the session key was never derived from the host key. The second is **algorithm agility**: because the handshake negotiates algorithms, old and weak ones can be retired without breaking the protocol. When researchers found weaknesses in older ciphers, OpenSSH simply stopped offering them, and the ecosystem moved on.
+
+| Layer | What it does | Typical algorithm today |
+|---|---|---|
+| Key exchange | Agree on a shared secret in public | Elliptic-curve Diffie-Hellman |
+| Host authentication | Prove the server is who it claims to be | Ed25519 host key signature |
+| Session encryption | Keep the conversation private | ChaCha20-Poly1305 or AES-GCM |
+| Integrity | Detect tampering and replays | Poly1305 / GHASH + sequence numbers |
+| User authentication | Prove the user is who they claim to be | Public key, password, or both |
+
+## Authentication: proving you are you
+
+Encryption protects the conversation; authentication decides who is allowed to have it. SSH supports several ways for a user to prove their identity, and they differ enormously in strength.
+
+**Password authentication** is the simplest and the weakest. The client sends the password over the encrypted channel, and the server checks it. Because the channel is encrypted, the password cannot be sniffed — but it can still be guessed. Automated bots try common passwords against SSH servers all day, every day, which is why any server exposed to the internet sees thousands of failed login attempts a week. Password authentication is the reason SSH servers get attacked at all.
+
+**Public key authentication** is the standard, and it is how SSH is meant to be used. You generate a key pair on your own machine — a private key that never leaves your computer, and a public key that you copy to the server's `~/.ssh/authorized_keys` file. When you connect, the server sends a random challenge, and your client signs it with your private key. The server verifies the signature against your public key. The private key never crosses the network, so it cannot be stolen in transit, and there is nothing to guess: the security of the connection rests on a 256-bit key, not on a password a human could remember.
+
+Generating a key pair takes seconds:
+
+```bash
+$ ssh-keygen -t ed25519 -C "you@example.com"
+Generating public/private ed25519 key pair.
+Enter file in which to save the key (/home/you/.ssh/id_ed25519):
+Enter passphrase (empty for no passphrase):
+Your identification has been saved in /home/you/.ssh/id_ed25519
+Your public key has been saved in /home/you/.ssh/id_ed25519.pub
+```
+
+The private key should be protected with a passphrase, so that even if someone steals the file, they cannot use it. The public key — the `.pub` file — can be shared freely; it is useless without the private half. And because typing a passphrase every time is tedious, SSH provides the **ssh-agent**: a small program that holds your decrypted private keys in memory and answers signing challenges on your behalf, so you unlock the key once per session and then connect freely.
+
+There are stronger options still. **Two-factor authentication** can be layered on top, requiring a one-time code as well as a key. **Certificates** let an organisation sign user keys centrally, so that access can be granted and revoked without editing `authorized_keys` files on a hundred servers. And the best practice for a public server is the simplest of all: disable password authentication entirely, and allow only public keys. A bot can guess passwords forever and never get in.
+
+## Beyond the shell: what else SSH can do
+
+Most people meet SSH as a remote terminal, but the shell is only the beginning. The encrypted, authenticated channel SSH builds is a general-purpose tunnel, and the protocol includes several features that turn it into a Swiss-army knife for network work.
+
+**File transfer.** SCP and SFTP run over SSH, and they are the reason most professionals never use FTP any more. SFTP is not FTP with encryption bolted on; it is a separate file-transfer protocol that runs inside the SSH channel, so it inherits all of SSH's authentication and encryption. The same keys that log you in also let you copy files, and the same server that gives you a shell gives you file access — no second service, no second password.
+
+**Port forwarding.** SSH can carry other protocols inside its tunnel. Local forwarding makes a remote service appear on your own machine: `ssh -L 5432:db.internal:5432 server.example.com` makes the database on the remote network reachable at `localhost:5432` on your laptop, with the traffic encrypted end to end. Remote forwarding does the reverse, exposing a local service to the far side. Dynamic forwarding turns SSH into a SOCKS proxy, routing your browser's traffic through the server. This is how developers safely reach databases, dashboards, and internal tools that are never exposed to the internet at all.
+
+**Jump hosts and agent forwarding.** In a well-run network, only one machine — the bastion, or jump host — is reachable from the internet, and everything else is reached through it. SSH handles this natively with `ProxyJump`, chaining connections so that you type one command and SSH hops through the bastion to the server behind it. Agent forwarding lets your key travel with you through the hops, so you authenticate once and the agent answers challenges at each step. It is convenient and it is also a risk — a compromised intermediate host could abuse the forwarded agent — which is why the modern advice is to prefer `ProxyJump` with keys stored on each hop rather than forwarding the agent.
+
+**Tunnels and automation.** Because SSH is scriptable, it is the backbone of automation: deployment scripts that push code to servers, backup jobs that pull data over an encrypted channel, monitoring tools that run commands on a hundred machines at once, and Git itself, which uses SSH to authenticate every push and pull. When you run `git push`, the transport underneath is very often an SSH connection, authenticated with your key, to a server that never exposes any other service.
+
+## Hardening: running SSH safely
+
+SSH is secure by design, but a careless configuration can undo it. The good news is that the hardening checklist is short, and most of it is about turning off the features you do not need.
+
+- **Disable password authentication.** Set `PasswordAuthentication no` in `/etc/ssh/sshd_config` and allow only public keys. This single change eliminates nearly all automated attacks.
+- **Disable root login.** Set `PermitRootLogin no` — administrators should log in as a normal user and use `sudo`. There should be no reason to log in directly as root over the network.
+- **Change the port, or do not bother.** Moving SSH from port 22 to a random high port reduces the noise in your logs, because most bots only scan port 22. It is not real security — a determined attacker will find the port — but it makes the logs readable, which is worth something.
+- **Use fail2ban or rate limiting.** A tool like fail2ban watches the authentication logs and temporarily blocks IP addresses that fail too many times. It turns a brute-force attack into a waste of the attacker's time.
+- **Keep the server updated.** SSH implementations are heavily audited, but vulnerabilities are still found — the Terrapin attack on the handshake in 2023 is a recent example — and the fixes arrive as updates. An unpatched SSH server is a known target.
+- **Protect your private key.** A private key without a passphrase is a password written on a sticky note. Use a passphrase, keep the key file's permissions at `600`, and never copy a private key to a machine you do not fully trust.
+
+One more piece of advice, aimed at the human rather than the server: never ignore a host-key warning. When SSH tells you the host key has changed, it might mean the server was rebuilt — or it might mean someone is intercepting your connection. The correct response is to stop, verify through another channel, and only then continue. The warning exists because, in 1995, nobody checked. SSH has been checking ever since.
+
+## FAQ
+
+**Is SSH the same thing as a VPN?**
+
+No, though they solve overlapping problems. A VPN encrypts all of a device's network traffic and routes it through a server; SSH encrypts one connection to one server, and can forward specific ports through it. SSH is a scalpel, a VPN is a blanket. Many people use both: a VPN for general privacy, SSH for administering servers.
+
+**What is the difference between SSH and SSL/TLS?**
+
+Both provide encrypted, authenticated connections, but they are different protocols for different jobs. TLS secures web browsing and most internet services; SSH secures remote administration and file transfer. They share the same cryptographic ideas — key exchange, certificates or keys, symmetric encryption — but they are not interchangeable.
+
+**Can SSH be used on Windows?**
+
+Yes. Windows 10 and 11 ship OpenSSH as an optional feature, giving you both the `ssh` client and an `sshd` server, and the Windows Terminal makes it a first-class experience. Before that, PuTTY was the standard Windows SSH client for two decades, and it is still widely used.
+
+**What happens if I lose my private key?**
+
+The key is unrecoverable — that is the point. You generate a new pair, add the new public key to every server you use, and remove the old one. This is also why a passphrase matters: a lost private key without a passphrase is a key anyone can use.
+
+**Why does SSH ask about the host key the first time?**
+
+Because the first connection is the one moment SSH cannot verify the server: you have no stored key to compare against. This is called trust on first use. The fingerprint lets you verify the key through another channel — a dashboard, a colleague, a message from the server's owner — before you trust it.
+
+**Is public key authentication really safer than a strong password?**
+
+Yes, by orders of magnitude. A strong password might have 60 bits of entropy; an Ed25519 key has 256 bits, and it cannot be phished, guessed, or reused across sites. The password's weakness is the human who has to remember it; the key's strength is that no human ever has to.
+
+## The bottom line
+
+SSH is one of the quiet triumphs of internet engineering: a protocol written in 1995 that still secures the infrastructure of the entire software world, because it was designed around a simple, honest assumption — that the network is hostile, and that security must come from mathematics, not from trust. The handshake agrees on a secret in public. The host key proves the server is who it claims to be. Your key proves you are who you claim to be. And the encrypted channel carries everything after that, safe from the strangers in between.
+
+If you administer servers, SSH is already your daily tool, and the hardening checklist above is worth an afternoon. If you only use it through Git, you are already benefiting from it without thinking about it — every push you make is authenticated by your key and encrypted by the protocol. And the next time you see a host-key warning, you will know what it means: not an annoyance, but the protocol doing exactly what it was built to do, refusing to let you be fooled.

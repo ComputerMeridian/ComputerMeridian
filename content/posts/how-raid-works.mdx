@@ -1,0 +1,141 @@
+import { Callout} from '@/components/Callout';
+
+Every hard drive dies. Not might die — will die. A spinning disk has moving parts that wear out, a solid-state drive has cells that can only be written a limited number of times, and even the most expensive drive on the market has a rated lifespan measured in years, not decades. The question is never whether a drive will fail. The question is what happens to your data when it does.
+
+For a single computer, the answer is a backup: a copy somewhere else. But for a server that must keep running — a database serving a hospital, a file store for a design studio, a mail server for a whole company — a backup is not enough, because restoring from a backup takes hours, and during those hours the service is down. The classic answer is RAID: a way of arranging several disks so that they behave like one storage device, and so that the failure of one disk does not lose data or stop the service.
+
+RAID stands for Redundant Array of Independent Disks, a name coined in a 1988 paper by researchers at the University of California, Berkeley. The idea was radical at the time: instead of buying one expensive, reliable disk, buy many cheap, unreliable ones and use clever arrangement to get both speed and reliability out of them. Nearly forty years later, the same idea runs the storage of almost every server on earth, from a small office file server to the disk arrays behind the largest cloud services.
+
+<Callout title="The short version" tone="green">
+RAID combines several disks into one logical volume so that data survives the failure of one or more drives. It uses two tricks: striping, which splits data across disks for speed, and mirroring or parity, which keeps enough redundant information to rebuild what a dead disk held. RAID 0 is fast but offers no protection; RAID 1 mirrors everything; RAID 5 survives one disk failure with the cost of one disk's capacity; RAID 6 survives two; RAID 10 combines mirroring and striping for speed and safety. RAID protects against disk failure — it is not a backup, and it does nothing against deletion, corruption, or ransomware.
+</Callout>
+
+## One disk is a single point of failure
+
+To understand RAID, start with what a single disk can and cannot do. A disk stores data in blocks, and it reads and writes those blocks one at a time. Its speed is limited by physics: a spinning hard drive must wait for the right part of the platter to rotate under the read head, and a solid-state drive can only push so much data through its interface at once. A single drive can be fast or it can be large, but it cannot be both fast and large and cheap at the same time — and whatever it is, when it fails, everything on it is gone.
+
+That last point is the one that matters most. A single disk is a single point of failure, and every system built on one disk inherits that fragility. You can mitigate it with backups, but a backup is a recovery plan, not a continuity plan: it accepts that the service will stop, and measures the damage in hours of downtime and the data lost since the last backup. RAID changes the equation. It accepts that individual disks will fail, and arranges things so that a failure is a maintenance event — swap the dead disk, let the array rebuild, carry on — instead of a disaster.
+
+## The two ideas: striping and mirroring
+
+Every RAID level is built from two simple ideas, and understanding them is understanding RAID.
+
+**Striping** splits data across disks. A file is chopped into blocks, and the blocks are written round-robin: block one to disk A, block two to disk B, block three to disk C, then back to disk A. When you read the file, all the disks work at once, each delivering its share in parallel, so a read that would take one disk a second takes a quarter of a second on four disks. Striping is why RAID is fast: it turns several slow disks into one fast one. The cost is that it makes failure worse. Lose one disk and you lose a quarter of every file — and since a file with a quarter missing is useless, striping alone means losing one disk loses everything.
+
+**Mirroring** is the opposite trade. Every block is written to two disks at once, so each disk is an exact copy of the other. Reads can come from either disk, which helps a little with speed, but writes are no faster than a single disk, and you pay for two disks to store one disk's worth of data. The benefit is obvious: when one disk dies, the other has an identical copy, and the service never stops. Mirroring trades capacity and write speed for the simplest possible safety.
+
+Striping gives speed, mirroring gives safety, and every RAID level is a different way of combining the two — sometimes with a third idea, parity, which gets safety more cheaply than mirroring does.
+
+## Parity: the clever trick that makes RAID 5 work
+
+Mirroring is simple but wasteful: half your disks hold copies of the other half. Parity is the insight that lets you recover lost data without keeping a full copy of it. The trick is the XOR operation — exclusive or — which has a useful property: if you know any two of three values, you can compute the third.
+
+Imagine three disks holding data blocks A, B, and C, and a fourth disk holding a parity block P, computed as A XOR B XOR C. If disk B fails, you can reconstruct it: B equals A XOR C XOR P. The parity disk does not contain a copy of any data block, yet together with the surviving disks it is enough to rebuild the lost one. And the cost is only one disk out of four — a quarter of the capacity, instead of the half that mirroring costs.
+
+That is the heart of RAID 5: data and parity are striped across all the disks in the array, so that any single disk can fail and its contents can be rebuilt from the rest. The array keeps working, in a degraded state, while you replace the dead disk, and then it rebuilds the new disk from the surviving data and parity. The same idea extends to RAID 6, which keeps two parity blocks and can survive two simultaneous failures — at the cost of two disks' capacity and more computation on every write, because two parities must be updated.
+
+The price of parity is write performance. Every write to a RAID 5 array requires reading the old data and the old parity, computing the new parity, and writing both back — four disk operations for one logical write. This read-modify-write cycle is why RAID 5 can be slow for workloads that write small amounts of data constantly, and why it is best suited to read-heavy work.
+
+| Level | Minimum disks | Survives | Usable capacity | Read speed | Write speed |
+|---|---|---|---|---|---|
+| RAID 0 | 2 | 0 disk failures | 100% | Very fast | Very fast |
+| RAID 1 | 2 | 1 disk failure | 50% | Fast | Same as one disk |
+| RAID 5 | 3 | 1 disk failure | (n − 1) / n | Fast | Slower (parity) |
+| RAID 6 | 4 | 2 disk failures | (n − 2) / n | Fast | Slowest (double parity) |
+| RAID 10 | 4 | 1 per mirrored pair | 50% | Very fast | Fast |
+
+## The levels, one by one
+
+**RAID 0** is striping with no redundancy at all. It exists for speed and nothing else: two or more disks, data spread across them, no protection of any kind. If any disk fails, all data is lost. It is used where data is temporary or easily recreated — a video editing scratch disk, a cache, a gaming drive — and it should never hold anything you cannot afford to lose. Strictly speaking it is not even RAID, since the R stands for redundant and RAID 0 has none, but the name stuck.
+
+**RAID 1** is pure mirroring. Two disks hold identical copies, and the array survives either one failing. It is the simplest safe configuration, and it is still the right choice for a small server with two disks, or for the operating system drive of a larger machine. Its weakness is cost: half the capacity is spent on copies, and adding more disks does not add capacity, only more copies.
+
+**RAID 5** is the workhorse. With three or more disks, it stripes data and parity across all of them, survives any single failure, and wastes only one disk's worth of capacity. A four-disk array gives you three disks of usable space; an eight-disk array gives you seven. It is the default choice for general-purpose file storage, and for decades it was the most common RAID level in the world.
+
+**RAID 6** is RAID 5 with a second parity block, surviving any two simultaneous failures. It costs an extra disk and extra write performance, but it exists for a real reason: as disks have grown larger, rebuilds have grown slower, and a rebuild that takes a day or more leaves a long window in which a second failure would be catastrophic. For large arrays of large disks, RAID 6 is now the safer default.
+
+**RAID 10** — sometimes written RAID 1+0 — combines the two ideas: disks are mirrored in pairs, and the pairs are striped. It survives one failure per mirrored pair, it is fast at both reads and writes because there is no parity to compute, and it rebuilds quickly, because rebuilding a mirror is a simple copy rather than a computation across the whole array. It costs half the capacity, like RAID 1, but it is the fastest safe option, and it is the standard choice for databases and other performance-critical storage.
+
+## Rebuilds: the dangerous hours after a failure
+
+A RAID array that has lost a disk is in a degraded state: it still works, but it has no safety margin left. The next step is to replace the dead disk and rebuild the array — reading the surviving disks and parity, and writing the reconstructed data onto the new disk. Rebuilds are the most dangerous part of running RAID, and the reason is time.
+
+On a small array of small disks, a rebuild takes minutes. On a modern array of 18-terabyte drives, it can take a day or more, because every byte of the surviving disks must be read to reconstruct the missing one. During that whole time, the array is running without protection: one more failure, and data is lost. Worse, the rebuild itself is stressful — it reads every surviving disk continuously, and a disk that was already marginal can fail under that load. This is why RAID 6 exists, and why many administrators keep a **hot spare**: a disk already installed in the array, sitting idle, that the controller can start rebuilding onto the moment a failure is detected, without waiting for a human to arrive with a replacement.
+
+There is a second, quieter danger in rebuilds: the unrecoverable read error. Disks occasionally fail to read a single sector, even when the disk as a whole is healthy — the rated rate is roughly one error per 10^14 bits read on consumer drives, which sounds rare until you realise that rebuilding a large array reads 10^14 bits many times over. On a RAID 5 array, hitting one such error during a rebuild can mean losing the data that was being reconstructed. Enterprise drives have error rates roughly ten times better, and RAID 6 can survive a read error during rebuild because the second parity covers it. This is another reason large arrays have moved to RAID 6, and why the choice of drive grade matters as much as the choice of RAID level.
+
+## Hardware RAID, software RAID, and the controller problem
+
+RAID can be implemented in hardware or in software, and the choice has real consequences.
+
+A **hardware RAID controller** is a dedicated card, or a chip on the motherboard, with its own processor and cache. It presents the array to the operating system as a single disk, and the operating system never knows the array exists. Hardware controllers are fast — the parity calculations happen on dedicated silicon — and they usually include a battery-backed cache, so that writes the controller has acknowledged but not yet written to disk survive a power cut. Their weakness is the controller itself: if it dies, the array can only be read by an identical controller. An array built on a controller that is no longer manufactured can become unreadable, not because the disks failed but because the one piece of hardware that understands them is gone.
+
+**Software RAID** runs in the operating system. Linux has mdadm, Windows has Storage Spaces, and the configuration lives in ordinary files that any machine running the same software can read. It is slower than hardware RAID for parity calculations, since it uses the main CPU, though on modern processors that difference is small. Its great advantage is portability: move the disks to another machine, and the array comes with them. There is no controller to become obsolete, and no proprietary format to be locked into.
+
+A third option has grown popular in recent years: filesystems with RAID built in. **ZFS** and **Btrfs** combine the filesystem and the volume manager, so that the system that knows where the files are is also the system that knows how they are protected. ZFS in particular adds checksums to every block, so it can detect silent corruption — a block that reads back wrong without the disk reporting an error — and repair it from a mirror or parity copy. Traditional RAID cannot do this: it knows a disk has failed, but it cannot tell that a block has quietly gone bad. For data that must be right, not just available, that detection matters as much as the redundancy.
+
+The following is a simplified example of creating a RAID 5 array on Linux with mdadm, the standard software RAID tool. It builds an array from three disks, creates a filesystem on it, and mounts it for use.
+
+```bash
+# Create a RAID 5 array from three disks
+sudo mdadm --create /dev/md0 --level=5 --raid-devices=3 \
+    /dev/sdb /dev/sdc /dev/sdd
+
+# Watch the array build (it starts usable, but syncs in the background)
+cat /proc/mdstat
+
+# Create a filesystem and mount it
+sudo mkfs.ext4 /dev/md0
+sudo mount /dev/md0 /data
+
+# Save the configuration so the array is recognised after a reboot
+sudo mdadm --detail --scan | sudo tee -a /etc/mdadm/mdadm.conf
+```
+
+## Choosing the right level
+
+The choice of RAID level is a trade between capacity, speed, and safety, and the right answer depends on what the disks are for.
+
+- **Temporary data, maximum speed, no safety needed:** RAID 0. A scratch disk for video editing or a cache that can be rebuilt from the source.
+- **Two disks, must survive a failure:** RAID 1. The operating system drive, a small office server, a home NAS with two bays.
+- **General file storage, three or more disks:** RAID 5 for small disks, RAID 6 for large ones. The classic choice for a file server or a media library.
+- **Databases and performance-critical work:** RAID 10. Fast reads, fast writes, fast rebuilds, and the price is half the capacity.
+- **Maximum capacity with any safety at all:** RAID 5 or 6 with as many disks as the controller supports, accepting slower writes in exchange for more usable space.
+
+Two rules apply to every choice. First, use identical disks: same model, same capacity, same speed. Mixing disks wastes the difference — the array runs at the speed of its slowest member and the capacity of its smallest. Second, RAID does not remove the need for monitoring. An array that loses a disk and is never noticed is an array running without protection, and a second failure weeks later will be a surprise. Every RAID setup should send an alert the moment a disk fails, and someone should act on it.
+
+## RAID is not a backup
+
+This is the most important section of the post, and the most misunderstood. RAID protects against exactly one thing: a disk failing. It does nothing against the long list of other ways data is lost.
+
+It does nothing against accidental deletion: delete a file on a RAID array and it is deleted on every disk at once. It does nothing against corruption: a file corrupted by a bug or a bad write is corrupted in every copy. It does nothing against ransomware: encryption spreads across the array just as happily as ordinary data does. It does nothing against theft, fire, or flood: the whole array goes together. And it does nothing against a controller failure or a filesystem error that takes the array itself down.
+
+A backup is a separate copy, in a separate place, ideally with a history — the file as it was yesterday, last week, last month — so that a mistake can be undone. The standard advice is the 3-2-1 rule: three copies of your data, on two different kinds of media, with one copy off site. RAID can be one of those copies. It cannot be all three. Anyone who tells you their RAID array means they do not need backups is describing a system that will one day lose data, and be surprised by it.
+
+## Frequently asked questions
+
+**How many disks can fail in RAID 5?**
+
+One. RAID 5 survives any single disk failure, but a second failure before the rebuild finishes means data loss. RAID 6 survives two. RAID 10 survives one failure in each mirrored pair, but two failures in the same pair will lose data.
+
+**Can I add disks to an existing RAID array?**
+
+Usually yes, though the details depend on the system. Hardware controllers and software RAID both support growing an array, but the process takes hours and the array is degraded or slower while it runs. It is safer to plan the array's size in advance than to grow it later.
+
+**Is RAID still relevant now that SSDs are common?**
+
+Yes, though the trade-offs have shifted. SSDs fail differently from hard drives — they wear out gradually and often fail suddenly rather than degrading slowly — but they still fail, and the same logic applies. The main change is that rebuilds are much faster on SSDs, which makes RAID 5 safer than it was on large spinning disks. Some systems now use RAID only for availability, and rely on replication across machines for durability.
+
+**What is the difference between RAID and JBOD?**
+
+JBOD — just a bunch of disks — presents several disks as one volume without striping, mirroring, or parity. It adds capacity and nothing else: no speed gain, no protection. It is useful when you simply need a bigger volume and do not care about performance or redundancy, but it is not RAID.
+
+**Can I mix SSDs and hard drives in one array?**
+
+Technically yes, practically no. The array runs at the speed of its slowest disk, so the SSDs gain nothing, and the wear patterns of the two kinds of drive are different enough to cause trouble. Keep arrays homogeneous.
+
+## The bottom line
+
+RAID is an old idea that survives because the problem it solves has not gone away: disks fail, and the services built on them are expected to keep running anyway. Striping makes disks fast, mirroring and parity make them safe, and the five common levels are just five different answers to the question of how much capacity and speed you are willing to trade for how much safety.
+
+But RAID is a tool with a defined job, and its job is continuity, not preservation. It keeps a service running through a disk failure. It does not keep your data safe from deletion, corruption, ransomware, or disaster. That is the backup's job, and no amount of redundancy inside one machine replaces a copy in another place. Use RAID for what it is good at, back up for everything else, and monitor the array so that a dead disk is a maintenance ticket, not a discovery made weeks later when the second disk fails too. The disks will fail. The only question is whether you planned for it.

@@ -1,0 +1,165 @@
+import { Callout} from '@/components/Callout';
+
+Picture a restaurant kitchen at the dinner rush. One chef does everything: takes the orders, chops the vegetables, grills the steaks, plates the desserts, and washes the dishes. When the restaurant is small, this works beautifully — one person knows the whole menu, nothing gets lost between stations, and a change to a recipe takes seconds. Then the restaurant gets popular. The queue grows, the chef cannot keep up, and every change — a new dish, a different supplier, a faster oven — means retraining the one person who does everything. The kitchen has become a monolith: one big, tangled unit where every part depends on every other part.
+
+That kitchen is how most software used to be built, and how a lot of it still is. A monolithic application is a single program that contains everything: the user accounts, the product catalogue, the shopping cart, the payments, the search, the recommendations, the emails. It is one codebase, one deployment, one database. It is simple to start, simple to test, and simple to run — until it is not. Then a team discovers that changing the checkout flow means redeploying the entire application, that a bug in the recommendation engine can take down the login page, and that the one language and framework chosen years ago now constrains every new feature.
+
+A microservice architecture is the answer that grew out of that pain: break the application into small, independent services, each responsible for one business capability, each running as its own process, each talking to the others over the network. The user service handles accounts. The order service handles orders. The payment service handles money. Each one has its own codebase, its own database, its own team, and its own release schedule. Need to change how payments work? Change the payment service, test it, deploy it — while the rest of the system keeps running untouched.
+
+This post explains what a microservice actually is, how it differs from a monolith, how services talk to each other, how data is kept consistent without a single shared database, and — honestly — when the whole idea is a bad fit. Microservices are a powerful tool, but they are also a trade: you pay for independence with complexity, and the bill arrives in operations, debugging, and design discipline.
+
+<Callout title="The one-sentence version" tone="green">
+A microservice is a small, independently deployable service that owns one business capability and its own data, and talks to other services over the network — trading the simplicity of one big program for the freedom to change, scale, and fail in small pieces.
+</Callout>
+
+## What a microservice actually is
+
+The word gets thrown around so loosely that it helps to pin it down. A microservice is not just a small program, and it is not just any service with an API. Four properties define it, and a design that lacks any of them is something else wearing the label.
+
+First, it is organised around a business capability, not a technical layer. A service called "user accounts" is a business capability; a service called "the database layer" is not. This idea comes from domain-driven design, where the boundary of a service follows the boundary of a business domain: orders, inventory, payments, shipping, search. Each service owns one coherent piece of what the business does, and the people who understand that piece own the service.
+
+Second, it is independently deployable. You can build, test, and release one service without rebuilding or redeploying the others. That is the whole point, and it is also the property most often faked. If deploying the order service always requires deploying the payment service at the same time, you do not have two services — you have one service with a network call in the middle, which is the worst of both worlds.
+
+Third, it owns its own data. A microservice does not share its database with other services. The order service's database is its private store; if the payment service needs order data, it asks the order service through its API, or it listens to events the order service publishes. Direct database access across services is forbidden, because a shared database is a shared coupling: change a table in one place and every service that reads it breaks.
+
+Fourth, it communicates over the network, usually with lightweight protocols — HTTP with JSON, or a message broker carrying events. There is no shared memory, no direct function call, no common library holding the system together. The network is the interface, and that has consequences: calls can be slow, they can fail, and they can arrive twice. A microservice design has to live with that reality rather than pretend it away.
+
+How small is "micro"? There is no magic number of lines. A useful rule of thumb, from the early days of the style, is that a service should be small enough for one team to own and understand completely — often described as a "two-pizza team", a team small enough to be fed by two pizzas. If a service needs three teams and a committee to change, it has grown into a small monolith of its own.
+
+## Monoliths are not the enemy
+
+Before going further, a defence of the monolith is in order, because the industry spent years treating it as a failure mode. It is not. A monolith is the right architecture for most software, most of the time.
+
+A single codebase means a single deployment, a single log stream, a single database, and a single way to run a test. Refactoring is cheap: renaming a function updates every caller in one pass. Debugging is straightforward: the whole request runs in one process, and a stack trace tells the full story. Transactions are easy: the database guarantees that an order and its payment either both happen or neither does. New developers can read the whole system. There are no network partitions, no version skew between services, no distributed tracing to set up, and no message broker to keep alive at three in the morning.
+
+The problems start at scale — scale of code, scale of team, and scale of traffic. A codebase with a million lines and two hundred contributors becomes hard to change safely: every release is a coordinated event, every merge a negotiation. Different parts of the system need to scale differently — the product catalogue might be read a thousand times a second while the checkout runs a few times a minute — but a monolith scales as one unit, so you run ten copies of everything to handle the load on one part. And different parts want different technologies: the search team wants a specialised engine, the data team wants a different language, the payments team wants the most boring, battle-tested stack available. A monolith forces one choice on everyone.
+
+Microservices solve those problems by splitting the system along business lines, so each part can evolve, scale, and fail independently. But they do not make the problems disappear — they convert them into different problems, mostly in operations and coordination. That is the trade, and understanding it is the difference between adopting microservices deliberately and adopting them because everyone else seems to be doing it.
+
+| | Monolith | Microservices |
+|---|---|---|
+| Deployment | One unit, all or nothing | Each service independently |
+| Scaling | Scale the whole application | Scale each service separately |
+| Technology | One stack for everything | Different stacks per service |
+| Data | One shared database, easy transactions | Each service owns its data |
+| Failure | One bug can take everything down | Failures can be isolated |
+| Debugging | One process, one stack trace | Requests cross many services |
+| Team structure | One large team, coordinated releases | Small teams, independent releases |
+| Operational cost | Low | High — many things to run and watch |
+
+## How services talk to each other
+
+Once an application is split into services, the services still have to work together. A request to place an order needs the user service, the inventory service, the payment service, and the shipping service. There are two fundamental ways they communicate, and most real systems use both.
+
+Synchronous communication is a direct request and response: one service calls another and waits for the answer. The usual mechanism is an HTTP API with JSON, sometimes with a binary protocol for speed. It is simple to reason about — you ask a question and get an answer — and it fits naturally when one service needs data right now to answer a request. The cost is coupling in time: if the service you call is slow, you are slow; if it is down, you are down. A chain of synchronous calls can turn one slow service into a slow system, and a retry storm — every caller retrying a failing service at once — can finish off a service that was only briefly struggling.
+
+Asynchronous communication is messaging: one service publishes an event and moves on, and other services consume the event when they are ready. A message broker — software like Kafka or RabbitMQ — sits between them, holding messages until their consumers are ready. This decouples services in time: the order service can publish "order placed" and immediately respond to the user, while the payment service, the inventory service, and the email service each process the event at their own pace. If a consumer is down, the message waits. If the system is busy, messages queue up instead of timing out. The cost is that nothing is instant any more: the system is eventually consistent, and "eventually" can be seconds, which changes how you design everything downstream.
+
+In practice, the two are mixed deliberately. A request that needs an immediate answer — is this card valid, is this item in stock — goes through a synchronous call. Work that can happen in the background — send the confirmation email, update the recommendation model, restock the warehouse system — goes through events. The art is in choosing which is which, and in accepting that asynchronous design means giving up the comforting idea that the whole system is ever in one consistent state at one moment.
+
+A typical order-placed event, published to the broker for other services to consume, looks like this:
+
+```json
+{
+  "event": "order.placed",
+  "orderId": "ord-78412",
+  "userId": "usr-3391",
+  "total": 129.99,
+  "currency": "USD",
+  "items": [
+    { "sku": "KB-204", "quantity": 1 },
+    { "sku": "MS-117", "quantity": 2 }
+  ],
+  "occurredAt": "2026-08-19T09:41:00Z"
+}
+```
+
+The payment service, the inventory service, and the email service each read this same event and do their own work, independently and at their own pace. None of them needs to know the others exist.
+
+## The API contract: the real interface
+
+In a monolith, the interface between two parts of the system is a function call, and the compiler checks it. In a microservices system, the interface is an API contract: the shape of the requests and responses, the meaning of each field, the error codes, the versioning policy. Nothing checks it automatically unless you make it so.
+
+Good contracts are explicit and versioned. A service publishes a schema — the fields it accepts, the fields it returns, what is required and what is optional — and changes to that schema follow rules: adding an optional field is safe, removing a field or changing its meaning is not. When a breaking change is unavoidable, the service runs a new version of its API alongside the old one, and consumers migrate on their own schedule. The alternative — every consumer changing in lockstep with every provider — destroys the independence that justified the split in the first place.
+
+The contract also needs to say what happens when things go wrong. What does the service return when an item does not exist: a 404, or an empty result? What happens when the caller exceeds its quota? How long may a call take before it times out? These details are part of the contract too, and they are where most integration bugs live. Two teams that agree on the happy path and never discuss the failure path will discover their disagreement in production, at the worst possible moment.
+
+Testing the contract is a discipline of its own. Each service tests itself in isolation, but the seams between services need testing too. Contract tests — where a consumer records the exact requests it makes and the provider verifies it still answers them — catch breaking changes before they ship. Without them, the first sign of a broken contract is a failing checkout on a Friday evening.
+
+## Data: the hardest part
+
+Ask experienced microservices engineers what the hardest part is and most will say the same thing: the data. Splitting code is easy compared with splitting a database, because a database is where all the hidden couplings live.
+
+In a monolith, one database holds everything, and a transaction can update the order, the payment, and the inventory atomically: either all three happen, or none does. Split the data across services and that guarantee is gone. The order service writes its database, the payment service writes its own, and if the second write fails, the system is left in a state that should not exist: an order with no payment, or a payment with no order.
+
+The standard answer is the saga pattern: a sequence of local transactions, each in its own service, coordinated so that a failure triggers compensating actions. The order service creates the order, the payment service charges the card, and if the charge fails, a compensating transaction cancels the order. Sagas can be orchestrated by a central coordinator, or choreographed through events where each service reacts to the previous step's outcome. Either way, the system accepts that there will be moments when it is inconsistent — an order exists but the payment has not landed yet — and designs the user experience around that fact: show "processing" rather than pretending the answer is final.
+
+The other half of the data problem is reading across services. A dashboard that shows a user's orders, payments, and shipments needs data from three services. Querying each one live is slow and fragile. The common solutions are composition — an API layer that calls each service and assembles the answer — and materialised views built from events, where a dedicated read service listens to every event and maintains its own copy of the data it needs. The read model is a copy, so it can be stale, and the team has to decide how stale is acceptable. For a dashboard, a few seconds is fine. For a payment, it is not.
+
+There is also a simpler truth that many teams learn the hard way: if two services always need each other's data, and they always change together, they are probably one service. The database boundary is the most honest test of a service boundary. Split the data wrong and every operation becomes a distributed transaction; split it right and the services barely need to talk at all.
+
+<Callout title="A rule worth remembering" tone="orange">
+If two services share a database, you do not have two services — you have one service with a network call in the middle. The database boundary is the service boundary.
+</Callout>
+
+## Deployment, discovery, and the platform underneath
+
+Running one application is a job. Running fifty services is a different profession. Microservices only became practical when the platform caught up: containers, orchestrators, and service meshes turned the operational burden from impossible into merely heavy.
+
+Each service runs in its own container, packaged with everything it needs, so it runs the same way on a developer's laptop and in production. An orchestrator like Kubernetes schedules those containers, restarts them when they crash, scales them when traffic rises, and rolls out new versions gradually — a few instances at a time, watching for errors before proceeding. Without that automation, deploying fifty services by hand would consume the team entirely.
+
+Service discovery answers a simple question: where is the service I need? In a world where instances come and go, the address of the payment service changes constantly. A registry keeps the current list of healthy instances, and services look each other up instead of hard-coding addresses. An API gateway often sits in front of everything, giving clients one address and routing requests to the right service — the front door of the system.
+
+Observability is the other pillar, and it is non-negotiable. In a monolith, a log file tells the story. In a distributed system, a single user request might touch ten services, and its trail is scattered across ten log streams. Distributed tracing stitches those fragments together with a shared request ID, so an engineer can follow one request from the gateway through every service it touched and see exactly where the time went. Metrics and alerts complete the picture: each service reports its own health, latency, and error rate, and the team watches the system as a whole rather than guessing from individual logs.
+
+None of this is free. A team that adopts microservices is also adopting a platform: container registries, orchestrators, service meshes, tracing systems, dashboards, alerting, and the people to run them. For a large organisation, that cost is shared across many teams and pays for itself. For a small team, it can swallow the product.
+
+## When microservices are the wrong answer
+
+The honest part of this post is the list of situations where microservices make things worse.
+
+A small team building a new product should almost always start with a monolith. The product will change constantly, the team is small, and the cost of operating many services dwarfs any benefit. A well-built monolith with clear internal boundaries — modules that could become services later — keeps every option open and costs nothing extra today. Many famous systems started as monoliths and split later, when the pain of the monolith was real and specific rather than theoretical.
+
+A system with tightly coupled data is a bad candidate. If every operation touches every table, splitting the database means every operation becomes a distributed transaction, and the team spends its time fighting consistency instead of building features. Split only when the data has natural seams.
+
+A team without operational maturity should not adopt microservices. If deployments are manual, if there is no monitoring, if nobody is on call, adding fifty services multiplies every existing problem by fifty. Fix the operations first; the architecture can follow.
+
+And a system whose services would all be deployed together, changed together, and scaled together is a distributed monolith — the worst outcome of all. It has the complexity of microservices and the coupling of a monolith, with the benefits of neither. The test is simple: can you deploy one service, on its own, on a Tuesday afternoon, without telling anyone? If not, the split has not delivered.
+
+## How to split: starting from the monolith
+
+For teams that do decide to split, the best path is almost always gradual, not a big-bang rewrite. The strangler fig pattern, named after the tree that grows around a host and gradually replaces it, is the classic approach: build new functionality as services around the monolith, route traffic to them piece by piece, and shrink the monolith over time until it disappears or becomes just another small service.
+
+The first service to extract is usually the one that hurts most: the part that changes fastest, scales hardest, or fails most often. Extract it, give it its own database, route its traffic through the gateway, and learn the operational lessons on one service before repeating the exercise. Each extraction teaches the team something about their contracts, their observability, and their deployment pipeline.
+
+The boundaries matter more than the number of services. A good boundary follows the business: one service per bounded context, where the language of the domain is consistent and the data belongs together. A bad boundary follows the technology: a service for the database, a service for the cache, a service for the frontend. Technical boundaries create services that must talk constantly, and constant talking is the signature of a wrong split.
+
+It also helps to split the data before splitting the code. If two parts of the monolith share a table, they will keep sharing it through the network, and the split will fail. The unglamorous work of separating the data — giving each part its own tables, removing cross-module queries, replacing shared joins with API calls — is where most migrations actually succeed or fail.
+
+## The bottom line
+
+Microservices are not a goal. They are a means to three specific ends: letting teams move independently, letting parts of a system scale independently, and letting parts fail independently. If your system does not need those three things, the architecture is pure cost. If it does need them, no other architecture delivers them as cleanly.
+
+The discipline that makes microservices work is not in the splitting — anyone can split a program into pieces. It is in the boundaries: contracts that are versioned and tested, data that is owned rather than shared, failures that are expected rather than surprising, and operations that are automated rather than heroic. Get the boundaries right and the services can evolve for years without stepping on each other. Get them wrong and you have built a distributed monolith: all of the complexity, none of the freedom.
+
+Start with a monolith. Split when the pain is real, one service at a time, along the seams where the business already divides. And keep asking the question that matters most: can I deploy this service, alone, on a Tuesday afternoon, without telling anyone? When the answer is yes, for every service, you have a microservices architecture. Until then, you have a work in progress.
+
+## Frequently asked questions
+
+**How is a microservice different from a service in a service-oriented architecture?**
+Service-oriented architecture was the earlier attempt at the same idea, usually built around heavyweight enterprise service buses and shared, centrally governed services. Microservices are smaller, independently deployable, own their own data, and favour lightweight communication and decentralised governance. The spirit is similar; the scale and the tooling are different.
+
+**Can two microservices share a database?**
+They can, but they should not. A shared database couples services at the data layer: a schema change in one breaks the other, and the services can no longer be deployed or scaled independently. If two services genuinely need the same data, one should own it and expose it through an API, or publish it as events the other can consume.
+
+**How many microservices should a system have?**
+As many as the business domains demand and the team can operate. A system with three well-chosen services is better than one with thirty that nobody can keep track of. The number is an outcome of the domain boundaries, not a target in itself.
+
+**Do microservices make a system faster?**
+Not by themselves. A network call between services is slower than a function call inside one process, so a poorly split system is slower than the monolith it replaced. Microservices make a system scalable — the parts under load can be given more resources — but raw speed for a single request usually goes down, not up.
+
+**What is the strangler fig pattern?**
+A migration strategy named after the strangler fig tree: new functionality is built as services around the existing monolith, traffic is routed to them gradually, and the monolith shrinks over time. It avoids the risk of a big-bang rewrite by keeping the old system running while the new one grows around it.
+
+**How do microservices handle transactions?**
+They do not use distributed transactions across services. Instead they use sagas: a sequence of local transactions, one per service, with compensating actions that undo earlier steps when a later step fails. The system is eventually consistent, and the user experience is designed around that fact.
