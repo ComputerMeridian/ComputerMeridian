@@ -88,6 +88,12 @@ import HowPhishingKitsWork from './posts/how-phishing-kits-work.mdx';
 import HowLintersWork from './posts/how-linters-work.mdx';
 import HowWebComponentsWork from './posts/how-web-components-work.mdx';
 import WhatIsDataLineage from './posts/what-is-data-lineage.mdx';
+import HowCryptocurrencyWalletsWork from './posts/how-cryptocurrency-wallets-work.mdx';
+import HowWebScrapingWorks from './posts/how-web-scraping-works.mdx';
+import WhatIsPromptEngineering from './posts/what-is-prompt-engineering.mdx';
+import HowDnsOverHttpsWorks from './posts/how-dns-over-https-works.mdx';
+import HowServiceWorkersWork from './posts/how-service-workers-work.mdx';
+import WhatIsDataDrift from './posts/what-is-data-drift.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -1556,6 +1562,102 @@ export const posts: Post[] = [
       { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
     ],
     Content: WhatIsDataLineage,
+  },
+  {
+    slug: 'how-cryptocurrency-wallets-work',
+    tags: ['cryptocurrency', 'wallets', 'private keys', 'seed phrase', 'blockchain'],
+    title: 'How cryptocurrency wallets work: keys, seeds, and signatures',
+    description: 'A crypto wallet is a key manager, not a purse — it stores private keys, derives public addresses, and signs transactions on the blockchain, covering private/public keys, digital signatures, seed phrases (BIP-39/32), hot vs. cold vs. custodial wallets, a step-by-step send flow, and common mistakes.',
+    category: 'Cybersecurity', date: '2026-09-28', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-cryptocurrency-wallets-work.webp', popular: 12,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowCryptocurrencyWalletsWork,
+  },
+  {
+    slug: 'how-web-scraping-works',
+    tags: ['web scraping', 'html parsing', 'crawlers', 'robots.txt', 'data extraction'],
+    title: 'How web scraping works: fetching, parsing, and respecting robots',
+    description: 'Web scraping is automated reading — fetching pages over HTTP, parsing HTML into a tree, extracting data with selectors, handling JavaScript-heavy pages via APIs or headless browsers, and scraping politely with robots.txt, rate limits, and honest identification.',
+    category: 'Programming', date: '2026-09-27', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-scraping-works.webp', popular: 10,
+    tools: [
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
+    ],
+    Content: HowWebScrapingWorks,
+  },
+  {
+    slug: 'what-is-prompt-engineering',
+    tags: ['prompt engineering', 'llm', 'ai', 'instructions', 'context'],
+    title: 'What is prompt engineering: talking to AI so it understands',
+    description: 'How language models read a prompt, why small wording changes produce large output changes, the techniques that reliably work (specificity, few-shot, chain-of-thought, decomposition, self-consistency, retrieval), the common failure modes, and how to build prompts you can reuse and improve.',
+    category: 'Artificial Intelligence', date: '2026-09-26', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-prompt-engineering.webp', popular: 8,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: WhatIsPromptEngineering,
+  },
+  {
+    slug: 'how-dns-over-https-works',
+    tags: ['dns over https', 'doh', 'privacy', 'encryption', 'dns'],
+    title: 'How DNS over HTTPS works: private lookups',
+    description: 'How DNS over HTTPS wraps DNS queries in encrypted HTTPS on port 443, hiding lookups from ISPs and eavesdroppers — covering the plain-DNS baseline, the DoH lookup step by step, DoH vs DoT vs DNSCrypt, what it does and does not protect, and the control controversy around resolver centralization.',
+    category: 'Computer Science', date: '2026-09-25', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-dns-over-https-works.webp', popular: 6,
+    tools: [
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowDnsOverHttpsWorks,
+  },
+  {
+    slug: 'how-service-workers-work',
+    tags: ['service workers', 'pwa', 'caching', 'offline', 'web apps'],
+    title: 'How service workers work: offline web apps',
+    description: 'How service workers turn an ordinary website into an offline-capable app — the install/activate/fetch lifecycle, caching strategies, background sync, push notifications, and the failure modes that leave users stuck on stale pages.',
+    category: 'Web Development', date: '2026-09-24', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-service-workers-work.webp', popular: 4,
+    tools: [
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'WebP Converter', url: 'https://meridianparagon.com/webp-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowServiceWorkersWork,
+  },
+  {
+    slug: 'what-is-data-drift',
+    tags: ['data drift', 'concept drift', 'monitoring', 'mlops', 'data quality'],
+    title: 'What is data drift: when your data stops matching reality',
+    description: 'Data drift is the quiet way machine learning systems fail — input, label, and concept drift, what causes them, how PSI, KS tests, and other statistical checks detect them, and how monitoring, retraining, and rebuilding keep models honest as the world changes.',
+    category: 'Data Science', date: '2026-09-23', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-drift.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: WhatIsDataDrift,
   },
 ];
 
