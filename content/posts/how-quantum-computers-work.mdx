@@ -1,0 +1,148 @@
+import { Callout } from '@/components/Callout';
+
+A classical computer, no matter how fast, works with bits: switches that are either off or on, zero or one. A quantum computer works with qubits, and a qubit can be in a blend of zero and one at the same time. That single difference, multiplied across hundreds of qubits and choreographed by the rules of quantum mechanics, opens the door to calculations that would take an ordinary computer longer than the age of the universe. It also creates one of the most misunderstood technologies in computing. Quantum computers will not replace your laptop, they will not make everything faster, and they are not just "really fast computers." They are a different kind of machine entirely, and understanding what makes them different is the key to understanding what they are actually for.
+
+## Bits vs qubits: the basic unit
+
+A classical bit is definite. At any moment it holds exactly one value: 0 or 1. Everything a computer does — adding numbers, rendering images, running a web browser — is built from operations on definite bits.
+
+A qubit is different in two ways. First, it can be in a *superposition*: a combination of 0 and 1 at the same time, with weights that say how much of each. You can picture it as a point on the surface of a sphere, called the Bloch sphere, where the north pole is 0, the south pole is 1, and every other point is some mixture of the two. Second, when you measure a qubit, the superposition collapses: you get a definite 0 or 1, with probabilities set by those weights, and the original mixture is gone.
+
+That collapse is crucial. A quantum computer does not hand you all the answers at once. It prepares a delicate quantum state, manipulates it, and then measures it, getting one outcome drawn from a probability distribution. The art of quantum computing is arranging the computation so that the *right* answer becomes overwhelmingly likely, and the wrong answers cancel out.
+
+<Callout title="Superposition is not parallelism" tone="orange">
+A popular myth says a quantum computer "tries all answers at once." That is misleading. A superposition does contain many possibilities, but measurement yields only one outcome. The power of quantum computing comes from interference — arranging the quantum state so that paths leading to wrong answers cancel each other out and paths leading to the right answer reinforce — not from brute-force parallelism.
+</Callout>
+
+## Entanglement: qubits that act as one
+
+Superposition alone is not enough. The second ingredient is entanglement: a connection between qubits so strong that the state of one cannot be described independently of the others. Measure one qubit of an entangled pair, and you instantly learn something about its partner, no matter how far apart they are.
+
+Entanglement is what makes a quantum computer more than a collection of independent superpositions. With n qubits, a classical description of the system's state needs 2ⁿ numbers — one amplitude for every possible combination of bits. That exponential growth is exactly why quantum systems are hard to simulate on classical computers, and it is also the source of quantum computing's power: a 300-qubit system has more possible states than there are atoms in the observable universe, and a quantum computer can move through that space in ways a classical machine cannot follow.
+
+## How a quantum computer actually computes
+
+A quantum computation has three stages: prepare, transform, measure.
+
+1. **Prepare.** Qubits start in a known state, usually all zeros. Gates — the quantum equivalents of logic gates — put them into superposition and entangle them.
+2. **Transform.** A sequence of quantum gates rotates and mixes the state, shaping the probability distribution. Gates are reversible, which is a fundamental difference from classical logic gates: a quantum gate never throws information away, because the underlying physics is reversible.
+3. **Measure.** The qubits are measured, collapsing the state to a classical bit string. The computation is usually repeated many times, and the most frequent outcome is taken as the answer.
+
+| | Classical computer | Quantum computer |
+| --- | --- | --- |
+| Basic unit | Bit: 0 or 1 | Qubit: superposition of 0 and 1 |
+| State of n units | n bits | 2ⁿ amplitudes |
+| Operations | Logic gates (AND, OR, NOT) | Reversible quantum gates |
+| Reading the result | Read the bits directly | Measure; get one probabilistic outcome |
+| Best at | Almost everything general-purpose | Specific structured problems |
+| Error handling | Error-correcting codes on bits | Quantum error correction on qubits |
+
+Quantum gates have evocative names: the Hadamard gate puts a qubit into an equal superposition of 0 and 1; the Pauli-X gate flips a qubit like a classical NOT; the CNOT gate entangles two qubits, flipping the second only if the first is 1. A quantum algorithm is a choreographed sequence of these gates — a circuit — designed so that interference amplifies the correct answer.
+
+A tiny example shows the shape of a quantum program. In a framework like Qiskit, creating a Bell pair — two maximally entangled qubits — takes a handful of lines:
+
+```python
+from qiskit import QuantumCircuit
+
+# Two qubits, two classical bits to hold the results
+circuit = QuantumCircuit(2, 2)
+
+# Hadamard on qubit 0: put it into superposition
+circuit.h(0)
+# CNOT with qubit 0 as control: entangle qubit 1 with it
+circuit.cx(0, 1)
+# Measure both qubits
+circuit.measure([0, 1], [0, 1])
+
+print(circuit.draw())
+```
+
+Run this many times and you will always measure `00` or `11`, never `01` or `10`. The two qubits are perfectly correlated — the signature of entanglement — even though each individual result looks random.
+
+## The famous algorithms
+
+Two algorithms made quantum computing famous, and they illustrate what the machines are actually good at.
+
+**Shor's algorithm** factors large numbers exponentially faster than the best known classical methods. That matters because much of internet security — RSA encryption — rests on the assumption that factoring a 2,048-bit number is infeasible. A large enough quantum computer running Shor's algorithm would break RSA, which is why governments and companies are migrating to post-quantum cryptography: encryption designed to resist quantum attack. Note the qualifier: *large enough*. Factoring a 2,048-bit number needs thousands of error-corrected logical qubits; today's machines have hundreds of noisy physical qubits, so the threat is real but not imminent.
+
+**Grover's algorithm** searches an unsorted database of N items in roughly √N steps instead of N. That is a quadratic speedup — impressive, but far less dramatic than Shor's exponential one, and it does not make every search problem trivial. Grover's algorithm is the template for a family of quantum speedups in optimization and machine learning, but it is not a magic search engine.
+
+Beyond these, quantum computers show promise in simulating molecules and materials — a natural fit, since molecules are quantum systems — and in certain optimization problems. Chemistry simulation is often cited as the most likely first practical application: designing better batteries, catalysts, and drugs by computing molecular behavior directly instead of approximating it.
+
+## What quantum computers are bad at
+
+The honest list of limitations is long, and it is the best antidote to the hype:
+
+- **They are not faster at everything.** Most everyday computing — word processing, web browsing, video playback — gains nothing from quantum mechanics. A quantum computer would be a terrible laptop.
+- **They are noisy.** Qubits are fragile. Stray heat, vibration, or electromagnetic noise can disturb a computation, an effect called decoherence. Quantum error correction can fix this, but it requires many physical qubits to make one reliable logical qubit — current estimates run from hundreds to thousands per logical qubit.
+- **They need extreme cold.** Superconducting qubits operate at temperatures colder than outer space, around 15 millikelvin, inside dilution refrigerators that look like golden chandeliers. The engineering is as hard as the physics.
+- **Input and output are bottlenecks.** Loading a large classical dataset into a quantum state can cost more than any speedup the computation gains, and measurement yields only a small amount of classical information per run.
+- **They are scarce and expensive.** A handful of companies and research labs operate the leading machines, and access is mostly through the cloud, in queues, by the minute.
+
+## The hardware: several ways to build a qubit
+
+There is no single winning technology yet, and different approaches trade off coherence time, error rates, and scalability:
+
+- **Superconducting circuits** are the most advanced, used by IBM and Google. Tiny loops of superconducting metal act as artificial atoms. They are fast and manufacturable with chip-fabrication techniques, but they need millikelvin temperatures.
+- **Trapped ions** hold charged atoms in electromagnetic fields and manipulate them with lasers. They have long coherence times and high-fidelity gates, but scaling to thousands of ions is an unsolved engineering problem.
+- **Photonic systems** use particles of light as qubits. They run at room temperature and connect naturally to fiber-optic networks, but making photons interact with each other is hard.
+- **Neutral atoms and silicon spin qubits** are newer contenders, each with its own advantages in density or manufacturability.
+
+Most experts expect the field to converge on one or two approaches over the coming decade, much as classical computing converged on the transistor. Until then, progress is measured in qubit counts, error rates, and the volume of useful computation a machine can complete before decoherence wins.
+
+## Quantum error correction: the road to reliability
+
+Every real qubit is noisy, and noise is the central obstacle between today's machines and useful quantum computing. A stray photon, a tiny vibration, a fluctuation in the control electronics — any of these can disturb a qubit's state and corrupt a calculation. In classical computing, the fix is simple: copy the bit three times and take a majority vote. Quantum mechanics forbids exactly that, because the no-cloning theorem says an unknown quantum state cannot be copied. Error correction has to be cleverer.
+
+Quantum error correction spreads one logical qubit across many physical qubits, encoding the information in the *relationships* between them rather than in any single qubit. The leading scheme, the surface code, arranges physical qubits on a two-dimensional grid and repeatedly measures check operations that reveal whether an error occurred — and what kind — without ever measuring the encoded data itself. If the error rate of the physical qubits is below a threshold, adding more physical qubits makes the logical qubit exponentially more reliable.
+
+The cost is steep. Depending on the physical error rate, a single logical qubit can require hundreds or thousands of physical qubits. A machine that runs Shor's algorithm on a 2,048-bit key might need millions of physical qubits — several orders of magnitude beyond today's hundreds. That gap is why timelines for "cryptographically relevant" quantum computers are measured in years to decades, and why every serious roadmap in the field is really a roadmap for error correction: better qubits, lower error rates, and eventually the first demonstration of a logical qubit that outperforms its physical parts. Google's 2024 demonstration of a surface-code logical qubit that improved as it grew was a milestone precisely because it showed the scaling law working in the right direction.
+
+## The quantum software stack
+
+Quantum hardware gets the headlines, but the software stack determines what the machines can actually do. At the bottom are pulse-level controls that shape the microwave signals driving superconducting qubits. Above that sit circuit frameworks — Qiskit from IBM, Cirq from Google, PennyLane from Xanadu — that let programmers build quantum circuits, simulate them on classical hardware, and submit them to real machines in the cloud.
+
+A newer layer is hybrid algorithms, which split the work between classical and quantum processors. The variational quantum eigensolver (VQE) and the quantum approximate optimization algorithm (QAOA) are the best-known examples: a classical optimizer proposes parameters, a shallow quantum circuit evaluates a cost function, and the two iterate until the answer converges. These algorithms are designed for today's noisy machines, trading the dream of a single perfect quantum computation for many short, imperfect ones that a classical computer steers toward the answer.
+
+Simulators deserve a mention too. A laptop can simulate a quantum computer with roughly thirty qubits, and supercomputers push that to about fifty. Simulators are how algorithms are developed and debugged — running a circuit on a simulator shows the full quantum state, something a real machine can never reveal, since measurement collapses it. Every quantum program you will write this decade will spend most of its life on a simulator and only visit real hardware for the final run.
+
+## A worked comparison: the traveling salesperson
+
+To make the speedup concrete, consider the traveling salesperson problem: find the shortest route visiting a set of cities exactly once. With ten cities there are about 180,000 possible routes — trivial for any computer. With twenty cities there are about 60 quadrillion, and checking them all is hopeless. The number of routes grows factorially, and classical algorithms cope by being clever: they prune the search, use heuristics, and accept answers that are good but not provably optimal.
+
+Quantum approaches do not magically solve this either. Grover-style search gives a quadratic speedup, turning 60 quadrillion checks into about 8 billion — still far too many. Optimization algorithms like QAOA attack the structure of the problem rather than brute force, and they may find better routes faster, but there is no proof they will beat the best classical heuristics on practical instances. This is the honest state of quantum optimization: promising, unproven, and actively researched. The problems where quantum advantage is *proven* — factoring, simulating quantum systems — are special because their structure matches what quantum mechanics does naturally. Most problems are not so obliging, and the field's job is to find which ones are.
+
+## Quantum computing in the real world today
+
+Strip away the press releases and the state of the art looks like this: several companies operate machines with hundreds of physical qubits, accessible through the cloud, running circuits a few hundred gates deep before noise overwhelms the result. IBM's roadmap talks in terms of thousands of qubits by the end of the decade; Google has demonstrated improving logical qubits with the surface code; IonQ and Quantinuum push trapped-ion systems with the highest gate fidelities. None of these machines has yet solved a commercially valuable problem faster than a classical computer — the famous "quantum advantage" on a useful task remains unclaimed.
+
+What people actually run on these machines today falls into three buckets. The first is research: physicists and computer scientists probing the machines themselves, characterizing noise, testing error-correction codes, and mapping the boundary of what is possible. The second is algorithm development: small instances of chemistry, optimization, and machine learning problems, run to learn how the algorithms behave on real hardware rather than in simulation. The third is education: students and curious developers running their first Bell pair through a cloud queue, which is genuinely the best way to build intuition for a technology that defies everyday analogy.
+
+The honest timeline is measured in engineering milestones, not calendar promises. The next big one is a logical qubit that survives long enough to run a meaningful computation — a demonstration that error correction works end to end. After that comes scaling the number of logical qubits from one to dozens, then to the thousands needed for Shor's algorithm or useful chemistry. Each step is a genuine research achievement, and the field has a history of both breakthroughs and delays. Anyone selling a precise year for the arrival of fault-tolerant quantum computing is selling certainty the physics does not yet support.
+
+## FAQ
+
+**Will quantum computers break all encryption?**
+Not all of it. Shor's algorithm threatens RSA and elliptic-curve cryptography, which rely on factoring and discrete logarithms. Symmetric encryption like AES is only mildly affected — Grover's algorithm effectively halves the key length, so doubling key sizes restores security. Post-quantum algorithms are being standardized now, and migration is already underway.
+
+**When will I have a quantum computer?**
+Probably never, and that is fine. Quantum computers are not personal devices; they are specialized accelerators, accessed through the cloud for specific problems, the way supercomputers are today. Your phone will remain classical.
+
+**How many qubits do we need for useful work?**
+It depends on the problem, but the honest answer is thousands of error-corrected logical qubits, which means millions of physical qubits with today's error rates. Current machines have hundreds of physical qubits, so there is a long road of engineering ahead.
+
+**Is quantum computing the same as quantum internet?**
+No. Quantum computing is about computation with qubits. A quantum internet would use entanglement to distribute quantum states between distant machines, enabling new kinds of secure communication and networked quantum computing. The two are related but distinct research areas.
+
+**Can I try quantum computing today?**
+Yes. Cloud services from IBM, Amazon, and Microsoft let anyone run small circuits on real quantum hardware, and simulators run on an ordinary laptop for learning. The barrier to experimenting has never been lower.
+
+**Why do quantum computers need to be so cold?**
+Superconducting qubits lose their quantum properties if thermal energy disturbs them, so they operate at about 15 millikelvin — colder than outer space — inside dilution refrigerators. Trapped-ion and photonic systems run warmer, but they have their own engineering challenges, and no approach has yet escaped the need for extreme isolation from the environment.
+
+**What is quantum supremacy, and has it been achieved?**
+Quantum supremacy means a quantum computer performing a calculation that no classical computer can feasibly perform. Google claimed it in 2019 with a random-circuit sampling experiment, and the claim has been debated ever since as classical algorithms improved. The more meaningful milestone is quantum *advantage* on a useful problem, which has not yet been demonstrated — and that, not supremacy, is what the field is now aiming for.
+
+## The bottom line
+
+A quantum computer replaces the definite bit with the qubit — a unit that can hold a superposition of values and become entangled with its neighbors — and then uses interference to make the right answer likely and the wrong answers cancel out. That machinery gives exponential speedups for a few structured problems like factoring, quadratic speedups for search, and a natural advantage in simulating molecules, while being useless for most everyday computing. The machines are real, noisy, and cold, and the path to fault-tolerant operation runs through quantum error correction and millions of physical qubits. The technology is neither magic nor a myth: it is a new kind of computer, built on the strangest rules in physics, slowly becoming practical for the problems it was designed to solve.

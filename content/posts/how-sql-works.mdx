@@ -1,0 +1,266 @@
+import { Callout } from '@/components/Callout';
+
+Every app you use — your bank, your inbox, your favourite shop — keeps its memory in a database, and nearly all of those databases answer to one language. SQL, short for Structured Query Language, is how you ask a database a question and get a precise answer back. It was first developed at IBM in the 1970s, became an international standard in 1986, and has outlived every programming fad since. Frameworks come and go; SQL stays, because the problem it solves never changes: data lives in tables, and someone has to ask those tables good questions.
+
+SQL looks like plain English with a strict streak. A query reads almost like a sentence — "give me the names of every customer who bought something this month" — yet it is precise enough for a machine to execute against billions of rows. That combination is why SQL is the single most valuable technical skill for anyone who works with data: analysts, developers, product managers, and founders all end up writing it. This guide explains how it works from the ground up, from the shape of a table to the joins and indexes that make real databases fast.
+
+## What SQL actually is
+
+SQL is a declarative language. That word matters. In most programming languages you tell the computer *how* to do something, step by step. In SQL you describe *what* you want, and the database figures out the best way to get it. You say "all orders over $100 from last week, sorted by date" and the database's query planner decides whether to scan the whole table, use an index, or filter first and sort later. You describe the result; the engine chooses the route.
+
+This is also why SQL feels strange to programmers at first. There are no loops, no variables in the usual sense, and no step-by-step control flow in a basic query. Instead, a query is a pipeline of operations on sets of rows: filter them, combine them, group them, sort them. Thinking in sets rather than steps is the core mental shift, and once it clicks, SQL becomes easy to read and hard to forget.
+
+<Callout title="SQL is a standard — mostly" tone="green">
+SQL is standardized by ISO, but every database adds its own dialect. PostgreSQL, MySQL, SQLite, and SQL Server all speak the same core language, while differing in small details: how they write dates, which functions exist, and how they handle limits. The queries in this guide use the standard core, so they work almost everywhere.
+</Callout>
+
+The language has four families of statements. DDL (Data Definition Language) builds the structure: `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`. DML (Data Manipulation Language) works with the rows: `SELECT`, `INSERT`, `UPDATE`, `DELETE`. DCL controls permissions, and TCL manages transactions. Most of your life in SQL is spent in DML, and most of that is `SELECT` — reading data is far more common than writing it.
+
+## Tables: the shape of relational data
+
+A relational database stores data in tables. A table is a grid: columns define what kind of facts a row holds, and each row is one record. A `customers` table might have columns called `id`, `name`, `email`, and `joined_at`. A row is one customer. That is the whole model, and its simplicity is its power.
+
+Three ideas keep tables honest. A primary key is a column (or combination of columns) that uniquely identifies each row — usually an `id` that never repeats and never changes. A foreign key is a column in one table that points at the primary key of another: an `orders` table has a `customer_id` column whose values must match real customers. And a data type on each column says what kind of value is allowed — integers, text, dates, decimal money — so the database can reject nonsense before it is stored.
+
+Here is a small schema, the kind of thing a shop might actually use:
+
+```sql
+CREATE TABLE customers (
+  id         INTEGER PRIMARY KEY,
+  name       TEXT NOT NULL,
+  email      TEXT UNIQUE NOT NULL,
+  joined_at  DATE NOT NULL
+);
+
+CREATE TABLE orders (
+  id           INTEGER PRIMARY KEY,
+  customer_id  INTEGER NOT NULL REFERENCES customers(id),
+  total_cents  INTEGER NOT NULL,
+  placed_at    TIMESTAMP NOT NULL
+);
+```
+
+Two details in that schema do real work. `email TEXT UNIQUE` means the database itself refuses two customers with the same email — no application code needed. `customer_id INTEGER REFERENCES customers(id)` means an order cannot point at a customer who does not exist. Constraints like these are the database's promise: bad data is stopped at the door, not discovered weeks later in a report.
+
+Tables relate to each other in a few classic patterns. One-to-many is the most common: one customer has many orders. Many-to-many needs a junction table: students and courses, where each student takes many courses and each course has many students, connected by an `enrollments` table holding pairs of ids. One-to-one is rare and usually means the tables should have been one table. Recognizing these patterns is most of database design.
+
+## SELECT: asking questions
+
+The `SELECT` statement is the heart of SQL, and it reads in a logical order that is not the order you write it. You write `SELECT ... FROM ... WHERE ...`, but the database effectively reads the `FROM` first (which tables), then `WHERE` (which rows survive), then `SELECT` (which columns to show). That mismatch confuses beginners, but it explains a lot: it is why you cannot use a column alias in `WHERE`, for example — the alias does not exist yet when filtering happens.
+
+Start simple. To see everything in a table:
+
+```sql
+SELECT * FROM customers;
+```
+
+The asterisk means "all columns," which is handy for exploring and sloppy for real work — it returns columns you do not need and breaks when someone adds a column. Name your columns instead:
+
+```sql
+SELECT name, email, joined_at
+FROM customers;
+```
+
+Sorting is explicit. SQL does not promise any order unless you ask for one:
+
+```sql
+SELECT name, total_cents, placed_at
+FROM orders
+ORDER BY placed_at DESC
+LIMIT 10;
+```
+
+`ORDER BY placed_at DESC` sorts newest first, and `LIMIT 10` takes the first ten. Together they answer "show me the ten most recent orders." Without `ORDER BY`, `LIMIT 10` returns ten arbitrary rows — a common beginner trap that produces reports that quietly change every time they run.
+
+## Filtering with WHERE
+
+`WHERE` is the filter. It keeps only the rows that satisfy a condition, and its operators will feel familiar: `=`, `!=`, `<`, `>`, `<=`, `>=`, plus `AND`, `OR`, and `NOT` for combining conditions.
+
+```sql
+SELECT name, email
+FROM customers
+WHERE joined_at >= '2026-01-01'
+  AND email LIKE '%@example.com';
+```
+
+`LIKE` does pattern matching: `%` matches any sequence of characters, so `'%@example.com'` means "any email ending in @example.com". A few more patterns cover most real filtering: `IN` checks membership in a list (`WHERE id IN (1, 4, 9)`), `BETWEEN` checks a range, `IS NULL` finds missing values — note that `= NULL` never matches anything, because NULL means "unknown," and comparing anything to unknown yields unknown, not true.
+
+| Operator | Meaning | Example |
+| --- | --- | --- |
+| `=` | Equal to | `status = 'shipped'` |
+| `>` / `<` | Greater / less than | `total_cents > 10000` |
+| `LIKE` | Pattern match (`%` = any characters) | `name LIKE 'A%'` |
+| `IN (...)` | Value is in a list | `id IN (1, 4, 9)` |
+| `BETWEEN` | Value within a range | `placed_at BETWEEN '2026-01-01' AND '2026-02-01'` |
+| `IS NULL` | Value is missing | `email IS NULL` |
+
+One more filtering idea matters: `WHERE` filters rows *before* grouping, while `HAVING` filters groups *after* grouping. You will meet `HAVING` in the aggregation section, and confusing the two is one of the most common SQL errors.
+
+## JOINs: connecting tables
+
+Real questions span tables. "Which customers placed orders over $100?" needs `customers` and `orders` together, and `JOIN` is how they meet. A join matches rows from two tables on a shared key — usually a foreign key equal to a primary key.
+
+```sql
+SELECT c.name, o.total_cents, o.placed_at
+FROM customers AS c
+JOIN orders AS o ON o.customer_id = c.id
+WHERE o.total_cents > 10000
+ORDER BY o.placed_at DESC;
+```
+
+The `AS c` and `AS o` parts are aliases — short nicknames so the query stays readable. The `ON` clause states the match rule: an order belongs to the customer whose `id` equals its `customer_id`. The result is a combined table with columns from both, and `WHERE` then filters it as usual.
+
+Not all joins behave the same. The differences are worth learning precisely, because picking the wrong one silently drops rows:
+
+| Join type | What it returns |
+| --- | --- |
+| `INNER JOIN` (or just `JOIN`) | Only rows that match in both tables |
+| `LEFT JOIN` | All rows from the left table, plus matching rows from the right (NULLs where nothing matches) |
+| `RIGHT JOIN` | All rows from the right table, plus matching rows from the left |
+| `FULL OUTER JOIN` | All rows from both tables, NULLs where either side is missing |
+| `CROSS JOIN` | Every combination of rows from both tables (use with care) |
+
+The most useful of these after the plain inner join is the `LEFT JOIN`. It answers questions like "all customers, and their orders if they have any" — including customers who never ordered. It is also the classic way to find *missing* data: join customers to orders and keep the rows where the order side is NULL, and you have the list of customers who never bought anything.
+
+```sql
+-- Customers who have never placed an order
+SELECT c.name, c.email
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE o.id IS NULL;
+```
+
+This pattern — left join, then filter for NULL on the right side — is one of the most reusable tricks in SQL. It finds inactive users, unshipped orders, and products nobody bought, all with the same shape.
+
+## GROUP BY and aggregates
+
+So far each result row has come from a source row. Aggregation flips that: many rows collapse into one summary. The aggregate functions are `COUNT`, `SUM`, `AVG`, `MIN`, and `MAX`, and they combine with `GROUP BY` to summarize per category.
+
+```sql
+-- Revenue per customer, biggest spenders first
+SELECT c.name,
+       COUNT(o.id) AS order_count,
+       SUM(o.total_cents) / 100.0 AS total_spent
+FROM customers AS c
+JOIN orders AS o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+ORDER BY total_spent DESC
+LIMIT 5;
+```
+
+`GROUP BY c.id, c.name` says: make one result row per customer. `COUNT(o.id)` counts that customer's orders; `SUM(o.total_cents)` adds up what they spent. The `AS total_spent` alias names the computed column, and because aliases *do* exist by the time sorting happens, `ORDER BY total_spent DESC` works fine.
+
+Two rules govern grouping. First, every column in the `SELECT` list must either be in the `GROUP BY` or wrapped in an aggregate function — otherwise the database cannot know which of the group's many values to show. Second, `HAVING` is the filter for groups, used where `WHERE` cannot go:
+
+```sql
+-- Customers with more than three orders
+SELECT customer_id, COUNT(*) AS order_count
+FROM orders
+GROUP BY customer_id
+HAVING COUNT(*) > 3;
+```
+
+`WHERE COUNT(*) > 3` would be an error, because at filtering time the groups do not exist yet. `HAVING` runs after grouping, so it can test aggregate results. Remember it as: `WHERE` filters rows, `HAVING` filters groups.
+
+## Subqueries and CTEs: queries inside queries
+
+Sometimes the question needs an intermediate step: find the average order value first, then list the orders above it. A subquery is a query nested inside another, and it is the natural way to express "compute this, then use it."
+
+```sql
+-- Orders above the average order value
+SELECT id, total_cents, placed_at
+FROM orders
+WHERE total_cents > (SELECT AVG(total_cents) FROM orders);
+```
+
+The inner query runs first, producing one number, and the outer query compares against it. Subqueries can also appear in the `FROM` clause, acting as a temporary table, or in `SELECT` lists — but the most readable form for anything complex is the CTE, a Common Table Expression. A CTE names an intermediate result with `WITH`, so the main query reads like a story instead of a puzzle:
+
+```sql
+WITH big_spenders AS (
+  SELECT customer_id, SUM(total_cents) AS total_spent
+  FROM orders
+  GROUP BY customer_id
+  HAVING SUM(total_cents) > 50000
+)
+SELECT c.name, b.total_spent / 100.0 AS dollars_spent
+FROM big_spenders AS b
+JOIN customers AS c ON c.id = b.customer_id
+ORDER BY dollars_spent DESC;
+```
+
+CTEs do not make queries faster — the database usually treats them the same as subqueries — but they make queries far easier to read, debug, and change. When a query grows past the point where you can hold it in your head, break it into named steps. Your future self, reading the query at midnight during an incident, will be grateful.
+
+There is one more subtlety worth meeting early: NULL and three-valued logic. SQL conditions are not simply true or false; they can be unknown. A row whose `email` is NULL is neither equal to `'ada@example.com'` nor unequal to it — the comparison is unknown, and `WHERE` keeps only rows that are definitely true. This is why `WHERE email != 'ada@example.com'` silently drops rows with missing emails, and why `NOT IN` with a NULL in the list returns nothing at all. Whenever a query returns fewer rows than you expect, check whether NULLs are quietly eating your results.
+
+## Indexes: how databases answer fast
+
+A table with a hundred rows answers any question instantly. A table with a hundred million rows does not — unless it has an index. An index is a separate data structure, usually a B-tree, that keeps a sorted copy of a column's values along with pointers to the rows. Finding a value in a sorted structure is dramatically faster than scanning every row, which is why a query on an indexed column can go from seconds to milliseconds.
+
+```sql
+CREATE INDEX idx_orders_customer_id ON orders (customer_id);
+CREATE INDEX idx_orders_placed_at ON orders (placed_at);
+```
+
+The first index makes "all orders for this customer" fast; the second makes "orders from last week" fast. But indexes are not free. Every `INSERT` and `UPDATE` must also update every index on the table, so a table with too many indexes writes slowly and takes more disk space. The craft is to index the columns you actually filter and join on — foreign keys and date columns first — and to resist indexing everything just in case.
+
+There is a second performance idea worth knowing: the query planner. Prefix a query with `EXPLAIN` (or `EXPLAIN ANALYZE` in PostgreSQL) and the database shows its plan — which indexes it will use, how many rows it expects to scan, and where the time goes. When a query is slow, the plan is the first place to look, and it usually points at a missing index or a join written in a way the planner cannot optimize.
+
+## Writing data: INSERT, UPDATE, DELETE, transactions
+
+Reading is most of SQL, but writing matters just as much. `INSERT` adds rows, `UPDATE` changes them, and `DELETE` removes them — and all three deserve respect, because they change real data.
+
+```sql
+INSERT INTO customers (name, email, joined_at)
+VALUES ('Ada Lovelace', 'ada@example.com', '2026-12-01');
+
+UPDATE customers
+SET email = 'ada@newmail.com'
+WHERE id = 42;
+
+DELETE FROM orders
+WHERE placed_at < '2020-01-01';
+```
+
+The `WHERE` on `UPDATE` and `DELETE` is not optional in practice. An `UPDATE` without `WHERE` changes every row in the table; a `DELETE` without `WHERE` empties it. Experienced developers write the `WHERE` first, or run the same condition as a `SELECT` to preview the affected rows before committing to the change. Many production incidents are a missing `WHERE` clause.
+
+When several writes must succeed or fail together — moving money from one account to another, for example — they belong in a transaction. A transaction wraps statements in a single atomic unit: either all of them commit, or none of them do.
+
+```sql
+BEGIN;
+UPDATE accounts SET balance = balance - 5000 WHERE id = 1;
+UPDATE accounts SET balance = balance + 5000 WHERE id = 2;
+COMMIT;
+```
+
+If anything fails between `BEGIN` and `COMMIT`, a `ROLLBACK` undoes every change in the transaction, leaving the data exactly as it was. That guarantee — atomicity — is one of the reasons databases exist at all. Without it, a crash halfway through a transfer would create or destroy money.
+
+## Common mistakes
+
+- **Forgetting `ORDER BY`.** Without it, the database returns rows in whatever order is convenient. Reports and pagination silently shuffle.
+- **Using `SELECT *` in real code.** It fetches columns you do not need, wastes bandwidth, and breaks when the schema changes.
+- **Comparing to NULL with `=`.** Use `IS NULL` and `IS NOT NULL`. `= NULL` is never true.
+- **An `UPDATE` or `DELETE` without `WHERE`.** Preview the affected rows with `SELECT` first.
+- **Filtering on a function of a column.** `WHERE YEAR(placed_at) = 2026` cannot use an index on `placed_at`; a range comparison can.
+- **One query per row (the N+1 problem).** Fetching a list, then running a query for each item, is catastrophically slow. One join replaces hundreds of queries.
+- **Storing lists as comma-separated text.** It breaks filtering, joining, and every constraint the database could have enforced. Make a table instead.
+
+## FAQ
+
+**Is SQL a programming language?**
+It is a query language with programming features, but it is not a general-purpose language. You cannot write a web server in SQL alone. What you can do is ask questions about data more expressively than in any general-purpose language — which is why it is usually paired with one.
+
+**Which database should I learn first?**
+SQLite for learning — it is a single file, needs no server, and speaks standard SQL. PostgreSQL for production work — it is the most capable open-source database and the closest to the standard. The core SQL you learn transfers almost entirely.
+
+**Do I need to memorize all the syntax?**
+No. Memorize the shape of `SELECT ... FROM ... WHERE ... GROUP BY ... HAVING ... ORDER BY ... LIMIT`, and the difference between inner and left joins. Everything else is a lookup away, and experienced developers look things up constantly.
+
+**Can SQL handle data that is not a neat table?**
+Modern databases can. PostgreSQL has a `JSONB` column type for flexible documents, and most databases now offer full-text search and geospatial types. But the relational core — tables, keys, joins — still carries the vast majority of real work.
+
+**Why does my query work on one database and fail on another?**
+Dialect differences: date functions, string concatenation, how `LIMIT` is spelled, and small details like whether double quotes mean identifiers or strings. Stick to the standard core for portable queries, and check the docs when you use a database-specific feature.
+
+## The bottom line
+
+SQL endures because it matches the shape of the problem. Data lives in tables, questions have precise answers, and a language that reads like the question itself is the shortest path between the two. Learn the core — tables and keys, `SELECT` and `WHERE`, joins, grouping, and indexes — and you can interrogate any database you meet. The rest is practice: write queries against real data, read the plans when they are slow, and let the database enforce the rules your application would otherwise have to remember. Fifty years in, SQL is still the closest thing data has to a universal language, and it shows no sign of retiring.

@@ -1,0 +1,190 @@
+import { Callout } from '@/components/Callout';
+
+"Works on my machine" is the oldest joke in software, and for decades it was also an unsolved problem. A program that ran perfectly on a developer's laptop would fail on a server because the server had a different library version, a missing dependency, or a subtly different operating system. Containers solved this by changing what gets shipped: instead of shipping code and hoping the destination matches, you ship the code together with everything it needs, sealed in a box that behaves identically everywhere it runs.
+
+That box is a container. It looks like a tiny virtual machine from the outside — it has its own filesystem, its own network address, its own process space — but it is something cheaper and stranger. A container is not a computer; it is an ordinary process on the host machine, fenced off so convincingly that the software inside believes it has a machine to itself. This guide explains how that illusion works, how images are built, how containers differ from virtual machines, and how they are run in production.
+
+## The problem containers solve
+
+Before containers, deploying software meant reproducing an environment by hand. A developer would write a setup document — install this version of Python, that library, this system package — and an operations team would follow it on a server. The document drifted. The server had one extra package from an earlier project, or a library updated itself overnight, and the application broke in ways nobody could reproduce on their own machines. This gap between "my machine" and "the server" consumed enormous amounts of time.
+
+Virtual machines helped by packaging a whole operating system with the application, but they were heavy: each VM carried its own kernel, needed gigabytes of disk, and took minutes to boot. Containers keep the packaging idea and drop the weight. Instead of a whole machine, a container packages just the application and its dependencies, and shares the host's kernel. The result boots in milliseconds, uses a fraction of the resources, and still behaves the same on a laptop, a test server, and a production cluster.
+
+<Callout title="A container is a process, not a machine" tone="green">
+The most important fact about containers is also the most surprising: a containerized application is an ordinary Linux process. You can see it in the host's process list. What makes it a container is not virtual hardware, but isolation — the kernel simply hides everything the process is not allowed to see.
+</Callout>
+
+## What a container actually is
+
+A container is built from three kernel features, none of which was designed for containers. The first is namespaces. A namespace gives a process its own private view of some part of the system: its own process IDs, its own network interfaces, its own mount table, its own hostname. Inside a container, the application is process 1, sees only its own network, and believes its filesystem is the whole disk. Outside, the host sees one more process among hundreds. Namespaces are what make the isolation convincing.
+
+The second feature is cgroups, short for control groups. Cgroups limit what a process can consume: how much CPU, how much memory, how many open files. Without them, one greedy container could starve every other process on the host. With them, you can promise a container half a CPU and 512 megabytes of memory and have the kernel enforce it. Namespaces decide what a process can see; cgroups decide what it can use.
+
+The third feature is a layered filesystem, usually overlayfs. A container's filesystem is assembled from stacked layers, each one adding or changing files, and the container itself gets a thin writable layer on top. When the container writes a file, the change lands in its own layer and the layers below stay untouched. This is why starting a container is so fast — there is nothing to copy — and why ten containers can share the same base image without duplicating its files ten times.
+
+Together, these three features produce the container experience: an isolated, limited, self-contained environment that costs almost nothing to start. The container runtime — Docker is the famous one, but containerd, Podman, and others do the same job — is mostly a convenient wrapper around these kernel features, plus tooling for building and moving images.
+
+## Images and layers
+
+A container image is the recipe and the ingredients together: a read-only template that a container is started from. Images are built in layers, and each layer corresponds to one instruction in the build file. Understanding layers matters, because they are the reason images are fast to download and quick to rebuild.
+
+| Layer | What it contains | Changes when |
+| --- | --- | --- |
+| Base image | The operating system userspace (e.g. Debian slim) | You pick a new base |
+| System packages | Libraries and tools installed by the package manager | The package list changes |
+| Language runtime | Python, Node.js, or another runtime | The version changes |
+| Dependencies | Application libraries installed by pip, npm, etc. | The dependency list changes |
+| Application code | Your source files | You edit the code |
+
+Layers are cached and shared. If two images use the same base image, the base layer is stored and downloaded once. If you rebuild an image after changing only your code, only the top layer is rebuilt — everything below is reused from the cache. This is why the order of instructions in a build file matters: put the things that change rarely (base image, dependencies) early, and the things that change often (your code) last, so rebuilds stay fast.
+
+Images are also content-addressed. Every layer is identified by a hash of its contents, so the same content always has the same identity, and a corrupted or tampered layer is detected immediately. Registries — Docker Hub is the public one, but companies run private ones too — store images by name and tag, and a tag like `myapp:1.4` is simply a label pointing at a particular image. Tags can be moved, which is why careful teams pin the immutable digest as well as the tag for production.
+
+## Building a container: the Dockerfile
+
+A Dockerfile is a short text file that describes how to build an image, one instruction per layer. Here is a realistic one for a small web service:
+
+```dockerfile
+# Start from a small, official Python image
+FROM python:3.12-slim
+
+# Install dependencies first, so this layer is cached
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Then copy the application code (changes most often)
+COPY . .
+
+# Document the port the app listens on, and start it
+EXPOSE 8000
+CMD ["python", "app.py"]
+```
+
+Each instruction does one thing. `FROM` picks the base image. `WORKDIR` sets the directory inside the image. `COPY` moves files from your machine into the image. `RUN` executes a command during the build — here installing dependencies. `EXPOSE` is documentation (it does not actually publish the port), and `CMD` says what to run when a container starts from the image. Build it with `docker build -t myapp:1.0 .`, and the result is an image you can run anywhere:
+
+```bash
+# Run the image as a container, mapping port 8000 to the host
+docker run -d -p 8000:8000 --name myapp myapp:1.0
+
+# See running containers, stop one, remove one
+docker ps
+docker stop myapp
+docker rm myapp
+```
+
+A few habits make Dockerfiles better. Keep images small by choosing slim base images and removing caches in the same `RUN` step that creates them — a separate cleanup step does not shrink the earlier layer. Run as a non-root user inside the container when you can, so a compromised application has less power. And write a `.dockerignore` file, so build secrets and local junk never get copied into the image in the first place.
+
+## Multi-stage builds: small images from big toolchains
+
+Real applications often need heavy tools to build and almost nothing to run. A Go program needs a compiler to build, but the finished binary runs on its own. A web frontend needs Node.js to bundle its assets, but the result is static files. Multi-stage builds handle this by using one image to build and a different, smaller one to run:
+
+```dockerfile
+# Stage 1: build the application with the full toolchain
+FROM node:20 AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2: serve only the built files from a tiny server
+FROM nginx:alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 80
+```
+
+The first stage has the compiler, the dependencies, and the source code. The second stage copies only the finished output from the first stage and leaves everything else behind — no source code, no compiler, no build dependencies. The final image is often ten times smaller than a single-stage equivalent, which means faster downloads, faster starts, and a much smaller attack surface. Multi-stage builds are the single most effective Dockerfile technique for production images, and they cost almost nothing to adopt.
+
+## Logs and debugging: seeing inside the box
+
+Containers are designed to be disposable, so debugging them looks different from debugging a server you can log into. The first rule is that containers should log to standard output and standard error, not to files hidden inside the container. When they do, the runtime collects the stream and you can read it with one command:
+
+```bash
+# Follow a container's logs in real time
+docker logs -f myapp
+
+# Run a shell inside a running container to inspect it
+docker exec -it myapp /bin/sh
+
+# Copy a file out of a container for closer inspection
+docker cp myapp:/app/config.json ./config.json
+```
+
+`docker exec` opens a shell inside a running container, which is invaluable for checking whether a file exists, whether a service is listening, or what an environment variable actually contains. But treat it as a diagnostic tool, not a repair tool: changes made inside a container vanish when it is replaced. If you find yourself fixing things by hand inside a container, the fix belongs in the image, and the container should be rebuilt and redeployed.
+
+Health checks complete the picture. A health check is a small command the runtime runs periodically — hitting an HTTP endpoint, for example — to decide whether the container is actually working, not merely running. An orchestrator uses the result to restart containers that have frozen, and to hold back traffic from containers that are still starting. Combined with logging to stdout, health checks turn containers from black boxes into observable, self-healing pieces of a system.
+
+## Containers vs virtual machines
+
+Containers and virtual machines solve the same problem — isolation — at different levels, and the trade-off between them is the key to choosing well.
+
+| | Container | Virtual machine |
+| --- | --- | --- |
+| What is isolated | One process (namespaces + cgroups) | A whole computer (hypervisor) |
+| Kernel | Shared with the host | Its own kernel per VM |
+| Startup time | Milliseconds to a second | Tens of seconds to minutes |
+| Size | Megabytes to hundreds of MB | Gigabytes |
+| Density | Hundreds per host | Tens per host |
+| Isolation strength | Good; shares the host kernel | Stronger; separate kernel |
+| Best for | Microservices, CI, scaling quickly | Running different OSes, strict isolation |
+
+The shared kernel is both the container's advantage and its limitation. Sharing makes containers fast and light, but it also means a kernel vulnerability can, in principle, affect the host, and that a container can only run software compatible with the host's kernel — you cannot run a Windows container on a Linux host without a VM underneath. Virtual machines pay for their own kernel with weight, and buy stronger isolation in return. In practice, the two are often combined: containers running inside virtual machines, using each where it fits.
+
+## Volumes and networking
+
+A container's filesystem is temporary by design. Delete the container and its writable layer goes with it — which is fine for throwaway work, and disastrous for a database. The answer is a volume: a directory on the host (or a managed storage area) mounted into the container, so data outlives the container that wrote it.
+
+```bash
+# Give a database container a persistent volume
+docker run -d \
+  --name mydb \
+  -v mydb-data:/var/lib/postgresql/data \
+  -e POSTGRES_PASSWORD=secret \
+  postgres:16
+```
+
+The `-v mydb-data:/var/lib/postgresql/data` flag mounts a named volume at the database's data directory. Remove the container, start a new one with the same volume, and the data is still there. The `-e` flag passes an environment variable — the standard way to configure containers, since configuration baked into the image cannot change between environments.
+
+Networking follows the same pattern of simple defaults with real power underneath. By default, containers get their own private network and can reach each other by name, while the host reaches them only through published ports (`-p 8000:8000` maps host port 8000 to container port 8000). For multiple containers that must cooperate — a web app and its database — a user-defined network lets them find each other by container name, which is far more robust than hard-coding addresses. Compose files (or a `docker-compose.yml`) make this repeatable: one file declares all the services, their images, volumes, and networks, and a single command starts the whole stack.
+
+## Orchestration: Kubernetes in brief
+
+One container on one machine is easy. A hundred containers across ten machines, with failures, updates, and scaling, is not — and that gap is what orchestration fills. Kubernetes is the dominant orchestrator, and its core ideas are worth knowing even if you never run it yourself.
+
+The basic unit is the Pod: one or more containers that share a network and are scheduled together. A Deployment declares how many copies of a Pod should run, and Kubernetes keeps that number true — restarting failed Pods, replacing them when a node dies, and rolling out new versions a few Pods at a time so the service never goes down. A Service gives a stable address to a set of Pods that are constantly being replaced. Together, those three objects describe most of what a production system needs: run this many copies, keep them healthy, and let the world reach them.
+
+Kubernetes is powerful and famously complex, which is why many teams start with something smaller — Docker Compose on a single host, or a managed container service — and move to Kubernetes only when they genuinely need multi-machine scheduling. The right orchestrator is the simplest one that meets the requirement; containers themselves are the portable part, and they run the same under any of them.
+
+One feature shows why orchestration earns its complexity: the rolling update. When a new version of your application is ready, Kubernetes replaces Pods gradually — a few at a time — checking each new Pod's health before moving on. If the new version fails its health checks, the rollout pauses and can be rolled back to the previous version with a single command. Users never see downtime, and a bad deploy becomes a minor event instead of an emergency. That safety net is what lets teams deploy many times a day with confidence, and it is only possible because containers are cheap, identical, and disposable.
+
+## Common mistakes
+
+- **Treating containers as VMs.** A container should run one main process and be disposable. SSH-ing into containers to fix things by hand defeats the purpose — fix the image and redeploy.
+- **Storing data inside the container.** The writable layer is temporary. Databases and uploads belong in volumes.
+- **Running everything as root.** The default user inside many images is root. Create a non-root user in the Dockerfile and switch to it.
+- **Baking secrets into images.** An image layer containing a password keeps it forever, in every copy. Pass secrets at runtime through environment variables or a secrets manager.
+- **Ignoring image size.** Bloated images download slowly, start slowly, and carry more vulnerabilities. Slim bases, multi-stage builds, and minimal layers pay off.
+- **Using `latest` in production.** The `latest` tag moves. Pin a version or a digest so a redeploy cannot silently change what is running.
+- **One giant image for everything.** Splitting an application into small services that each do one thing is the point of containers; a single image containing the web app, the database, and the cache is a VM wearing a disguise.
+
+## FAQ
+
+**Are containers the same as Docker?**
+No. Docker is the best-known container platform, but containers are an open standard (the Open Container Initiative), and runtimes like containerd, Podman, and CRI-O all run the same images. Docker popularized the idea; the ecosystem outgrew any single vendor.
+
+**Can I run containers on my own computer?**
+Yes. Docker Desktop on macOS and Windows runs a small Linux VM in the background, since containers need a Linux kernel. On Linux, containers run natively. Podman offers a daemonless alternative on all three.
+
+**Do containers make applications faster?**
+No — a containerized application runs at essentially native speed, because it is just a process on the host. The gains are in deployment speed, consistency, and density, not in raw performance.
+
+**What happens when a container crashes?**
+It stops, and its logs remain available until it is removed. Orchestrators notice and start a replacement automatically. Designing for this — making containers stateless and restartable — is the heart of running containers well.
+
+**Should every application be containerized?**
+Most new server applications, yes: the consistency and deployment benefits are large and the cost is small. Simple static sites and tiny scripts may not need it, and workloads with extreme isolation requirements may still belong in virtual machines.
+
+## The bottom line
+
+Containers won because they made a promise that had never quite held before: the thing you tested is the thing that runs in production. Namespaces and cgroups provide the isolation, layered images provide the packaging, and a small set of commands provides the workflow. The details — Dockerfiles, volumes, networking, Kubernetes — are learnable one at a time, and each one builds on the same mental model: a process, fenced off, carrying everything it needs. Once that model clicks, the rest of the container world is just tooling, and the joke about "works on my machine" finally stops being funny, because it stops being true.

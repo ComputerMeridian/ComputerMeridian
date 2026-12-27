@@ -1,0 +1,199 @@
+import { Callout } from '@/components/Callout';
+
+Every website you have ever visited is, underneath, a plain document: headings, paragraphs, lists, images, and links, arranged in a tree of elements. On its own that document is readable but ugly — black text on a white background, everything stacked in one column, links underlined in blue. What turns it into the polished pages you actually see is a separate language, one that describes how each element should look and where it should sit: Cascading Style Sheets, or CSS.
+
+CSS is often treated as the decorative half of web development, the paint applied after the real engineering is done. That is a misunderstanding. CSS is a powerful, declarative programming language in its own right — one that resolves thousands of competing instructions, lays out complex pages in milliseconds, adapts to any screen size, and does it all without a single line of imperative code. This guide explains how it works: the cascade that gives the language its name, the box model everything is built from, the layout systems that arrange pages, and the ideas that make a stylesheet maintainable instead of a mess.
+
+<Callout title="The short version" tone="green">
+CSS describes how HTML elements should look: their colours, sizes, spacing, and positions. The browser collects rules from many sources — the browser's own defaults, stylesheets, and inline styles — and resolves conflicts using the cascade: origin, specificity, and order. Every element is a rectangular box with content, padding, border, and margin, and layout systems like flexbox and grid arrange those boxes. Learn the cascade and the box model, and the rest of CSS starts to make sense.
+</Callout>
+
+## Why two languages: content and presentation
+
+The web's founding idea was a separation of concerns. HTML describes *what* a document is: this is a heading, this is a paragraph, this is a navigation menu. CSS describes *how* it should look. The separation matters for practical reasons. A single stylesheet can style thousands of pages, so changing a site's colours means editing one file, not ten thousand. The same document can be styled differently for a phone, a printer, and a screen reader, because the content is independent of its presentation. And a browser can apply a stylesheet progressively, showing the content first and refining its appearance as the styles arrive.
+
+A CSS rule has two parts: a **selector** that says which elements the rule applies to, and a **declaration block** that says what to do with them.
+
+```css
+/* The selector targets every h1; the declarations set its look */
+h1 {
+  color: #1a2b4a;
+  font-size: 2.5rem;
+  margin-bottom: 0.5em;
+}
+```
+
+The selector `h1` matches every top-level heading in the document. Inside the braces, each declaration is a property and a value, separated by a colon: the colour of the text, the size of the font, the space below the heading. The browser reads every rule, matches them against the document's elements, and computes the final style for each element. That computation — resolving which of many competing rules wins for each property of each element — is the cascade, and it is the heart of the language.
+
+## The cascade: how conflicts are resolved
+
+Any element on a real page is targeted by many rules at once: the browser's built-in stylesheet, the site's stylesheet, perhaps a second stylesheet for a component library, and possibly an inline style on the element itself. These rules will disagree. One says the heading is blue; another says it is red. The browser needs a deterministic way to decide, and that way is the cascade — a three-step ranking that gives CSS its name.
+
+**Step one is origin.** Styles come from different places, and the browser ranks those places. In normal use, author styles (the site's stylesheet) beat user styles (a reader's own preferences), which beat the browser's default stylesheet. There is one famous exception: a declaration marked `!important` reverses the order for that property, which is why `!important` is treated as a last resort — it breaks the normal ranking and makes stylesheets harder to reason about.
+
+**Step two is specificity.** When two rules from the same origin conflict, the more specific selector wins. Specificity is a score, counted in three columns: ID selectors, class and attribute selectors, and element selectors. An ID is worth far more than any number of classes; a class is worth far more than any number of elements. The browser compares the scores column by column, left to right.
+
+| Selector | IDs | Classes | Elements | Wins over |
+|---|---|---|---|---|
+| `p` | 0 | 0 | 1 | Nothing specific |
+| `.intro` | 0 | 1 | 0 | `p` |
+| `p.intro` | 0 | 1 | 1 | `.intro` |
+| `#header p` | 1 | 0 | 1 | `p.intro` |
+| `#header .intro` | 1 | 1 | 0 | `#header p` |
+
+**Step three is order.** When two rules have the same origin and the same specificity, the one that appears later in the stylesheet wins. This is why the order of stylesheets matters, and why a rule placed at the end of a file can override one at the beginning. It is also the simplest part of the cascade, and the one beginners reach for first — but it is the weakest tiebreaker, and relying on it alone leads to stylesheets where the only way to override something is to add yet another rule further down the file.
+
+There is one more force at work: **inheritance**. Some properties, like colour and font, are inherited — if you set the font on the body, every paragraph inside it uses that font unless a rule says otherwise. Other properties, like margins and borders, are not inherited. Inheritance is what makes a small stylesheet powerful: set the basics high up the document tree and let them flow down, overriding only where something needs to be different.
+
+## The box model: everything is a rectangle
+
+Whatever an element looks like on screen — a circle, a slanted banner, a rounded button — the browser treats it as a rectangular **box**. The box model is the set of layers that make up that rectangle, and understanding it is the single most useful thing a web developer can learn about CSS.
+
+From the inside out, a box has four parts:
+
+- **Content** — the text, image, or nested elements themselves.
+- **Padding** — transparent space between the content and the border, inside the box.
+- **Border** — a visible (or invisible) line around the padding.
+- **Margin** — transparent space outside the border, separating this box from its neighbours.
+
+```css
+.card {
+  width: 300px;
+  padding: 20px;
+  border: 2px solid #ccc;
+  margin: 16px;
+}
+```
+
+The classic surprise of the box model is the width. By default, `width: 300px` sets the width of the *content* only — the padding and border are added on top, so the visible box is 344 pixels wide (300 + 20 + 20 + 2 + 2). This catches everyone out at first, and it is why most modern stylesheets begin with a one-line reset:
+
+```css
+* { box-sizing: border-box; }
+```
+
+With `border-box`, the width includes the padding and border, so a 300-pixel box is 300 pixels wide on screen. It is a small change that removes an entire category of layout surprises, and it is one of the first things experienced developers add to any new project.
+
+Margins have their own quirk: **margin collapsing**. When two vertical margins meet — a heading's bottom margin touching a paragraph's top margin, for instance — they do not add up. The larger margin wins and the smaller one disappears. It looks like a bug the first time you see it, but it is deliberate: it keeps the spacing between paragraphs even, rather than doubling it wherever two margins meet.
+
+## Layout: from documents to designs
+
+Early CSS had only one real layout mechanism: the normal flow of a document, where block elements stack vertically and text wraps around. Designers who wanted sidebars and multi-column pages had to abuse floats — a feature designed to let text wrap around images — and the results were fragile. Modern CSS has two layout systems designed for the job, and knowing which to reach for is half the craft.
+
+**Flexbox** is for one-dimensional layout: arranging items in a row or a column. A navigation bar, a row of buttons, a card with an icon and text — these are flexbox jobs. You declare a container as flexible, and its children line up along one axis, with controls for spacing, alignment, and wrapping. Flexbox is at its best when the size of the content decides the layout: a menu that grows and shrinks with its items, a header that keeps its logo left and its links right.
+
+**Grid** is for two-dimensional layout: rows and columns together. A page with a header, a sidebar, a main area, and a footer; a gallery of cards in even rows; a dashboard of panels — these are grid jobs. You define the tracks of the grid, then place items into cells, and the browser handles the sizing. Grid is at its best when the layout itself is the design: the structure comes first, and the content flows into it.
+
+| | Flexbox | Grid |
+|---|---|---|
+| Dimensions | One (row or column) | Two (rows and columns) |
+| Best for | Menus, toolbars, rows of items | Page structure, galleries, dashboards |
+| Sizing | Content drives the layout | The grid drives the layout |
+| Alignment | Along one axis at a time | Along both axes at once |
+
+The two systems are not rivals; they compose. A common pattern is a grid for the page and flexbox inside each grid cell — the grid decides where the panels go, and flexbox arranges the contents of each panel. Used together, they cover almost every layout a website needs, without the hacks that older CSS required.
+
+Positioning is the third tool. Most elements sit in the normal flow, but CSS lets you take an element out of it: **relative** positioning nudges an element from its normal spot, **absolute** positioning places it relative to its nearest positioned ancestor, **fixed** pins it to the viewport so it stays put while the page scrolls, and **sticky** is a hybrid — it scrolls normally until it reaches an edge, then sticks. A modal dialog, a dropdown menu, a header that stays visible: these are positioning jobs.
+
+## Responsive design: one page, every screen
+
+A website today is viewed on phones, tablets, laptops, and televisions, and CSS is expected to adapt to all of them from a single stylesheet. The mechanism is the **media query**: a rule that applies only when the device matches a condition, usually its width.
+
+```css
+/* Base styles: the single-column mobile layout */
+.article { padding: 1rem; }
+
+/* Wider screens get a two-column layout */
+@media (min-width: 768px) {
+  .article {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    padding: 2rem;
+  }
+}
+```
+
+The modern approach is **mobile-first**: write the base styles for the smallest screen, then add media queries that enhance the layout as the screen grows. It keeps the stylesheet simpler, because the common case — the phone — needs no special handling, and it keeps the page fast on the devices that need speed most.
+
+Fluid sizing helps too. Instead of fixed pixel widths, modern CSS uses relative units: percentages of a container, `rem` units tied to the root font size, and viewport units tied to the size of the window. A newer function, `clamp()`, sets a size with a minimum, a preferred value, and a maximum in one line — a font size that grows with the screen but never gets too small or too large. Together these tools let a page stretch and shrink gracefully instead of snapping between a few fixed layouts.
+
+## Custom properties: variables that cascade
+
+One of the most useful additions to modern CSS is the **custom property**, often called a CSS variable. It is a value you define once and reuse everywhere, and because it participates in the cascade, it can be overridden for a part of the page just like any other property.
+
+```css
+:root {
+  --brand-color: #2563eb;
+  --spacing: 1rem;
+}
+
+.button {
+  background: var(--brand-color);
+  padding: calc(var(--spacing) / 2) var(--spacing);
+}
+
+.dark-theme {
+  --brand-color: #60a5fa;
+}
+```
+
+Change `--brand-color` in one place and every button on the site changes. Override it inside `.dark-theme` and the buttons inside a dark section use the new colour automatically. This is how modern design systems work: a handful of custom properties for colours, spacing, and type, and components that refer to them instead of hard-coding values. It turns a stylesheet from a list of one-off decisions into a system with a single source of truth.
+
+Custom properties also work at runtime, which plain variables in a preprocessor cannot do. JavaScript can read and change them, so a theme toggle can switch a whole site from light to dark by setting a few properties on the root element — no stylesheet swap, no page reload.
+
+## Motion: transitions and animations
+
+So far everything has been static: where boxes sit and what they look like. But the web moves, and CSS controls that motion too, with two tools that are often confused.
+
+A **transition** describes how a property changes when it changes. A button that is blue by default and darker when hovered will snap between the two colours instantly — unless a transition is declared, in which case the browser animates smoothly between them over a fraction of a second. The declaration says which property to animate, how long it should take, and how the speed should vary over that time — the easing curve. A good easing curve starts quickly and slows gently into its end state, which feels natural because it mimics how physical objects decelerate. Transitions are the right tool for state changes: hovers, focus rings, expanding menus, fading modals.
+
+```css
+.button {
+  background: var(--brand-color);
+  transition: background 0.2s ease-out, transform 0.15s ease-out;
+}
+
+.button:hover {
+  background: #1d4ed8;
+  transform: translateY(-2px);
+}
+```
+
+An **animation** is more powerful: instead of interpolating between two states, it follows a set of keyframes — named snapshots of styles at points along a timeline — and can loop, reverse, or run once and hold its final frame. A loading spinner, a pulsing notification dot, a card that slides in when the page loads: these are animations. The keyframes describe the journey; the animation declaration describes how long it takes, how often it repeats, and whether it eases in, eases out, or runs at a constant speed.
+
+Motion deserves restraint. Animations should be fast — a few hundred milliseconds for interface feedback — and they should respect users who ask for less of it. Every major operating system offers a "reduce motion" setting, and CSS can read it with a media query, disabling or softening animations for people who experience motion sickness or distraction from them. A site that ignores that preference is not merely impolite; it is inaccessible. The best animation is one the user barely notices: feedback that confirms an action happened, and nothing more.
+
+## The cascade in practice: writing stylesheets that survive
+
+Knowing how the cascade works is one thing; writing a stylesheet that stays understandable after six months of changes is another. A few habits make the difference.
+
+First, keep specificity low and flat. If most of your selectors are single classes, overrides are predictable: the later rule wins, and nobody needs a calculator to work out why a heading is blue. The moment an ID or a long chain of nested selectors enters the picture, every future override has to beat it, and the stylesheet starts accumulating `!important` declarations and ever-longer selectors to compensate. Low specificity is not a style preference; it is a maintenance strategy.
+
+Second, let the document structure do the work. Inheritance means you rarely need to set the font on every element — set it once on the body and let it flow down. Components should style themselves and trust the page around them. A button component that sets its own padding, colour, and border radius can be dropped anywhere on the site and look right, because it carries its appearance with it instead of depending on the page it happens to sit in.
+
+Third, name things by what they are, not what they look like. A class called `.red-button` is a lie the moment the design changes and the button becomes blue; a class called `.danger-button` stays true. Naming by purpose rather than appearance is what lets a stylesheet survive a redesign, and it is the same thinking behind design systems: the stylesheet describes meaning, and the visual details hang off that meaning in one place.
+
+## Frequently asked questions
+
+**Why does my CSS not apply?**
+Almost always one of three reasons: the selector does not match the element (check the spelling and the nesting), a more specific rule is winning (check specificity, not just order), or the browser is showing a cached stylesheet (a hard refresh usually fixes it). The browser's developer tools show exactly which rules apply to an element and which are overridden — it is the fastest way to find out.
+
+**When should I use !important?**
+Almost never. It exists for two legitimate cases: overriding third-party styles you cannot edit, and user stylesheets for accessibility. In your own code, reaching for `!important` is usually a sign that a specificity problem needs fixing properly — with a better selector, not a bigger hammer.
+
+**Flexbox or grid — which should I learn first?**
+Flexbox, because its one-dimensional model is simpler and it covers the most common everyday layouts: navigation, rows of cards, centring things. Then grid, for the page-level structure that flexbox struggles with. In practice you will use both, often on the same page.
+
+**Why does my layout break on mobile?**
+Usually a fixed width somewhere: an element with a pixel width wider than the screen, an image without a maximum width, or a long unbreakable word. Setting `max-width: 100%` on images and using flexible units instead of fixed pixels fixes most of it.
+
+**Do I still need to learn CSS when frameworks exist?**
+Yes — frameworks are written in CSS, and the moment something looks wrong, debugging it means understanding the cascade, the box model, and specificity. A framework saves typing; it does not save understanding.
+
+**Is CSS a programming language?**
+It is declarative rather than imperative — you describe the result you want instead of the steps to produce it — but it has variables, calculations, conditionals, and logic of its own. Calling it "not real programming" says more about the speaker than the language.
+
+## The bottom line
+
+CSS looks simple from the outside — a list of rules that colour boxes — but its power comes from the systems underneath: the cascade that resolves conflicts deterministically, the box model that turns every element into a predictable rectangle, and the layout engines that arrange those rectangles on any screen. Most CSS frustration comes from fighting those systems instead of understanding them: adding `!important` instead of fixing specificity, setting fixed widths instead of letting flexbox and grid do their work, or copying a rule without knowing which one it is overriding.
+
+Learn the cascade and the box model first, reach for flexbox for rows and grid for pages, and let custom properties carry the decisions that repeat. The rest of CSS — animations, transforms, filters, the ever-growing list of properties — is detail. The systems are the language, and once they click, the details fall into place.

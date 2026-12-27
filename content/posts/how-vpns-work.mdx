@@ -1,0 +1,138 @@
+import { Callout } from '@/components/Callout';
+
+You sit down in a coffee shop, open your laptop, and join the free Wi-Fi. Within seconds you are checking email, logging into your bank, and sending messages to friends. Nothing about the experience feels exposed — there is no warning, no visible wire, no sense that anyone could be watching. But every packet of data leaving your laptop is travelling through the air in the open, and on a shared network anyone with modest skill and the right software can capture it, read what is not encrypted, and see which sites you visit.
+
+A virtual private network, or VPN, is a tool built for exactly this situation. It creates a private, encrypted tunnel between your device and a server somewhere else on the internet, and sends all of your traffic through that tunnel. To anyone watching the local network, your traffic becomes an unreadable stream flowing to a single destination. To the websites you visit, you appear to be browsing from the VPN server's location, not your own.
+
+VPNs have become one of the most talked-about tools in personal computing — recommended by security experts, advertised everywhere, and misunderstood almost as often as they are used. This guide explains how they actually work: what the tunnel is, how the encryption is set up, what a VPN hides and what it cannot hide, and how to judge whether you need one at all.
+
+<Callout title="The short version" tone="green">
+A VPN encrypts all the traffic leaving your device and routes it through a server run by the VPN provider. The local network — a coffee shop, a hotel, your internet provider — sees only an encrypted stream to that server. Websites see the server's address instead of yours. A VPN does not make you anonymous, and it cannot protect you from a malicious website, a bad password, or malware — but it does hide your traffic from the network you are sitting on.
+</Callout>
+
+## The problem: the internet was not built for privacy
+
+To understand what a VPN fixes, it helps to see how ordinary internet traffic works. When you visit a website, your device sends a request across several networks: your home router, your internet service provider (ISP), a chain of backbone networks, and finally the website's own servers. Each network in the chain can see where the request is going and where it came from. The content itself is usually protected by HTTPS, the padlock protocol that encrypts the data between your browser and the website — but the metadata is not. The addresses, the timing, the size of the packets, and the name of the site you are visiting are all visible to the networks in between.
+
+Your ISP, for instance, can build a detailed picture of your browsing habits from this metadata alone: which sites you visit, when, and for how long. On public Wi-Fi, the situation is worse, because the local network is shared with strangers. A classic attack on an open network is the "evil twin": an attacker sets up a Wi-Fi hotspot with the same name as the coffee shop's real one, your device connects to it automatically, and the attacker can watch everything that passes through — and even inject fake pages.
+
+A VPN does not fix the internet's design. It changes where your traffic is exposed. Instead of your data flowing in the open across the local network and your ISP, it flows encrypted through a single tunnel to the VPN server, and only from there out to the wider internet. The watchers on the local network see the tunnel and nothing else. The watchers beyond the server see traffic coming from the server, not from you. The VPN provider itself, of course, can see what the ISP used to see — which is why choosing a provider is a question of trust, not just technology.
+
+## The tunnel: wrapping your traffic inside traffic
+
+The core idea of a VPN is **tunnelling**. Your device takes each packet of internet traffic — a request to a website, a chunk of a video, a message — and wraps it inside another packet addressed to the VPN server. The outer packet travels across the internet normally; the inner packet is hidden inside it, encrypted so that nobody in between can read it. When the VPN server receives the outer packet, it unwraps it, reads the destination from the inner packet, and forwards it onward. Replies take the reverse journey: the server wraps the website's reply, sends it back through the tunnel, and your device unwraps it.
+
+Think of it like sending a letter inside another envelope. You write a letter to a friend, seal it, and then put that sealed letter inside a second envelope addressed to a trusted courier. The post office sees only the courier's address. The courier opens the outer envelope, reads the inner one, and delivers it. The analogy is imperfect — in reality the "letter" is encrypted, so even the courier's staff cannot read it without the key — but the structure is the same: one delivery hidden inside another.
+
+Encapsulation, as this wrapping is called, works at different layers of the network stack depending on the VPN design. Some VPNs operate at the network layer, wrapping raw IP packets; others work at the transport layer, wrapping individual connections. The details matter to engineers, but the effect is the same for the user: everything leaving the device goes through the tunnel, and nothing leaks out around it — provided the VPN software is working correctly and the operating system is configured to route all traffic through it.
+
+## Setting up the tunnel: how two strangers agree on a secret
+
+A tunnel is only useful if the traffic inside it is encrypted, and encryption needs a shared secret — a key that both your device and the VPN server know, and nobody else does. But your device and the server have never met, and they must agree on that key over the open internet, where anyone could be listening. Solving this is the job of the VPN's handshake, and it relies on one of the most elegant ideas in cryptography: **public-key cryptography**.
+
+The handshake works roughly like this. Your device and the server each generate a pair of keys — a public key they can share freely and a private key they never reveal. They exchange public keys and combine them mathematically so that both sides arrive at the same shared secret, even though an eavesdropper who saw everything exchanged cannot compute it. This is the Diffie-Hellman key exchange, and it is the same family of mathematics that protects HTTPS connections. Once the shared secret exists, both sides derive a session key from it and use that to encrypt the tunnel with a fast symmetric cipher, usually **AES-256** or **ChaCha20**.
+
+Modern VPNs add a property called **perfect forward secrecy**: the session keys are thrown away after the session ends, and a fresh key exchange happens for each new connection. That way, even if someone recorded all of your encrypted traffic and later stole the server's long-term private key, they still could not decrypt the old sessions — the keys for those sessions no longer exist anywhere. It is a simple idea with a powerful consequence: a single future compromise cannot unlock the past.
+
+Authentication runs in the other direction too. Your device needs to know it is talking to the real VPN server, not an impostor. The server proves its identity with a digital certificate, signed by an authority your device trusts, and your device proves itself to the server with your account credentials — a username and password, a certificate, or a token. Only when both sides are satisfied does the tunnel open.
+
+## The protocols: different ways to build the same tunnel
+
+Not all VPNs are built the same way. The protocol is the set of rules that governs how the tunnel is set up, how packets are wrapped, and how encryption is applied. Over the years several protocols have become standard, each with its own trade-offs.
+
+| Protocol | How it works | Strengths | Weaknesses |
+|---|---|---|---|
+| OpenVPN | Open-source, runs over UDP or TCP, uses OpenSSL | Well-tested, flexible, hard to block | Slower than newer options, complex setup |
+| WireGuard | Modern, minimal code, built into the Linux kernel | Very fast, simple, quick to reconnect | Young, fewer built-in features |
+| IKEv2/IPsec | Built into most operating systems | Stable, good on mobile, reconnects fast | Harder to audit, some complexity |
+| L2TP/IPsec | Older pairing of tunnelling and encryption | Widely supported | Slower, considered dated |
+| PPTP | Very old Microsoft protocol | Extremely widely supported | Broken encryption — avoid it |
+
+**WireGuard** has become the favourite of many providers and engineers because of its simplicity: the entire protocol is a few thousand lines of code, compared with hundreds of thousands for older designs. Less code means fewer places for bugs to hide, and the design is fast enough that a VPN connection can feel nearly as quick as no VPN at all. **OpenVPN** remains the workhorse — older, slower, but battle-tested over two decades and able to run over TCP port 443, which makes its traffic look like ordinary HTTPS and therefore very hard for a network to block.
+
+Some networks try to detect and block VPN traffic. Countries and workplaces that censor the internet often use deep packet inspection to spot the signatures of known protocols. Providers respond with **obfuscation**: disguising VPN traffic so it looks like ordinary web browsing. It is a cat-and-mouse game, and it is one of the reasons the same VPN can work perfectly at home and fail completely on a restricted network.
+
+One protocol to avoid is **PPTP**. It was designed in the 1990s, its encryption has known weaknesses that are practical to exploit, and security experts have recommended against it for years. If a VPN service still offers PPTP as its only option, that is a warning sign about the service itself.
+
+## What the server does: your new address on the internet
+
+Once the tunnel is up, all of your traffic flows to the VPN server, and the server sends it onward to its real destination. From the internet's point of view, your traffic now comes from the server. Your real IP address — the number that identifies your connection — is hidden behind the server's address. This has two consequences.
+
+The first is **location**. A VPN server in another country makes websites think you are browsing from that country. This is the feature most people notice first: streaming catalogues change, prices sometimes change, and region-locked content becomes available. It is also the feature most likely to disappoint, because streaming services actively detect and block known VPN servers, and the game of blocking and unblocking never really ends.
+
+The second is **identity**. Your IP address is one of the signals websites use to track you, and hiding it removes that signal. But it is only one signal among many. Your browser also reveals its version, your screen size, your fonts, your language, and — once you log in — your account. A VPN hides your address; it does not hide your browser fingerprint, your cookies, or the fact that you are logged into your email. Anyone who believes a VPN makes them anonymous on the internet is misunderstanding what it does. It moves the point of exposure from your network to the provider's server. It does not erase it.
+
+## What a VPN cannot hide: leaks, logs, and trust
+
+A VPN is a tool with sharp edges, and its failures are often silent. The most common is a **leak**: traffic that escapes the tunnel. A classic example is a **DNS leak**. When you type a website address, your device asks a DNS server to translate the name into an IP address. If that DNS request goes to your ISP's resolver instead of through the tunnel, your ISP can still see every site you visit, even though the traffic itself is encrypted. Good VPN software routes DNS through the tunnel and uses its own resolver; bad software does not, and the user never notices.
+
+Other leaks are subtler. **WebRTC**, a browser feature used for video calls, can reveal your real IP address to a website even while the VPN is running, because it opens direct connections that bypass the tunnel. IPv6 traffic can escape if the VPN only handles IPv4. And if the VPN connection drops — a momentary loss of Wi-Fi, a server restart — your traffic may quietly fall back to the open internet. The defence against that is a **kill switch**: a feature that blocks all network traffic the instant the tunnel drops, and only restores it when the tunnel is back. Any VPN worth using has one, and it should be switched on.
+
+Then there is the question of **logs**. The VPN provider stands where your ISP used to stand. It can see the same metadata — which addresses you connect to, when, and how much data you move — unless it deliberately chooses not to record it. A "no-logs" policy is a promise, not a technical guarantee, and it is only as good as the company making it. The providers with the strongest claims are the ones that have had their policies tested: independent security audits published in full, court cases in which the provider had nothing to hand over, and open-source clients that anyone can inspect. A provider that will not say where it is based, who runs it, or what it records is asking you to trust it blindly — and a VPN you cannot trust is worse than no VPN at all, because it concentrates all of your traffic in one place.
+
+## VPNs, proxies, and Tor: three different tools
+
+People often confuse VPNs with two related technologies, and the differences matter.
+
+A **proxy** is a simpler tool: it forwards traffic for one application, usually a web browser, through a server somewhere else. A proxy changes your apparent address for that application, but it usually does not encrypt anything, and it does not touch the rest of your device's traffic. Your email app, your messaging app, your system updates — all of them still travel in the open. A VPN protects the whole device; a proxy protects one app. Proxies are useful for simple jobs, like viewing a page from another country, but they are not a privacy tool.
+
+**Tor** is the opposite extreme. It routes your traffic through three randomly chosen volunteer relays, encrypting it in layers so that no single relay knows both who you are and where you are going. It is far stronger than a VPN for anonymity, and it is also far slower, unsuitable for streaming or large downloads, and blocked by many websites. Tor exists for people who need real anonymity — journalists, activists, and anyone facing a genuinely hostile network. For most people, Tor is overkill, and a VPN is the practical middle ground: strong protection against local snooping, at a small cost in speed.
+
+| Tool | What it hides | Speed | Best for |
+|---|---|---|---|
+| VPN | Traffic from local network and ISP | Fast | Public Wi-Fi, ISP privacy, region access |
+| Proxy | IP address for one app | Fast | Simple region changes |
+| Tor | Identity from nearly everyone | Slow | Real anonymity, censored regions |
+
+## A quick check: seeing the tunnel from the outside
+
+You can watch a VPN work with two simple commands. Before connecting, check what the internet thinks your address is:
+
+```bash
+# Show your public IP address and location as the internet sees them
+curl https://ifconfig.me
+curl https://ifconfig.me/country
+```
+
+Connect to the VPN, run the same commands, and the answers change: a different address, a different country. That is the tunnel in action — the server's address, not yours. A more thorough check is a DNS leak test: visit a leak-testing page while connected and confirm that the DNS servers listed belong to your VPN provider, not your ISP. If your ISP's servers appear, the tunnel is leaking, and the VPN software needs its DNS settings fixed.
+
+Speed is the other thing people notice. Encryption and the extra hop through the server both add overhead, and a VPN will almost always slow your connection a little. How much depends on the protocol, the distance to the server, and how busy the server is. WireGuard on a nearby server might cost you almost nothing; an overloaded server on another continent can cut your speed dramatically. If a VPN feels slow, switching to a closer server is usually the first fix worth trying.
+
+## Choosing a VPN: what actually matters
+
+The VPN market is crowded and noisy, and most of the marketing is unhelpful. A few things genuinely matter, and they are worth checking before paying for anything.
+
+- **A published, independently audited no-logs policy.** Audits are not perfect, but a provider that pays an independent firm to inspect its systems and publishes the result is showing its work. A provider that only says "we keep no logs" on its own website is making an untested claim.
+- **Modern protocols.** WireGuard or OpenVPN, with AES-256 or ChaCha20 encryption and perfect forward secrecy. Avoid any service whose main offering is PPTP.
+- **A kill switch and DNS leak protection, switched on by default.** These are the features that protect you when something goes wrong, which is exactly when protection matters most.
+- **Open-source clients.** If the app on your device is open source, anyone can inspect what it does. Closed-source clients ask you to trust the company's word about its own software.
+- **A clear jurisdiction and owner.** You should be able to find out which country the company is based in and who runs it. A VPN based in a country with aggressive data-retention laws, owned by a company that will not name itself, is a bad bet.
+- **A fair price.** Good VPNs cost a few dollars a month. A free VPN has to make money somehow, and the most common way is the one you should fear: selling the data it collects about you. If you are not paying for the product, your traffic is the product.
+
+Free VPNs deserve special caution. Running servers costs money, and a free service that does not show ads is funding those servers somehow. Investigations over the years have repeatedly found free VPN apps that logged browsing, injected ads, or even sold user bandwidth to third parties. The rule is simple: a VPN is a trust relationship, and trust is not free.
+
+## Frequently asked questions
+
+**Does a VPN make me anonymous online?**
+No. It hides your IP address and your traffic from your local network and your ISP, but websites can still track you through cookies, account logins, and browser fingerprinting. A VPN is a privacy tool, not an invisibility cloak.
+
+**Does a VPN protect me from malware?**
+No. A VPN encrypts your traffic; it does not inspect it. If you download a malicious file, the VPN will faithfully deliver it to you, encrypted and intact. You still need the usual defences: updated software, a password manager, and caution about what you open.
+
+**Will a VPN slow down my internet?**
+A little, usually. Encryption takes time, and routing through a distant server adds delay. On a nearby server with a modern protocol like WireGuard, the difference is often hard to notice. On a congested or faraway server, it can be significant.
+
+**Can my employer or school see that I am using a VPN?**
+They can usually see that you are using one — the encrypted stream to a single server is distinctive — but they cannot see what is inside it. Some networks block VPN traffic outright, which is why obfuscation features exist.
+
+**Should I leave my VPN on all the time?**
+For most people, yes, especially on laptops and phones that join unfamiliar networks. The cost is a small amount of speed; the benefit is that your traffic is never accidentally exposed on a network you did not check first.
+
+**Is using a VPN legal?**
+In most countries, yes. A handful of countries restrict or ban VPNs, and a few require government-approved providers. If you live in or travel to one of those countries, check the local law before connecting.
+
+## The bottom line
+
+A VPN is a straightforward idea with a precise job: it takes all the traffic leaving your device, encrypts it, and routes it through a server you have chosen to trust, so that the network you are sitting on and the provider that connects you cannot see what you are doing. It is excellent at that job and useless at everything else. It will not make you anonymous, it will not protect you from malware or bad passwords, and it will not keep you safe from a provider that logs everything.
+
+Used with those limits in mind, a VPN is one of the most practical privacy tools available — a small amount of speed traded for a large reduction in exposure, every time you join a network you do not control. Choose a provider you can verify rather than one you have to believe, switch on the kill switch, and let the tunnel do its quiet work.
