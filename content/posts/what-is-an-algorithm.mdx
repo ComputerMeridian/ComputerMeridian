@@ -1,0 +1,141 @@
+import { Callout } from '@/components/Callout';
+
+Every time you search the web, get directions, or unlock your phone with your face, an algorithm is doing the work. The word sounds technical and a little intimidating, as if algorithms were a special kind of magic that only computers possess. They are not. An algorithm is simply a precise set of steps for solving a problem — a recipe, written clearly enough that it can be followed without any judgment or guesswork. A recipe for bread is an algorithm. So is the long division you learned in school. Computers simply follow algorithms far faster, and far more tirelessly, than people do.
+
+What makes algorithms worth studying is not the definition but the consequences. The same problem can often be solved by many different algorithms, and the difference between a good one and a bad one can be the difference between an answer in a blink and an answer after the heat death of the universe. Choosing the right algorithm is one of the most consequential decisions in computing, and it is a skill built on a few fundamental ideas: sorting, searching, and a way of measuring how fast a solution really is.
+
+## What "algorithm" actually means
+
+The word comes from the name of the ninth-century Persian mathematician al-Khwarizmi, whose works on arithmetic reached Europe in Latin translation. His name, latinized as "Algoritmi," became attached to the procedures he described. The history is fitting, because an algorithm in the modern sense is exactly what al-Khwarizmi was writing down: a finite, unambiguous sequence of steps that takes some input and produces a desired output.
+
+Three properties matter. First, an algorithm must be finite: it has to finish. A procedure that runs forever is not a solution to anything. Second, it must be unambiguous: every step must be clear enough that it can be followed mechanically, with no need for interpretation. "Add a pinch of salt" is fine in a cookbook but not in an algorithm; "add two grams of salt" is. Third, it must be effective: each step must be something that can actually be carried out. "Think of a number" is not an effective step for a computer, because a computer cannot think; "store the number 7 in memory" is.
+
+Notice what this definition leaves out: it says nothing about computers. An algorithm is a human idea, expressed in a form precise enough for a machine. Programming is, in large part, the activity of translating human ideas into algorithms, and then translating algorithms into code. When a programmer says "I need a better algorithm," they do not mean better code. They mean a better idea — a different way of breaking the problem down.
+
+## Sorting: the classic problem
+
+The most studied problem in all of computer science is sorting: given a collection of items, arrange them in order. It sounds trivial — you sort things every day without thinking about it — but it is the perfect teaching problem, because it is easy to understand, easy to get wrong, and surprisingly deep.
+
+Sorting matters because ordered data is useful data. A sorted list can be searched quickly, duplicates are easy to find, and the smallest or largest item is immediately visible. Your phone's contact list is sorted so you can find a name. A database keeps its records sorted so it can answer queries. Even the search engine that answered your last question relies on sorted indexes to find results in milliseconds. Much of computing is, at bottom, the business of keeping things in order.
+
+The naive way to sort is to look at the list, find the smallest item, move it to the front, then find the smallest of the rest, and repeat. This is selection sort, and it is easy to understand and easy to write. But it is slow: for a list of a thousand items, it makes roughly a million comparisons. Double the list and the work quadruples. For the small lists humans sort by hand, this does not matter. For the enormous lists computers sort — millions or billions of items — it matters enormously.
+
+## The simple sorts: easy to write, expensive to run
+
+Three classic algorithms show what "simple but slow" looks like, and each teaches a different lesson.
+
+Bubble sort works by walking along the list, comparing each pair of neighbors, and swapping them if they are in the wrong order. After one full pass, the largest item has bubbled to the end, like a bubble rising through water. Repeat the passes until nothing needs swapping. It is the simplest sorting algorithm to explain, and one of the slowest in practice — a good teaching tool, and almost never the right choice in real code.
+
+Selection sort, described above, repeatedly finds the smallest remaining item and moves it into place. It makes fewer swaps than bubble sort, but it still examines every unsorted item for every position, so its cost grows just as quickly.
+
+Insertion sort works the way most people sort a hand of playing cards: take the next card and slide it into its proper place among the cards already sorted. For a list that is already nearly sorted, insertion sort is genuinely fast — each new item only needs to move a short distance. For a random list, it is slow, because each item may need to travel far. This sensitivity to the input is a lesson in itself: an algorithm's speed is not a single number. It depends on the data.
+
+| Algorithm | How it works | Cost on random data | Best case |
+| --- | --- | --- | --- |
+| Bubble sort | Swap neighboring items that are out of order | Very slow | Fast if already sorted |
+| Selection sort | Repeatedly pick the smallest remaining item | Very slow | Still slow |
+| Insertion sort | Slide each item into its sorted place | Slow | Very fast if nearly sorted |
+| Merge sort | Split in half, sort halves, merge | Fast | Fast |
+| Quicksort | Pick a pivot, partition around it, repeat | Very fast | Fast |
+
+All three simple sorts share the same fundamental cost: for a list of n items, they do work proportional to n squared. A list ten times longer takes a hundred times longer. This is why the simple sorts disappear from serious use once lists grow beyond a few thousand items. The fix is not to write the same idea more cleverly, but to find a better idea — and that is where the great sorting algorithms come in.
+
+## Divide and conquer: merge sort
+
+Merge sort is built on a strategy called divide and conquer: break a hard problem into smaller pieces, solve the pieces, and combine the answers. To sort a list, merge sort splits it in half, sorts each half, and then merges the two sorted halves into one sorted list. The splitting continues until the pieces are single items, which are trivially sorted, and the merging works its way back up.
+
+Merging two sorted lists is cheap and simple. Look at the first item of each list, take the smaller one, and repeat. Because both lists are already sorted, the smallest remaining item is always at the front of one of them — there is no searching, just a single comparison at each step. The total work of merging is proportional to the size of the lists being merged.
+
+The beauty of merge sort is how the arithmetic works out. Splitting a list in half repeatedly takes about log n levels — a list of a million items needs only about twenty levels of splitting. At each level, the total merging work across all the pieces is proportional to n. So the whole sort costs roughly n times log n, which is dramatically less than n squared. A list of a million items, which would take selection sort about a trillion operations, takes merge sort about twenty million. That is the difference between an afternoon and a fraction of a second.
+
+The price is memory. Merge sort needs extra space to hold the merged results, because it cannot easily merge in place. For most purposes this is a fair trade, and merge sort remains the standard choice when stability matters — when equal items must keep their original relative order, as they must when sorting a list of transactions by date without scrambling same-day entries.
+
+## Quicksort: the practical champion
+
+Quicksort is the sorting algorithm most programmers actually use, and it is built on a different idea: pick one item as a pivot, rearrange the list so that everything smaller than the pivot goes to its left and everything larger goes to its right, and then sort the two sides the same way. The pivot is now in its final position, and the problem has been split into two smaller problems that never interfere with each other.
+
+The genius of quicksort is that the expensive step — the partitioning — is done in place, with no extra memory, and each element is compared to the pivot just once per level. When the pivots are chosen well, the list splits roughly in half each time, and the cost is the same n log n as merge sort, but with smaller constant factors — fewer operations per element, no extra memory, and a memory access pattern that works well with the processor's cache. In practice, quicksort is often the fastest general-purpose sort, which is why it is the default in many standard libraries.
+
+Its weakness is the pivot. If the pivot is always the smallest or largest item — which happens, famously, if you always pick the first element of an already sorted list — the split is lopsided: one side has almost everything and the other has almost nothing. The recursion then becomes a long chain, and the cost degrades to n squared. The fix is simple and typical of algorithm design: choose the pivot randomly, or take the median of three sample items. A little randomness removes the worst case in practice, and quicksort's average performance is excellent.
+
+```python
+# Quicksort, in a few lines
+def quicksort(items):
+    if len(items) <= 1:
+        return items
+    pivot = items[len(items) // 2]
+    smaller = [x for x in items if x < pivot]
+    equal = [x for x in items if x == pivot]
+    larger = [x for x in items if x > pivot]
+    return quicksort(smaller) + equal + quicksort(larger)
+```
+
+The code above is not the fastest implementation — real quicksort partitions in place rather than building new lists — but it shows the idea with unusual clarity. The pivot divides the world into three parts, and each part is sorted the same way. The recursion bottoms out at lists of zero or one items, which are already sorted. Everything else is just the idea, applied again and again.
+
+<Callout title="The best algorithm is often a better idea, not faster code" tone="green">
+Sorting has a proven lower bound: no algorithm that works by comparing items can sort faster than n log n in the worst case. The simple sorts are slow not because they are badly written, but because the idea itself is weak. Merge sort and quicksort are fast because the ideas are better. This is the central lesson of algorithms: the biggest speedups come from thinking differently, not from typing faster.
+</Callout>
+
+## Searching: binary search and the power of halving
+
+If sorting is the classic problem, searching is its partner. Given a sorted list and a target value, find where the target is — or determine that it is not there. The naive approach is linear search: check each item in turn, from the first to the last. It works on any list, sorted or not, but on a list of a million items it may need a million checks.
+
+Binary search exploits the fact that the list is sorted, and the trick is almost comically simple. Look at the middle item. If it is the target, you are done. If the target is smaller, it must be in the left half; if larger, in the right half. Throw away the half that cannot contain it and repeat on the half that remains. Each step halves the search space, so a list of a million items needs at most twenty steps. A list of a billion items needs at most thirty. This is the same logarithmic magic that made merge sort fast, applied to searching — and it is why sorting is worth doing in the first place.
+
+Binary search is also a reminder that algorithms have preconditions. It only works on sorted data. Use it on an unsorted list and it will confidently give wrong answers. Every algorithm comes with assumptions, and using an algorithm outside its assumptions is one of the most common sources of bugs in real software.
+
+## Big O: how to talk about speed
+
+By now a pattern has emerged: some algorithms scale gracefully and some collapse as the input grows. Computer scientists needed a way to talk about this without getting bogged down in hardware details — the speed of a particular computer, the language used, the skill of the programmer — and the answer is Big O notation.
+
+Big O describes how an algorithm's cost grows as the input grows, ignoring constant factors. An algorithm that takes time proportional to n is O(n): double the input, double the time. An algorithm that takes time proportional to n squared is O(n²): double the input, quadruple the time. Binary search is O(log n): double the input and the time grows by just one step.
+
+This way of thinking changes how you evaluate solutions. An O(n²) algorithm and an O(n log n) algorithm may feel identical on a hundred items — the difference is a rounding error. On ten million items, the difference is the difference between a website that responds instantly and one that never responds at all. Big O lets you see that cliff before you walk off it, by asking not "how fast is this now?" but "how does this behave when the data gets a hundred times bigger?" That is the question that matters, because data in the real world only ever grows.
+
+It is worth noting what Big O leaves out. It ignores constant factors, so an O(n) algorithm with a huge constant can be slower than an O(n²) algorithm on small inputs. It usually describes the worst case, while the average case may be far better — quicksort is O(n²) in the worst case but O(n log n) in practice. And it says nothing about memory, which matters too. Big O is a tool for reasoning, not a verdict. But it is the single most useful tool a programmer has for thinking about performance before writing a line of code.
+
+## Algorithms in everyday life
+
+Algorithms are often presented as abstract computer science, but they are everywhere in ordinary life, and recognizing them makes both the world and the code easier to understand.
+
+When you look up a word in a printed dictionary, you are doing binary search: open to the middle, decide whether your word comes before or after, and halve the remaining pages. When a librarian shelves returned books, they are doing insertion sort: each book slides into its proper place among the books already shelved. When a delivery company plans a route, it is solving a problem related to the traveling salesman problem — one of the most famous hard problems in computer science, for which no efficient exact algorithm is known.
+
+Even the algorithms inside your devices follow these patterns. Your phone's face unlock compares a mathematical description of your face against a stored one — a nearest-neighbor search in a high-dimensional space. The maps application that routes you around traffic is running a shortest-path algorithm, a descendant of Dijkstra's algorithm from 1956, over a graph of roads. The recommendations in your video app are produced by algorithms that find patterns in what millions of people watched before you. None of these systems are magic. They are algorithms — precise steps, applied at a scale and speed no human could match.
+
+## How to think like an algorithm designer
+
+Learning about algorithms is not about memorizing a catalog. It is about developing a way of thinking, and that way of thinking has a few recurring moves.
+
+The first is to look for structure. Is the data sorted? Is it a tree, a graph, a stream? Structure is what makes fast algorithms possible — binary search works only because the list is sorted, and most of the clever algorithms in computing exist because someone noticed a structure in the problem and exploited it.
+
+The second is divide and conquer: can the problem be split into smaller versions of itself? Merge sort and quicksort both work this way, and so do many of the most important algorithms in computing, from fast multiplication to searching a file system.
+
+The third is to trade one resource for another. Sorting costs time up front but makes searching fast forever after. Caching spends memory to save time. Compression spends time to save space. Good algorithm design is often a negotiation between time, memory, and simplicity, and the right answer depends on what you have and what you need.
+
+The fourth is to count before you build. A few minutes with Big O notation can save weeks of optimizing the wrong thing. If your algorithm is O(n²) and your data will grow, no amount of clever coding will save it. Choose the right idea first; optimize the implementation second.
+
+## Frequently asked questions
+
+### Do I need to memorize sorting algorithms to be a programmer?
+
+No, and almost nobody writes a sorting algorithm from scratch in real work — standard libraries provide excellent ones. What matters is understanding why the library's sort is fast, what its guarantees are, and when a different approach is needed. The ideas behind the algorithms — divide and conquer, halving the search space, trading time for memory — recur in problems that have nothing to do with sorting.
+
+### What is the fastest possible sorting algorithm?
+
+For comparison-based sorting, the proven lower bound is O(n log n): no algorithm can do better in the worst case, because sorting n items requires distinguishing between n factorial possible orders, and each comparison yields only one bit of information. But the lower bound applies only to comparisons. If you know something about the data — for example, that the items are small integers — counting sort and radix sort can beat it, because they use the structure of the data rather than comparing items.
+
+### Why is binary search so much faster than linear search?
+
+Because it discards half the remaining data at every step. Linear search checks items one at a time, so its cost grows in proportion to the data. Binary search halves the data, so its cost grows in proportion to the logarithm of the data. For a billion items, linear search may need a billion checks; binary search needs about thirty. The difference comes entirely from the sorted order of the data.
+
+### What makes a problem "hard" in computer science?
+
+A problem is considered hard when no known algorithm solves it in reasonable time as the input grows — formally, when the best known solution takes exponential time or worse. The traveling salesman problem is the classic example: finding the shortest route through a set of cities is easy for ten cities and effectively impossible for a hundred, because the number of possible routes grows factorially. Many real problems are hard in this sense, and much of practical computer science is about finding good-enough answers to them.
+
+### Are algorithms the same thing as artificial intelligence?
+
+No. Algorithms are the broader category: any precise set of steps for solving a problem. Artificial intelligence is a field that uses algorithms — including learning algorithms like backpropagation — to build systems that perform tasks we associate with intelligence. Every AI system is built from algorithms, but most algorithms have nothing to do with AI. A sorting algorithm is an algorithm; it is not artificial intelligence.
+
+## The bottom line
+
+An algorithm is a recipe precise enough for a machine: finite, unambiguous, and effective. The same problem can be solved by many algorithms, and the differences are enormous — the simple sorts take time proportional to the square of the input, while merge sort and quicksort take time proportional to n log n, because they divide the problem instead of grinding through it. Searching a sorted list takes only a logarithmic number of steps, because each comparison throws away half the data. And Big O notation gives you a way to see these differences before you write any code, by asking how a solution behaves as the data grows. That is the real skill algorithms teach: not memorizing procedures, but learning to break a problem down, find its structure, and choose the idea that scales.

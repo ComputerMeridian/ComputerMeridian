@@ -1,0 +1,127 @@
+import { Callout } from '@/components/Callout';
+
+Open a modern game and you are looking at the work of billions of tiny calculations, repeated sixty times every second. Every shadow, reflection, and particle of dust is computed from geometry and light, and the picture on your screen is rebuilt from scratch, frame after frame, without pause. The chip doing that work is the graphics processing unit, or GPU — a processor built on a radically different idea from the CPU in the same machine. Where a CPU is a handful of very capable workers, a GPU is an army of thousands of simpler ones, all working in parallel. That design, invented to draw triangles faster, turned out to be exactly what the age of artificial intelligence needed.
+
+The GPU began as a specialist. Early computers drew graphics with the CPU, which was slow and limited; the screen could show simple shapes and flat colors, and anything more ambitious brought the machine to its knees. As games and graphical interfaces grew more demanding, hardware makers added dedicated graphics chips, then programmable ones, then chips that could run general-purpose programs. Each step made the GPU more flexible, until the same hardware that renders a game world can also train a neural network, simulate weather, or mine cryptocurrency. The story of the GPU is the story of a specialist that became a generalist by accident — and changed computing in the process.
+
+## CPU vs GPU: two different kinds of smart
+
+The difference between a CPU and a GPU is a difference of philosophy. A CPU is designed to do a small number of complex things very quickly, one after another. It has a few powerful cores, each with elaborate machinery for predicting branches, reordering instructions, and caching data, so that a single thread of work races along as fast as possible. This is ideal for the sequential, unpredictable work of running an operating system, a browser, or a spreadsheet — tasks where the next step depends on the last one, and where latency, the time to finish one thing, is what matters.
+
+A GPU makes the opposite trade. It has thousands of smaller, simpler cores, each less capable on its own, but all working at once. This is ideal for throughput — the total amount of work finished per second — when the work can be split into many independent pieces. Drawing a picture is exactly that kind of work: the color of one pixel does not depend on the color of the pixel next to it, so thousands of pixels can be computed simultaneously.
+
+| | CPU | GPU |
+| --- | --- | --- |
+| Cores | A few (4–32), very powerful | Thousands, simpler |
+| Best at | Sequential, complex, branching work | Parallel, repetitive, uniform work |
+| Key metric | Low latency — finish one task fast | High throughput — finish many tasks at once |
+| Cache | Large caches to hide memory delays | Smaller caches; hides delays with many threads |
+| Typical work | Operating systems, apps, logic | Graphics, AI training, simulation |
+
+Neither is "better" in general — they are complementary, and modern computers use both. The CPU runs the show, decides what needs doing, and handles the parts that cannot be parallelized. The GPU does the heavy parallel lifting. When people say a computer has "a good GPU", they usually mean it can handle demanding graphics or AI work, but the CPU still matters for everything else.
+
+## Inside the GPU: cores, warps, and streaming multiprocessors
+
+A GPU's thousands of cores are not independent workers; they are organized into groups that share instructions. On NVIDIA hardware, the basic unit is the streaming multiprocessor, or SM. Each SM contains dozens of simple cores, some fast memory, and a scheduler. A modern high-end GPU may have well over a hundred SMs, and each SM can run many threads at once.
+
+The key idea is the warp: a group of threads, typically 32, that all execute the same instruction at the same time, on different data. If you want to brighten a thousand pixels, you do not run a thousand separate programs — you run one instruction, "add brightness", across thirty-two pixels at once, and repeat until all thousand are done. This is called single instruction, multiple data, or SIMD, and it is the heart of GPU efficiency. The hardware is simple because it does not need thirty-two separate instruction decoders; one instruction drives the whole group.
+
+This design has a weakness, and understanding it explains a lot about GPU programming. When threads in a warp take different paths — one needs to run an "if" branch and another the "else" branch — the warp must execute both paths in turn, with some threads idle during each. This is called divergence, and it wastes the GPU's parallel advantage. Good GPU programs keep threads in a warp doing the same thing, which is natural for graphics — neighboring pixels usually need the same work — but requires care in general-purpose code.
+
+GPUs hide memory delays differently from CPUs, too. A CPU waits for data from memory by using large caches and clever prediction. A GPU waits by switching to another warp: when one group of threads is waiting for data, the SM simply runs a different group that is ready. With thousands of threads in flight, there is almost always something ready to compute, and the memory delay disappears into the crowd. This is why GPUs have enormous numbers of threads — parallelism is not just their output, it is their way of coping with slowness elsewhere.
+
+## How a picture becomes pixels: the graphics pipeline
+
+Rendering a 3D scene is a long assembly line, and the GPU is organized to run it. The journey begins with geometry: the scene is described as triangles, millions of them, each defined by three vertices in three-dimensional space. The first stage, the vertex shader, transforms those vertices — rotating, scaling, and projecting them from the 3D world into the 2D coordinates of your screen. Vertex shaders are small programs, and the GPU runs one for every vertex, in parallel.
+
+Next comes rasterization, where each triangle is converted into the pixels it covers — called fragments. Then the fragment shader, also known as the pixel shader, runs for every fragment, deciding its final color. This is where the artistry happens: the shader samples textures, computes how light falls on the surface, adds shadows and reflections, and blends transparency. A single frame can involve hundreds of millions of fragment calculations, which is why the fragment stage dominates GPU work.
+
+Finally, the fragments are assembled into the finished frame, depth-tested so that nearer objects hide farther ones, and written to the framebuffer — the memory holding the image your display shows. Then the whole process starts again for the next frame, sixty or more times a second.
+
+<Callout title="Why 60 frames per second matters" tone="green">
+At 60 frames per second, the GPU has about 16 milliseconds to draw an entire frame — geometry, lighting, shadows, everything. At 120 frames per second, it has about 8 milliseconds. Every feature a game adds, from ray-traced reflections to dense foliage, must fit inside that budget, which is why graphics settings trade visual richness against speed.
+</Callout>
+
+Modern GPUs add two more stages that changed what games look like. Ray tracing simulates light itself, tracing rays from the camera into the scene and bouncing them off surfaces, producing reflections and shadows that look physically real — at the cost of far more computation. Dedicated ray-tracing cores accelerate exactly this math. And upscaling technologies, driven by AI, render the scene at a lower resolution and reconstruct a sharp high-resolution image, letting a GPU deliver the look of a heavy workload at a fraction of the cost.
+
+## Parallel computing: from shaders to AI
+
+The same architecture that draws triangles turns out to be superb at other parallel work. The turning point was the realization that the GPU's shader programs could be repurposed: instead of computing pixel colors, they could compute anything that could be expressed as the same operation on many pieces of data. This is general-purpose GPU computing, or GPGPU, and it opened the GPU to science, finance, and eventually machine learning.
+
+NVIDIA's CUDA platform, introduced in 2006, made this practical by letting programmers write GPU code in a dialect of C. The model is simple to describe: the CPU, called the host, sends data and a program, called a kernel, to the GPU, called the device. The kernel runs across thousands of threads, each handling one piece of the problem, and the results come back. A classic example is adding two large arrays — the kind of operation that appears constantly in scientific computing and machine learning.
+
+```c
+// Each thread adds one pair of numbers — thousands run at once
+__global__ void addVectors(float *a, float *b, float *result, int n) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i < n) {
+        result[i] = a[i] + b[i];
+    }
+}
+```
+
+A CPU would add those numbers one after another, perhaps a few at a time with vector instructions. A GPU launches a thread for each element, and they all run together. The advantage grows with the size of the problem: for a million elements, the GPU finishes the job in a fraction of the time. The cost is that the data must be copied to the GPU's memory first, and for small problems that copying can take longer than the computation saves — which is why GPUs are used for large, regular workloads, not for every small task.
+
+Machine learning is the workload that made this matter to everyone. Training a neural network is, at its core, an enormous number of matrix multiplications — the same operation applied to vast arrays of numbers, over and over. That is exactly what GPUs do best. The AI boom of the last decade was built on GPUs, and the demand grew so large that data centers now buy them by the tens of thousands. A single large model can train on thousands of GPUs working together for weeks, a scale of computing that would have been unimaginable when GPUs were only for games.
+
+## Memory: VRAM and the bandwidth bottleneck
+
+A GPU is only as fast as its memory allows. The thousands of cores need a constant flood of data — textures, geometry, model weights — and if the memory cannot deliver it, the cores sit idle. GPU memory, called VRAM, is therefore designed for bandwidth, the rate at which data can be read, rather than for low latency. Modern graphics cards use GDDR memory, a specialized form of DRAM with a very wide interface, so that many bytes move in each transfer.
+
+Bandwidth is often the real limit on performance. A GPU with enormous computing power but narrow memory cannot feed its cores, like a factory with fast machines and a slow loading dock. This is why memory specifications matter: the amount of VRAM determines how large a scene or model can fit, and the bandwidth determines how quickly it can be processed. Running out of VRAM forces the GPU to fetch data from system memory over a much slower connection, and performance collapses.
+
+The memory hierarchy inside the GPU mirrors the CPU's, but with different priorities. Registers hold the values a thread is using right now. Shared memory, fast memory local to each SM, lets threads in a group cooperate. L2 cache holds recently used data on the chip. VRAM is the large store behind it all. Programmers who squeeze maximum performance from a GPU spend much of their effort on this hierarchy: keeping data in fast memory, accessing VRAM in patterns that use its full width, and avoiding the slow path to system memory.
+
+## Power, heat, and the physical reality
+
+All that parallel computing consumes power and produces heat, and managing both is a major part of GPU design. A high-end graphics card can draw several hundred watts — as much as a small household appliance — and it turns almost all of it into heat that must be removed. Fans, heatsinks, and vapor chambers are not cosmetic; without them the chip would overheat in seconds and throttle itself to survive.
+
+This is why GPUs are so large and why their coolers are so elaborate. It is also why performance is often limited by power and temperature rather than by the silicon itself: a GPU running at full speed will heat up until it reaches its thermal limit, then slow down to stay there. Data centers solve this with liquid cooling and careful airflow; laptops solve it by using smaller, lower-power GPUs; phones solve it by using tiny mobile GPUs that sip power.
+
+The same constraint shapes the future of the field. Making GPUs faster by adding more cores eventually hits a wall of power and heat, so designers are turning to specialization: dedicated units for ray tracing, dedicated units for AI math (called tensor cores), and more efficient memory. The GPU of the future will likely be less a sea of identical cores and more a collection of specialized accelerators, each tuned for one kind of work, coordinated by a general-purpose core.
+
+## The GPU in your pocket
+
+The same ideas power the phone in your pocket, at a fraction of the scale. Mobile GPUs are designed around a different constraint: a phone has no fan and a battery that must last all day, so its GPU must deliver good graphics while sipping power. They do this by using simpler designs, lower clock speeds, and tile-based rendering — a technique that divides the screen into small tiles and renders each one using fast on-chip memory, avoiding the constant trips to main memory that a desktop GPU can afford.
+
+This is why a phone can run visually impressive games and smooth interfaces without getting uncomfortably hot. The GPU in a phone is not a weaker version of a desktop card so much as a different answer to the same question: how to do massively parallel work within a strict budget of power and heat. As phones take on more AI work — photo enhancement, voice processing, on-device assistants — their GPUs keep growing more capable, following the same arc the desktop GPU followed decades earlier.
+
+## Choosing and using a GPU
+
+For most people, the practical questions about GPUs are simple: do I need a separate one, and which one should I get? The answer depends on the work.
+
+- **Everyday computing** — browsing, documents, video playback — is handled comfortably by the integrated graphics built into modern CPUs. A separate GPU adds nothing here.
+- **Gaming** — the classic reason to buy a GPU. The choice depends on the games, the screen resolution, and the frame rate you want. Higher resolutions and higher refresh rates need more powerful cards.
+- **Creative work** — video editing, 3D rendering, and photo work benefit from a strong GPU, because these are parallel workloads like the ones GPUs were built for.
+- **AI and machine learning** — training and running models is GPU work, and VRAM capacity matters as much as speed, because models must fit in memory.
+- **Scientific computing** — simulations, data analysis, and rendering all use GPU parallelism, often in data centers rather than on a desk.
+
+When comparing cards, the number that matters most is real-world performance in the work you actually do, not any single specification. Core counts, clock speeds, and memory sizes are useful, but they are not directly comparable between different designs. Reviews and benchmarks that test the software you use are a better guide than any spec sheet — and the most expensive card is rarely the best value, because performance per dollar falls off sharply at the top.
+
+Two practical notes complete the picture. First, a GPU needs a power supply that can feed it and a case with airflow to cool it; a powerful card in a cramped, hot case will throttle and underperform. Second, drivers matter: the GPU's software translates the work your applications request into instructions the hardware understands, and keeping drivers updated is one of the simplest ways to keep graphics performance and compatibility healthy.
+
+## Frequently asked questions
+
+### Is a GPU the same as a graphics card?
+
+Not quite. The GPU is the chip that does the computing; the graphics card is the circuit board that carries the GPU, its memory, its cooling, and its power delivery. People use the terms interchangeably, but the distinction matters when shopping — you buy a card, and the GPU is the chip on it.
+
+### Can a GPU replace a CPU?
+
+No. A GPU is terrible at the sequential, branching work a CPU does — running an operating system, making decisions, handling one thing after another. The two are partners: the CPU directs, and the GPU accelerates the parallel parts. Some systems use GPUs for nearly all heavy computation, but the CPU still runs the show.
+
+### Why do GPUs have so much memory?
+
+Because their work is data-hungry. A game needs textures and geometry in memory at once; an AI model needs its weights. If the data does not fit in VRAM, it must be fetched from slower system memory, and performance drops sharply. More VRAM is not always faster, but too little VRAM is a hard limit.
+
+### What are tensor cores?
+
+Tensor cores are specialized units inside modern GPUs that perform matrix multiplication — the core operation of neural networks — far faster than general-purpose cores. They trade flexibility for speed on one specific, important kind of math, which is why they matter so much for AI workloads and why they appear in AI-focused hardware.
+
+### Does a more expensive GPU always mean better gaming?
+
+No. Beyond a certain point, extra power is wasted if your monitor cannot show it — a card that renders 200 frames per second is no better than one rendering 120 if your screen refreshes at 60. Matching the GPU to your screen and your games matters more than buying the most powerful card available.
+
+## The bottom line
+
+A GPU is a different kind of brain from a CPU: thousands of simple cores working in parallel, organized to do the same thing to many pieces of data at once. That design was built to draw pictures, and it turned out to be exactly what the modern world needed — for games, for video, for science, and above all for the matrix arithmetic that powers artificial intelligence. The CPU decides and directs; the GPU does the heavy lifting in parallel. Understand that division of labor, and the strange, hot, fan-cooled card in a gaming PC stops being a luxury and starts looking like what it is: the engine room of modern computing.

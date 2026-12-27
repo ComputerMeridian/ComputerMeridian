@@ -1,0 +1,125 @@
+import { Callout } from '@/components/Callout';
+
+Your phone, your router, the website you are reading right now, and the supercomputers that forecast the weather all have something in common: they run Linux. Not the same Linux, exactly — Linux is not one product made by one company. It is a family of operating systems built around a single kernel, shaped by thousands of people, and given away for free. It powers most of the internet, nearly every supercomputer, and billions of Android phones, yet most people have never consciously used it. That is part of its charm: Linux tends to disappear into the background and simply do its job, year after year, without asking for anything.
+
+Linux began as a student's hobby project. In 1991, Linus Torvalds, a computer science student at the University of Helsinki, wanted an operating system for his own PC that behaved like Unix — the powerful, multi-user system used in universities — but was free to use and modify. He wrote a small kernel, the core of an operating system, and posted it online with an invitation: anyone could use it, change it, and share their changes. People did. Programmers from around the world sent improvements, fixed bugs, and added features, and within a few years the hobby kernel had become a serious operating system.
+
+It did not start from nothing. The GNU Project, started by Richard Stallman in 1983, had spent nearly a decade writing free replacements for almost every part of a Unix system: the compiler, the shell, the text editor, the core utilities. What GNU was missing was a working kernel. Linux supplied it. Put together, GNU tools plus the Linux kernel made a complete, free operating system — which is why purists call it GNU/Linux, though almost everyone just says Linux.
+
+<Callout title="Linux is a kernel, not an operating system" tone="green">
+Strictly speaking, Linux is only the kernel — the program that talks to the hardware, manages memory and processes, and provides services to other programs. What you actually install is a **distribution**: the Linux kernel plus GNU tools, a desktop environment, applications, and a package manager, bundled and maintained by a community or a company. Ubuntu, Fedora, Debian, and Arch are all Linux, but they are different distributions of it.
+</Callout>
+
+## What the kernel actually does
+
+An operating system has one central job: to be the layer between your programs and your hardware. Applications should not need to know how to spin a disk, address a memory chip, or negotiate with a network card. The kernel does all of that, and it does it while keeping dozens or hundreds of programs from stepping on each other.
+
+The Linux kernel performs four core jobs. First, **process management**: it decides which program gets the CPU and for how long, switching between them so quickly that everything feels simultaneous. Second, **memory management**: it gives every process its own private view of memory, protects processes from each other, and moves data between RAM and disk when memory runs short. Third, **device drivers**: it contains the code that talks to hardware — disks, keyboards, graphics cards, network adapters — so applications can use a single, uniform interface. Fourth, **system calls**: it provides the doorway through which programs ask the kernel to do things, like opening a file or sending data over the network.
+
+A useful way to picture the system is as two worlds. Programs run in **user space**, where they are unprivileged and cannot touch hardware directly. The kernel runs in **kernel space**, with full privileges. When a program wants to read a file, it makes a system call, the kernel switches into kernel space, does the privileged work, and returns the result. That boundary is what makes Linux stable: a crashing application cannot take down the whole machine, because it never had direct access to the hardware in the first place.
+
+The kernel is also **monolithic**: most of its services, including device drivers, run inside the kernel itself rather than as separate programs. That sounds like a design flaw — one bad driver could crash everything — but in practice it makes Linux fast, and loadable kernel modules let drivers be added or removed without rebooting. A third-party driver for a new graphics card can be loaded on the fly, used, and unloaded, all while the system keeps running.
+
+## Distributions: one kernel, many personalities
+
+Because Linux is free and its source code is open, anyone can assemble their own distribution. A distribution, or distro, is a complete operating system: the kernel, system tools, a desktop environment, an installer, a package manager, and a curated set of applications, all tested to work together. There are hundreds of them, but they cluster into a few well-known families.
+
+| Distribution | Based on | Known for | Good for |
+| --- | --- | --- | --- |
+| Ubuntu | Debian | Friendly defaults, huge community, long-term support releases | Beginners, desktops, servers |
+| Debian | — | Stability above all, entirely community-run | Servers, people who value reliability |
+| Fedora | Red Hat | Latest software, new ideas first | Developers, enthusiasts |
+| Arch Linux | — | Minimal base, rolling releases, do-it-yourself | Experienced users who want total control |
+| Linux Mint | Ubuntu | Familiar, Windows-like desktop | People switching from Windows |
+| openSUSE | — | Polished tools, strong enterprise options | Desktops and servers |
+
+Distributions differ in their release philosophy. **Fixed-release** distros, like Ubuntu's long-term support versions, freeze their software at known versions and receive only security fixes for years — boring in the best sense of the word. **Rolling-release** distros, like Arch, update continuously: you install once and your software is always the latest version, at the cost of occasional surprises. Neither approach is right for everyone; the choice depends on whether you value stability or freshness more.
+
+That variety is sometimes called fragmentation, and it is Linux's greatest strength and its most confusing feature at the same time. There is no single Linux desktop, no single Linux look. You can choose a desktop that mimics Windows, one that mimics macOS, or one that looks like nothing you have seen before. And if you do not like your choice, you can change it without reinstalling the whole system.
+
+## The filesystem: everything is a file
+
+Linux organizes storage with a single directory tree that starts at `/`, the root directory. Unlike Windows, which gives each drive its own letter, Linux mounts every disk, USB stick, and network share somewhere inside that one tree. Your personal files live in `/home/yourname`; system programs live in `/usr/bin`; configuration files live in `/etc`; temporary files live in `/tmp`. Once you learn the layout, you can find your way around any Linux machine, because the layout is a convention every distribution follows.
+
+One of the most elegant ideas in Unix, inherited by Linux, is that **everything is a file**. A hard disk appears as a file under `/dev`. A process's status can be read as text files under `/proc`. Even the keyboard and the screen are files. That means the same small set of tools — read a file, write a file, redirect a file — works on almost anything in the system. Want to know how much memory is free? Read `/proc/meminfo`. Want to see which processes are running? Read `/proc`. It is a beautifully uniform design, and it is why a handful of command-line tools can manage an entire computer.
+
+Permissions are attached to every file and directory, and they follow a simple model: each file has an owner, a group, and three sets of permissions — read, write, and execute — for the owner, the group, and everyone else. A file you own can be readable by you, writable by you, and invisible to everyone else. The root user, also called the superuser, bypasses all permissions and can do anything — which is why everyday work is done as an ordinary user, and root powers are borrowed briefly with `sudo` only when needed. That discipline is a large part of why Linux systems are hard to damage by accident.
+
+## The terminal and the shell
+
+The most famous — and most feared — part of Linux is the terminal: a window where you type commands instead of clicking icons. It looks primitive, but it is the most powerful interface on the system. A shell, usually Bash, reads your commands, runs programs, and lets you chain small tools together to do complex work. Once you learn a dozen commands, you can do in seconds what would take minutes of clicking.
+
+```bash
+# Update the system, find large files, and count lines of code
+sudo apt update && sudo apt upgrade
+find /home/alex -type f -size +100M -exec ls -lh {} \;
+grep -r "TODO" ~/projects | wc -l
+```
+
+The shell's real power comes from composition. Each command does one thing well — `grep` searches text, `sort` sorts lines, `wc` counts — and the pipe character `|` connects them, feeding one command's output into the next. Need to know how many times each error appears in a log file? One line does it. Need to rename a thousand files? One loop does it. The graphical interface is a wonderful thing, but for repetitive or precise work, the terminal wins every time.
+
+And the terminal is not mandatory. Modern Linux desktops — GNOME, KDE Plasma, Xfce — are polished, fast, and perfectly usable without ever opening a terminal. Many people use Linux for years and rarely type a command. The terminal is there when you want it, not a toll you must pay.
+
+## Open source: how Linux is actually built
+
+Linux is the largest collaborative software project in history, and it is built in the open. The kernel's source code is public: anyone can read it, copy it, modify it, and distribute the result, under a license called the GPL that requires those freedoms to be passed on. That license is the reason Linux could not be captured by any one company. A corporation can sell support for Linux, or build products on it, but it cannot take Linux away from the public.
+
+Development happens in public, too. Changes are proposed as patches, reviewed by maintainers, tested by thousands of people, and only then merged. A beginner can read the mailing list discussions where a kernel feature is debated, or submit a fix for a typo in the documentation and see it accepted. That openness is not just an ideology — it is a quality mechanism. As the saying goes, given enough eyeballs, all bugs are shallow.
+
+The practical consequence is trust and longevity. Linux does not depend on one company's fortunes. If a vendor goes bankrupt or changes direction, the code remains, the community remains, and the system keeps working. It is why Linux runs the infrastructure that cannot afford to stop: web servers, cloud platforms, stock exchanges, and the International Space Station, which switched its laptops to Linux years ago.
+
+## Where Linux lives
+
+Most desktop users have never installed Linux, but they use it constantly. Your Android phone runs the Linux kernel. Your smart TV, your router, and your car's infotainment system probably do too. The overwhelming majority of the world's web servers run Linux, and so do the cloud platforms that host modern applications. When you stream a video, check your email, or ask a chatbot a question, a Linux machine answers.
+
+On the desktop itself, Linux has a smaller but passionate share. It is the default choice for software developers, system administrators, and scientists, because it gives them complete control, a superb terminal, and the ability to script anything. It is also the best way to revive an old computer: a lightweight Linux distribution can make a ten-year-old laptop fast and useful again, for free, instead of it becoming electronic waste.
+
+Getting started is easier than its reputation suggests. You can try Linux without installing anything, by booting a live USB stick — the system runs entirely from the stick, your existing files untouched, and if you like it you can install it alongside your current operating system. Dual booting lets you choose at startup; a virtual machine lets you run Linux inside a window on your existing system. There is no need to commit before you have tried it.
+
+## Package management: installing software the Linux way
+
+On Windows or macOS, installing software usually means finding a website, downloading an installer, clicking through a wizard, and hoping the download was legitimate. Linux does it differently, and the difference is one of its quiet superpowers: **package management**. Every distribution maintains repositories — curated collections of thousands of programs — and a package manager that installs, updates, and removes them from those repositories.
+
+Installing software becomes a single command:
+
+```bash
+# Debian/Ubuntu and Fedora examples
+sudo apt install gimp        # Ubuntu, Debian, Mint
+sudo dnf install gimp        # Fedora
+sudo pacman -S gimp          # Arch Linux
+```
+
+The package manager handles everything else: it downloads the program, checks that it is authentic, installs any other packages it depends on, and puts its files in the right places. Updating your entire system — every application, every library, the kernel itself — is the same single command you already saw: update the package lists, then upgrade. Compare that with the traditional approach, where each application has its own updater, its own schedule, and its own idea of where files belong.
+
+Dependencies are the key insight. Programs share libraries instead of each bundling their own copy of everything. When ten applications all need the same image-processing library, it is installed once and shared. That saves disk space, but more importantly it means a security fix to that library protects all ten applications at once, instead of waiting for each vendor to ship an update. The package manager tracks all of this automatically, which is why a Linux system can be kept fully patched with one command.
+
+Modern Linux also has newer formats for applications that want to bring their own dependencies: **Flatpak** and **Snap** bundle an application with everything it needs into a single package that runs sandboxed — isolated from the rest of the system. They are useful for proprietary software and for programs that need newer libraries than your distribution ships. The trade-off is larger downloads and slightly slower startup, which is why many users mix approaches: system packages for the core system, Flatpak or Snap for the occasional application that needs them.
+
+## Linux on the desktop: what daily life is like
+
+The Linux desktop has changed enormously from the stereotype of a bare terminal. The two leading desktop environments, **GNOME** and **KDE Plasma**, are polished, attractive, and fast. GNOME favors simplicity and a clean, focused workflow; KDE favors configurability, letting you reshape almost every corner of the interface. Both support multiple workspaces, system-wide search, notifications, and dark mode, and both run on hardware far older than the latest Windows or macOS requires.
+
+Everyday software is covered. Firefox and Chrome browse the web. LibreOffice handles documents, spreadsheets, and presentations and reads Microsoft Office formats. Thunderbird does email. GIMP edits photos, VLC plays almost any media file, and VS Code is the editor of choice for a huge share of developers. For software that genuinely has no Linux version, the compatibility layer **Wine** runs many Windows applications directly, and **Proton**, built by Valve for the Steam gaming platform, lets thousands of Windows games run on Linux with near-native performance — a development that has transformed Linux gaming in recent years.
+
+There are still rough edges, and honesty demands naming them. A printer or a piece of exotic hardware may need manual setup. A specific professional tool — certain video editors, CAD software, or tax programs — may have no Linux equivalent. And because the community is decentralized, answers to problems are usually found in forums and wikis rather than from a single support line. But for the overwhelming majority of daily computing, Linux is not a compromise anymore. It is simply a different, capable, and free way to use a computer — one that respects the user's control over their own machine.
+
+## Frequently asked questions
+
+**Is Linux free?**
+Yes. The kernel and most distributions are free to download, use, and share. Companies make money selling support, training, and services around Linux — not by selling Linux itself.
+
+**Is Linux hard to use?**
+Modern distributions are no harder than any other operating system for everyday tasks: browsing, email, documents, and media all work out of the box. The learning curve appears when you want to do advanced things, and even then the community documentation is excellent.
+
+**Can I run my Windows or Mac programs on Linux?**
+Many popular applications — browsers, office suites, media players — have native Linux versions. Windows-only software can sometimes run through a compatibility layer called Wine, or in a virtual machine, but software written specifically for another system may not work perfectly.
+
+**Which distribution should I choose?**
+If you are new, Ubuntu or Linux Mint are safe, well-documented choices. If you are curious and willing to learn, Fedora is a good middle ground. If you want to understand every piece of your system, Arch will teach you — by making you build it yourself.
+
+**Is Linux secure?**
+No system is perfectly secure, but Linux has structural advantages: users run without administrator privileges by default, software comes from signed package repositories rather than random downloads, and security flaws are usually fixed quickly because the code is public and the community is large.
+
+## The bottom line
+
+Linux is not a single product but a shared foundation: a kernel written by a student, completed by a movement, and maintained by the world. Its design — a small, privileged kernel, a uniform filesystem, simple permissions, and small composable tools — has survived three decades of change because it is simple in the right places and flexible everywhere else. Whether you install it on a laptop, encounter it in a cloud server, or carry it in your pocket as Android, you are using the result of the largest open collaboration in software history. The best way to understand it is to try it: boot a live USB, open the terminal, and type your first command.

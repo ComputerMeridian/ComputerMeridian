@@ -1,0 +1,154 @@
+import { Callout } from '@/components/Callout';
+
+Open any modern website and start clicking. A menu slides open without the page reloading. A like button changes color instantly. A list filters itself as you type. The page feels less like a document and more like an application — responsive, immediate, alive. Behind a huge share of that behavior is React, a JavaScript library for building user interfaces that changed how the web is made. React does not give you a complete framework with routing, databases, and servers. It gives you one powerful idea — the user interface as a function of state — and lets everything else grow around it.
+
+React was created at Facebook in 2011, when the team was struggling with a familiar problem: as the interface grew more interactive, keeping the screen in sync with the underlying data became a nightmare. Every new feature meant more code that said "when this changes, update that part of the page," and those manual updates tangled together until the code was fragile and the interface was full of small inconsistencies. Jordan Walke, the engineer behind React, proposed a radical simplification: stop updating the page by hand. Instead, describe what the interface should look like for any given state, and let the library figure out how to get there. Facebook adopted it, open-sourced it in 2013, and within a few years it had become the most widely used way to build web interfaces.
+
+<Callout title="React is a library, not a framework" tone="green">
+A framework calls your code; a library is called by your code. React only handles the user interface — how things look and how they respond to interaction. Routing, data fetching, and state management are handled by other tools you choose, such as React Router, TanStack Query, or Redux. That narrow focus is a deliberate design choice, and it is why React can be dropped into an existing page or used to build an entire application.
+</Callout>
+
+## Components: the building blocks
+
+Everything in React is a component: a small, self-contained piece of the interface that knows how to render itself. A button is a component. A navigation bar is a component made of smaller components. A whole page is a component made of components. Components are written as JavaScript functions that return a description of what should appear on screen.
+
+```jsx
+function Greeting({ name }) {
+  return <h1>Hello, {name}!</h1>;
+}
+
+function App() {
+  return (
+    <div>
+      <Greeting name="Ada" />
+      <Greeting name="Grace" />
+    </div>
+  );
+}
+```
+
+That strange HTML-like syntax inside JavaScript is called JSX. It is not HTML and it is not a string — it is syntactic sugar that compiles down to plain JavaScript function calls, each one creating an object that describes an element: its type, its properties, and its children. JSX lets you write the structure of your interface in a form that looks like the markup it produces, which makes components easy to read and reason about.
+
+Components receive data through **props** — short for properties. A parent component passes props down to a child, like function arguments. Props flow in one direction, from parent to child, which makes data flow easy to trace: if a component shows the wrong thing, you can follow the props upward to find where the data came from. A component never modifies its own props; they are read-only inputs, and that rule is what keeps the data flow predictable.
+
+The other half of a component's life is **state**: data that belongs to the component itself and can change over time. A search box holds its current text in state. A dropdown holds whether it is open. When state changes, React re-renders the component — it runs the function again with the new state and updates the screen to match. That is the core loop of React: state changes, the component re-renders, the interface reflects the new state. You never write code that says "find this element and change its text"; you change the state and let React handle the rest.
+
+## The virtual DOM: how React updates the page
+
+If React re-rendered the entire page from scratch on every state change, it would be slow. The browser's Document Object Model — the DOM, the live tree of elements that makes up a page — is expensive to modify. So React keeps a lightweight copy of it in memory: the **virtual DOM**, a plain JavaScript tree of objects describing what the interface should look like.
+
+When state changes, React builds a new virtual DOM tree, compares it with the previous one, and works out the smallest set of real changes needed — a process called **reconciliation**, or diffing. If only one list item changed, only that element is touched in the real DOM. Everything else stays exactly as it is. The comparison is fast because it follows two rules: elements of different types are never compared against each other (a `<div>` becoming a `<span>` is treated as a full replacement), and lists are matched by their position unless you give each item a stable `key`.
+
+Keys deserve attention, because they are the most common source of subtle React bugs. When you render a list, React uses the `key` prop to track which item is which across renders. If you use the item's index as the key and then reorder the list, React will think the items themselves moved rather than their order changing, and input fields or animations can end up attached to the wrong item. A stable, unique key — usually an ID from your data — lets React match items correctly no matter how the list is sorted or filtered.
+
+```jsx
+function TodoList({ todos }) {
+  return (
+    <ul>
+      {todos.map((todo) => (
+        <li key={todo.id}>{todo.text}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+This approach — describe the desired result, let the library compute the difference — is called **declarative programming**, and it is the philosophical heart of React. The older style, imperative programming, spells out each step: find this element, change its class, append that node. Declarative code says what the interface should be, and the how is the library's problem. The result is code that is shorter, easier to test, and far less likely to leave the screen in a state that contradicts the data.
+
+## Hooks: state and side effects in functions
+
+React's original components were classes, with lifecycle methods like `componentDidMount` and `componentDidUpdate` for running code at particular moments. In 2019, React introduced **Hooks**, functions that let you use state and other features inside plain function components, and they have since become the standard way to write React.
+
+The most common hook is `useState`, which gives a component a piece of state and a function to update it:
+
+```jsx
+import { useState } from 'react';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Clicked {count} times
+    </button>
+  );
+}
+```
+
+Clicking the button calls `setCount`, the state changes, and React re-renders the component with the new count. The component function itself is simple and pure — it takes props and state and returns a description of the interface.
+
+The second essential hook is `useEffect`, which runs code after rendering, for things that live outside React's world: fetching data, subscribing to a service, or updating the document title. Effects run after the component renders, and they can return a cleanup function that React runs when the component unmounts or before the effect runs again — which is how you avoid leaking subscriptions and timers.
+
+| Hook | What it does | When to use it |
+| --- | --- | --- |
+| `useState` | Holds a value that changes over time | Form inputs, toggles, counters |
+| `useEffect` | Runs code after render, with cleanup | Data fetching, subscriptions, timers |
+| `useRef` | Holds a mutable value that does not trigger re-renders | Accessing a DOM element, storing a timer ID |
+| `useMemo` | Caches an expensive calculation | Derived data that is costly to recompute |
+| `useCallback` | Caches a function so its identity stays stable | Passing callbacks to memoized children |
+| `useContext` | Reads shared data without passing props through every level | Themes, the current user, language |
+
+A key rule: hooks must always be called in the same order on every render — never inside loops, conditions, or nested functions. React tracks hooks by their call order, so a hook hidden inside an `if` would shift everything after it and corrupt the state. Linters catch this automatically, but understanding why the rule exists saves a lot of confusion.
+
+## Rendering, reconciliation, and Fiber
+
+React 16 introduced a new reconciliation engine called **Fiber**, and it is worth understanding because it explains why React feels responsive even under heavy work. Before Fiber, rendering was synchronous: once React started updating the interface, it could not stop until it finished. A large update could block the browser and make the page stutter.
+
+Fiber breaks rendering into small units of work that can be paused, aborted, or reprioritized. Urgent work — a keystroke, a click — jumps ahead of less urgent work, like rendering a large list below the fold. If new state arrives while an update is in progress, React can abandon the old work and start fresh. That is why typing in a React input feels instant even when the page is doing something expensive in the background: the keystroke's update is prioritized over everything else.
+
+React also **batches** state updates. If an event handler calls three different state setters, React does not re-render three times — it groups the updates and renders once. And with features like `useTransition`, you can mark an update as non-urgent yourself, keeping the interface responsive while a heavy filter or search runs in the background.
+
+Rendering in React is pure in an important sense: the same props and state should always produce the same output. Components should not read the time, generate random numbers, or mutate external data during rendering, because React may call your component more than once, or abandon a render midway. Side effects belong in event handlers and effects, not in the render itself. That discipline is what makes React components predictable and testable.
+
+## Data flow, state management, and the wider ecosystem
+
+In a small application, state can live in the components themselves: a form's state in the form, a toggle's state in the toggle. As applications grow, some state needs to be shared — the logged-in user, the contents of a shopping cart, the current theme. React offers `useContext` for passing data down without threading props through every intermediate component, but context is not a state manager: changing a context value re-renders every component that reads it, which can become slow if overused.
+
+For larger applications, dedicated state libraries take over. Redux keeps all application state in a single store and updates it through explicit actions and reducers — predictable and debuggable, at the cost of more boilerplate. Zustand and Jotai offer smaller, simpler stores. And for server data, libraries like TanStack Query treat the server as the source of truth, caching responses, refetching in the background, and keeping the interface fresh without manual bookkeeping.
+
+React's ecosystem extends far beyond state. Frameworks built on React, such as Next.js and Remix, add routing, server-side rendering, and data loading, turning the library into a full application platform. Server Components, a newer addition, let parts of the interface render on the server and stream to the browser, so the client downloads less JavaScript. The pattern is always the same: React stays small and focused, and the ecosystem grows around it.
+
+## Common mistakes beginners make
+
+React is forgiving, but a few mistakes trap almost every beginner, and knowing them in advance saves hours of confusion.
+
+**Mutating state directly.** State must be treated as read-only. Writing `todos.push(newTodo)` changes the array in place, and React has no way to know anything changed — the reference is the same object, so no re-render happens. The fix is to create a new array: `setTodos([...todos, newTodo])`. The same rule applies to objects: copy them, change the copy, set the new copy. This immutability rule feels awkward at first, but it is what makes React's change detection reliable, and it is also what enables features like time-travel debugging, where you can step backward through earlier states.
+
+**Forgetting keys, or using the array index as a key.** As covered earlier, keys let React track list items across renders. Using the index works only when the list never reorders and items are never inserted or removed in the middle — which is rare in real applications. The moment a user deletes the second item in a list keyed by index, the remaining items shift, and any state attached to them (like text in an input field) shifts with them. Use a stable ID from your data.
+
+**Effects without cleanup.** An effect that starts a timer, opens a connection, or subscribes to an event must clean up after itself. Forgetting the cleanup function is the classic source of bugs where a component keeps updating state after it has unmounted, or where a subscription fires twice. Every effect that sets something up should return a function that tears it down.
+
+**Putting derived data in state.** If a value can be computed from existing state, do not store it in state as well. A filtered list, a total price, or a full name derived from first and last names should be computed during rendering. Storing a second copy creates two sources of truth, and they will eventually disagree — usually at the worst possible moment.
+
+**Fetching data in the render function.** Rendering must stay pure. Fetching data, writing to local storage, or calling an API during render means the side effect may run multiple times or at unpredictable moments. Data fetching belongs in effects, event handlers, or a data library — never in the body of the component.
+
+## Server Components and where React is heading
+
+The newest chapter in React's story is **Server Components**. Traditionally, React components run in the browser: the server sends JavaScript, the browser downloads it, and the components render on the client. Server Components flip part of that around. Components marked for the server render on the server, and only their output — the finished HTML-like result — is sent to the browser. No JavaScript for those components is downloaded at all.
+
+That matters for two reasons. First, performance: the page can include heavy work — reading a database, rendering a large list — without shipping that code or that data to the user's device. Second, security and simplicity: server components can touch the database directly, without an API layer in between, because their code never leaves the server. Client components still handle everything interactive, and the two kinds compose together: a server component can render a client component inside it, passing data down as props.
+
+Frameworks like Next.js have made Server Components the default for new applications, and they pair naturally with **streaming**: the server sends the page in pieces as they are ready, so the user sees content immediately instead of waiting for the slowest part. The mental model stays the same — components, props, state — but the boundary between server and client becomes a choice you make per component rather than a property of the whole application. It is React's biggest shift since Hooks, and it is still settling into everyday practice.
+
+A practical rule of thumb helps decide which kind to use. If a component needs interactivity — clicks, typing, animations — it must be a client component. If it only displays data, especially data that comes from a database or a private API, a server component is usually the better choice: less JavaScript shipped, faster first paint, and no need to build an API endpoint just to feed the interface. Most real applications end up as a mix, with server components forming the skeleton of each page and client components filling in the interactive islands. Start with server components by default, reach for client components where interaction demands it, and the architecture largely takes care of itself.
+
+## Frequently asked questions
+
+**Is React a framework or a library?**
+A library. It handles only the user interface. You choose the router, the data-fetching approach, and the state manager that fit your project — or use a framework like Next.js that bundles those choices for you.
+
+**Do I need to learn JavaScript first?**
+Yes, and it matters more than learning React itself. React is JavaScript with a few extra ideas. If you are comfortable with functions, arrays, objects, and arrow functions, React will feel natural; if you are not, it will feel like magic in the worst way.
+
+**What is the virtual DOM, in one sentence?**
+A lightweight JavaScript copy of the page that React compares against the previous version to work out the smallest set of real changes needed.
+
+**Why do lists need keys?**
+Keys tell React which list item is which across renders, so reordering, adding, or removing items updates the right elements instead of confusing them.
+
+**Is React still worth learning?**
+React remains the most widely used front-end library, with the largest ecosystem and job market. Its core ideas — components, declarative rendering, one-way data flow — have also influenced nearly every framework that came after it, so learning React teaches you the mental model of modern front-end development.
+
+## The bottom line
+
+React's power comes from a single trade: you give up direct control of the page, and in return you get an interface that can never disagree with your data. Describe what the screen should look like for a given state, and React — through components, the virtual DOM, and reconciliation — takes care of the rest. That idea, once understood, changes how you think about user interfaces: not as a collection of elements to manipulate, but as a pure function of state. Everything else — hooks, Fiber, the ecosystem — exists to make that function fast, composable, and pleasant to write. Build a small component, change its state, and watch the screen follow; that loop is the whole of React, and it is enough to build anything on the web.

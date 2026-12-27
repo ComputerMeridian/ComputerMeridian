@@ -1,0 +1,135 @@
+import { Callout } from '@/components/Callout';
+
+The email looks ordinary. It says your parcel could not be delivered, and asks you to confirm your address. Or it says your account will be locked in 24 hours unless you verify your password. Or it comes from your boss, asking you to buy gift cards for a client, urgently, while they are in a meeting. The logo is right. The tone is right. The link looks right. And yet the whole thing is a trap — a message crafted by a stranger whose only goal is to get you to hand over your password, your money, or access to your computer.
+
+That is phishing: a confidence trick delivered through a screen. The name is a play on "fishing" — the attacker casts a line into a sea of inboxes and waits for someone to bite. It is one of the oldest tricks on the internet, and it is still one of the most effective, not because the technology is sophisticated, but because it targets the one part of a computer system that cannot be patched: human judgment under pressure.
+
+Phishing works at scale because sending email costs almost nothing. An attacker can send a million messages for the price of lunch, and even if only a handful of people respond, the haul can be enormous: a single corporate password can open the door to a company's entire network, and a single stolen credit card can be sold or drained within hours. Understanding how the trick works is the best defense, because once you can see the strings, the puppet show stops being convincing.
+
+## What phishing actually is
+
+At its core, phishing is impersonation with a purpose. The attacker pretends to be someone you trust — a bank, a delivery company, a colleague, a government agency, a streaming service — and asks you to do something that benefits them: click a link, open an attachment, reply with information, or send money. The message is designed to feel routine, so that you act before you think.
+
+The classic delivery channel is email, but the same trick travels by text message (called "smishing"), phone call ("vishing", for voice phishing), social media messages, and even QR codes on posters and parking meters ("quishing"). The channel changes; the psychology does not.
+
+It helps to distinguish phishing from two nearby crimes. Spam is unwanted bulk mail, usually advertising, sent without any intent to deceive you into a specific action. Malware is harmful software, which phishing often delivers but does not have to. Phishing is the deception itself — the fake message that gets you to open the door. Sometimes the door leads to a fake login page that steals your password. Sometimes it leads to a malicious attachment. Sometimes it leads nowhere technical at all, just to a bank transfer the victim sends willingly, believing they are helping their boss.
+
+## Why it works: the psychology of the click
+
+Phishing succeeds because it is built on how people actually behave, not on how security manuals say they should behave. Attackers lean on a handful of psychological levers, and recognizing them is like learning the tells of a card cheat.
+
+Urgency is the most common lever. "Your account will be closed in 24 hours." "Your parcel will be returned tomorrow." "I need this done before my meeting ends." Urgency short-circuits careful thinking. When people feel rushed, they stop checking details and start following instructions — which is exactly what the attacker wants. Real organizations do send urgent messages, but they rarely demand immediate action through a single link in an email.
+
+Authority is the second lever. A message from "IT Support", "the finance department", or a well-known brand carries weight, and people are inclined to comply with authority without questioning it. Attackers borrow that weight with a copied logo and a plausible sender name. Fear is the third: warnings about locked accounts, suspicious activity, unpaid fines, or legal trouble push people toward the one action that supposedly fixes the problem — clicking the link.
+
+Curiosity and reward complete the set. A refund you were not expecting, a package you did not order, a document shared with you, a prize you supposedly won — all of them invite a click to find out more. And politeness does the rest: most people want to be helpful, especially when a colleague or a boss seems to need something quickly.
+
+<Callout title="The one question that stops most phishing" tone="green">
+Before you click anything, ask: "Was I expecting this message, and did I ask for it?" A delivery notice for a parcel you never ordered, a password reset you never requested, or an urgent request from a boss who never emails you like that — all fail this simple test. Legitimate messages almost always connect to something you were already doing.
+</Callout>
+
+None of this means people who fall for phishing are careless or foolish. Phishing messages are tested and refined, sent at the worst possible moments — during a busy workday, late at night, during tax season — and targeted at people who are tired, distracted, or new to a job. The defense is not vigilance as a personality trait; it is a small set of habits that work even when you are tired.
+
+## The classic tricks, decoded
+
+Most phishing messages reuse a small set of techniques. Once you know them by sight, they become easy to spot.
+
+The first is the lookalike domain. The link in the message points to a web address that resembles the real one but is subtly different: a letter swapped, an extra word added, a different ending. Your bank's real address might be `examplebank.com`, while the fake is `examplebank-support.com`, `examp1ebank.com` (with a digit one instead of the letter L), or `examplebank.net`. On a phone screen, where the full address is often hidden, these differences are easy to miss. The fake site itself is usually a faithful copy of the real login page, built to harvest whatever you type.
+
+The second trick is display-name spoofing. Email shows you a friendly name — "Amazon Support", "Your Manager" — and hides the actual address behind it. The name can say anything; only the address matters, and attackers register addresses that look plausible at a glance. Tapping the sender name to reveal the real address is a habit worth building, especially on a phone, where the address is hidden by default.
+
+The third is the malicious attachment. An invoice, a shipping document, a CV, a "secure message" — files that invite you to open them, often with a note saying you need to enable macros or content to view them properly. That instruction is the attack: enabling macros lets embedded code run, and the document installs malware. A genuine document almost never needs you to enable anything to read it.
+
+The fourth is the fake login page itself. You click a link, land on a page that looks exactly like your email provider or bank, and type your username and password. The page sends them straight to the attacker, then often forwards you to the real site, so nothing seems wrong. Some fake pages even show a convincing "wrong password, try again" message, prompting you to type your password twice and confirming the theft worked.
+
+The fifth is the simplest of all: no link, no attachment, just a reply. The attacker asks you to reply with information — a code, a password, a document — or to send money to an account. Because there is no malicious link for a filter to catch, these messages often slip past spam defenses. Gift card scams are a common version: a message pretending to be a senior colleague asks you to buy gift cards and send the codes, supposedly for clients or rewards.
+
+## Anatomy of a suspicious message
+
+No single detail proves a message is phishing, but suspicious messages tend to accumulate small wrongnesses. Checking a few of them takes seconds.
+
+| Red flag | What to look for | Why it matters |
+| --- | --- | --- |
+| Unexpected message | You were not expecting it, or never did business with the sender | Phishing is mostly unsolicited; real messages connect to something you did |
+| Urgency or threats | Account closure, fines, missed delivery, "act now" | Designed to make you act before thinking |
+| Generic greeting | "Dear customer", "Dear user", no name | Real services usually use your name |
+| Sender address mismatch | Display name says one thing, the address another | The name is cosmetic; the address is the truth |
+| Odd links | Hovering reveals a different address, a misspelled domain, or a URL shortener | The link is where the trap is set |
+| Attachment pressure | Asked to enable macros or content to view a file | Legitimate documents rarely need this |
+| Language slips | Awkward phrasing, unusual formatting, wrong currency or date formats | Many campaigns are mass-produced and sloppy |
+| Too good to be true | Refunds, prizes, inheritances, job offers out of nowhere | The reward is the bait |
+
+Hovering over a link before clicking is one of the most useful habits in computing. On a desktop, hovering shows the destination address in the status bar; on a phone, pressing and holding a link usually previews it. What you are looking for is not whether the address looks "professional" — attackers can buy professional-looking domains — but whether it matches the organization it claims to be, exactly, with no added words or substituted letters.
+
+Attachments deserve the same caution. A genuine invoice from a company you deal with is plausible; a zipped file from an unknown sender claiming to be a delivery notice is not. When in doubt, do not open it — go to the company's own website or app and check there instead.
+
+## Smishing, vishing, and QR code phishing
+
+Phishing long ago escaped the inbox. Text messages are now a major channel, partly because people trust texts more than email and partly because a phone screen shows less information about the sender. A typical smishing message claims a parcel is held at a depot, a toll is unpaid, or a bank account has been frozen, and includes a link to "resolve" it. The same rules apply: unexpected message plus a link plus urgency equals suspicion. Real delivery companies do send texts, but they rarely demand payment or login through a link in the message.
+
+Voice phishing is more personal and harder to dismiss. A caller claims to be from your bank's fraud team, the tax office, or technical support, and warns of suspicious activity on your account. The caller may know your name and address — information that is often public or leaked — and use it to sound legitimate. The request is usually to confirm a code, move money to a "safe account", or install remote-access software so they can "help". No real bank asks you to move money to a safe account, and no real support agent needs remote access to your computer because of a virus they detected.
+
+QR code phishing is the newest variant. A sticker with a QR code is placed over a legitimate one — on a parking meter, a restaurant table, or an electric vehicle charger — and scanning it leads to a fake payment page. The same trick appears in emails, where the QR code replaces a link so that email filters cannot inspect the destination. The defense is the same: before entering payment details or credentials, check the web address the code opened, and use the organization's official app when one exists.
+
+## Spear phishing and business email compromise
+
+Most phishing is a numbers game — the same message sent to millions. Spear phishing is the opposite: a message crafted for one person or one organization, using real details to make it convincing. The attacker might study a company's website, social media posts, and press releases, then write to a finance employee pretending to be the chief executive, asking for an urgent wire transfer. Or they might write to a new employee, pretending to be IT, asking them to log in to a fake portal.
+
+Business email compromise is the most damaging form of this. The attacker may first compromise a real email account — often through an earlier phishing message — and then quietly read the victim's mail for weeks, learning who pays whom, what invoices look like, and how approvals work. Then they strike at the right moment, sending a payment instruction that looks routine because it copies the organization's real patterns. The amounts involved can be large precisely because the message does not look like a scam at all.
+
+The defense against targeted attacks is process, not suspicion. Organizations protect themselves with rules like requiring two people to approve large payments, verifying payment changes by phone using a number from the company's own records (never a number in the email), and treating any change of bank details as a red flag until confirmed out of band. For individuals, the equivalent rule is simple: when a message asks for money or sensitive information, verify it through a different channel — call the person on a number you already have, or open the service's app yourself.
+
+## How to check a link before you trust it
+
+A web address has a structure, and reading it properly is a skill worth learning. Take a suspicious link apart from right to left, starting with the domain — the part that identifies the owner of the site.
+
+```
+https://secure-login.examplebank-support.com/account/verify
+
+  https://            the connection is encrypted (good, but not proof of legitimacy)
+  secure-login        a subdomain — anyone can put any words here
+  examplebank-support.com   the actual domain — this is who owns the site
+  /account/verify     just a page path — meaningless for trust
+```
+
+The critical part is the domain, the segment just before the first single slash after the address. In the example above, the domain is `examplebank-support.com`, not `examplebank.com`. The words `secure-login` are a subdomain, chosen by the owner of `examplebank-support.com` — they prove nothing. Attackers exploit the fact that most people read addresses from left to right and stop at the first familiar word.
+
+A few rules make this check reliable. First, the domain must match the organization exactly — no extra words, no substituted letters, no different endings. Second, a padlock icon only means the connection is encrypted; it says nothing about who runs the site, and attackers use encryption too. Third, URL shorteners hide the destination entirely, which is reason enough to be cautious. And fourth, when it matters — your bank, your email, your work systems — do not follow links from messages at all. Type the address yourself, or use a bookmark, or open the official app. It takes a few seconds longer and removes the entire category of risk.
+
+## What to do if you clicked
+
+Everyone clicks eventually. The question is what you do in the minutes afterwards, because a fast response can undo most of the damage.
+
+- **If you entered a password, change it immediately** — from the real site, reached by typing its address yourself, not from the suspicious message. If you use the same password anywhere else, change it there too. This is the moment two-factor authentication earns its keep: even with your password, the attacker still cannot get in without the second factor.
+- **If you entered payment details, contact your bank at once.** Banks can freeze a card, reverse a transaction, or watch for fraud, but only if they know quickly. Do not wait to see whether anything bad happens.
+- **If you downloaded or opened an attachment, disconnect from the internet and run a full scan with your security software.** If the device is a work computer, tell your IT team immediately — they would far rather hear about a near-miss than discover a breach weeks later.
+- **If you sent money, contact your bank and report it as fraud.** Recovery depends on speed and on where the money went, so do not delay out of embarrassment.
+- **Report the message.** Email providers have a "report phishing" option; forwarding the message to your organization's security team or to a national reporting service helps others. Deleting the message without reporting it wastes the warning.
+
+Afterwards, treat the incident as a lesson, not a verdict. Check which security settings you can strengthen: turn on two-factor authentication everywhere it is offered, use a password manager so that each account has a unique password, and keep your software updated. None of these makes phishing impossible, but together they make a successful attack far harder to complete — and far less valuable to the attacker.
+
+## Frequently asked questions
+
+### Can phishing emails contain real logos and correct personal details?
+
+Yes, and increasingly they do. Logos are copied from the real site, and personal details often come from data breaches or public sources. Correct details do not make a message legitimate — they only make the impersonation better. Judge the message by its sender address, its links, and whether you were expecting it, not by how professional it looks.
+
+### Is a message safe if my email provider did not mark it as spam?
+
+No. Spam filters catch a great deal, but they are not perfect, and attackers constantly test new ways around them. Some of the most dangerous messages — targeted ones, or replies to an existing thread — sail through filters. The absence of a warning is not a guarantee.
+
+### What is two-factor authentication, and does it stop phishing?
+
+Two-factor authentication, or 2FA, requires a second proof of identity after your password — usually a code from an app or a hardware key. It stops most password theft, because a stolen password alone is not enough to log in. It is not a complete defense — some advanced attacks can intercept codes — but it is the single most effective step most people can take.
+
+### Why do attackers ask for gift cards?
+
+Because gift cards are almost untraceable and easy to resell. Once the codes are sent, the money is effectively gone, and the transaction looks voluntary to a bank. That is also why "buy gift cards for a client" is one of the most common scam scripts — no legitimate employer asks employees to buy gift cards this way.
+
+### I clicked a link but did not enter anything. Am I safe?
+
+Probably, but not certainly. Merely visiting a page is usually harmless, but some attacks try to download malware automatically or exploit browser flaws. Close the page, make sure your browser and system are up to date, and run a security scan if anything was downloaded. If the page asked you to allow notifications or install something, decline and check your browser settings.
+
+## The bottom line
+
+Phishing is not a technology problem with a technology solution. It is a human problem: a stranger borrowing the voice of someone you trust and asking you to act quickly. The defense is a small set of habits that cost seconds and work even on a bad day — check the sender's real address, read the domain of any link before you click, never follow a link to log in to something important, and verify money requests through a different channel. Attackers rely on speed and inattention. Slow down, check the details, and the trick falls apart.
