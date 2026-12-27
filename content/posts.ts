@@ -34,6 +34,12 @@ import HowHtmlWorks from './posts/how-html-works.mdx';
 import WhatIsNosql from './posts/what-is-nosql.mdx';
 import HowPythonWorks from './posts/how-python-works.mdx';
 import HowVideoStreamingWorks from './posts/how-video-streaming-works.mdx';
+import How5gWorks from './posts/how-5g-works.mdx';
+import HowTwoFactorAuthenticationWorks from './posts/how-two-factor-authentication-works.mdx';
+import HowNodejsWorks from './posts/how-nodejs-works.mdx';
+import WhatIsDataScience from './posts/what-is-data-science.mdx';
+import HowApiSecurityWorks from './posts/how-api-security-works.mdx';
+import HowChatbotsWork from './posts/how-chatbots-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -638,6 +644,102 @@ export const posts: Post[] = [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
     ],
     Content: HowVideoStreamingWorks,
+  },
+  {
+    slug: 'how-5g-works',
+    tags: ['5g', 'mobile networks', 'wireless', 'spectrum', 'connectivity'],
+    title: 'How 5G works: faster phones, smarter networks',
+    description: 'How 5G actually works — spectrum layers, massive MIMO beamforming, network slicing and edge computing — and why latency, not just speed, is what makes the next generation of mobile networks different.',
+    category: 'Computer Science', date: '2026-11-21', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-5g-works.webp', popular: 24,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: How5gWorks,
+  },
+  {
+    slug: 'how-two-factor-authentication-works',
+    tags: ['two-factor authentication', '2fa', 'security', 'totp', 'passkeys'],
+    title: 'How two-factor authentication works: beyond the password',
+    description: 'Passwords alone are a single point of failure. This guide explains two-factor authentication — authenticator codes, SMS, push prompts, hardware keys and passkeys — and how to set it up so a stolen password is never enough.',
+    category: 'Cybersecurity', date: '2026-11-20', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-two-factor-authentication-works.webp', popular: 22,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowTwoFactorAuthenticationWorks,
+  },
+  {
+    slug: 'how-nodejs-works',
+    tags: ['nodejs', 'javascript', 'server', 'event loop', 'npm'],
+    title: 'How Node.js works: JavaScript on the server',
+    description: "How a language built for buttons ended up running the world's servers — the V8 engine, the event loop and non-blocking I/O, the npm ecosystem, and where Node.js shines and where it struggles.",
+    category: 'Web Development', date: '2026-11-19', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-nodejs-works.webp', popular: 20,
+    tools: [
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+    ],
+    Content: HowNodejsWorks,
+  },
+  {
+    slug: 'what-is-data-science',
+    tags: ['data science', 'analytics', 'statistics', 'visualization', 'pandas'],
+    title: 'What is data science: from raw data to decisions',
+    description: "The discipline of turning the world's messy data into decisions — the project lifecycle, cleaning, statistics, machine learning, visualization, common pitfalls, and how automation is changing the job.",
+    category: 'Data Science', date: '2026-11-18', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-science.webp', popular: 18,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: WhatIsDataScience,
+  },
+  {
+    slug: 'how-api-security-works',
+    tags: ['api security', 'oauth', 'jwt', 'authentication', 'keys'],
+    title: 'How API security works: OAuth, JWT, and keys',
+    description: 'How the front door of every modern service stays locked — API keys, bearer tokens, the signed self-contained JWT, OAuth 2.0 delegation and scopes, plus rate limiting, HTTPS, and the common attacks that catch careless APIs.',
+    category: 'Programming', date: '2026-11-17', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-api-security-works.webp', popular: 16,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+      { name: 'Basic Auth Header Generator', url: 'https://meridianparagon.com/basic-auth-header-generator' },
+    ],
+    Content: HowApiSecurityWorks,
+  },
+  {
+    slug: 'how-chatbots-work',
+    tags: ['chatbots', 'conversational ai', 'nlp', 'history', 'assistants'],
+    title: 'How chatbots work: from ELIZA to ChatGPT',
+    description: 'The sixty-year journey of machines that talk — ELIZA\'s pattern-matching trick and the ELIZA effect, the rulebook era of ALICE, the statistical turn, transformers and token prediction, the 2022 mainstream moment, and what modern assistants can and cannot do.',
+    category: 'Artificial Intelligence', date: '2026-11-16', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-chatbots-work.webp', popular: 14,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: HowChatbotsWork,
   },
 ];
 
