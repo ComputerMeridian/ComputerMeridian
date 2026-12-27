@@ -1,0 +1,133 @@
+import { Callout } from '@/components/Callout';
+
+You type a few sentences, tap send, and a second later the message is sitting in someone's inbox on the other side of the world. It feels instantaneous and almost free — and in a sense it is, because the system that carries it is one of the oldest, simplest, and most durable technologies on the internet. Email predates the web by decades, it has survived every attempt to replace it, and it still carries a huge share of the world's serious communication. It also does something remarkable: it works between providers that compete with each other. A message sent from one company's service arrives at another company's service without either side needing permission from the other.
+
+That openness is no accident. Email runs on open standards that anyone can implement, and its journey from your keyboard to the recipient's inbox is a relay race between servers that speak those standards. This post follows that race — from the moment you hit send to the moment the message appears, with the detours through spam filters and security checks along the way.
+
+## An email is a text file with an envelope
+
+Strip away the apps and the formatting, and an email is a plain text file with two parts. The **headers** are the metadata: who sent it, who it is for, the subject, the date, and a trail of every server that handled it. The **body** is the message itself. Everything you see in a mail app — bold text, images, attachments — is built on top of that text file. Attachments are not separate objects; they are encoded into the text using a system called MIME, which turns binary data like photos into long strings of safe characters that a text-only system can carry.
+
+There is also an **envelope**, and it is not the same as the headers. When mail servers talk to each other, the sender and recipient are stated separately, in the conversation between servers — the way a postal envelope carries an address that may differ from the letterhead inside. This distinction matters because the headers can say one thing while the envelope says another, and that gap is one of the oldest tricks in spam and phishing. The envelope is what the servers act on; the headers are what the reader sees.
+
+Addresses themselves have a simple structure: a local part, an `@`, and a domain. The domain is the key to the whole system. It tells the sending server where to deliver the message, and the local part tells the receiving server whose mailbox it belongs to. No central authority assigns mailboxes — anyone who controls a domain can run a mail server for it, and any mail server in the world can deliver to it. That decentralization is why email survived: no single company owns it, so no single company can turn it off.
+
+## Sending: the SMTP conversation
+
+The protocol that moves email between servers is called **SMTP**, the Simple Mail Transfer Protocol, and it is exactly as simple as its name promises. It is a conversation in plain text, one line at a time, and you can watch it happen. When your mail app sends a message, it connects to your provider's outgoing server — the SMTP server — and the two machines exchange short commands.
+
+A simplified version of that conversation looks like this:
+
+```
+S: 220 mail.example.com ESMTP ready
+C:  EHLO laptop.local
+S:  250-mail.example.com greets laptop.local
+C:  MAIL FROM:<ana@example.org>
+S:  250 OK
+C:  RCPT TO:<ben@example.com>
+S:  250 OK
+C:  DATA
+S:  354 End data with <CR><LF>.<CR><LF>
+C:  Subject: Dinner on Friday?
+C:
+C:  Are you free at seven?
+C:  .
+S:  250 OK: message queued
+```
+
+That is the entire handover: "I am this sender, this is the recipient, here is the message, goodbye." The `S:` lines are the server, the `C:` lines are the client. The server checks that the sender is allowed to use it — usually by requiring a login first — accepts the message, and places it in a queue. From there it is the server's problem. Your app can close the connection and go back to sleep; the servers will handle the rest, retrying if the destination is temporarily unreachable.
+
+SMTP was designed in a trusting era, and its simplicity is also its weakness: the original protocol has no built-in way to verify that the sender is who they claim to be. Anyone can write any address in the `MAIL FROM` line. The modern email system is largely a set of patches built around that original sin, and we will come to them shortly.
+
+## The journey: DNS and the relay race
+
+Once your provider's server has the message, it must find the recipient's server. It does this with the same directory system that powers the web: DNS. But instead of looking up the address of a website, it asks for the domain's **MX records** — mail exchange records — which list the servers that accept mail for that domain, in priority order. A query for the MX records of a domain might return something like:
+
+```bash
+# Ask DNS which servers accept mail for a domain
+dig MX example.com +short
+
+# 10 mail1.example.com.
+# 20 mail2.example.com.
+```
+
+The numbers are priorities: lower means preferred. The sending server tries the first server on the list; if it does not answer, it tries the next. The message may pass through several servers on its way — your provider's server, a filtering gateway, the recipient's provider — each one adding a `Received` header to the trail, like stamps in a passport. Each hop is another short SMTP conversation, and the message is stored briefly on disk at each stop before being forwarded. Email is a **store-and-forward** system: nothing is ever sent in one continuous stream. It hops, rests, and hops again.
+
+That design is why email is so resilient. If the recipient's server is down, the sending server does not give up immediately. It keeps the message in its queue and retries — after minutes, then hours, then days — before finally admitting defeat and sending you a bounce message. A mail server is patient by design, and that patience is part of why a system built in the early 1980s still works.
+
+## Receiving: POP3 versus IMAP
+
+When the message finally reaches the recipient's provider, it is placed in a mailbox on that provider's server. How it gets from there to the recipient's screen depends on which of two protocols their mail app uses — and the difference explains a lot of everyday confusion about email.
+
+**POP3**, the Post Office Protocol, is the older model: it downloads messages to one device and, usually, deletes them from the server. It treats the server as a post office box — you collect the mail, and once collected it lives in your house. The advantage is simplicity and offline access. The disadvantage is obvious today: read a message on your phone, and it is not on your laptop. Delete it on your laptop, and it is gone from your phone. POP3 was designed for a world with one computer per person, and that world is gone.
+
+**IMAP**, the Internet Message Access Protocol, is the model almost everyone uses now: messages stay on the server, and every device shows the same mailbox. Read a message on your phone and it shows as read on your laptop. Delete it anywhere and it is deleted everywhere. Your folders, your sent mail, your drafts — all of it lives on the server, and each device is a window onto the same collection. That synchronization is why you can start an email on your phone and finish it on your computer.
+
+| | POP3 | IMAP |
+| --- | --- | --- |
+| Messages live on | Your device | The server |
+| Read on a second device | Usually not there | Same state everywhere |
+| Works offline | Yes, after download | Only with cached copies |
+| Storage | Limited by your device | Limited by your provider's quota |
+| Best for | One device, simple needs | Several devices, modern use |
+
+IMAP's model is also the reason your inbox follows you when you switch phones: nothing was ever really on the old phone. It was all on the server, and the new phone just opens the same window.
+
+## Attachments: smuggling files through a text protocol
+
+Email was built for text, so sending a photo or a document requires a workaround. That workaround is called **MIME** — Multipurpose Internet Mail Extensions — and it is a clever piece of engineering that turned a text-only system into one that can carry anything.
+
+The trick is encoding. A photo is binary data: a stream of bytes that can take any value. But the mail system was designed to carry only printable text, so binary data must be translated into text before it is sent. The standard encoding is called **base64**: the binary data is chopped into groups of three bytes, and each group is rewritten as four characters drawn from a safe alphabet of letters, digits, `+`, and `/`. The result is pure text — roughly a third larger than the original, but safe to send through any server that handles email.
+
+A message with an attachment is therefore a text file with parts. The headers announce that this is a multipart message and mark the boundary between the parts. The first part is the text of the message. The second part is the encoded attachment, labeled with its filename and type. A message with three attachments has four parts. Your mail app hides all of this from you, decoding the parts and presenting them as a message with paper-clipped files, but underneath it is still one long text file.
+
+That one-third size overhead has a practical consequence: email was never a good way to send large files. A 20-megabyte photo becomes roughly 27 megabytes of encoded text, and most providers cap messages at 20 or 25 megabytes. That is why modern mail apps, when you attach a large file, often upload it to cloud storage and send a link instead. The link is not an attachment at all — it is just text in the message body, pointing at a file that lives elsewhere. It looks like the same thing in the app, but underneath it is a completely different mechanism, and it is the reason a shared video link never hits the size limit.
+
+There is also a security angle worth knowing. Attachments are the classic delivery vehicle for malware, because an attachment is a file that asks your computer to open it. Modern mail providers scan attachments automatically, and many block executable file types outright. The rule that has protected users for decades still applies: an unexpected attachment from an unknown sender should stay unopened, no matter how urgent the message claims to be.
+
+## Spam and the arms race
+
+Because sending an email costs almost nothing, email attracted abuse almost immediately. By some measures, more than half of all email sent is spam — unwanted bulk mail, scams, and phishing attempts. The fight against it is one of the longest-running arms races in computing, and it is fought on several fronts at once.
+
+The first line of defense is reputation. Mail providers keep score on sending servers: how much mail they send, how often recipients mark it as spam, whether the server's address has been seen in abuse reports. A server with a bad reputation finds its messages delayed, filtered, or rejected outright. New servers start with no reputation at all, which is why a brand-new mail server often struggles to deliver — the system is suspicious of strangers, by design.
+
+The second line is content analysis. Spam filters examine the message itself: suspicious words, mismatched links, unusual attachments, and patterns learned from millions of examples. Modern filters are statistical machines, trained on vast collections of spam and legitimate mail, and they are remarkably accurate — though the price of that accuracy is the occasional genuine message landing in the spam folder.
+
+The third line is authentication, and it is the most important development in modern email. Three standards now work together to prove that a message really comes from the domain it claims. **SPF** publishes a list of servers allowed to send mail for a domain, so receivers can reject mail from impostors. **DKIM** adds a cryptographic signature to each message, so receivers can verify that the content was not altered in transit. **DMARC** ties them together, letting a domain owner declare what receivers should do with mail that fails the checks — and, crucially, receive reports about it. When a message passes all three, the recipient's provider can be confident it is genuine. When it fails, the message is treated with suspicion.
+
+<Callout title="Why phishing still works" tone="orange">
+Authentication checks the domain, not the person. A message that genuinely comes from a real domain can still be a scam — the attacker simply uses a domain they control, or a compromised account on a legitimate one. That is why the most dangerous emails are often the ones that pass every technical check: a message from a real supplier whose account was hacked, or a lookalike domain that differs from the real one by a single letter. Technology can verify the envelope. Only you can verify the story inside it.
+</Callout>
+
+The final defense is the human one: the spam folder, the report button, and the habit of pausing before clicking. Every time you mark a message as spam, you train the filters. Every time you report phishing, you protect the next person. The system works because millions of people make those small judgments every day.
+
+## Encryption: what is protected and what is not
+
+Email privacy is often misunderstood, and the misunderstanding matters. When your mail travels between servers today, the connection is usually encrypted with TLS — the same technology that protects web browsing. That means nobody listening on the network can read the message in transit. But encryption in transit is not the same as end-to-end encryption. The message is decrypted at each server along the way, stored in readable form on the provider's disks, and only re-encrypted for the next hop. Your provider can read your mail — and in many cases its automated systems do, to filter spam and, depending on the provider, to serve advertisements.
+
+True end-to-end encryption, where only the sender and recipient can read a message, exists in email through tools like PGP and S/MIME, but it has never become mainstream. The reason is usability: it requires both parties to manage keys, and a single mistake — a lost key, a misconfigured client — can lock someone out of their own messages forever. Most people have chosen convenience over that level of privacy, and the industry has mostly followed them.
+
+What you can do, practically: use a provider that encrypts connections, enable two-factor authentication on your account, and remember that email is a postcard, not a sealed letter, unless you take extra steps. For genuinely sensitive matters, a messaging app with end-to-end encryption is the better tool — not because email is broken, but because it was designed for a different job.
+
+## Frequently asked questions
+
+**Why did my email go to spam?**
+Spam filters weigh many signals — the sender's reputation, the message's content, whether the sending domain passes authentication checks, and whether recipients have marked similar messages as spam before. Newsletters with heavy formatting, too many links, or words associated with scams score badly. If your own legitimate mail keeps landing in spam, the usual cause is a missing or misconfigured SPF, DKIM, or DMARC record on your domain.
+
+**What is the difference between Cc and Bcc?**
+Cc (carbon copy) adds recipients whose addresses are visible to everyone on the message. Bcc (blind carbon copy) adds recipients whose addresses are hidden from everyone else. Bcc is the right choice for a group email where the recipients do not know each other — it protects their privacy and prevents reply-all chaos.
+
+**Can an email be recalled after sending?**
+Mostly no. Once a message leaves your provider's server, it is out of your hands. Some providers offer an "undo send" feature, but it works by delaying the message for a few seconds before actually sending it — it is a grace period, not a recall. After the message is delivered, nothing can pull it back from the recipient's server.
+
+**Why do emails sometimes arrive hours late?**
+Because email is store-and-forward, a message can sit in a queue when the receiving server is busy, overloaded, or temporarily unreachable. Greylisting — a spam defense in which a server deliberately rejects a first delivery attempt and accepts the retry minutes later — also causes delays by design. A late email is usually a sign that the system is working as intended, not that it is broken.
+
+**Will email ever be replaced?**
+It has been declared dead for thirty years, and it keeps growing. Chat apps and social platforms handle casual conversation, but email remains the universal, provider-independent identity layer of the internet: the address you use to sign up for everything else, the channel for receipts, contracts, password resets, and official notices. Nothing else is as open, as durable, or as widely supported. Email's greatest strength is that nobody owns it — and that is also why nobody can kill it.
+
+## The bottom line
+
+Email works because it is simple, open, and patient. A message is a text file. It travels by a protocol so plain you can read it with your eyes. It hops from server to server, waiting out outages, and it arrives because a global directory — DNS — tells it where to go. The spam filters, the encryption, and the authentication checks are layers added over decades, but the core idea has not changed since the 1980s: anyone can send a message to anyone, on any provider, without asking permission.
+
+The next time you tap send, remember the relay: your server, a DNS lookup, a hop or two across the world, a mailbox on a server you have never seen, and a notification on someone's phone. It feels instant because forty years of engineering made it so — and because the system was designed, from the start, to keep trying until the message gets through.

@@ -1,0 +1,148 @@
+import { Callout } from '@/components/Callout';
+
+Imagine a notebook that thousands of strangers all own at the same time. Anyone can write a new page in it, everyone can read every page, and — here is the strange part — nobody can ever erase or rewrite a page that is already written. If two people disagree about what a page says, the whole crowd can check and settle the argument in seconds. That notebook is, roughly, a blockchain. Strip away the hype, the price charts, and the headlines, and a blockchain is a surprisingly simple idea: a shared record book where every entry is chained to the one before it with cryptography, and a whole network of computers agrees on what the book says.
+
+The word itself gives away the structure. A blockchain is a chain of blocks, and each block is a bundle of records — usually transactions, such as "Alice sent Bob five coins." Each block also carries a fingerprint of the previous block. That fingerprint is what makes the whole thing tamper-resistant: change a single character in an old block and its fingerprint changes, which breaks the link to every block after it, and everyone can see the break.
+
+This matters because most of the systems we rely on today solve the trust problem with a single trusted middleman. Your bank keeps the ledger of who has how much money, and you trust the bank not to rewrite it. A land registry keeps the record of who owns which house, and you trust the registry. A blockchain tries to solve the same problem without a single middleman: instead of one trusted keeper, the ledger is copied to thousands of computers, and those computers follow strict rules to agree on new entries. Nobody needs to trust any single participant, because the rules and the cryptography do the trusting for them.
+
+<Callout title="The one-sentence version" tone="green">
+A blockchain is a shared, append-only ledger: new records are grouped into blocks, each block is cryptographically chained to the one before it, and a network of independent computers agrees on every new block — so the record is public, verifiable, and practically impossible to rewrite in secret.
+</Callout>
+
+## The problem blockchains were built to solve
+
+To understand why blockchains exist, start with a problem that looks trivially easy and turns out to be hard: spending digital money twice. A physical banknote is easy to protect against double-spending — once you hand it to someone, you no longer have it. A digital file is different. Copying a file is effortless and free, so if money were just a file, you could copy it and spend the same money in ten shops at once. Banks solve this with a central ledger: when you pay, the bank subtracts the money from your account and adds it to the shop's, and the bank's authority is what stops you from spending money you no longer have.
+
+Satoshi Nakamoto's 2008 white paper proposed a different answer. Instead of a bank, the ledger would be public and shared. Every transaction would be announced to the whole network, and the network would collectively decide the order of transactions and record them permanently. The double-spend problem would be solved not by an institution but by consensus: everyone agrees on one version of history, and the cryptographic chain makes that history expensive to rewrite.
+
+The proposal was built on ideas that were mostly not new. Hash functions, digital signatures, and distributed networks all existed long before 2008. The innovation was combining them into a system where strangers could agree on a shared record without trusting each other, and where cheating would cost more than it could ever earn. Bitcoin was the first working example, and its ledger has run continuously ever since.
+
+## Hashes: the fingerprint that holds everything together
+
+The single most important ingredient in a blockchain is the hash function. A hash function takes any input — a sentence, a file, a whole database — and produces a fixed-length string of characters, called a hash or digest, that acts as a fingerprint of that input. Two properties make hash functions useful for a ledger:
+
+- **The same input always produces the same hash.** So a hash is a reliable fingerprint: if two people compute the hash of the same data and get the same result, they are looking at the same data.
+- **A tiny change in the input produces a completely different hash.** Change one letter in a document and the fingerprint changes beyond recognition. This is called the avalanche effect, and it is what makes tampering detectable.
+
+Hash functions are also one-way. Given a hash, you cannot practically work backwards to recover the original input — the only way to find an input that produces a given hash is to try possibilities one by one, and the space of possibilities is astronomically large. The hash function used by Bitcoin, SHA-256, produces a 256-bit output, which means there are roughly 2^256 possible hashes — a number far larger than the number of atoms in the observable universe.
+
+Here is a small illustration of how that works in practice. In Python, the standard library can hash anything in a few lines:
+
+```python
+import hashlib
+
+def fingerprint(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+print(fingerprint("Alice pays Bob 5 coins"))
+# 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+
+print(fingerprint("Alice pays Bob 6 coins"))
+# 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824
+```
+
+Changing a single digit — 5 to 6 — produced a completely different fingerprint. That is the avalanche effect, and it is the reason a blockchain can detect tampering: if someone alters an old transaction, the hash of that block changes, and the chain no longer matches.
+
+## How blocks are chained
+
+A block is a bundle of transactions plus some metadata. In Bitcoin, a block contains roughly a few thousand transactions, a timestamp, a reference to the previous block, and a special number called a nonce, which we will come back to. The crucial part is the reference to the previous block: each block stores the hash of the block before it, like a page number that also depends on everything written on the previous page.
+
+Imagine three blocks in a row. Block 1 contains some transactions and has a hash, call it H1. Block 2 contains the next batch of transactions and stores H1 inside itself; its own hash, H2, is computed from its contents including H1. Block 3 stores H2, and its hash H3 depends on H2, which depends on H1. This is the chain: every block is linked to all of the blocks before it through a chain of fingerprints.
+
+Now imagine an attacker who wants to change a transaction in Block 1 — say, to give themselves money they never received. Changing that transaction changes the hash of Block 1, so H1 no longer matches the value stored inside Block 2. To hide the change, the attacker would have to recompute Block 2's hash and update Block 3, and then recompute Block 3's hash, and so on for every block that came after. And because new blocks keep being added, the attacker would have to redo this work faster than the rest of the network adds new blocks — a race they will almost always lose. This is why people say blockchains are practically immutable: they are not literally impossible to change, but changing history requires redoing an enormous amount of work in plain sight.
+
+| Part of a block | What it does |
+| --- | --- |
+| Transactions | The records being added — who sent what to whom |
+| Timestamp | When the block was created |
+| Previous block hash | The fingerprint of the block before it — this is the chain |
+| Merkle root | A single hash summarizing all transactions in the block |
+| Nonce | A number miners adjust to satisfy the network's puzzle |
+
+The Merkle root deserves a brief mention because it is an elegant piece of engineering. Instead of hashing all the transactions in a block one by one, they are paired up and hashed together, then the results are paired and hashed again, climbing a tree until a single hash remains — the root. That root lets anyone prove a particular transaction is in a block by checking just a handful of hashes, instead of reading the whole block. It is how a phone wallet can verify a payment without downloading the entire chain.
+
+## Digital signatures: proving you own your coins
+
+A blockchain has no usernames and passwords. Instead, every participant has a pair of cryptographic keys: a public key, which is shared openly and acts like an account number, and a private key, which is kept secret and acts like a password that can never be reset. When Alice wants to send coins to Bob, she creates a transaction saying "send five coins from Alice's address to Bob's address" and signs it with her private key. The signature is a piece of data that anyone can verify using her public key, proving two things at once: the transaction really came from Alice, and it has not been altered since she signed it.
+
+This is the same principle behind the padlock icon in your browser, and it solves the identity problem without a central authority. Nobody needs to ask a bank whether Alice is who she says she is — the mathematics answers the question. But the design has a sharp edge: if Alice loses her private key, she loses access to her coins forever. There is no "forgot password" link, because there is no company to send it to. The famous stories of people losing fortunes on forgotten hard drives are not bugs in the system — they are the direct price of removing the middleman.
+
+## Consensus: how strangers agree on one history
+
+If thousands of computers each hold a copy of the ledger, they need a way to agree on which transactions go into the next block. That agreement mechanism is called consensus, and it is the hardest part of the whole design. Without it, different parts of the network could record different histories, and the ledger would split into competing versions.
+
+The first consensus mechanism, invented for Bitcoin, is called proof of work. Computers on the network, called miners, compete to solve a puzzle: find a nonce — a number you can add to a block — such that the hash of the whole block starts with a certain number of zeroes. There is no shortcut to finding it; you just try numbers one after another, billions of times a second, until one works. The first miner to find a valid nonce broadcasts the block, the rest of the network verifies it in a fraction of a second, and the chain grows by one block. The winner is rewarded with newly created coins and the transaction fees in the block.
+
+Why make miners do all that work? Because the work is what makes rewriting history expensive. To change an old block, an attacker would have to redo the puzzle for that block and every block after it — and do it faster than the honest network keeps adding new blocks. That would require controlling more computing power than the rest of the network combined, an attack known as a 51% attack. It is possible in theory and has happened to small networks, but for a large network the cost is so enormous that it is cheaper to mine honestly and collect the rewards.
+
+Proof of work has a well-known cost: energy. Mining at scale consumes electricity comparable to a small country, and that has become the most common criticism of the technology. The main alternative is proof of stake, which Ethereum adopted in 2022. Instead of competing with computing power, participants lock up — stake — some of their own coins as a deposit. The network randomly selects one of them to propose the next block, and others vote on whether to accept it. If a participant tries to cheat, their staked coins can be destroyed, a penalty called slashing. The security no longer comes from burning electricity but from putting your own money at risk. Proof of stake uses a tiny fraction of the energy of proof of work, but it raises a different question: does it hand too much influence to whoever holds the most coins?
+
+| Mechanism | How the next block is chosen | Security comes from | Main trade-off |
+| --- | --- | --- | --- |
+| Proof of work | Miners race to solve a hash puzzle | The cost of computing power | Very high energy use |
+| Proof of stake | A staked participant is chosen to propose | Coins at risk of being destroyed | Wealth can concentrate influence |
+| Delegated proof of stake | Token holders vote for a small set of validators | Elected validators' reputation and stake | Faster, but more centralized |
+| Proof of authority | Approved, known identities take turns | The validators' real-world reputation | Requires trusting the approved set |
+
+No consensus mechanism is perfect, and choosing one is always a trade-off between security, energy use, speed, and decentralization. That trade-off is often summarized as the "blockchain trilemma": a system can be highly secure, highly decentralized, and highly scalable — pick any two. Bitcoin chose security and decentralization and accepts slow throughput, around seven transactions per second. A payment network like Visa handles tens of thousands per second, but it is centralized. Newer chains try to escape the trilemma with layers and shortcuts, and the debate over whether they succeed is one of the liveliest arguments in the field.
+
+## Public, private, and permissioned chains
+
+Not every blockchain is open to everyone. The famous ones — Bitcoin and Ethereum — are public and permissionless: anyone can download the software, join the network, read the ledger, and participate in consensus. That openness is the point. But companies and governments often want the tamper-evident record without the openness, so they use private or permissioned blockchains, where a known set of participants runs the network and access is controlled.
+
+A supply chain is the classic example. A shipment of food passes from farm to processor to distributor to supermarket, and each party records its step on a shared ledger. If contaminated food is discovered, investigators can trace it back to the source in minutes instead of weeks. A bank consortium might settle payments between member banks on a permissioned chain, because the participants already know and trust each other as institutions — they just want a shared record nobody can quietly rewrite.
+
+## Smart contracts: programs that run on the ledger
+
+Ethereum's big idea was to turn the ledger into a computer. A smart contract is a small program stored on the blockchain, and it runs exactly as written when its conditions are met — no human in the middle, no company to approve the result. The name is a little misleading: smart contracts are not contracts in the legal sense, and they are not particularly smart. They are deterministic programs: given the same inputs, every computer on the network computes the same outputs, and the results are recorded on the chain.
+
+The classic example is an escrow. Alice wants to buy a digital item from Bob but does not trust him to deliver it. They write a smart contract that holds Alice's payment: when the item is delivered and confirmed, the contract releases the money to Bob automatically; if the deadline passes without delivery, the contract refunds Alice. Neither of them has to trust the other, or a third party — they both trust the code, and the code is public.
+
+## What blockchains are actually good — and bad — at
+
+After fifteen years of experimentation, a reasonably clear picture has emerged. Blockchains are genuinely useful when several conditions line up: multiple parties who do not fully trust each other need a shared record, the record must be tamper-evident, and no single party should control it. Digital money is the obvious case. Cross-border payments, where money passes through several banks over several days, are another: a shared ledger can settle them in minutes.
+
+Blockchains are a bad fit for most other things. They are slow compared with ordinary databases, because every node must process every transaction and agree on the result. They are expensive per transaction for the same reason. They are terrible at storing large amounts of data — a chain is a ledger, not a hard drive, and storing a single photo on a public blockchain would be absurdly costly. And the immutability that makes them trustworthy also makes them unforgiving: an erroneous record, a stolen key, or a buggy contract cannot simply be undone.
+
+A useful rule of thumb, borrowed from database engineers, is to ask three questions before reaching for a blockchain:
+
+1. **Do multiple parties need to write to a shared record?** If not, use a database.
+2. **Do those parties distrust each other?** If they trust each other, use a database.
+3. **Would a single trusted party controlling the record be unacceptable?** If not, use a database.
+
+If the answer to all three is yes, a blockchain might be the right tool. Most projects that fail this test would have been simpler, faster, and cheaper as a conventional database — and many blockchain projects quietly discovered exactly that.
+
+## The most common misunderstandings
+
+- **"Blockchain is the same thing as Bitcoin."** Bitcoin is one application of blockchain technology — the first and most famous, but only one. A blockchain is the underlying data structure; a cryptocurrency is a currency built on top of it. Confusing the two is like confusing the internet with email.
+- **"Blockchains are completely anonymous."** Most public blockchains are pseudonymous, not anonymous. Transactions are tied to addresses, not names — but addresses leave trails, and exchanges, merchants, and investigators routinely connect addresses to real people. Several high-profile criminal cases have been solved by following the public ledger.
+- **"Blockchains cannot be hacked."** The cryptography is strong, but the systems around it are not. Exchanges get hacked, wallets get phished, and smart contracts have bugs. The chain itself has rarely been broken; the doors into it are broken constantly.
+
+## Where the technology is heading
+
+The most interesting work in blockchains today is not about prices but about the plumbing. Layer 2 networks, such as the Lightning Network for Bitcoin and rollups for Ethereum, process most transactions off the main chain and settle the results back on it — like a tab at a bar that is only paid at the end of the night. That approach promises to raise throughput from a handful of transactions per second to thousands, without giving up the security of the base chain.
+
+Zero-knowledge proofs are another frontier. They let someone prove a statement is true — "I am over 18," "this transaction is valid" — without revealing the underlying information. Combined with blockchains, they could give us digital identity and private transactions on a public ledger: verifiable, but not visible.
+
+<Callout title="The honest summary" tone="orange">
+A blockchain is a clever combination of old ideas — hash functions, digital signatures, and distributed agreement — arranged so that strangers can share one tamper-evident record. It is genuinely the right tool for a narrow set of problems, and an expensive, slow, overcomplicated one for everything else. Knowing which is which is the real skill.
+</Callout>
+
+## Frequently asked questions
+
+**Can a blockchain be deleted or shut down?**
+Not easily, for a public chain. The ledger is copied to thousands of computers in many countries, so shutting it down would require shutting down all of them at once. A private chain, by contrast, can be switched off by whoever runs it.
+
+**Do I need a blockchain for my app?**
+Almost certainly not. If your users trust you, or if a single database can hold the data, a database is simpler, faster, and cheaper. Blockchains earn their complexity only when multiple mutually distrustful parties need a shared, tamper-evident record with no central controller.
+
+**What happens if I lose my private key?**
+Your coins are locked forever. There is no recovery process, no support desk, and no way to prove ownership without the key. This is why hardware wallets and written-down recovery phrases are taken so seriously.
+
+**Are blockchains bad for the environment?**
+Proof-of-work chains consume a lot of electricity — Bitcoin's annual consumption is comparable to that of a medium-sized country. Proof-of-stake chains use a tiny fraction of that. The environmental question is really a question about which consensus mechanism a chain uses, not about blockchains in general.
+
+## The bottom line
+
+A blockchain is a shared notebook that nobody can secretly rewrite: transactions are grouped into blocks, each block is chained to the last with a cryptographic fingerprint, and a network of independent computers agrees on every new page. Hash functions make tampering visible, digital signatures prove who authorized what, and consensus mechanisms decide the single shared history. Smart contracts add programs that run on the ledger, and the whole apparatus works best where distrustful parties need a common record nobody controls — and worst where a plain database would do. Understand that boundary, and the noise around the technology fades into something genuinely interesting: not a revolution for everything, but a precise tool for a specific kind of trust problem.

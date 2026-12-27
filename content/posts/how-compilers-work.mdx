@@ -1,0 +1,130 @@
+import { Callout } from '@/components/Callout';
+
+You type a few lines of friendly, readable code — `print("hello")`, a loop, a function — and the computer, which understands nothing but numbers, runs it. Something has to translate. That something is a compiler: a program whose entire job is to read code written for humans and rewrite it as code written for machines. Every app on your phone, every website you visit, every game you play was translated by a compiler (or its close cousin, the interpreter) before it could run. Compilers are the quiet infrastructure of the entire software world, and understanding them explains a surprising amount about why programming languages look the way they do.
+
+A compiler does not translate word by word, the way a phrasebook translates a sentence. It reads the whole program, checks that it makes sense, understands its structure, and then generates an equivalent program in a lower-level language — usually machine code, the binary instructions a processor executes directly. The process happens in stages, and each stage has a name, a job, and its own family of classic mistakes. Walk through a compiler and you are walking through the anatomy of programming itself.
+
+<Callout title="The one-sentence version" tone="green">
+A compiler reads human-friendly source code, checks it for errors, understands its structure, optimizes it, and rewrites it as machine code — in a series of stages called lexing, parsing, semantic analysis, optimization, and code generation.
+</Callout>
+
+## Why we need compilers at all
+
+A processor executes machine code: sequences of binary numbers that mean things like "add the contents of register 3 to register 5" or "jump to the instruction at address 1040." Machine code is precise and fast, but writing it by hand is miserable. A program of any size would take forever to write, and one wrong bit could mean a crash with no clue about what went wrong. Early programmers did write machine code, and then assembly language — a slightly friendlier notation where `ADD R3, R5` stands in for the binary — but assembly is still tied to one specific processor, and it says nothing about what the program means. A loop in assembly is a pile of jumps and labels; a loop in Python is one word: `for`.
+
+High-level languages exist so that humans can think about problems instead of registers. But the processor cannot run a `for` loop. So we need a bridge, and the compiler is that bridge. It is worth noting that a compiler is itself a program, written in some language, which was itself compiled — a chicken-and-egg puzzle that was solved by bootstrapping: the first compiler for a new language is often written in an older language, and once it works, the compiler is rewritten in its own language and compiled by itself. A compiler that can compile itself is one of the quiet triumphs of computer science.
+
+## Stage 1: Lexing — chopping code into words
+
+The first stage is called lexical analysis, or lexing, and the lexer is the compiler's reader. Source code arrives as a flat stream of characters — letters, digits, punctuation, spaces — and the lexer's job is to group those characters into meaningful chunks called tokens. The keyword `if`, the number `42`, the variable name `total`, the symbol `+`: each is a token, the smallest unit of meaning in the language.
+
+Consider a single line:
+
+```c
+total = price * quantity + tax;
+```
+
+A lexer scans it left to right and produces a token stream something like this: identifier `total`, operator `=`, identifier `price`, operator `*`, identifier `quantity`, operator `+`, identifier `tax`, punctuation `;`. Whitespace and comments are discarded along the way — they matter to humans, but the compiler does not need them. If the lexer finds a character it cannot fit into any token, such as a stray `@` in a language that has no such symbol, it reports a lexical error right there, before any deeper analysis begins.
+
+Lexing is deliberately simple. The lexer does not know or care what the tokens mean together; it only knows the vocabulary of the language. That simplicity is a feature: because lexing is fast and mechanical, it can be done with a technique called regular expressions, and the lexer can be generated automatically from a description of the language's tokens. Tools like lex and flex have done this for decades. The lexer's one real challenge is ambiguity at the boundaries — is `>=` one token or two, `>` followed by `=`? — and languages resolve it with a simple rule: always take the longest match.
+
+## Stage 2: Parsing — building the sentence tree
+
+Tokens are words. The next stage, parsing, works out the grammar: how the words fit together into sentences. The parser takes the flat token stream and builds a tree called an abstract syntax tree, or AST. In the tree, the structure of the program becomes explicit: which expression is the left side of an assignment, which operations happen first, which statements belong inside a loop.
+
+Take the expression `2 + 3 * 4`. A human who knows the rules of arithmetic reads it as `2 + (3 * 4)` — multiplication before addition — giving 14, not 20. The parser enforces exactly that rule, building a tree where `*` binds more tightly than `+`:
+
+```text
+      +
+     / \
+    2   *
+       / \
+      3   4
+```
+
+The tree is abstract because it throws away details that do not affect meaning — parentheses, for example, have done their job once the tree is built and are not stored. Everything the later stages need to know about the program is in this tree: the shape of every expression, the nesting of every statement, the structure of every function.
+
+Parsing is where syntax errors are caught. If you write `if (x > 5 {`, with a missing closing parenthesis, the token stream is perfectly valid — every token is a real word — but the words do not form a grammatical sentence, and the parser stops you. A good parser does more than reject the program: it points at the exact place where the sentence broke and, ideally, suggests what it expected. Anyone who has seen a compiler error like "expected `)` before `{`" has met a parser doing its job.
+
+| Stage | Input | Output | Typical error caught |
+| --- | --- | --- | --- |
+| Lexing | Characters | Tokens | Illegal character, bad number |
+| Parsing | Tokens | Syntax tree (AST) | Missing bracket, misplaced keyword |
+| Semantic analysis | AST | Annotated AST + symbol table | Using an undeclared variable, type mismatch |
+| Optimization | Intermediate code | Faster equivalent code | None — it improves, never changes meaning |
+| Code generation | Optimized code | Machine code | Register allocation failure |
+
+## Stage 3: Semantic analysis — does it make sense?
+
+A program can be grammatically perfect and still be nonsense. "The colourless green ideas sleep furiously" is a grammatical English sentence that means nothing. The same is true of code: `total = "hello" * 5;` might parse fine, but multiplying a string by a number is not a meaningful operation in most languages. The third stage, semantic analysis, checks that the program means something.
+
+The semantic analyzer walks the syntax tree and builds a symbol table — a record of every variable, function, and type in the program, along with where each one was declared and what type it has. With that table it can answer questions like: was this variable declared before it was used? Does this function call pass the right number of arguments? Are the two sides of this `+` both numbers, or is one a string? Languages differ in how strict they are — Python lets you add things at runtime and complains only when the program runs, while Rust or Java refuse to compile mismatched types — but the checking itself always happens on the tree.
+
+This stage also handles scoping, the rules about which variables are visible where. A variable declared inside a function is invisible outside it; a variable declared inside a loop exists only within that loop. Getting scoping right is what lets two different functions both use a variable called `count` without interfering with each other. The analyzer also resolves names: when you call a function, it checks that the name refers to the right declaration, not to some other function with the same name in a different module.
+
+## Intermediate representation: the compiler's working language
+
+Before generating machine code, most compilers translate the syntax tree into an intermediate representation, or IR — a simpler, more uniform language that sits between the source language and the target machine. The IR is the compiler's workbench. It is easier to optimize than a tree, and it is machine-independent, which means the same front end (lexer, parser, analyzer) can serve many processors: write a new back end for a new chip, and the whole language runs on it.
+
+This split — one front end per language, one back end per machine — is why a language like C can run on everything from a supercomputer to a toaster. The compiler for C on an ARM phone and the compiler for C on an x86 laptop share the front end and the optimizer; only the final code generation differs. LLVM, the most widely used compiler framework today, is built exactly this way: dozens of languages compile down to LLVM's IR, and LLVM's back ends turn that IR into machine code for dozens of processors. It is one of the most successful pieces of shared infrastructure in software.
+
+## Stage 4: Optimization — same program, faster
+
+Optimization is the stage people picture when they think of compilers being clever, and it deserves its reputation. An optimizer rewrites the program to run faster or use less memory, without changing what it computes. The transformations range from the obvious to the genuinely ingenious:
+
+- **Constant folding.** If the code says `x = 2 * 3`, the compiler computes 6 at compile time and writes `x = 6` instead. There is no reason to make the processor do arithmetic the compiler already did.
+- **Dead code elimination.** Code that can never run, or whose results are never used, is removed. A variable that is assigned and never read simply disappears.
+- **Loop unrolling.** A loop that runs a fixed small number of times can be replaced by the loop body written out several times, removing the overhead of checking the loop condition each time.
+- **Inlining.** A small function called in one place can be copied into the caller, removing the cost of the call itself — at the price of a larger program.
+- **Common subexpression elimination.** If the same expensive expression appears twice, the compiler computes it once and reuses the result.
+
+Optimizers must be conservative: they may only apply a transformation if it preserves the program's meaning in every case. That caution is why optimization bugs are among the most feared in the field — a wrong optimization silently changes what the program does, and the source code looks correct. It is also why compilers offer optimization levels: `-O0` means "do not optimize at all, compile fast, and keep the program easy to debug," while `-O2` or `-O3` means "spend more time making the program run faster." Debug builds use `-O0` for a reason: optimizations rearrange code, and a rearranged program is much harder to debug.
+
+## Stage 5: Code generation — speaking machine
+
+The final stage turns the optimized intermediate code into machine code for a specific processor. This involves two hard problems. The first is instruction selection: choosing which machine instructions implement each piece of intermediate code. A single addition might be one instruction on one processor and several on another, and the compiler picks the cheapest sequence. The second is register allocation: a processor has only a handful of fast registers — typically 16 or 32 — and the compiler must decide which values live in registers and which are spilled to slower memory. This is a puzzle with real consequences: a good allocation can make a program dramatically faster, and the problem is, in the general case, computationally hard, so compilers use clever approximations.
+
+The output of this stage is usually an object file: machine code plus tables of symbols and relocations — notes about the addresses that are not yet final. A separate program, the linker, then combines object files and libraries into the finished executable, filling in the final addresses. When you run `gcc main.c -o main`, you are running a compiler, an assembler, and a linker in sequence, usually without noticing.
+
+## Compilers versus interpreters
+
+Not every language is compiled in the way described above. Some are interpreted: instead of translating the whole program before running it, an interpreter reads the source and executes it line by line. Python, Ruby, and JavaScript (in its original form) are traditionally interpreted, and that gives them their characteristic feel — you can run a program immediately, change a line, and run it again, with no separate compilation step.
+
+The trade-off is speed. A compiler does its work once, up front, and the resulting machine code runs at full processor speed. An interpreter pays the cost of understanding the program every time it runs. Modern languages blur the line. Java compiles to bytecode — an intermediate language — which is then executed by a virtual machine that compiles hot sections to machine code just in time, a technique called JIT compilation. JavaScript engines do the same: they start by interpreting, watch which functions run most often, and compile those to machine code on the fly. The result is the best of both worlds: instant startup and near-native speed for the code that matters. The pipeline of lexing, parsing, and analysis is the same in all of these — the only difference is when the final translation happens.
+
+## Errors: how compilers talk to you
+
+A compiler's error messages are its user interface, and for beginners they can feel hostile. They are worth learning to read, because they are precise in a way that most software is not. Compiler errors fall into the same stages as compilation itself: a lexical error means a bad character, a syntax error means the grammar broke, a semantic error means the program does not make sense. The line number tells you where the compiler gave up, which is usually at or just after the actual mistake — the compiler reports where it noticed the problem, not necessarily where you caused it. A missing semicolon on line 12 is often reported as an error on line 13.
+
+Good compilers go further and suggest fixes. Clang, the C and C++ compiler, will tell you it expected a semicolon and even offer to insert it. Rust's compiler is famous for this: its error messages explain the problem in plain language, point at the relevant code with a little diagram, and often suggest the exact change. That quality is not an accident — it is a deliberate design choice by the Rust team, who treat error messages as a feature of the language.
+
+<Callout title="A habit worth building" tone="orange">
+When a compiler reports an error, read the first error only. Later errors are often consequences of the first one — fix it, recompile, and half the list usually disappears. Chasing errors from the bottom of the list is one of the classic beginner traps.
+</Callout>
+
+## Why compilers matter even if you never write one
+
+You may never write a compiler, and that is fine — most programmers do not. But compilers shape everything about how you program. The reason your language has the syntax it does is that someone had to parse it. The reason some errors are caught before the program runs and others only appear at runtime is a decision about where semantic analysis stops. The reason one program runs twice as fast as an equivalent one is often the optimizer, not the programmer.
+
+There is a deeper reason, too. A compiler is one of the few programs that must be exactly correct: it is trusted to preserve the meaning of every program it translates, and a subtle bug in a compiler is a bug in every program compiled with it. That pressure produced some of the most rigorous engineering in software — formal grammars, type theory, and the mathematics of program transformation all grew out of compiler work. The ideas leak everywhere: the way a web browser parses HTML, the way a database plans a query, the way a spreadsheet recalculates a formula — all of them are compilers in miniature, turning something humans wrote into something a machine can execute.
+
+## Frequently asked questions
+
+**What is the difference between a compiler and an interpreter?**
+A compiler translates the whole program to machine code before it runs; an interpreter reads and executes the source line by line while the program runs. Compiled programs generally run faster, interpreted programs start faster and are easier to change. Modern systems usually mix both, with just-in-time compilation.
+
+**Can a compiler fix my bugs?**
+No — a compiler can only catch errors in the form and structure of your program, not errors in your thinking. If your program computes the wrong answer using perfectly valid code, the compiler will happily compile it. That class of mistake is called a logic error, and only testing and reasoning can find it.
+
+**Why do some languages need compiling and others do not?**
+It is a design choice, not a law of nature. Languages designed for maximum speed and control, like C and Rust, are compiled. Languages designed for fast iteration and flexibility, like Python and JavaScript, are usually interpreted or JIT-compiled. Many modern languages let you choose.
+
+**What is LLVM?**
+LLVM is a collection of compiler tools built around a common intermediate representation. Front ends for many languages (C, C++, Rust, Swift, and more) produce LLVM IR, and back ends for many processors turn it into machine code. It lets language designers reuse the optimizer and code generator instead of building everything from scratch.
+
+**Do I need to understand compilers to be a good programmer?**
+Not to write everyday code, but understanding the pipeline pays off constantly: it explains error messages, it explains why some code is fast and other code is slow, and it explains why certain language features exist. A little compiler knowledge turns mysterious behavior into something explicable.
+
+## The bottom line
+
+A compiler is a translator with five jobs: lexing chops source code into tokens, parsing assembles those tokens into a syntax tree, semantic analysis checks that the program makes sense, optimization rewrites it to run faster without changing its meaning, and code generation turns the result into machine code for a particular processor. Interpreters and just-in-time compilers rearrange the timing of those steps but keep the same ideas. You may never write a compiler, but every program you write passes through one — and knowing what happens inside it turns the most mysterious part of programming into a well-lit workshop.

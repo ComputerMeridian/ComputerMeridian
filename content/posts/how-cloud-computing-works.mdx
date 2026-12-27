@@ -1,0 +1,132 @@
+import { Callout } from '@/components/Callout';
+
+When you save a photo on your phone, it appears on your laptop a second later. When a million people open the same video at once, it plays without stuttering. When a small startup launches an app on Monday, it can serve customers on five continents by Friday without buying a single computer. None of this happens because your devices got dramatically more powerful. It happens because the heavy work moved somewhere else — into vast buildings full of computers that you will never see, rented by the minute, and shared by millions of strangers. That somewhere else is the cloud.
+
+The word "cloud" is doing a lot of misleading work. It sounds weightless, fluffy, and vaguely magical, as if your files float in the sky. The reality is far more concrete and far more interesting: the cloud is someone else's computers, connected by the same internet you use every day, organized with extraordinary cleverness so that they behave like one infinitely flexible machine. This post explains how it works — from the warehouse floor to the moment your request is answered.
+
+## What "the cloud" actually is
+
+At its simplest, cloud computing means using computing resources — processors, memory, storage, and software — over a network, on demand, instead of owning the hardware yourself. The resources live in data centers: large buildings packed with rack after rack of servers, each server a powerful computer with no screen, no keyboard, and no chair. When you open a document stored online, stream a film, or ask a chatbot a question, a server in one of those buildings does the work and sends the result back to you.
+
+Three ideas separate cloud computing from simply "a computer far away." First, **on-demand self-service**: you can get more computing power whenever you need it, usually by clicking a button or through an automated request, without phoning anyone or waiting for a delivery. Second, **elasticity**: the amount you use can grow and shrink quickly, even automatically, as demand changes. Third, **measured service**: you pay for what you actually use — by the hour, the minute, or even the second — the way you pay for electricity rather than buying a power station.
+
+That last point is the real revolution. For most of computing history, capacity was a capital purchase: a company guessed how much computing it would need, bought servers, and lived with the guess. Guess too low and the website crashed on launch day. Guess too high and expensive machines sat idle, burning electricity in an air-conditioned room. The cloud turns that guess into a dial you can turn up and down. A news site can handle a sudden flood of readers during a breaking story and shrink back to normal size an hour later, paying only for the surge. A student can rent the power of a thousand computers for a ten-minute experiment and pay less than the price of a coffee.
+
+## The data center: a warehouse of computers
+
+A data center is what happens when you take thousands of servers and treat them as a single system. Walk into one and you will see long aisles of tall metal racks, each rack holding dozens of flat servers stacked like books on a shelf. The sound is a constant roar of fans. The air is cold, because thousands of processors generate enormous heat, and heat is the enemy of electronics. Miles of cable — copper for short hops, fiber optic for long ones — tie everything together.
+
+Power is the first engineering problem. A large data center can draw as much electricity as a small town, and it cannot afford to blink. Power arrives from the grid through multiple independent feeds, and the building holds rows of batteries and diesel generators that can take over in seconds if the grid fails. The joke in the industry is that a data center is really a power company that happens to run computers, and it is not much of an exaggeration: the electricity bill is often the largest operating cost.
+
+Cooling is the second problem. Air conditioning at this scale is an engineering discipline of its own. Many modern data centers use hot-aisle and cold-aisle layouts — servers are arranged so that cool air enters from one side and hot air exits the other, and the two streams never mix. Some facilities sit in cold climates and use outside air for much of the year. Others pump chilled water through the racks, and the newest ones submerge servers directly in non-conductive liquid. The goal is always the same: remove heat as cheaply as possible, because every watt spent cooling is a watt not spent computing.
+
+The third problem is the network. Inside a data center, servers are connected by switches arranged in layers, like a tree: servers connect to a rack switch, rack switches connect to larger aggregation switches, and those connect to the building's core routers and out to the internet. The design has to carry staggering amounts of traffic, and it has to keep working when parts of it fail. That is why the network is built with redundancy everywhere: multiple paths between any two points, so a failed switch or a cut cable is an inconvenience, not a catastrophe. Data centers also cluster where power is cheap, cooling is easy, fiber-optic cables land, and disasters are rare — and close to users, because a request answered nearby is faster than one that crosses an ocean.
+
+## Virtualization: one machine, many computers
+
+The key trick that makes the cloud work is virtualization — the ability to carve one physical computer into many virtual ones, each convinced it has a machine all to itself.
+
+A **virtual machine** is a complete computer simulated in software. It has its own operating system, its own memory, its own disk, and its own network address. It believes it is alone on the hardware. In reality, it shares the physical server with several other virtual machines, and a layer of software called a **hypervisor** divides the real processor, memory, and storage between them, switching between them thousands of times per second. From the inside, the illusion is perfect: each virtual machine can crash, reboot, or be reinstalled without disturbing its neighbors.
+
+Virtualization solves the oldest problem in computing: waste. A typical server running one application might use ten percent of its capacity. The other ninety percent sits idle. Put ten virtual machines on that server and the utilization jumps, the hardware earns its keep, and ten customers each get a machine that is powerful enough for their needs — while the provider sells the same hardware ten times over. It also makes computing flexible in a way physical machines never were: a virtual machine is just files on a disk, so it can be copied, moved to another server, snapshotted, and restored in minutes. Moving a physical server across the country takes a truck. Moving a virtual machine takes a network transfer.
+
+On top of virtual machines sits a lighter technology called **containers**. A container shares the host's operating system instead of running its own, which makes it start in a fraction of a second and use far less memory. Containers are ideal for software that needs to scale quickly: when traffic spikes, hundreds of new containers can appear in seconds to absorb it, then vanish when the rush passes. Modern cloud applications are usually built from many small containers, each doing one job, talking to each other over the network — a style called microservices. If one container fails, another takes over, and the user never notices.
+
+<Callout title="There is no cloud, just other people's computers" tone="green">
+The joke is a useful reminder: every cloud service is ultimately a physical computer in a physical building. What the cloud adds is not the absence of hardware but the automation around it — software that provisions machines in seconds, moves workloads when hardware fails, balances load across buildings, and bills you only for what you used. When people say something is "in the cloud," they mean it runs on shared, managed infrastructure instead of a machine you own. The abstraction is real and powerful; it is also, underneath, racks of servers, fans, and fiber.
+</Callout>
+
+## The three service models
+
+Cloud providers sell their infrastructure in layers, and the industry has settled on three standard ones. The difference between them is how much of the stack you manage yourself and how much the provider manages for you. Think of it as the difference between renting a kitchen, hiring a caterer, and going to a restaurant.
+
+| Model | Full name | You manage | The provider manages |
+| --- | --- | --- | --- |
+| IaaS | Infrastructure as a Service | Your applications, data, operating system | Hardware, virtualization, networking, storage |
+| PaaS | Platform as a Service | Your applications and data | Everything below that, including the runtime and databases |
+| SaaS | Software as a Service | Almost nothing — just your data and settings | The entire application |
+
+**IaaS** is the foundation: raw virtual machines, storage, and networking. You rent a virtual computer, install whatever operating system and software you like, and run it. It gives you the most control and the most responsibility — you patch the operating system, you configure the firewall, you decide when to scale. It is the right choice when you need a specific setup or want to move an existing system into the cloud with minimal changes.
+
+**PaaS** raises the level of abstraction. Instead of a virtual machine, you get a platform: you hand over your code, and the platform runs it, providing the database, the runtime, and the scaling automatically. You no longer think about operating systems or patching. It is faster to build on, at the cost of some control — the platform decides many details for you.
+
+**SaaS** is the top layer, and it is the cloud most people use every day without thinking about it: email, document editors, video calls, photo storage, streaming. You do not manage anything except your own account and files. The provider runs the software, updates it, backs it up, and scales it. When you open a shared document and watch a colleague's cursor move in real time, you are using SaaS, and underneath it are the IaaS and PaaS layers doing the work.
+
+## How your request travels
+
+When you use a cloud service, a request of yours travels a surprisingly long path. Suppose you open a photo stored in the cloud. Your app sends a request over the internet to the provider's nearest point of presence — a small facility that acts as the front door. From there it is routed, usually over the provider's own private fiber network, to the data center that holds your photo. Inside the data center, a **load balancer** picks one of many servers that can answer, spreading requests so no single machine is overwhelmed. The chosen server fetches the photo from storage, and the data travels back along the same route to your screen.
+
+The whole round trip can take less than a tenth of a second, and most of that time is the speed of light in fiber. That is why cloud providers build their networks as carefully as their data centers: shaving milliseconds off the journey is the difference between a service that feels instant and one that feels sluggish.
+
+You can see a piece of this yourself. Asking a server for a file is an HTTP request, and the tools to make one are built into every computer:
+
+```bash
+# Ask a server for a file, and show the response headers
+curl -I https://example.com/photo.jpg
+
+# The reply includes the server type, the content type, and caching hints
+# HTTP/2 200
+# content-type: image/jpeg
+# cache-control: max-age=31536000
+```
+
+That `cache-control` header is a small but important part of cloud performance. It tells your browser — and the servers between you and the data center — that this photo can be stored locally for a year. The next time you open it, no request needs to travel anywhere: the copy on your device is used instead. Cloud providers lean heavily on caching, from **content delivery networks** (CDNs) that keep copies of popular files in hundreds of small facilities near users, down to the cache in your own browser. Much of the internet's speed comes not from moving data faster but from not moving it at all.
+
+## Storage in the cloud: three kinds
+
+Cloud storage is not one thing. Providers offer three different kinds, each suited to a different job, and understanding the difference explains a lot about how cloud applications are built.
+
+**Object storage** is the workhorse of the cloud. Each file — called an object — is stored with a unique key and some metadata, in a flat namespace with no folders (folders are simulated by the key names). Object storage is almost infinitely scalable: a single bucket can hold trillions of objects, and you never run out of space. It is ideal for photos, videos, backups, and any data that is written once and read many times. Its weakness is latency: fetching an object takes milliseconds, not microseconds, so it is not the place for a database that needs to answer thousands of queries a second.
+
+**Block storage** is the virtual equivalent of a hard drive. It presents a raw volume that a virtual machine formats and uses like a local disk. It is fast, and it is where a virtual machine's operating system and databases usually live. But a block volume is tied to one machine at a time — it cannot be shared the way an object can.
+
+**File storage** is the familiar shared-folder model: a network drive that many machines can mount and use at once. It is the cloud version of the office file server, useful when several computers need to read and write the same files.
+
+In practice, a single application uses all three: object storage for user uploads, block storage for its database, file storage for shared configuration. Data is also copied — **replicated** — across multiple disks, servers, and even buildings. Losing a single disk, or even a whole rack, does not lose your data, because other copies exist elsewhere. That replication is one reason cloud storage feels so reliable: durability is engineered in from the start.
+
+## Scaling and elasticity
+
+The cloud's most famous promise is that it scales, and scaling comes in two directions. **Scaling up** means giving one machine more power: a bigger processor, more memory. **Scaling out** means adding more machines and spreading the work between them. Cloud systems favor scaling out, because there is a physical limit to how powerful one machine can be, but there is no practical limit to how many machines you can add.
+
+The machinery that makes scaling out work is mostly invisible to users. A load balancer sits in front of a fleet of identical servers and distributes incoming requests among them. If a server stops responding, the load balancer notices within seconds and stops sending it traffic. If traffic rises, an **auto-scaling** rule adds more servers; when it falls, it removes them. The servers themselves are usually interchangeable — they hold no unique data, so any of them can handle any request. The state lives in shared storage or databases, not on the individual machine, which is what makes it safe to create and destroy servers at will.
+
+This is also why cloud applications are designed differently from traditional ones. A program written for one server assumes the server is always there. A program written for the cloud assumes servers come and go. It is built to be **stateless** where possible, to retry failed requests, and to keep working when individual pieces fail. That discipline — designing for failure — is the reason a cloud service can lose a whole data center's worth of machines and keep running.
+
+## Reliability: regions and availability zones
+
+Cloud providers divide the world into **regions** — geographic areas, each containing several **availability zones**. An availability zone is one or more data centers with independent power, cooling, and networking. Zones in the same region are close enough to talk quickly but far enough apart that a fire, flood, or power failure in one is unlikely to affect another.
+
+A well-built cloud application spreads itself across multiple zones. Its database keeps copies in at least two zones; its servers run in all of them; if one zone goes dark, traffic shifts to the others. The most demanding applications spread across regions too, so even a disaster affecting an entire city does not take them offline. This redundancy is expensive — you are paying for capacity that sits idle most of the time — but for services that millions of people depend on, it is the cost of trust.
+
+Nothing here is perfect. Cloud outages do happen, and when they do they can take down many services at once, because so many companies share the same infrastructure. That shared fate is the cloud's central trade-off: you gain reliability that no single company could afford to build alone, and you accept that when the provider has a bad day, so does everyone.
+
+## What it costs, and what you give up
+
+Cloud pricing is famously complicated. You pay for compute time, storage by the gigabyte-month, data transferred out, the number of requests, and a hundred smaller line items. The meters run constantly, and a misconfigured service left running can produce a shocking bill. Providers offer calculators and budget alerts, but watching costs has become a discipline of its own.
+
+There are real costs beyond money. Moving a large amount of data into the cloud is cheap; moving it back out is often expensive, a pricing choice that makes it easy to arrive and painful to leave. Your data sits under the laws of the country where the data center stands, and your service depends on the provider's network, security practices, and business decisions. When the provider changes its prices or retires a service, you adapt.
+
+None of this makes the cloud a bad deal. For most organizations, renting flexible, professionally managed infrastructure is cheaper and more reliable than building their own. The cloud won because the economics are genuinely good, not because the marketing was. But the winners are the ones who understand what they are renting — and who keep an eye on the meter.
+
+## Frequently asked questions
+
+**Is my data safe in the cloud?**
+It is safer from hardware failure than on a single computer, because it is replicated across disks and buildings. It is exposed to a different set of risks: account compromise, misconfigured permissions, and the provider's own security. The strongest protection is yours to control — a strong password, two-factor authentication, and sharing settings you actually understand.
+
+**Where exactly is my data?**
+In a data center in a specific region, often the one closest to you. Providers let you choose the region for exactly this reason — legal requirements and latency both depend on location. "In the cloud" is not an answer to "where"; it is an answer to "whose computer."
+
+**What happens if the internet goes down?**
+Cloud services need the internet to reach you, so an outage on your side cuts you off no matter how healthy the data center is. That is why offline access matters: documents that sync locally and backups that live somewhere you control are not old-fashioned precautions. They are the other half of a sensible setup.
+
+**Can the cloud lose my files?**
+Providers design for extraordinary durability — your data is stored in multiple copies across multiple facilities — and permanent loss is extremely rare. It is not impossible, and it is not an excuse to skip your own backups. The old rule still holds: if data exists in only one place, it is not backed up. The cloud can be one of those places; it should not be the only one.
+
+**Is the cloud bad for the environment?**
+Data centers use a great deal of electricity, and their total energy consumption is large and growing. At the same time, a shared, well-utilized data center is usually more efficient per unit of computing than thousands of half-empty private server rooms, and providers are among the largest buyers of renewable energy. The honest answer is that computing has a footprint, and the cloud concentrates it where it can be managed — for better and for worse.
+
+## The bottom line
+
+The cloud is not a place in the sky. It is a practical arrangement: thousands of ordinary computers, gathered in carefully engineered buildings, divided by virtualization into pieces that can be rented by the minute, and stitched together by software that hides the complexity. It works because sharing is efficient — shared hardware, shared cooling, shared networks, shared expertise — and because automation turns that sharing into something that feels infinite and instant.
+
+The next time a photo appears on all your devices at once, picture the journey: a file written to a disk in a warehouse, copied to another warehouse for safety, cached near your home, and delivered in a fraction of a second. That is the cloud — not magic, but engineering, at a scale that makes it feel like magic.

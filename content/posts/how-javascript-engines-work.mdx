@@ -1,0 +1,172 @@
+import { Callout } from '@/components/Callout';
+
+Every time you click a button on a website and something happens instantly — a menu slides open, a form validates, a live feed updates — a JavaScript engine is doing the work. And yet JavaScript has a strange reputation: it runs in a single thread, which sounds like it should be slow and easily blocked, but somehow it powers the most responsive interfaces on the planet. The secret is not that JavaScript is fast in spite of being single-threaded. The secret is that the engine was designed around that limitation, and the event loop turns one thread into something that feels like many.
+
+A JavaScript engine is the program that reads JavaScript code and executes it. Every browser has one: Chrome and Node.js use V8, Firefox uses SpiderMonkey, and Safari uses JavaScriptCore. They are different programs, built by different teams, but they all solve the same problem in the same broad way — and once you understand that way, a huge number of confusing JavaScript behaviors suddenly make sense. The event loop is the heart of it.
+
+## What a JavaScript engine actually does
+
+At its simplest, an engine takes your source code and turns it into actions. The earliest engines did this the straightforward way: they read the code line by line and interpreted it directly. That is simple, but it is slow, because the same code has to be re-interpreted every time it runs. Modern engines are much more ambitious. They combine interpretation with compilation, in a technique called just-in-time (JIT) compilation.
+
+The pipeline looks like this. First, the engine parses the source code into an abstract syntax tree, or AST — a structured representation of what the code means, rather than the raw characters. Then it generates bytecode, a compact set of instructions for a small virtual machine inside the engine, and starts executing that bytecode immediately. This gets the program running fast, with no waiting for a full compilation step.
+
+Meanwhile, the engine watches. If a piece of code runs many times — a function called in a loop, for example — the engine decides it is worth optimizing. It compiles that hot code into efficient machine code, the native instructions the processor executes directly, using assumptions about the values it has seen so far. If those assumptions later turn out to be wrong, the engine throws the optimized code away and falls back to the slower version. This cycle of watching, optimizing, and de-optimizing is what makes modern JavaScript fast enough to run entire applications, games, and servers.
+
+<Callout title="One thread, by design" tone="green">
+JavaScript itself is single-threaded: it has one call stack and executes one thing at a time. Concurrency in JavaScript does not come from running code on multiple threads. It comes from the engine handing slow work — network requests, timers, file reads — to the environment around it, and using the event loop to pick up the results when they are ready.
+</Callout>
+
+## The call stack: where code runs
+
+Everything JavaScript executes runs on the call stack. When a function is called, a frame is pushed onto the stack; when the function returns, the frame is popped off. The stack is a last-in, first-out structure, which is exactly how function calls nest: the most recently called function finishes first.
+
+```js
+function greet(name) {
+  return `Hello, ${name}!`;
+}
+
+function welcome() {
+  const message = greet('Ada');
+  console.log(message);
+}
+
+welcome();
+```
+
+Running this code pushes `welcome` onto the stack, then `greet`, then `greet` returns and is popped, then `welcome` finishes and is popped. The stack is empty again. This is a useful mental model for one of the most famous JavaScript errors: the stack overflow. If a function calls itself forever without stopping, frames pile up until the stack runs out of space, and the engine stops with a "Maximum call stack size exceeded" error. Recursion is powerful, but it must always have a way out.
+
+The stack is also the reason a slow function freezes the whole page. While a function is running, nothing else can run on that thread — no click handler, no timer, no rendering. The browser cannot even repaint the page while JavaScript is executing. This is why a long-running loop makes the interface feel frozen: the engine is busy, and the event loop cannot turn.
+
+## The heap: where things live
+
+Alongside the stack, the engine maintains the heap, a large region of memory where objects, arrays, and functions live. When you create an object, it goes on the heap; the stack only holds a reference to it. The heap is unstructured — objects can be allocated and freed in any order — which is why engines need a garbage collector: a background process that finds objects no longer reachable from the code and reclaims their memory.
+
+You rarely think about the heap directly, but it explains another classic behavior: two variables can point at the same object, so changing the object through one variable changes what the other one sees. The variables are separate, but they hold references to the same place in the heap. Primitive values like numbers and strings behave differently — they are copied by value — which is why `let b = a` with a number gives you an independent copy, while the same line with an object gives you a second reference to the same object.
+
+## The event loop, step by step
+
+Here is the core idea. The engine runs in a loop that repeats forever:
+
+1. Run everything on the call stack until it is empty.
+2. Check the microtask queue, and run everything in it until it is empty.
+3. Take one task from the callback queue (also called the macrotask queue) and run it.
+4. Possibly render — the browser may repaint the page.
+5. Repeat.
+
+That is the event loop. It is not magic, and it is not a separate thread running your code. It is a scheduling rule: run what is on the stack, drain the microtasks, then take one waiting task, and keep going. Everything about JavaScript's asynchronous behavior falls out of this ordering.
+
+Consider this famous example:
+
+```js
+console.log('First');
+
+setTimeout(() => console.log('Second'), 0);
+
+Promise.resolve().then(() => console.log('Third'));
+
+console.log('Fourth');
+```
+
+The output is First, Fourth, Third, Second — and if that surprises you, the event loop explains it. `console.log('First')` runs immediately. `setTimeout` with a delay of zero does not run its callback now; it hands the timer to the browser and the callback goes to the macrotask queue when the timer fires. `Promise.resolve().then(...)` puts its callback in the microtask queue. `console.log('Fourth')` runs immediately. Then the stack is empty, the engine drains the microtask queue — Third — and only then takes the next macrotask — Second. A zero-millisecond timeout is not "run immediately"; it is "run as soon as the stack and the microtask queue are clear, and after anything already waiting."
+
+## Macrotasks and microtasks
+
+The two queues matter because they have different priorities. Macrotasks include timer callbacks, user events like clicks, and I/O callbacks. Microtasks include promise callbacks and a handful of other internal jobs. The rule is strict: after every macrotask, the engine empties the entire microtask queue before moving on. Microtasks always jump the line.
+
+| Queue | What goes in it | When it runs |
+| --- | --- | --- |
+| Macrotask queue | `setTimeout`, `setInterval`, click and input events, I/O callbacks | One task per loop turn, after microtasks are drained |
+| Microtask queue | `Promise.then` / `catch` / `finally`, `queueMicrotask` | Emptied completely after each macrotask and after the current stack clears |
+| Call stack | The function currently executing | Runs immediately, blocking everything else |
+
+This ordering has a sharp edge: a microtask that keeps adding new microtasks can starve the loop, because the queue never empties and the engine never gets to the next macrotask — or to rendering. A chain of promises that endlessly schedules more promises will freeze the page just as surely as a long loop. The event loop is fair to macrotasks only if microtasks eventually stop.
+
+## Web APIs: where the waiting happens
+
+If JavaScript has one thread, how does it wait for a network request without freezing? The answer is that the waiting happens outside JavaScript. The browser provides Web APIs — timers, network requests, DOM events, geolocation — that run in the browser's own machinery, not on the JavaScript thread. When your code calls `fetch`, the engine hands the request to the browser and moves on immediately. When the response arrives, the browser puts the callback in the queue, and the event loop picks it up on a later turn.
+
+This division of labor is the whole trick of asynchronous JavaScript. The single thread never waits; it only reacts. The browser does the waiting, and the event loop delivers the results in an orderly sequence. That is also why `setTimeout` is not precise: a timer set for 100 milliseconds guarantees the callback will not run before 100 milliseconds, but it says nothing about when it will run after that. If the stack is busy or the queue is full, the callback waits its turn.
+
+In Node.js the same idea applies, with libuv providing the asynchronous machinery for files, network, and timers instead of the browser. The event loop concept is identical; only the APIs around it change.
+
+## Promises and async/await
+
+Promises are the engine's standard way of representing a value that is not ready yet. A promise has three states — pending, fulfilled, or rejected — and `.then()` registers a callback that the engine places in the microtask queue when the promise settles. Chaining promises builds a sequence of microtasks, each running after the previous one completes.
+
+`async` and `await` are syntax built on top of promises. An `async` function always returns a promise, and `await` pauses the function's execution until the awaited promise settles — without blocking the thread. While the function is paused, the engine is free to run other tasks. When the promise settles, the rest of the function is scheduled as a microtask. This is what makes asynchronous code look synchronous while behaving asynchronously:
+
+```js
+async function loadUser(id) {
+  const response = await fetch(`/users/${id}`);
+  const user = await response.json();
+  return user;
+}
+```
+
+Nothing here blocks the thread. Each `await` suspends this function and hands control back to the event loop. Other code — clicks, timers, rendering — can run in the meantime. The function resumes when its data is ready, in the order the microtask queue dictates.
+
+## Why the interface freezes, and how to prevent it
+
+Because rendering happens between turns of the event loop, anything that keeps the stack busy delays the next repaint. A loop that processes a huge array in one go will freeze the interface until it finishes. The standard fixes all follow from the event loop model:
+
+- **Split the work.** Process the array in chunks, and schedule each chunk with `setTimeout` or `requestIdleCallback`, so the loop gets a turn to render between chunks.
+- **Move work off the thread.** Web Workers run JavaScript on a separate thread, so heavy computation can happen without touching the main thread at all. The worker communicates with the main thread by passing messages, which arrive as events.
+- **Avoid needless work.** Debounce input handlers so a search runs once after the user stops typing, rather than once per keystroke. Cache results that do not change.
+
+A related point: rendering itself is not guaranteed every turn. The browser aims to repaint in step with the display, but if JavaScript keeps the thread busy, frames are skipped and animation stutters. Smooth animation is, at bottom, an event loop discipline — keep each task short so the loop can turn regularly.
+
+## How V8 makes it fast
+
+V8, the engine in Chrome and Node.js, is the most widely used JavaScript engine, so its techniques are worth knowing. V8 starts by parsing code into an AST and generating bytecode for its interpreter, Ignition. As code runs, a profiler watches which functions run often. Hot functions are compiled by the optimizing compiler, TurboFan, into fast machine code based on assumptions: this variable is always a number, that object always has the same shape.
+
+One of V8's key ideas is the hidden class. JavaScript objects can gain and lose properties at any time, which makes them hard to optimize. V8 gives objects with the same set of properties, added in the same order, the same hidden class — a behind-the-scenes shape that lets the optimized code access properties at fixed offsets, the way a compiled language would. Code that creates objects consistently — same properties, same order — runs faster than code that adds properties in different orders, because the engine can reuse the same hidden class instead of creating new ones.
+
+When an assumption fails — a function suddenly receives a string where it always received a number — V8 de-optimizes: it discards the fast machine code and falls back to the interpreter. This is correct, just slower, and it is why performance advice for JavaScript often boils down to "be predictable." The engine rewards code that behaves the same way every time.
+
+## A mental model you can keep
+
+If you remember one picture, make it this one: a single stack where code runs, two queues where callbacks wait, and a loop that moves work from the queues onto the stack in a strict order — stack first, then all microtasks, then one macrotask, then maybe a repaint. Web APIs do the waiting outside the thread, and the loop delivers the results. Everything else — promises, async/await, timers, events — is a variation on that theme.
+
+That model answers the classic puzzles. Why does a `setTimeout` of zero run last? Because its callback is a macrotask, and microtasks run first. Why does a `Promise.then` run before a timer? Because promise callbacks are microtasks. Why does the page freeze during a long loop? Because rendering only happens between turns of the loop, and the loop cannot turn while the stack is busy. Once the model is in your head, asynchronous JavaScript stops feeling like a collection of quirks and starts feeling like a system.
+
+## Timers, animation frames, and the rendering pipeline
+
+Timers deserve a closer look, because they reveal how the loop and the browser cooperate. When you call `setTimeout`, the browser starts a timer outside the JavaScript thread. When the timer fires, the callback enters the macrotask queue — but the engine makes no promise about when it will run. If the stack is busy, the callback waits. A timeout of 100 milliseconds is a minimum delay, not a schedule. Nested timeouts — a timer that schedules another timer, repeatedly — are also clamped by browsers to a minimum delay, so a runaway chain of zero-millisecond timers cannot monopolize the thread.
+
+Animation has its own scheduling hook: `requestAnimationFrame`. Instead of guessing when the browser will repaint, you register a callback that the browser runs right before the next repaint, and you receive the time of that frame. This is the right tool for animation, because it ties your updates to the display's own rhythm instead of to an arbitrary timer. A callback that updates element positions inside `requestAnimationFrame` runs once per frame, in step with the repaint, and the browser can skip frames cleanly when the page is hidden.
+
+Rendering itself happens in stages between turns of the loop. First the browser computes layout: where every element sits on the page. Then it paints: filling in pixels for text, colors, and images. Then it composites: combining layers into the final picture. JavaScript that changes an element's size triggers layout for the affected parts of the page, which is more expensive than changing a color, which only needs paint. This is why animation advice always says to animate transforms and opacity rather than widths and positions: those properties can often be handled in the compositing stage alone, without forcing the browser to recompute layout.
+
+## The event loop in Node.js
+
+Node.js uses the same event loop idea, but the machinery around it is different. Instead of the browser's Web APIs, Node.js uses libuv, a library that provides asynchronous file operations, networking, and timers. The loop runs in phases, and each phase handles a different kind of work: timers first, then pending I/O callbacks, then the poll phase where new I/O events are collected, then the check phase for `setImmediate` callbacks, and finally close callbacks. A single turn of the loop passes through these phases in order, draining microtasks between each one.
+
+One Node.js detail surprises people who know the browser model: `process.nextTick` callbacks run before promise microtasks. They are a separate, higher-priority queue that drains after every operation, not just after every phase. Code that schedules `nextTick` callbacks recursively can starve the loop even more aggressively than promise chains, because `nextTick` callbacks run before the engine moves on to anything else. It is a useful tool for deferring work until the current operation finishes, and a dangerous one when overused.
+
+The practical lesson is the same in both environments: the loop is a shared resource. Every callback you schedule competes with rendering, input handling, and every other task waiting in the queues. Short tasks and thoughtful scheduling keep the whole system responsive.
+
+## Frequently asked questions
+
+### Is JavaScript really single-threaded?
+
+The language execution is single-threaded: one call stack, one thing at a time. But the environment around it is not. The browser runs timers, network requests, and rendering on its own machinery, and Web Workers provide genuine extra threads. JavaScript's concurrency model is "one thread for your code, with asynchronous work delegated elsewhere."
+
+### What is the difference between the event loop and the call stack?
+
+The call stack is where code executes right now. The event loop is the scheduler that decides what runs next: it moves callbacks from the queues onto the stack when the stack is empty. The stack is the worker; the loop is the foreman.
+
+### Do microtasks always run before macrotasks?
+
+Yes, within the ordering rules. After the current stack clears and after each macrotask, the engine drains the entire microtask queue before taking the next macrotask. That is why promise callbacks consistently run before timer callbacks scheduled at the same moment.
+
+### Can the event loop itself be blocked?
+
+The loop is a scheduling rule, not a thread, so it cannot be blocked directly — but it can be starved. A long-running function keeps the stack busy, and a microtask chain that never ends keeps the microtask queue full. In both cases the loop cannot advance to the next macrotask or to rendering, and the page freezes.
+
+### Why do engines optimize code that runs often?
+
+Compiling to machine code is expensive, so engines only do it for hot code — functions that run many times. The optimization pays for itself when the compiled code runs repeatedly. Code that runs once is left as bytecode, because compiling it would cost more time than it saves.
+
+## The bottom line
+
+A JavaScript engine reads your code, compiles the hot parts, and executes everything on a single stack. The event loop schedules the rest: microtasks first, then one macrotask at a time, with rendering in between. Slow work is delegated to the browser or to workers, so the thread itself never waits. Understand that loop — stack, queues, and the strict order they run in — and the most confusing parts of JavaScript, from zero-millisecond timers to freezing pages, become predictable consequences of a simple, elegant design.

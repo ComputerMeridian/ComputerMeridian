@@ -1,0 +1,141 @@
+import { Callout } from '@/components/Callout';
+
+Every photo you send, every song you stream, every file you download is smaller than the thing it represents. A raw photograph from a camera can be tens of megabytes; the version you share is a few hundred kilobytes. A three-minute song, stored as raw audio, would be tens of megabytes; the streamed version is a few megabytes. Video is the most dramatic case of all: uncompressed high-definition video would fill a hard drive in minutes, yet you watch hours of it every day. None of this is magic. It is compression — the art of describing the same information with fewer bits — and it rests on one simple observation: most data is far more predictable than it looks.
+
+Compression works because real-world data is full of repetition and pattern. A document repeats the same words. A photograph has large areas of similar color. A video frame looks almost exactly like the one before it. Compression algorithms find those patterns and record them once instead of over and over. The result is a smaller file that, when decoded, reproduces the original — exactly, or close enough that you cannot tell the difference.
+
+## The core idea: redundancy
+
+Information theory gives compression a precise foundation. The amount of information in a message is not its length in bytes, but its unpredictability. A message that is entirely predictable — the same letter repeated a thousand times — carries almost no information, because knowing the first letter tells you the rest. A message that is completely random carries the maximum information, because nothing about it can be predicted. Compression exploits the gap between the two: it removes the predictable parts and keeps only the surprise.
+
+This is why some files shrink dramatically and others barely shrink at all. Text compresses well because language is repetitive and predictable. An already-compressed file, or encrypted data, barely compresses at all, because it has had its patterns removed — to a compressor it looks close to random. There is a hard limit here, known as entropy: no algorithm can compress data below its information content. Compression is not about squeezing harder; it is about finding and removing redundancy that is actually there.
+
+<Callout title="Compression has a speed limit" tone="green">
+No compressor can make every file smaller. If it could, you could compress a file repeatedly until it was one byte long, and then recover any file from that byte — which is impossible, because one byte can only distinguish a handful of possibilities. Real compression works only because real data is redundant.
+</Callout>
+
+## Lossless vs lossy
+
+All compression falls into two families, and the distinction shapes everything else.
+
+Lossless compression reproduces the original exactly, bit for bit. Unzip a file and you get back precisely what went in. This is essential for text, programs, and data, where a single changed bit can corrupt the result. Lossy compression, by contrast, deliberately discards information — but only information the human eye or ear is unlikely to notice. Uncompress a JPEG and you do not get the original pixels back; you get pixels that look the same to you.
+
+| Type | Output | Used for | Examples |
+| --- | --- | --- | --- |
+| Lossless | Bit-for-bit identical to the original | Text, code, data, archives | ZIP, PNG, FLAC, gzip |
+| Lossy | Close to the original, with some detail removed | Photos, music, video | JPEG, MP3, AAC, H.264 |
+
+Lossy compression can achieve far greater savings, because it throws away data rather than merely repackaging it. A photo can shrink to a small fraction of its original size because the discarded detail was never going to be seen. But the choice is irreversible: once detail is discarded, it cannot be recovered, and compressing an already lossy file again discards more.
+
+## How ZIP works: find repeats, then code cleverly
+
+ZIP is the most familiar lossless format, and its method, called DEFLATE, is a combination of two ideas. The first is LZ77, named after its inventors and the year 1977: scan the data and replace repeated sequences with a short reference to where they occurred before. If the text "the cat sat on the mat" contains "the" several times, the compressor records the first occurrence in full and replaces later ones with a note meaning "go back this far and copy this many characters." Long repeated phrases collapse into tiny references.
+
+The second idea is Huffman coding, invented in 1952. Once the repeated sequences are replaced, the compressor looks at which symbols appear most often and assigns the shortest codes to the most frequent ones. In English text, the letter "e" appears far more often than "z", so "e" gets a short code and "z" gets a long one. The average code length drops, and so does the file.
+
+```text
+Original:  the cat sat on the mat, the cat sat on the mat
+LZ77:      the cat sat on the mat, [back 24, copy 24]
+Huffman:   frequent symbols ("t", "h", "e", " ") get short codes
+Result:    a much shorter stream that expands back to the original
+```
+
+Neither step alone would be very effective, but together they are powerful: LZ77 removes the repetition, and Huffman coding squeezes the remaining stream. The same combination, with variations, sits behind gzip on the web, the PNG image format, and many other tools. Modern formats add refinements — larger search windows, better matching, arithmetic coding — but the two-step pattern of removing repeats and then coding efficiently remains the foundation of lossless compression.
+
+## How JPEG works: throw away what eyes cannot see
+
+JPEG takes a different approach, because a photograph is not text. Its pixels are not repeated sequences; they are smooth gradients of color that change gradually. The key insight is that the human eye is far more sensitive to brightness than to color detail, and far more sensitive to large, smooth changes than to fine detail.
+
+JPEG works in small blocks, typically eight pixels by eight pixels. For each block it applies the discrete cosine transform, or DCT — a mathematical operation that converts the block from a grid of pixel values into a set of frequencies. Low frequencies describe the broad, smooth variation across the block; high frequencies describe fine detail and sharp edges. The transform itself loses nothing, but it rearranges the information so that the important part is concentrated in a few low-frequency values.
+
+Then comes the lossy step: quantization. Each frequency value is divided by a number and rounded, which throws away precision — more aggressively for high frequencies, which the eye notices least. After quantization, most high-frequency values become zero, and a long run of zeros is very cheap to store. The remaining values are then coded efficiently, much like text. The result is a file a fraction of the original size, with the discarded detail being exactly the detail you were least likely to see.
+
+Two practical consequences follow. First, JPEG quality settings control how aggressively quantization discards detail: lower quality means smaller files and more visible artifacts, especially blockiness in smooth areas like skies. Second, re-saving a JPEG repeatedly degrades it, because each save quantizes an already-quantized image and discards more. For editing, a lossless format is the right intermediate; JPEG is for the final delivery.
+
+## How video compression works: exploit time
+
+Video is where compression earns its keep most dramatically, because video is mostly the same picture repeated. In a typical scene, one frame differs from the next by only a small amount — a person moves slightly, a camera pans a little, the background stays still. Video codecs exploit this temporal redundancy relentlessly.
+
+A video stream is organized into groups of pictures. Each group begins with an I-frame, or intra-frame, which is a complete image compressed much like a JPEG. The frames that follow are P-frames and B-frames, which do not store a full image at all. Instead, they store the difference from nearby frames: motion vectors describing how blocks of pixels moved, plus the small residual error where the prediction was wrong. If the camera is still and only a person moves, most of the frame is predicted perfectly from the previous one, and only the moving region needs new data.
+
+The steps, in order, are:
+
+- **Split into blocks.** Each frame is divided into small blocks, and the codec searches nearby frames for matching blocks.
+- **Estimate motion.** For each block, the codec records a motion vector — how far, and in which direction, the matching block moved.
+- **Store the difference.** The predicted frame is subtracted from the real frame; the difference, called the residual, is usually small and mostly zero.
+- **Transform and quantize.** The residual is compressed with a transform similar to JPEG's, discarding fine detail.
+- **Code efficiently.** The remaining values are packed with entropy coding.
+
+This is why video quality settings and motion matter so much. A static talking-head video compresses easily, because most of the picture never changes. A fast-moving sports scene with rain and confetti is hard, because little can be predicted from the previous frame. And it is why seeking in a video jumps to the nearest I-frame: a P-frame or B-frame is meaningless on its own, because it only describes a difference.
+
+## Audio compression: exploit hearing
+
+Audio compression applies the same philosophy to the ear. The human hearing system has limits — it cannot hear very quiet sounds next to loud ones, and it cannot hear frequencies beyond a certain range — and codecs like MP3 and AAC discard exactly the sounds the ear would not perceive. This is called psychoacoustic modeling: the encoder analyzes the audio, decides which parts are masked by louder sounds, and simply does not store them.
+
+The result is striking: a music track can shrink to roughly a tenth of its raw size while sounding, to most listeners, essentially identical. The trade-off is the same as with JPEG — the discarded sound is gone forever, and re-encoding an already compressed track loses more. Lossless audio formats like FLAC exist for archival and editing, and they compress by finding patterns in the waveform rather than by discarding anything.
+
+## What compresses well, and what does not
+
+Not all data is equally compressible, and knowing the difference saves a lot of wasted effort.
+
+| Data | Compresses | Why |
+| --- | --- | --- |
+| Plain text, code, logs | Very well | Highly repetitive language and structure |
+| Uncompressed images (BMP, raw photos) | Well (lossless), extremely well (lossy) | Smooth gradients, repeated colors |
+| Already compressed files (JPEG, MP3, ZIP) | Barely at all | Patterns already removed; near-random to a compressor |
+| Encrypted data | Not at all | Designed to look random |
+| Random data | Not at all | No patterns to exploit by definition |
+
+A useful rule follows: compress at the right stage. Compress text and raw data before encrypting them, because encryption destroys the patterns compression needs. Keep a lossless master of photos and audio, and produce lossy copies only for delivery. And never expect a second pass of compression on an already-compressed file to help — the redundancy is already gone.
+
+## Compression on the web
+
+The web runs on compression. When a browser requests a page, the server usually sends the HTML, CSS, and JavaScript compressed with gzip or Brotli, and the browser decompresses them on arrival. This is negotiated silently: the browser announces which formats it supports, and the server picks one. Text-heavy resources often shrink to a quarter of their size in transit, which is why enabling compression on a server is one of the simplest performance wins available.
+
+Images and video follow the same principle at a larger scale. Modern image formats like WebP and AVIF compress better than JPEG by using more sophisticated transforms and prediction, and responsive images let a browser download a small version for a small screen instead of the full-size original. Video streaming adapts continuously: the player measures the connection and switches between versions of the same video encoded at different quality levels, so playback keeps going when the network slows down.
+
+## Entropy coding in depth
+
+The final step of most compressors is entropy coding: turning the processed data into the shortest possible sequence of bits. Huffman coding is the classic method, and it is worth understanding properly, because it shows how compression squeezes out the last drops of redundancy.
+
+Building a Huffman code starts by counting how often each symbol appears. Imagine a tiny message made of four symbols: A appears eight times, B four times, C twice, and D twice. The algorithm repeatedly joins the two least frequent symbols into a tree, until a single tree remains. Symbols reached by short paths through the tree get short codes; rare symbols get long ones. In this example, A might get the code `0`, B gets `10`, and C and D get `110` and `111`. No code is a prefix of another, which means the decoder can read the bitstream from left to right and always know where one symbol ends and the next begins — no separators needed. The most frequent symbol costs one bit instead of a full byte, and the savings add up across millions of symbols.
+
+Arithmetic coding goes one step further. Instead of assigning a whole number of bits to each symbol, it represents the entire message as a single fraction between zero and one, narrowing the range with each symbol according to its probability. Frequent symbols narrow the range only slightly; rare symbols narrow it sharply. The final fraction, written in binary, is the compressed data. Because it is not limited to whole bits per symbol, arithmetic coding can beat Huffman coding when probabilities are skewed — though it is more complex to implement, and its patents historically kept it out of many mainstream formats.
+
+Both methods share the same requirement: the encoder and decoder must agree on the probabilities. That is why compressed files carry their frequency tables, or build them adaptively as they go. The table itself costs space, which is one more reason tiny files sometimes compress poorly — the overhead of describing the code can exceed the savings.
+
+## Modern formats: Brotli, Zstandard, WebP, and AVIF
+
+Compression keeps improving, and the modern formats show where the field has gone. Brotli, developed for the web, starts from the same DEFLATE lineage as gzip but adds a built-in dictionary of common words and phrases. Because the dictionary is baked into the decoder, the encoder can reference frequent words without storing them in the file, which is a particular advantage for small text files like HTML and CSS, where the dictionary overhead of older formats used to eat the savings.
+
+Zstandard, developed by Yann Collet, takes a different trade: it combines a large search window with fast entropy coding and a highly tunable balance between speed and compression. It can compress at many speeds, from near-instant to very thorough, which makes it useful everywhere from real-time network traffic to long-term archives. It has become a common choice for package managers, filesystems, and databases, where both speed and size matter.
+
+On the image side, WebP and AVIF extend JPEG's ideas with better prediction. Where JPEG treats each eight-by-eight block independently, WebP predicts a block from its neighbors before transforming it, so only the unpredictable part needs to be stored. AVIF, built on the AV1 video codec, goes further: it can use intra-frame prediction from video coding, richer transforms, and better entropy coding, which is why it typically produces noticeably smaller files than JPEG at the same visual quality. The cost is encoding time — the more sophisticated the prediction, the longer the encoder searches for the best one — which is why these formats are often encoded once, on a server, and served many times.
+
+The pattern across all of these is the same: find more structure, predict more accurately, and spend more computation at encode time to save bits at delivery time. Compression is a trade between the encoder's effort and the file's size, and the modern formats simply push that trade further than their predecessors could.
+
+## Frequently asked questions
+
+### Can compression ever make a file bigger?
+
+Yes. Every compressed format adds some overhead — headers, tables, and markers. If the data has almost no redundancy, the compressed version can end up slightly larger than the original. Good tools detect this and store the data uncompressed instead.
+
+### Is ZIP the same as compression?
+
+ZIP is a container format that usually uses DEFLATE compression, but a ZIP file can also store files without compressing them. The format and the algorithm are separate ideas: the container holds files and their metadata, and the algorithm does the shrinking.
+
+### Why do JPEGs get worse every time I save them?
+
+Because JPEG is lossy, and each save re-applies quantization to an image that has already lost detail. The errors accumulate. If you need to edit a photo repeatedly, work on a lossless copy and export a JPEG only at the end.
+
+### Why does a video freeze but the audio keep playing?
+
+The audio stream is tiny compared to the video, and players buffer them separately. When the connection slows, the player can keep the audio going while it waits for enough video data to arrive. The two streams are independent, and the player resynchronizes them when it can.
+
+### What is the difference between a codec and a container?
+
+A codec is the algorithm that compresses and decompresses the data — H.264, VP9, MP3. A container is the file format that holds the compressed streams together, along with metadata — MP4, WebM, MKV. One container can hold streams compressed with different codecs.
+
+## The bottom line
+
+Compression is pattern recognition turned into savings. Lossless methods like ZIP find repeated sequences and code frequent symbols briefly, reproducing the original exactly. Lossy methods like JPEG and video codecs go further, discarding detail the eye and ear will not miss. The limits are set by information itself: data can only shrink as far as its redundancy allows. Understand that — which data is predictable, which is not, and what may be discarded safely — and the invisible machinery that makes the modern web fast and small stops being mysterious.
