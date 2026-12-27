@@ -106,6 +106,12 @@ import WhatIsFederatedLearning from './posts/what-is-federated-learning.mdx';
 import HowContinuousIntegrationWorks from './posts/how-continuous-integration-works.mdx';
 import HowWebPerformanceWorks from './posts/how-web-performance-works.mdx';
 import WhatIsDataMesh from './posts/what-is-data-mesh.mdx';
+import HowOperatingSystemSchedulersWork from './posts/how-operating-system-schedulers-work.mdx';
+import WhatIsDifferentialPrivacy from './posts/what-is-differential-privacy.mdx';
+import HowZeroDayVulnerabilitiesWork from './posts/how-zero-day-vulnerabilities-work.mdx';
+import HowDependencyManagementWorks from './posts/how-dependency-management-works.mdx';
+import HowWebAnimationsWork from './posts/how-web-animations-work.mdx';
+import WhatIsObservability from './posts/what-is-observability.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -1862,6 +1868,102 @@ export const posts: Post[] = [
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
     ],
     Content: WhatIsDataMesh,
+  },
+  {
+    slug: 'how-operating-system-schedulers-work',
+    tags: ['scheduling', 'processes', 'cpu', 'operating systems', 'concurrency'],
+    title: 'How operating system schedulers work: who runs next',
+    description: 'How an operating system shares a handful of CPU cores among hundreds of competing threads — the goals a scheduler balances, the classic algorithms from first-come-first-served to round robin and multilevel feedback queues, Linux\'s Completely Fair Scheduler, real-time scheduling, and the multicore problems of load balancing and cache affinity.',
+    category: 'Computer Science', date: '2026-09-10', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-operating-system-schedulers-work.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Unix Timestamp Converter', url: 'https://meridianparagon.com/unix-timestamp-converter' },
+    ],
+    Content: HowOperatingSystemSchedulersWork,
+  },
+  {
+    slug: 'what-is-differential-privacy',
+    tags: ['differential privacy', 'privacy', 'data protection', 'machine learning', 'statistics'],
+    title: 'What is differential privacy: learning without exposing anyone',
+    description: 'Why removing names never makes data anonymous, what the epsilon guarantee actually means, how Laplace and Gaussian noise deliver it, the composition rules that turn privacy into a budget, local vs. central models, DP-SGD in machine learning, and the 2020 US Census deployment — plus the limits of what the guarantee cannot do.',
+    category: 'Artificial Intelligence', date: '2026-09-09', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-differential-privacy.webp', popular: 10,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'Percentage Calculator', url: 'https://meridianparagon.com/percentage-calculator' },
+    ],
+    Content: WhatIsDifferentialPrivacy,
+  },
+  {
+    slug: 'how-zero-day-vulnerabilities-work',
+    tags: ['zero-day', 'vulnerabilities', 'exploits', 'security', 'patching'],
+    title: 'How zero-day vulnerabilities work: the bugs nobody knows',
+    description: 'A zero-day is a security flaw the vendor does not know about yet, so no patch exists — whoever finds it first can use it silently until disclosure and patching close the window. This post explains the vulnerability lifecycle, how exploits are built, the researcher/broker/government market, famous cases (Stuxnet, the leaked-exploit ransomware wave), and layered defense.',
+    category: 'Cybersecurity', date: '2026-09-08', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-zero-day-vulnerabilities-work.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: HowZeroDayVulnerabilitiesWork,
+  },
+  {
+    slug: 'how-dependency-management-works',
+    tags: ['dependencies', 'packages', 'npm', 'versions', 'lockfiles'],
+    title: 'How dependency management works: packages, versions, and lockfiles',
+    description: 'Modern software is a thin layer of original code on a mountain of other people\'s packages. This post explains manifests and semver, version resolution and conflicts, lockfiles, safe updating, dependency hell (version conflicts, diamonds, bloat, abandonment, supply-chain attacks), and the tools of the trade.',
+    category: 'Programming', date: '2026-09-07', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-dependency-management-works.webp', popular: 6,
+    tools: [
+      { name: 'Gitignore Generator', url: 'https://meridianparagon.com/gitignore-generator' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+    ],
+    Content: HowDependencyManagementWorks,
+  },
+  {
+    slug: 'how-web-animations-work',
+    tags: ['web animations', 'motion', 'transitions', 'css', 'javascript'],
+    title: 'How web animations work: motion that feels alive',
+    description: 'How the browser turns property changes into smooth motion — CSS transitions for simple state changes, keyframe animations for choreography, and the Web Animations API with requestAnimationFrame for interactive motion — plus easing, the FLIP technique, scroll-driven motion, the performance rules that keep animation at 60 fps, and respecting prefers-reduced-motion.',
+    category: 'Web Development', date: '2026-09-06', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-animations-work.webp', popular: 4,
+    tools: [
+      { name: 'CSS Animation Generator', url: 'https://meridianparagon.com/css-animation-generator' },
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: HowWebAnimationsWork,
+  },
+  {
+    slug: 'what-is-observability',
+    tags: ['observability', 'monitoring', 'metrics', 'traces', 'logging'],
+    title: 'What is observability: metrics, logs, and traces',
+    description: 'How observability lets you understand a system\'s internal state from the signals it emits — metrics that tell you something is wrong, logs that tell you what happened, and traces that show where it happened — and how to connect them into a fast alert-to-root-cause investigation, with SLOs, sampling, and the cardinality and cost traps to avoid.',
+    category: 'Data Science', date: '2026-09-05', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-observability.webp', popular: 2,
+    tools: [
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'Unix Timestamp Converter', url: 'https://meridianparagon.com/unix-timestamp-converter' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: WhatIsObservability,
   },
 ];
 
