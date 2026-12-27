@@ -76,6 +76,12 @@ import HowSocialEngineeringWorks from './posts/how-social-engineering-works.mdx'
 import HowBranchingStrategiesWork from './posts/how-branching-strategies-work.mdx';
 import HowWebAccessibilityWorks from './posts/how-web-accessibility-works.mdx';
 import WhatIsDataCleaning from './posts/what-is-data-cleaning.mdx';
+import HowBluetoothWorks from './posts/how-bluetooth-works.mdx';
+import WhatIsReinforcementLearning from './posts/what-is-reinforcement-learning.mdx';
+import HowRansomwareNegotiatorsWork from './posts/how-ransomware-negotiators-work.mdx';
+import HowDebuggersWork from './posts/how-debuggers-work.mdx';
+import HowWebFontsWork from './posts/how-web-fonts-work.mdx';
+import WhatIsFeatureEngineering from './posts/what-is-feature-engineering.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -192,7 +198,7 @@ export const posts: Post[] = [
     description: 'A browser turns raw HTML, CSS, and JavaScript into the page you see — in milliseconds. Follow the rendering pipeline from parsing to pixels, and learn what actually makes pages slow.',
     category: 'Web Development', date: '2026-12-22', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-web-browsers-render-pages.webp', popular: 86,
-    tools: [
+        tools: [
       { name: 'HTML Markdown Converter', url: 'https://meridianparagon.com/html-markdown-converter' },
       { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
       { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
@@ -384,14 +390,14 @@ export const posts: Post[] = [
     description: 'How compression shrinks text, photos, music, and video — from ZIP and Huffman coding to JPEG, video codecs, and the entropy limit that no compressor can beat.',
     category: 'Data Science', date: '2026-12-10', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-data-compression-works.webp', popular: 62,
-    tools: [
+        tools: [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
       { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
       { name: 'Compress PDF', url: 'https://meridianparagon.com/compress-pdf' },
       { name: 'Compress Image to KB', url: 'https://meridianparagon.com/compress-image-to-kb' },
       { name: 'Audio Compressor', url: 'https://meridianparagon.com/audio-compressor' },
     ],
-    Content: HowDataCompressionWorks,
+        Content: HowDataCompressionWorks,
   },
   {
     slug: 'how-dns-works',
@@ -591,7 +597,7 @@ export const posts: Post[] = [
     title: 'How search engines work: crawling, indexing, and ranking',
     description: 'A search engine never searches the live web — it searches a copy it made earlier. This post explains the three machines behind every search: the crawler that walks the web, the index that organizes it, and the ranking system that decides what you see first.',
     category: 'Computer Science', date: '2026-11-27', readTime: 14, author: AUTHOR,
-    authorInitials: INITIALS, image: '/images/how-search-engines-work.webp', popular: 36,
+        authorInitials: INITIALS, image: '/images/how-search-engines-work.webp', popular: 36,
     tools: [
       { name: 'Keyword Density Checker', url: 'https://meridianparagon.com/keyword-density-checker' },
       { name: 'Meta Tag Generator', url: 'https://meridianparagon.com/meta-tag-generator' },
@@ -790,7 +796,7 @@ export const posts: Post[] = [
       { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
       { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
       { name: 'URL Parser', url: 'https://meridianparagon.com/url-parser' },
-    ],
+          ],
     Content: HowSpamFiltersWork,
   },
   {
@@ -991,7 +997,7 @@ export const posts: Post[] = [
     title: 'How data centers work: the buildings behind the cloud',
     description: 'The physical reality behind the word "cloud" — what is inside a data center, how racks, power, and cooling work, the tier system and five-nines uptime, why locations are chosen, the environmental cost, and the rise of edge data centers.',
     category: 'Computer Science', date: '2026-11-02', readTime: 13, author: AUTHOR,
-    authorInitials: INITIALS, image: '/images/how-data-centers-work.webp', popular: 10,
+        authorInitials: INITIALS, image: '/images/how-data-centers-work.webp', popular: 10,
     tools: [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
       { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
@@ -1190,7 +1196,7 @@ export const posts: Post[] = [
       { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
       { name: 'Keyword Density Checker', url: 'https://meridianparagon.com/keyword-density-checker' },
-    ],
+          ],
     Content: WhatIsNaturalLanguageProcessing,
   },
   {
@@ -1352,6 +1358,102 @@ export const posts: Post[] = [
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
     ],
     Content: WhatIsDataCleaning,
+  },
+  {
+    slug: 'how-bluetooth-works',
+    tags: ['bluetooth', 'wireless', 'pairing', 'ble', 'profiles'],
+    title: 'How Bluetooth works: pairing, profiles, and low energy',
+    description: 'How Bluetooth makes the wireless connection boring — a radio that hops between frequencies 1,600 times a second to dodge interference, a pairing ritual that proves two devices are really talking to each other, and a set of profiles that let a speaker, a mouse, and a heart-rate monitor share the same airwaves.',
+    category: 'Computer Science', date: '2026-10-10', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-bluetooth-works.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'Random Number Generator', url: 'https://meridianparagon.com/random-number-generator' },
+    ],
+    Content: HowBluetoothWorks,
+  },
+  {
+    slug: 'what-is-reinforcement-learning',
+    tags: ['reinforcement learning', 'reward', 'agents', 'q-learning', 'policy'],
+    title: 'What is reinforcement learning: learning by reward',
+    description: 'How machines learn the way a child learns to walk — by trying, failing, and adjusting, guided only by rewards from the environment — covering the agent-environment loop, exploration vs exploitation, Q-learning, deep reinforcement learning, and the reward-hacking problem.',
+    category: 'Artificial Intelligence', date: '2026-10-09', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-reinforcement-learning.webp', popular: 10,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: WhatIsReinforcementLearning,
+  },
+  {
+    slug: 'how-ransomware-negotiators-work',
+    tags: ['ransomware', 'negotiation', 'extortion', 'incident response', 'cybercrime'],
+    title: 'How ransomware negotiators work: the business of extortion',
+    description: 'Inside the strange profession of negotiating with criminals — the ransomware-as-a-service economy it sits in, the playbook of stalling, proof-of-decryption, and low anchors, the tactics on the other side, the sanctions and legal lines, and why the best negotiation is the one that never has to happen.',
+    category: 'Cybersecurity', date: '2026-10-08', readTime: 13, author: AUTHOR,
+        authorInitials: INITIALS, image: '/images/how-ransomware-negotiators-work.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: HowRansomwareNegotiatorsWork,
+  },
+  {
+    slug: 'how-debuggers-work',
+    tags: ['debuggers', 'breakpoints', 'debugging', 'stack traces', 'gdb'],
+    title: 'How debuggers work: breakpoints and stepping through code',
+    description: 'How a debugger freezes a running program and lets you watch it think — software breakpoints via the INT3 trap, hardware watchpoints, stepping, the call stack, debug symbols, a worked GDB session on an off-by-one bug, and advanced techniques like time-travel and post-mortem debugging.',
+    category: 'Programming', date: '2026-10-07', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-debuggers-work.webp', popular: 6,
+    tools: [
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+    ],
+    Content: HowDebuggersWork,
+  },
+  {
+    slug: 'how-web-fonts-work',
+    tags: ['web fonts', 'typography', 'woff2', 'font loading', 'design'],
+    title: 'How web fonts work: typography on the internet',
+    description: 'How web fonts actually work — what a font file contains, how the browser finds, downloads, and renders one, why text sometimes flashes or vanishes while a page loads, and how WOFF2 and variable fonts made the whole thing fast enough to be invisible.',
+    category: 'Web Development', date: '2026-10-06', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-fonts-work.webp', popular: 4,
+    tools: [
+      { name: 'Fancy Font Generator', url: 'https://meridianparagon.com/fancy-font-generator' },
+      { name: 'Bangla Font Preview', url: 'https://meridianparagon.com/bangla-font-preview' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+    ],
+    Content: HowWebFontsWork,
+  },
+  {
+    slug: 'what-is-feature-engineering',
+    tags: ['feature engineering', 'machine learning', 'data', 'signals', 'modeling'],
+    title: 'What is feature engineering: turning raw data into signals',
+    description: 'Feature engineering is the craft of turning raw data into signals a model can learn from — choosing, encoding, scaling, and deriving the numbers that decide whether a model works. Most of a model\'s quality comes from its features, not from the choice of algorithm.',
+    category: 'Data Science', date: '2026-10-05', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-feature-engineering.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: WhatIsFeatureEngineering,
   },
 ];
 
