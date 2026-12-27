@@ -1,0 +1,155 @@
+import { Callout } from '@/components/Callout';
+
+Every website you have used has run experiments on you. The button you clicked might have been blue for half the visitors and green for the other half. The headline you read might have been one of three versions. The checkout page might have had one fewer field, and someone, somewhere, measured whether that changed how many people finished buying. This is A/B testing: the quiet, relentless science behind most of the internet's design decisions.
+
+It sounds simple — show two versions, see which wins — and the simplicity is deceptive. Done well, A/B testing is one of the most reliable ways to improve a product. Done carelessly, it produces confident answers that are wrong, and teams ship changes that make things worse while believing the data proved otherwise. This guide explains how the method actually works: the statistics underneath it, the mistakes that invalidate it, and the discipline that makes its answers trustworthy.
+
+<Callout title="The short version" tone="green">
+A/B testing compares two versions of the same thing by splitting visitors randomly and measuring a single outcome. Random assignment is what makes the comparison fair. You need a pre-decided sample size, a single primary metric, and the patience not to peek at results early. Most failed experiments fail on discipline, not on mathematics.
+</Callout>
+
+## The idea in one paragraph
+
+An A/B test — also called a split test or a randomized controlled trial — takes a single change and tests it against the current version. Half the visitors, chosen at random, see the original (the *control*, or A). The other half see the new version (the *variant*, or B). Everything else is identical: the same traffic, the same time period, the same offer. The only difference between the two groups is the change being tested. So if the groups behave differently, the change is the most plausible cause.
+
+That last sentence is the whole point, and it is why random assignment matters. If you let people choose which version they see, or if you show version A in the morning and version B in the afternoon, the groups will differ in ways that have nothing to do with your change. Morning visitors might be commuters on phones; afternoon visitors might be office workers on desktops. Random assignment is the mechanism that makes the two groups comparable, and comparability is the entire foundation of the method.
+
+The method is borrowed from medicine, where randomized controlled trials have been the gold standard for testing treatments since the 1940s. The web adopted it because the internet made randomization cheap: splitting traffic costs nothing, and every click is recorded automatically. What once required a hospital and a statistician now requires a few lines of code and a dashboard.
+
+## What you are actually testing
+
+Every A/B test begins with a hypothesis, and writing it down before the test starts is the first discipline. A good hypothesis has three parts: the change, the expected effect, and the reason.
+
+- *If we shorten the signup form from six fields to three, then more visitors will complete signup, because each additional field is a chance to abandon the form.*
+- *If we move the price to the top of the product page, then fewer visitors will add to cart, because the price anchors their decision before they have seen the value.*
+
+The "because" matters. A test without a reason is a lottery ticket: if it wins, you will not know why, and you will not know whether the win will repeat. A test with a reason teaches you something even when it loses, because a failed hypothesis is information about how your users actually think.
+
+You also need one primary metric — the single number the test is judged by. It might be the conversion rate (the share of visitors who complete the desired action), revenue per visitor, or clicks on a particular button. Secondary metrics can be watched, but they cannot decide the test, because watching many metrics at once multiplies the chance that one of them looks significant by luck alone. Pick the metric before the test starts, write it down, and judge the test by it.
+
+| Term | Meaning | Example |
+| --- | --- | --- |
+| Control (A) | The current version | The existing blue checkout button |
+| Variant (B) | The new version | A green checkout button |
+| Conversion rate | Share of visitors who complete the goal | 3 in 100 visitors buy |
+| Primary metric | The one number that decides the test | Purchases per visitor |
+| Sample size | How many visitors the test needs | Decided before launch |
+| Significance level | The false-positive rate you accept | Usually 5% |
+
+## Randomization: the quiet hero
+
+Random assignment is so fundamental that it is easy to undervalue. It is the only thing standing between an experiment and a mess of confounded comparisons.
+
+Randomization works because it distributes everything you *cannot* see — device, mood, wealth, urgency, time zone, weather — evenly between the two groups, in the long run. You do not need to know what those factors are. Randomness handles them. That is its magic: it controls for confounders you have never thought of.
+
+But randomization has to be done properly. A few rules:
+
+- **Randomize per visitor, not per visit.** If the same person sees version A on Monday and version B on Tuesday, they are not two independent data points — they are one confused person. Assign each visitor a version and keep them in it for the whole test, usually with a cookie or an account flag.
+- **Randomize at the right moment.** The assignment should happen when the visitor first encounters the thing being tested, not earlier, or you will count people who never saw either version.
+- **Check the split.** Before reading results, check that the two groups are roughly equal in size and similar in their basic characteristics. A 60/40 split when you expected 50/50 is a warning that something in the assignment is broken, and any result from that test is suspect. Experienced teams run this check — called a sample ratio mismatch test — as a routine first step.
+
+The most common randomization failure is subtler: the test changes something that *itself* affects who is counted. If version B loads slower, fewer of its visitors may reach the page where the metric is measured, and the groups you compare are no longer random. This is called selection bias, and it is why the metric should be measured on everyone who was assigned, not only on those who reached a particular step.
+
+## Sample size and the patience problem
+
+The question every team asks is: how long should the test run? The answer is: until it has collected enough visitors to detect the effect you care about — and that number must be decided *before* the test starts.
+
+Sample size depends on three things: your current conversion rate, the smallest improvement worth caring about, and how certain you want to be. A site converting at 2% that wants to detect a 10% relative improvement needs far more visitors than a site converting at 20% looking for a 50% improvement. There are calculators for this, and the numbers are often uncomfortably large: detecting small effects on low-traffic sites can take weeks.
+
+This is where the most famous A/B testing mistake lives: **peeking**. A team launches a test, checks the dashboard on day two, sees version B ahead with a promising-looking result, and ships it. The problem is that early results are noisy. With few visitors, random fluctuation can easily make one version look better. Checking repeatedly and stopping the moment the result looks good is like flipping a coin until it comes up heads and declaring the coin biased — the more chances you give luck, the more likely it is to produce a flattering accident.
+
+The discipline is simple and painful: decide the sample size in advance, run the test until it reaches it, and do not stop early because the numbers look good. If you must look, look without acting. The teams that follow this rule get fewer "wins", but the wins they get are real.
+
+```python
+# The peeking problem, in miniature: simulate a test where
+# both versions are actually identical, and check the result
+# after every 100 visitors. Random noise alone will sometimes
+# produce a "significant" looking lead — which is why you
+# must decide the sample size before you start, not during.
+import random
+
+def simulate(checks=20, per_check=100):
+    a_wins = b_wins = 0
+    for _ in range(checks):
+        a_wins += sum(random.random() < 0.05 for _ in range(per_check))
+        b_wins += sum(random.random() < 0.05 for _ in range(per_check))
+        if abs(a_wins - b_wins) > 8:
+            return f"After {(a_wins + b_wins)} visitors: " \
+                   f"A={a_wins}, B={b_wins} — looks like a winner, " \
+                   "but both versions are identical."
+    return "No false alarm this time — but run it again and one appears."
+
+print(simulate())
+```
+
+## Significance, p-values, and what they really mean
+
+When a test finishes, the question is whether the difference between the groups is real or just noise. The standard tool is a statistical significance test, and its most famous output is the p-value.
+
+A p-value answers a narrow question: *if the two versions were actually identical, how likely would we be to see a difference at least this large by chance alone?* A p-value of 0.03 means that, in a world where the change does nothing, a difference this big would appear about 3% of the time. The convention is to call results "significant" when the p-value falls below 0.05 — a 5% false-positive rate.
+
+That convention is widely misunderstood. A p-value of 0.04 does not mean there is a 96% chance the change works. It does not mean the change is important. And a non-significant result does not mean the change does nothing — it may mean the test was too small to see the effect. Significance is a statement about the evidence, not about the size or the value of the effect.
+
+This is why experienced teams report the effect size alongside the p-value: *version B converted at 5.4% versus 5.0% for the control, a relative lift of 8%, with a p-value of 0.03.* The lift tells you whether the change is worth shipping; the p-value tells you whether to believe the lift. A statistically significant improvement of 0.1% is not worth the engineering cost of shipping it. A large improvement with a p-value of 0.08 might be worth running longer.
+
+There is also the matter of multiple comparisons. If you test five variants against one control, or watch ten metrics, the chance that *something* looks significant by luck grows with every additional comparison. With twenty metrics at a 5% threshold, you should expect one false positive even when nothing works. The fixes are to limit the number of variants, to pick one primary metric, and to apply corrections — the simplest being to divide your threshold by the number of comparisons you are making.
+
+## The pitfalls that invalidate tests
+
+A surprising number of A/B tests produce garbage, and the causes are usually mundane:
+
+- **Running during an unusual period.** A test that runs over a holiday, a sale, or a viral moment measures that moment, not your change. Run tests over at least one full weekly cycle, so weekday and weekend behaviour are both represented.
+- **Testing on a tiny audience.** If your site gets a few hundred visitors a week, most tests will never reach significance. Low-traffic sites are better served by qualitative research — watching users, talking to them — than by statistics that cannot see.
+- **The novelty effect.** A new design often wins at first simply because it is new and noticeable, then fades as users get used to it. A test that runs for two days can mistake novelty for improvement. Longer tests let the novelty wear off.
+- **Interacting changes.** If another team ships a change to the same page during your test, your result measures the combination, not your change alone. Coordinate test schedules, and avoid overlapping tests on the same surface.
+- **Simpson's paradox.** An effect that appears in the aggregate can reverse inside subgroups — version B wins overall but loses on both mobile and desktop separately, because the mix of visitors differs. Always check results by segment, especially by device.
+- **Ignoring the metric that matters.** A change that increases clicks but decreases purchases is not a win. Guardrail metrics — revenue, retention, load time — should be watched alongside the primary metric, and a test that harms a guardrail should not ship even if its primary metric improves.
+
+## Beyond A/B: when two versions are not enough
+
+A/B testing is the simplest form of experimentation, but the family is larger:
+
+- **A/B/n tests** compare several variants at once. They are useful when you have genuinely different ideas, but each additional variant splits the traffic further and lengthens the test.
+- **Multivariate tests** change several elements simultaneously to find the best combination. They need far more traffic, because the number of combinations grows quickly.
+- **Sequential tests** use methods that allow peeking without inflating the false-positive rate, by spending the statistical budget gradually. They are more complex to set up, but they suit teams that need answers fast.
+- **Bandit algorithms** shift traffic toward the winning version as evidence accumulates, rather than waiting for a fixed sample size. They trade some statistical rigour for speed, and they are popular for things like headline selection where the cost of a wrong choice is low.
+
+The right method depends on the stakes. A button colour is a low-stakes question, and a quick test is fine. A pricing change is high-stakes, and it deserves a carefully powered test, a long run, and a look at revenue and retention, not just clicks.
+
+## Building a culture that trusts experiments
+
+The mechanics of A/B testing fit on a single page. The hard part is organisational. Experiments only work when the people running them accept what the results say, including when the results are inconvenient.
+
+The first cultural rule is that **the hypothesis owner does not decide the outcome**. The person who designed the new version is the least qualified to judge whether it won, because they want it to win. Separating the roles — one person proposes, the test decides — removes the temptation to re-read the numbers until they flatter the proposal.
+
+The second rule is to **record every test, including the failures**. Teams that only remember their wins slowly develop a mythology about what works: "green buttons always win", "shorter forms always win". A shared experiment log, with the hypothesis, the result, and what was learned, turns individual tests into institutional memory. It also prevents the same failed idea from being tested three times by three different teams.
+
+The third rule is to **let small tests run and big tests wait**. Not every idea deserves a full experiment. A typo fix, a broken link, an accessibility repair — these should simply ship. Experiments are for decisions where the answer is genuinely uncertain and the stakes justify the wait. A team that A/B tests everything ends up testing nothing well, because its attention is spread across dozens of underpowered tests that never reach significance.
+
+Finally, remember that an experiment is a measurement instrument, not a substitute for judgement. A test can tell you that version B converts better; it cannot tell you whether the change is honest, whether it respects your users, or whether it fits the product you want to build. A dark pattern that tricks people into clicking will often "win" an A/B test, and shipping it anyway is a decision about values, not statistics. The numbers inform the choice. They do not make it.
+
+## Frequently asked questions
+
+**How long should an A/B test run?**
+Until it reaches the sample size you calculated before launch, and for at least one full week so weekday and weekend behaviour are both included. Two weeks is a common default. If the required sample size would take months, the effect you are chasing is probably too small to matter.
+
+**Can I stop a test early if one version is clearly winning?**
+Only if you planned for it — using a sequential testing method that accounts for early stopping. Stopping a standard test because the numbers look good inflates the false-positive rate dramatically. The discipline of waiting is the price of trustworthy answers.
+
+**What if the result is not significant?**
+It means the test did not produce enough evidence to distinguish the versions. The change might do nothing, or the test might have been too small. Either way, the honest answer is "we don't know", and the change should not ship on the strength of that test.
+
+**Do I need a statistics degree to run A/B tests?**
+No, but you need to understand three ideas: random assignment, pre-decided sample size, and the difference between statistical significance and practical importance. The tools handle the arithmetic; the judgement is yours.
+
+**Why do so many A/B tests "win" and then disappoint in production?**
+Usually because of peeking, novelty effects, or testing during an unusual period. A win that disappears after launch was probably never real — it was noise, or a temporary reaction to something new.
+
+**Is A/B testing the same as user research?**
+No, and they answer different questions. A/B testing tells you *which* version performs better. User research — interviews, observation, usability tests — tells you *why*. The strongest teams use both: research to generate ideas, experiments to verify them.
+
+## The bottom line
+
+A/B testing is not a way to make decisions for you. It is a way to make your decisions honest. The method is simple — randomize, measure, wait — and the difficulty is entirely in the discipline: writing the hypothesis first, picking one metric, calculating the sample size, and resisting the urge to peek. Skip any of those steps and the test will happily give you an answer; it just will not be a true one.
+
+The teams that get the most from experimentation are not the ones that run the most tests. They are the ones that trust their results, because they ran them properly, and that learn from the losses as much as the wins. A failed test is not a wasted test: it is a hypothesis disproved, and a disproved hypothesis is knowledge. Run fewer tests, run them well, and let the evidence — not the loudest opinion in the room — decide what ships.

@@ -1,0 +1,144 @@
+import { Callout } from '@/components/Callout';
+
+Stand at the edge of a cliff in a modern video game and look down. Waterfalls tumble into a valley far below, trees sway in the wind, clouds drift across a sun that is slowly setting, and somewhere behind you a bird takes off with a startled cry. None of it is real, and all of it was computed — sixty times a second — by a piece of software called a game engine. A game engine is not a game. It is the machinery underneath the game: the renderer that paints the world, the physics system that decides what falls and what bounces, the audio system that places a footstep behind your left ear, the scripting system that makes a character react when you open a door. Developers build the world; the engine makes it live.
+
+The first game engines were not sold or shared at all. In the early 1990s, id Software built the engine behind Doom and then, in a move that reshaped the industry, licensed it to other studios. Suddenly a small team could buy the hard parts — the rendering, the networking, the level tools — and spend its energy on the game itself. That idea became an industry. Today, two engines dominate the market: Unity, which powers a huge share of mobile and indie games, and Unreal Engine, which drives many of the biggest blockbusters. Around them sits a constellation of smaller engines and in-house systems, each tuned to a particular kind of game. But beneath the branding, they all solve the same problems, and those problems are some of the most interesting in all of computing — because a game engine must do, in sixteen milliseconds, what a film studio takes hours to do for a single frame.
+
+## The game loop: sixty frames a second, forever
+
+Everything in a game engine revolves around one idea: the game loop. It is a cycle that repeats as fast as the hardware allows, usually sixty times a second, and each pass through the loop does three things. First, it reads input — the keyboard, the mouse, the controller, the touch screen — and updates the state of the world in response. Second, it simulates: characters move, physics runs, animations advance, artificial intelligence decides what the enemies will do. Third, it renders: the current state of the world is drawn to the screen. Then the loop begins again.
+
+The hard part is the deadline. At sixty frames per second, each pass through the loop has about 16.7 milliseconds to finish everything — input, simulation, and rendering combined. Miss the deadline and the frame arrives late; miss it repeatedly and the game stutters. This fixed budget shapes every decision in engine design. A film renderer can spend hours on one frame and use any technique it likes. A game engine must produce a believable image in a few milliseconds, so it cheats — constantly, cleverly, and in ways the player never notices. Most of the techniques in this post are cheats of one kind or another: ways to make the world look richer than the computation actually supports.
+
+The loop also has to cope with the fact that different machines run at different speeds. The classic solution is the fixed timestep: the simulation advances in small, constant steps — say, one one-hundred-and-twentieth of a second at a time — while rendering happens as fast as it can. If the machine is fast, the renderer draws more frames; if it is slow, it draws fewer. The simulation itself stays consistent, so a jump that clears a gap on a fast computer also clears it on a slow one. This separation of simulation from rendering is one of the most important architectural decisions in any engine, and getting it wrong produces games that play differently on different hardware — a bug players notice immediately.
+
+<Callout title="16.7 milliseconds is the whole game" tone="green">
+At 60 frames per second, an engine has roughly sixteen milliseconds to read input, simulate physics, update AI, and draw the entire world. Every system in the engine exists to fit inside that budget — which is why game engines are masters of the clever shortcut: precomputing what can be precomputed, reusing what can be reused, and faking whatever the eye will not catch.
+</Callout>
+
+## The scene graph: organizing a world
+
+A game world is made of things: characters, trees, buildings, weapons, lights, cameras, invisible triggers. An engine needs a way to organize them, and the standard answer is a scene graph — a tree in which every object has a parent and children. A character's hand is a child of the arm, which is a child of the body; move the body and the hand follows automatically, because its position is stored relative to its parent. This hierarchy makes animation and attachment natural: a sword held in a hand moves with the hand, a hat sits on a head, a wheel turns with a car.
+
+Modern engines often replace the strict tree with a more flexible idea: the entity-component-system, or ECS. In an ECS, a game object is just an entity — an ID number — and its behavior comes from the components attached to it: a position component, a mesh component, a health component, an AI component. Systems then process all entities that have a given set of components. The advantage is performance and flexibility: components can be added or removed at runtime, and systems can process thousands of entities in tight, cache-friendly loops.
+
+Whatever the organization, the engine also needs to decide what not to draw. A world might contain a million objects, but the camera only sees a fraction of them. Frustum culling discards everything outside the camera's field of view before it reaches the renderer. Occlusion culling goes further: if a building completely hides the street behind it, the street is not drawn either. Level-of-detail systems swap distant objects for simpler versions — a tree far away becomes a handful of triangles, or even a flat picture of a tree — because at that distance the eye cannot tell the difference. These are all cheats, and they are what make large worlds possible.
+
+## Rendering: turning triangles into pictures
+
+The heart of every game engine is the renderer, and the renderer's raw material is the triangle. Every object in a game — a character, a car, a mountain — is built from triangles, thousands or millions of them, joined into meshes. The renderer's job is to turn those triangles into colored pixels, and it does so through a pipeline that has been refined over thirty years.
+
+The pipeline begins with the mesh data, which lives on the graphics card. Each vertex — each corner of a triangle — carries a position in three-dimensional space, a normal vector describing which way the surface faces, and texture coordinates that say which part of an image to paint onto it. A vertex shader transforms these positions from the object's local space into the camera's view, and then into screen space. The triangles are then rasterized: the graphics card works out which pixels on the screen each triangle covers. Finally, a fragment shader runs for every pixel, deciding its color based on the texture, the lighting, and the material properties of the surface.
+
+Lighting is where the artistry lives. Real light bounces around a scene in complex ways, and simulating that exactly is far too slow for a game. So engines approximate. The classic approach is the Phong model and its descendants: ambient light that fills everywhere, diffuse light that depends on the angle between the surface and the light source, and specular highlights that make surfaces shine. Modern engines use physically based rendering, or PBR, which models materials with properties like roughness and metalness, and computes lighting in a way that stays plausible under different conditions — a metal sword and a wooden table respond to the same sunset differently, because their material properties differ. The result is not physically exact, but it is consistent, and consistency is what makes a scene feel real.
+
+Shadows are another cheat with a long history. The standard technique is shadow mapping: the engine renders the scene from the point of view of the light, recording the distance to the nearest surface at each point. Then, when rendering from the camera, it checks whether each pixel is farther from the light than the recorded distance — if so, something is in the way, and the pixel is in shadow. It is a clever trick, and it produces the soft, convincing shadows that make a scene feel grounded. More recent hardware adds ray tracing, which follows the actual paths of light rays — but even ray tracing in games is a hybrid, used sparingly for reflections and shadows while the bulk of the image is still rasterized the traditional way.
+
+| Technique | What it does | Cost | Used for |
+| --- | --- | --- | --- |
+| Rasterization | Turns triangles into pixels | Fast | Almost everything on screen |
+| Shadow mapping | Pre-renders depth from the light's view | Moderate | Shadows |
+| Physically based rendering | Materials with roughness and metalness | Moderate | Realistic lighting |
+| Ray tracing | Follows real light paths | Expensive | Reflections, shadows, global light |
+| Level of detail | Swaps distant objects for simpler ones | Cheap | Large worlds |
+| Occlusion culling | Skips objects hidden behind others | Cheap | Cities, interiors |
+
+Textures deserve a mention of their own. A texture is an image painted onto a mesh, and it carries most of the visual detail in a game — the grain of wood, the rust on metal, the bricks of a wall. But textures do more than color. A normal map is a texture that encodes the direction each point on a surface faces, which lets a flat wall look as though it has bumps and grooves without adding any triangles.
+
+## Physics: faking the real world convincingly
+
+A game world that looks right but behaves wrong feels broken instantly. If a crate floats in the air, or a character walks through a wall, the illusion collapses. The physics engine exists to prevent that, and it does so by simulating a simplified version of reality — simplified enough to run in a few milliseconds, but faithful enough to feel right.
+
+The core of game physics is the rigid body: an object with a position, a velocity, a mass, and a shape. Each frame, the engine applies forces — gravity pulls things down, a character's jump applies an upward impulse — and integrates the motion to find new positions. Then comes collision detection, which is where most of the work lives. Checking every object against every other object would be far too slow, so the engine first does a broad phase: it divides the world into a grid or a tree structure and only considers pairs of objects that are near each other. Then a narrow phase checks whether those pairs actually overlap, using simplified shapes — boxes, spheres, capsules — rather than the detailed visible meshes. Finally, a solver resolves the collisions, pushing objects apart and applying bounces and friction.
+
+Real physics is continuous; game physics is discrete, stepping forward in small chunks of time. This creates a classic problem: a fast-moving bullet can pass straight through a thin wall between one step and the next, because at no sampled moment was it actually inside the wall. The fix is continuous collision detection for fast objects, or simply making the steps smaller. Another problem is stability: a tower of crates that is perfectly balanced in reality can jitter and collapse in a game if the solver is not careful. Engine developers spend enormous effort on these edge cases, because a physics glitch is one of the most visible bugs a game can have — and one of the most entertaining, which is why physics bugs feature so heavily in highlight reels.
+
+Soft bodies, cloth, and fluids are the frontier. A character's cloak fluttering in the wind, water sloshing in a barrel, a rope swinging — these are much harder than rigid boxes, because the object deforms as it moves. Modern engines handle them with simplified models: cloth as a grid of points connected by springs, water as a height field or a set of particles.
+
+## Animation, audio, and the illusion of life
+
+Movement is what separates a game world from a diorama, and animation is how it is produced. The simplest form is keyframe animation: an artist defines the pose of a character at certain moments, and the engine interpolates between them. More powerful is skeletal animation, where a character is built around a skeleton of bones, and the mesh deforms as the bones move. Walk cycles, jumps, attacks — all of these are skeletal animations, and blending between them smoothly is an art in itself. A character who switches from running to jumping without a visible snap is the result of careful blending code.
+
+Motion capture has transformed the field: actors in suits covered with markers perform the movements, cameras record the markers, and the data is applied to the character's skeleton. The result is movement with the subtle weight and hesitation of a real body. Procedural animation goes the other way: instead of playing back recorded motion, the engine computes it. A character's feet are placed on uneven ground by inverse kinematics — the engine works out the joint angles needed to put the foot at the right spot, rather than the other way around.
+
+Audio is often the most underrated part of an engine, and it does an extraordinary amount of work. A 3D audio system places sounds in space: a footstep behind you sounds behind you, a voice echoes differently in a cave than in a field, a distant explosion is muffled and delayed. Engines use spatialization to achieve this, adjusting volume, delay, and frequency based on the position of the sound relative to the player. And because audio is cheap compared to graphics, it punches far above its weight in making a world feel real.
+
+## Artificial intelligence: the other characters
+
+The non-player characters — enemies, allies, bystanders — are controlled by the engine's AI systems, and good game AI is less about intelligence than about believability. An enemy that always makes the perfect decision is not fun to play against; an enemy that behaves like a person, with limited perception and plausible mistakes, is.
+
+The workhorse of game AI is the state machine: an enemy is in a state — patrolling, alerted, chasing, attacking, fleeing — and moves between states according to rules. A guard who hears a noise becomes suspicious and investigates; if he sees the player, he chases; if he loses the player, he searches for a while and then returns to patrol. Behavior trees generalize this idea into a tree of decisions that can express much more complex behavior, and they are the standard tool in modern engines. Pathfinding, usually the A* algorithm on a navigation mesh, lets characters find their way around obstacles to a target.
+
+None of this is the kind of AI that plays chess or writes essays. Game AI is about performance within a tiny budget — a few milliseconds per frame for all the characters combined — and about producing behavior that is readable to the player. When an enemy does something stupid, the player should be able to understand why, because the enemy's behavior follows rules the player can learn. That readability is a design goal, not a limitation.
+
+```cpp
+// A tiny state machine: the entire "brain" of a patrolling guard.
+// Each frame, the engine calls update() and the guard acts
+// according to its current state — nothing more, nothing less.
+
+enum class GuardState { Patrol, Suspicious, Chase, Search };
+
+struct Guard {
+    GuardState state = GuardState::Patrol;
+
+    void update(float dt, const World& world) {
+        switch (state) {
+            case GuardState::Patrol:
+                follow_waypoints(dt);
+                if (world.heard_noise())  state = GuardState::Suspicious;
+                if (world.can_see_player()) state = GuardState::Chase;
+                break;
+            case GuardState::Suspicious:
+                walk_toward(world.last_noise_position(), dt);
+                if (world.can_see_player()) state = GuardState::Chase;
+                if (arrived()) state = GuardState::Search;
+                break;
+            case GuardState::Chase:
+                chase_player(dt);
+                if (!world.can_see_player()) state = GuardState::Search;
+                break;
+            case GuardState::Search:
+                search_area(dt);
+                if (world.can_see_player()) state = GuardState::Chase;
+                if (search_timed_out()) state = GuardState::Patrol;
+                break;
+        }
+    }
+};
+```
+
+## Scripting, tools, and the editor
+
+A game engine is also a tool for making games, and the editor is where most of the work happens. The editor is where designers place objects in the world, paint terrain, lay out levels, set up lighting, and wire up the events that make the game respond: open this door when the player picks up the key, play this sound when the player enters the room, spawn enemies when the player crosses this line.
+
+Scripting is the language designers use to describe behavior. Unity uses C#, Unreal uses C++ with its Blueprint visual scripting system — a node-based language where designers connect boxes with wires instead of writing code. Blueprints let non-programmers build complex behavior, and they are one of the reasons Unreal is popular with small teams. Underneath, the engine exposes an API: functions to spawn objects, play sounds, move characters, save the game.
+
+## Networking and multiplayer
+
+A single-player game is a self-contained world. A multiplayer game is many worlds that must agree with each other, and networking is the problem of keeping them in sync despite the fact that information takes time to travel. The core difficulty is latency: a message from your computer to the server and back takes tens of milliseconds at best, and hundreds at worst.
+
+The standard solution is the client-server model with prediction. Your game does not wait for the server to confirm your movement; it predicts it locally, so the game feels responsive, and then corrects itself if the server disagrees. Other players' positions are interpolated — smoothed between the updates that arrive — so they do not jump around. The server is the authority: it decides what actually happened, which is what prevents cheating, or at least makes it harder. Lag compensation rewinds the server's view of the world to the moment a player fired, so that a shot that looked like a hit on the shooter's screen counts as a hit even though the target has moved since.
+
+## Why engines matter beyond games
+
+Game engines were built for entertainment, but their technology has spread far beyond it. Architects walk clients through buildings that do not exist yet, rendered in real time by Unreal Engine. Car manufacturers design interiors in virtual reality powered by game renderers. Film studios use engines for virtual production, projecting computer-generated environments onto LED screens behind the actors so the lighting on their faces is real. Medical students practice surgery in simulations built on Unity. The reason is simple: a game engine is the best real-time simulation and rendering technology that exists, and once it exists, people find uses for it that its creators never imagined.
+
+## Frequently asked questions
+
+**What is the difference between a game engine and a game?**
+The engine is the reusable machinery — rendering, physics, audio, scripting, tools. The game is the content built on top of it: the levels, characters, story, and rules. Two very different games can share the same engine, just as two very different houses can share the same foundation.
+
+**Do I need to know how to code to use a game engine?**
+Not necessarily. Visual scripting systems like Unreal's Blueprints let you build behavior without writing code, and modern editors are designed for artists and designers as well as programmers. But serious game development rewards programming skill, and the most flexible work still happens in code.
+
+**What is the hardest part of building a game engine?**
+Most engine developers would say the same thing: not any single system, but making all of them work together inside the frame budget, on hardware ranging from a phone to a high-end PC, without bugs. An engine is a hundred systems in a trench coat, and the integration is the product.
+
+**Will AI replace game engines?**
+No — AI is becoming a tool inside engines, generating textures, animations, and even levels, but the engine's job is to simulate and render a world in real time, and that job remains. What AI changes is how much of the content humans have to make by hand.
+
+## The bottom line
+
+A game engine is a machine for pretending, built to a deadline of sixteen milliseconds. It organizes the world into entities and components, turns triangles into pictures through a rendering pipeline full of clever approximations, fakes physics well enough to feel real, animates characters with skeletons and motion capture, places sound in three-dimensional space, and gives the other characters just enough intelligence to be believable opponents and companions. It does all of this sixty times a second, on hardware that ranges from a phone in a pocket to a console under a television.
+
+That is why engines matter. They are not just game technology; they are the most advanced real-time simulation technology we have, and they are spreading into film, architecture, medicine, and design. The next time you stand on a cliff edge in a game and watch the sun set over a valley that does not exist, remember what is happening underneath: a loop, running sixty times a second, painting a world out of triangles and light, and doing it fast enough that you forget it is a trick at all. The best engines are the ones you never notice — and that invisibility is the hardest engineering achievement of all.

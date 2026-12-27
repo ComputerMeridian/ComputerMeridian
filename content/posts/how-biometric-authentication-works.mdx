@@ -1,0 +1,123 @@
+import { Callout } from '@/components/Callout';
+
+Every morning, millions of people unlock their phones without typing a thing. A thumb rests on a sensor for half a second, or a face glances at a camera, and the device opens as if it recognized an old friend. It feels like magic, and in a sense it is — but it is magic built on a century of biology, decades of signal processing, and some very clever mathematics. Biometric authentication is the art of proving you are you using the body itself: the ridges on your fingertip, the geometry of your face, the pattern of your iris, the sound of your voice. Unlike a password, you cannot forget your body. Unlike a key, you cannot leave it at home. And unlike both, you cannot change it if someone steals it — which is exactly why the details matter so much.
+
+The idea is older than computers. Fingerprints have been used to sign documents in China for more than a thousand years, and police forces began cataloguing them systematically in the late nineteenth century, after the work of Francis Galton showed that no two fingerprints are alike — not even those of identical twins. What changed in the last twenty years is that the matching moved from ink and paper to silicon and software, and from police stations to pockets. Today, biometrics guard bank accounts, border crossings, office doors, and hospital records. The question is no longer whether the technology works, but how it works, where it fails, and how to use it wisely.
+
+## What "you are you" actually means to a computer
+
+A computer cannot see a fingerprint the way a human does. It cannot admire the graceful curve of a whorl or notice that a scar interrupts a ridge. Instead, it turns the body into numbers. This transformation — from flesh to mathematics — is the heart of every biometric system, and it happens in four stages.
+
+First comes capture: a sensor records a raw image or signal. A fingerprint sensor photographs the ridges and valleys of your fingertip, or measures the tiny electrical differences between ridge and valley. A camera records your face in visible light or infrared. A microphone records your voice. The quality of this capture sets a ceiling on everything that follows; a dirty sensor or a dark room produces a poor sample, and no amount of clever software can fully recover what was never recorded.
+
+Second comes processing, where the raw signal is cleaned up: the image is sharpened, the background is removed, the face is located and aligned, the voice is separated from the noise. Third comes feature extraction, where the system finds the distinctive points that make you different from everyone else — the places where a fingerprint ridge ends or splits, the distances between landmarks on a face, the frequencies that characterize a voice. These features are distilled into a compact mathematical representation called a template.
+
+Fourth comes matching, where a fresh template is compared against the stored one. The system computes a similarity score and compares it with a threshold. Above the threshold, the door opens; below it, it stays shut. And here is the first deep truth of biometrics: the comparison is never exact. Your finger is never in precisely the same position twice. Your face changes with lighting, expression, age, and a new haircut. So the system does not ask "is this identical?" It asks "is this close enough?" And "close enough" is a decision with consequences, because every threshold trades one kind of error against another.
+
+<Callout title="Your body is not a password" tone="orange">
+A password can be changed after a breach. A fingerprint cannot. That single fact shapes everything about how biometric data should be stored: never as a raw image, ideally never leaving the device at all, and always protected so that a stolen template cannot be turned back into your finger. If a system stores your actual fingerprint photo on a server, that is a design flaw, not a feature.
+</Callout>
+
+## Fingerprints: ridges, minutiae, and liveness
+
+A fingerprint is a map of ridges and valleys on the fingertip, formed before birth and — barring deep injury — unchanged for life. The patterns fall into three broad families: loops, whorls, and arches. Loops, where ridges enter from one side, curve around, and exit on the same side, are the most common, appearing on roughly six in ten fingers. Whorls, circular or spiral patterns, account for about three in ten. Arches, where ridges rise gently in the middle like a hill, are the rarest.
+
+But the overall pattern is only the beginning. What makes a fingerprint unique is the fine detail: the minutiae. These are the points where a ridge ends abruptly, where one ridge splits into two, where a short ridge sits alone, where two ridges merge. A typical fingerprint contains dozens of minutiae, and their positions and angles form a pattern that is effectively unique. When a sensor enrolls your finger, it records the locations and directions of these points. When you unlock your phone later, it extracts the minutiae from the new scan and checks how many line up with the stored set, allowing for small shifts and rotations.
+
+Modern phone sensors capture fingerprints in different ways. Capacitive sensors, the most common kind in phones, measure the tiny electrical differences between ridges (which touch the sensor) and valleys (which leave a small air gap). They are fast and cheap, but they can struggle with wet or very dry fingers. Optical sensors photograph the finger with light, and under-display versions shine light through the screen itself. Ultrasonic sensors send sound waves into the finger and listen for the echoes, which lets them see below the surface — through a thin layer of water or grime, and even into the pores of the skin. Each approach trades cost, speed, and robustness differently.
+
+There is also a darker problem: fingerprints are left everywhere. You leave them on glasses, door handles, and phone screens. A high-resolution photograph of a fingerprint can, in principle, be turned into a fake finger. This is why modern systems add liveness detection: they check that the thing touching the sensor is alive. Capacitive sensors detect the electrical properties of living skin. Ultrasonic sensors look for blood flow beneath the surface. Some systems measure the subtle pulse in the fingertip. The goal is to make a printed copy or a silicone mould fail, even if it reproduces the ridge pattern perfectly. The arms race between spoofing and liveness detection is ongoing, and it is one of the reasons biometric security is never a finished product.
+
+| Sensor type | How it captures | Strengths | Weaknesses |
+| --- | --- | --- | --- |
+| Capacitive | Electrical difference between ridges and valleys | Fast, cheap, mature | Struggles with wet or very dry skin |
+| Optical | Photographs the fingertip | Simple, works through glass | Can be fooled by high-resolution copies |
+| Ultrasonic | Sound waves map ridges and pores | Sees below the surface, works when wet | More expensive, slower |
+| Thermal | Heat differences across the finger | Hard to spoof with a cold copy | Rare, sensitive to temperature |
+
+## Faces: from landmarks to deep learning
+
+Face recognition has a longer and messier history than fingerprinting, because faces are far more variable than fingertips. The same person looks different in morning light and evening light, smiling and frowning, clean-shaven and bearded, twenty and sixty. Early systems in the 1990s and 2000s measured a set of geometric landmarks — the distance between the eyes, the width of the nose, the shape of the jawline — and compared those numbers. They worked in controlled conditions and failed in the real world, where a shadow or a tilt could change the measurements entirely.
+
+The modern approach is completely different. Instead of hand-picking features, a neural network learns its own representation. During training, the network is shown millions of faces and learns to map each one to a point in a high-dimensional space — an embedding — such that photos of the same person land close together and photos of different people land far apart. When you enroll your face, the system computes your embedding and stores it. When you unlock your phone, it computes a new embedding from the camera image and measures the distance between the two points. Close enough, and the phone opens.
+
+The sensor matters enormously. The most secure phone face unlock systems do not rely on an ordinary camera. They project a grid of thousands of infrared dots onto your face and measure how the pattern deforms across the curves of your nose, cheeks, and forehead, building a three-dimensional depth map. A photograph is flat; a depth map is not. This is why a printed photo or a video played on another phone cannot fool a good depth-based system, while a simple camera-based system sometimes can. Some systems add a flood illuminator that bathes the face in infrared light, so the system works in complete darkness — a detail that matters when you unlock your phone in bed at night.
+
+Liveness detection for faces has become its own subfield. Systems look for eye blinks, subtle head movements, the texture of real skin versus a screen, and the way light reflects off a three-dimensional face. The most determined attacks use high-quality 3D masks or deepfake video, and the defense is a combination of depth sensing and infrared imaging. No system is perfect, but the gap between a casual attack and a successful one has grown very wide.
+
+## Iris, voice, and the rest of the body
+
+Fingerprints and faces get the attention, but they are not the only biometrics in use. The iris — the colored ring around the pupil — has one of the most complex and stable patterns in the human body, with hundreds of distinctive features formed by random processes before birth. Iris recognition works at a distance and is extremely accurate, which is why it is used in border control and in some national identity programs. Its weakness is practical: it needs a good infrared camera and a cooperative subject looking in the right direction, which makes it awkward for a phone but excellent for a checkpoint.
+
+Voice recognition analyzes the physical shape of the vocal tract — the length of the throat, the shape of the mouth and nasal passages — as revealed in the frequencies of speech. It is convenient because every phone has a microphone, but it is also fragile: a cold changes your voice, background noise interferes, and a recording of your voice is easy to obtain. Voice is usually treated as a weaker biometric, suitable for low-stakes verification or as one factor among several.
+
+## The two numbers that decide everything
+
+Every biometric system is judged by two error rates, and understanding them is the key to understanding the whole field. The false acceptance rate, or FAR, is the probability that the system wrongly accepts an impostor — your twin, a stranger, a spoof. The false rejection rate, or FRR, is the probability that the system wrongly rejects the rightful owner — you, on a cold morning, with a wet finger and a new haircut.
+
+These two errors pull in opposite directions. Make the threshold stricter, and impostors fail more often — but so do you. Make it looser, and you glide in effortlessly — and so might someone else. The trade-off is usually drawn as a curve, and where a system sits on that curve depends on what it protects. A phone unlock is tuned for convenience: a false rejection is annoying, a false acceptance is unlikely to be catastrophic, because the attacker needs your physical phone. A border control system is tuned the other way: a false rejection means a human officer takes a second look, while a false acceptance could let the wrong person into a country.
+
+This is also why published accuracy claims need careful reading. A system that claims a false acceptance rate of one in a million sounds impressive — until you remember that it was measured in a laboratory, with clean sensors, cooperative subjects, and good lighting. Real-world performance is always worse, and it is worse unevenly: studies have repeatedly shown that face recognition systems perform less accurately on darker skin, on women, and on older people, because the training data under-represented those groups. This is not a small footnote. A system that fails more often for some people than others is not just less accurate; it is unfair, and when it is used for policing or hiring or border control, that unfairness has real consequences. The fix is not a better threshold but better data, better testing, and honest reporting of error rates broken down by demographic group.
+
+```python
+# The threshold trade-off, in miniature
+# A biometric matcher returns a similarity score; the system
+# accepts when the score is above the threshold.
+
+def authenticate(score, threshold):
+    return score >= threshold
+
+# Lowering the threshold: fewer false rejections, more false acceptances.
+# Raising the threshold: fewer false acceptances, more false rejections.
+# There is no threshold where both errors are zero — only a choice
+# about which error you would rather live with.
+```
+
+## Where the template lives
+
+Perhaps the most important question about any biometric system is not how accurate it is but where your template is stored. There are three broad answers, and they imply very different levels of risk.
+
+The safest answer is: on your device, in a dedicated secure chip, and nowhere else. Modern phones store fingerprint and face templates in a secure enclave — a separate processor with its own memory, isolated from the main operating system. The template never leaves the chip. When you unlock the phone, the matching happens inside the enclave, and the only thing that comes out is a yes or no. Even if the phone is stolen and its storage is copied, the template cannot be extracted. If a server is breached, there is nothing to steal, because the server never had it.
+
+The riskier answer is: on a server, in a central database. This is how many national identity programs and some workplace systems work, because they need to verify people at many different locations. A central database of fingerprints or faces is a spectacularly attractive target. If it is breached, the damage is permanent — millions of people cannot change their fingerprints. The best central systems store templates in encrypted form, and increasingly they store them as cancelable biometrics: the raw features are transformed with a one-way function, so that if the stored data leaks, it can be revoked and re-issued with a different transformation, like changing a password. But not all systems do this, and the ones that store raw images are a disaster waiting for a headline.
+
+The middle answer is: on a card or token you carry, like a passport chip or an employee badge. This keeps the data out of a central database while still allowing verification anywhere. It is a reasonable compromise, though it depends on the card being hard to copy and the reader being trustworthy.
+
+Whatever the architecture, the template should never be a raw image of your fingerprint or face. A good system stores a mathematical summary that cannot be reversed into the original — and if it can be reversed, the system was designed wrong.
+
+## Privacy, consent, and the law
+
+Biometric data is different from other personal data, and the law is beginning to treat it that way. In the European Union, the General Data Protection Regulation classifies biometric data used for identification as a special category of personal data, which means it cannot be processed without explicit consent or another strong legal basis, and the people whose data it is have the right to know what is stored and why. Several American states have their own biometric privacy laws, the best known being Illinois's Biometric Information Privacy Act, which requires written consent before collecting a fingerprint or face scan and gives individuals the right to sue when the rules are broken. It has already produced some of the largest privacy settlements in history.
+
+These laws exist because of a simple asymmetry: you can change a password, but you cannot change your face. A company that leaks passwords can force a reset; a company that leaks fingerprints has caused permanent harm. The practical advice follows from this. Before enrolling your biometrics in a new system, ask three questions. Where is the template stored — on my device, or on a server? Can I delete it, and will the deletion actually happen? And what happens if the system is breached? If the answers are vague, that is itself an answer.
+
+## When biometrics fail — and what to do instead
+
+Biometrics fail in ways passwords do not, and the failure modes are worth knowing. A fingerprint sensor cannot read a finger that is burned, scarred, or simply very dry in winter. Face recognition struggles with identical twins, with heavy makeup, with masks, and with the slow changes of aging — the face you enrolled at twenty is not the face you have at sixty. Some people have no usable fingerprints at all, because of manual work, skin conditions, or age. Any system that offers biometrics as the only way in is a system that will lock some people out.
+
+The standard answer is fallback: biometrics plus a PIN or password, with the PIN as the fallback when the sensor fails or after a restart. This is also a security feature, not just a convenience one: a strong fallback means a failed sensor never locks you out of your own device.
+
+The best practice for everyday use is straightforward. Use biometrics for convenience on your own devices, where the template stays in a secure enclave. Use a strong, unique password or PIN as the fallback, and keep it somewhere safe. Be cautious about enrolling your face or fingerprint in systems that store the data on a server — especially for non-essential services — and read the privacy policy before you do. Turn on liveness detection where it is offered. And remember that biometrics answer the question "who is this?" but not "should this person be allowed in?" — authorization is a separate decision, and a fingerprint alone should never be the whole of it.
+
+## Frequently asked questions
+
+**Can someone unlock my phone with a photo of my face?**
+With a modern depth-based system, no — a photo is flat, and the system measures three-dimensional shape. With an older camera-only system, sometimes yes, which is why depth sensing matters and why you should check what kind of face unlock your phone actually uses.
+
+**Can my fingerprint be copied from something I touched?**
+In principle, yes: a high-resolution photograph of a latent fingerprint can be used to make a mould. In practice, modern sensors add liveness checks — electrical properties of living skin, blood flow, pulse — that make this much harder than it sounds.
+
+**Are identical twins a problem for face recognition?**
+Yes, they are the hardest case. Identical twins share nearly identical facial geometry, and even good systems can struggle to tell them apart. Some systems add extra checks, but twins remain the classic counterexample to the claim that faces are unique.
+
+**Does my fingerprint change as I age?**
+The pattern itself is remarkably stable from before birth to old age. What changes is the skin: it gets thinner, drier, and more worn, which can make the sensor's job harder even though the underlying pattern is the same.
+
+**What happens to my biometric data when I sell my phone?**
+A factory reset wipes the secure enclave, and the templates are destroyed. But do the reset properly — a simple delete of your accounts is not enough — and verify that the phone asks you to set up biometrics from scratch when it next starts.
+
+## The bottom line
+
+Biometric authentication works because your body is a rich source of distinctive, stable patterns — the minutiae of a fingerprint, the geometry of a face, the texture of an iris — and because modern sensors and machine learning can turn those patterns into numbers and compare them in a fraction of a second. It is convenient in a way passwords never were, and for unlocking your own phone it is, on balance, a good deal: the template stays in a secure chip, the matching never leaves the device, and the fallback is a PIN you control.
+
+But the body is not a password, and the differences matter. You cannot change your fingerprint after a breach. A face recognition system can be less accurate for some people than for others. A central database of biometric templates is a target that never stops being attractive. The technology is neither magic nor menace — it is a tool, and like any tool, its safety depends on how it is built and how it is used. Store the template on the device, not on a server. Demand liveness detection. Keep a strong fallback. And before you hand over your face or your fingerprint to a new system, ask where it will live, who can see it, and whether you can take it back. The answer to those questions is the real security of the system — the sensor is only the beginning.

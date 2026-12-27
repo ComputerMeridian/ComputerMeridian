@@ -1,0 +1,140 @@
+import { Callout } from '@/components/Callout';
+
+Every time your phone shows a blue dot on a map, it is performing a small miracle of measurement. That dot is not sent to you by a satellite — no satellite knows where you are. Instead, your phone listens to faint radio signals from space, measures how long each one took to arrive, and works out its own position from the answers. The whole system, the Global Positioning System, was built by the US military in the 1970s, opened to civilians in the 1980s, and now quietly runs much of modern life: turn-by-turn navigation, aircraft landings, farm tractors that steer themselves, the timestamps on financial trades, and the clock in your phone. It does all of this with a constellation of about thirty satellites, each one carrying an atomic clock and broadcasting the same simple message over and over: here I am, and here is the time.
+
+The elegance of GPS is that the satellites do almost nothing clever. They do not track you, they do not receive anything from you, and they do not even know you exist. They simply shout their position and the time into the void, twenty-four hours a day, and every receiver on Earth that can hear them does the math itself. That one-way design is why GPS can serve an unlimited number of users at once — a billion phones can listen to the same satellites without the satellites noticing — and why it works anywhere on the planet with a view of the sky.
+
+## The basic idea: distance from time
+
+GPS is, at heart, a distance-measuring system, and distance is measured with time. Each satellite broadcasts a radio signal that travels at the speed of light, roughly 300,000 kilometres per second. If your receiver knows exactly when the signal left the satellite and exactly when it arrived, the difference — the travel time — multiplied by the speed of light gives the distance to that satellite. A signal that took 0.07 seconds to arrive came from about 21,000 kilometres away, which is roughly the altitude of a GPS satellite.
+
+The trick is knowing when the signal left. Every satellite stamps its broadcast with the reading of its atomic clock, and every satellite also broadcasts its own position in space, worked out from its orbit. Your receiver compares the timestamp in the signal with the time on its own clock, and the difference is the travel time. But there is a catch that turns out to be the central engineering problem of GPS: your phone's clock is nowhere near as accurate as an atomic clock. A cheap quartz clock drifts by microseconds, and a single microsecond of error in timing translates to about 300 metres of error in position. The system has to solve for its own clock error as part of finding your position, and that is why GPS needs a minimum of four satellites, not three.
+
+## Trilateration: four spheres, one point
+
+The geometry is called trilateration, and it is beautifully simple. If you know you are exactly 21,000 kilometres from one satellite, you must lie somewhere on a sphere of that radius centred on the satellite. A second satellite narrows it to the circle where two spheres intersect. A third narrows it to two points where three spheres meet — and one of those points is usually far out in space, so the one on Earth is the answer. With three satellites, in principle, you have a position.
+
+In practice, the receiver's clock error adds a fourth unknown, so a fourth satellite is needed. Each satellite gives one equation, and the receiver solves for four unknowns: latitude, longitude, altitude, and its own clock offset. This is why GPS needs a clear view of at least four satellites, and why more is better — with eight or ten satellites in view, the receiver can cross-check the answers, throw out the ones that disagree, and average the rest into a much more accurate fix.
+
+<Callout title="How precise is the timing, really?" tone="green">
+A GPS signal travels about 30 centimetres in a single nanosecond. To place you within a few metres, your receiver must measure signal travel times to within about ten nanoseconds — ten billionths of a second. It does this not with an expensive clock, but by comparing the pattern of the incoming signal against a copy it generates internally and measuring how far the two are shifted. The satellite's atomic clock does the expensive part; your phone just does careful arithmetic.
+</Callout>
+
+The signals themselves are deliberately designed for this job. Each satellite broadcasts a unique pseudo-random code, a long sequence of bits that looks like noise but is precisely known to every receiver. Your receiver generates the same code internally and slides it back and forth in time until it lines up with the incoming signal; the amount of sliding is the travel time. Because each satellite uses a different code, the receiver can separate the faint whispers of many satellites sharing the same radio frequency, and because the code looks like noise, the signal can be picked out even when it is far weaker than the background radio noise around it. By the time a GPS signal reaches the ground, it is astonishingly weak — roughly the power of a 25-watt light bulb spread over the whole Earth — yet receivers routinely lock onto it.
+
+## What is inside a satellite
+
+A GPS satellite is not much more than an atomic clock, a radio transmitter, and a set of solar panels, but each part has to be extraordinary. The atomic clocks — usually caesium or rubidium standards — lose or gain less than a second in hundreds of thousands of years. Without them, the whole system would drift out of usefulness in minutes. The satellites also carry a computer that tracks their own orbit and broadcasts it as part of the signal: a set of numbers called the ephemeris, which tells receivers exactly where the satellite was when it sent the message.
+
+The constellation is arranged so that at least four satellites are visible from almost anywhere on Earth at almost any time. The satellites orbit at about 20,200 kilometres altitude, circling the planet twice a day, spread across six orbital planes tilted at 55 degrees to the equator. That geometry was chosen deliberately: a receiver in a city, a desert, or mid-ocean should always have satellites spread across the sky rather than bunched in one direction, because satellites bunched together give poor geometry and a sloppy fix — a problem measured by a number called dilution of precision, which your receiver quietly watches.
+
+The satellites are also maintained. Ground stations around the world track them with radar and laser ranging, work out tiny errors in their orbits and clocks, and upload corrections. A satellite whose clock drifts is corrected from the ground; one that fails is replaced. The system has been running continuously since the 1990s, and the satellites in orbit today are the third generation, broadcasting additional civilian signals that make receivers faster and more accurate.
+
+## What your receiver actually does
+
+When you open a map app, your phone does not just listen to GPS. It runs a small chain of steps, and understanding them explains why the blue dot sometimes takes a few seconds to appear and why it sometimes wanders.
+
+- **Acquisition.** The receiver searches for satellites by trying each one's code and each possible Doppler shift — the satellites move at about 4 kilometres per second, so their signals arrive slightly shifted in frequency. This is the slow part, and it is why a "cold start" with no prior knowledge can take thirty seconds or more.
+- **Tracking.** Once locked on, the receiver follows each signal, measuring the code shift continuously and decoding the navigation message, which takes at least thirty seconds to repeat in full.
+- **Solving.** With four or more satellites, the receiver solves the four equations for position and clock offset, usually with a least-squares method that weighs the best signals most heavily.
+- **Filtering.** The raw position jumps around by metres from second to second, so the receiver smooths it with a filter, often a Kalman filter, that blends the satellite measurements with the phone's accelerometer and gyroscope.
+
+Modern phones cheat helpfully at the first step. Assisted GPS, or A-GPS, downloads the satellite ephemeris and a rough position from the mobile network or Wi-Fi in seconds instead of waiting for the slow satellite broadcast, which is why your phone usually finds its position in a few seconds outdoors. Wi-Fi positioning and cell-tower triangulation fill in the gaps indoors, where satellite signals cannot reach.
+
+```text
+$GPGGA,123519,4807.038,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47
+
+$GPGGA  - GPS fix data
+123519   - Fix taken at 12:35:19 UTC
+4807.038 - Latitude 48 deg 07.038' N
+01131.000- Longitude 11 deg 31.000' E
+1        - Fix quality: 1 = GPS fix
+08       - Number of satellites in use
+0.9      - Horizontal dilution of precision
+545.4,M  - Altitude, 545.4 metres above sea level
+```
+
+That string is an NMEA sentence, the standard format in which GPS receivers report their results. It is the same format whether the receiver costs five dollars or five thousand, and it is what your phone's location service ultimately boils down to: latitude, longitude, altitude, time, and a quiet statement of how confident the fix is.
+
+## The error budget: what makes the dot wander
+
+GPS is accurate to a few metres in the open, but never perfect, and the errors have known causes. Each one is small, but they add up, and much of GPS engineering is the art of removing them one by one.
+
+| Error source | Typical size | What causes it |
+| --- | --- | --- |
+| Ionosphere | 5–10 m | Radio signals slow down in the charged upper atmosphere |
+| Troposphere | 0.5–1 m | Water vapour in the lower atmosphere delays the signal |
+| Satellite clock | 1–2 m | Tiny remaining drift in the atomic clocks |
+| Satellite orbit | 1–2 m | Small errors in the broadcast ephemeris |
+| Multipath | 1–5 m | Signals bouncing off buildings and arriving late |
+| Receiver noise | 0.5–1 m | Imperfections in the receiver's own electronics |
+
+The ionosphere is the biggest single problem, and it is also the most interesting, because it can be measured away. The delay depends on the signal's frequency, so satellites broadcast on two frequencies, and a receiver that listens to both can measure the difference and calculate the delay directly. Civilian receivers used to be locked out of the second frequency, but modern satellites broadcast a second civilian signal, and dual-frequency phones are now common. Multipath is harder: in a city, a signal can bounce off a glass tower and arrive a fraction of a microsecond late, making the satellite look farther away than it is. Receivers fight it with antenna design and by distrusting signals that arrive from low angles, where reflections are worst.
+
+For users who need centimetre accuracy — surveyors, farmers steering tractors, construction machines grading land — there are correction services. Differential GPS uses a fixed base station at a known location to measure the current errors and broadcast corrections. Real-time kinematic, or RTK, goes further and uses the phase of the radio carrier wave itself, resolving ambiguities to the wavelength of the signal, about 19 centimetres, and achieving centimetre-level fixes. Your phone does not do this, but the tractor in a wheat field does.
+
+## Relativity: Einstein in your pocket
+
+GPS is the most famous everyday proof that Einstein was right. The satellites move fast and sit high above Earth's gravity, and both effects change how their clocks run relative to clocks on the ground. Special relativity says a moving clock runs slow — at 4 kilometres per second, a satellite's clock loses about 7 microseconds per day. General relativity says a clock in weaker gravity runs fast — 20,000 kilometres up, it gains about 45 microseconds per day. The net effect is a gain of about 38 microseconds per day.
+
+Thirty-eight microseconds sounds trivial, and it is, until you multiply it by the speed of light: 38 microseconds is about 11 kilometres of position error per day. If the engineers had not corrected for it, GPS would have been useless within minutes of switch-on. The satellites' clocks are deliberately set to run slightly slow before launch so that, once in orbit, they tick at the right rate as seen from Earth, and the receivers apply further relativistic corrections to the signal travel times. Every time your phone finds you, it is quietly confirming two of the strangest predictions in physics.
+
+## Not just GPS: the other constellations
+
+"GPS" has become a generic word for satellite navigation, but it is only one of four global systems, and your phone probably uses all of them at once. The US GPS was first, but Russia's GLONASS, Europe's Galileo, and China's BeiDou all now offer global coverage, and modern receivers listen to whichever satellites are overhead, often twenty or more at a time. More satellites mean better geometry, faster fixes, and a fix that survives when a building blocks half the sky.
+
+| System | Owner | Satellites | First full service |
+| --- | --- | --- | --- |
+| GPS | United States | ~31 | 1995 |
+| GLONASS | Russia | ~24 | 2011 |
+| Galileo | European Union | ~28 | 2020 |
+| BeiDou | China | ~35 | 2020 |
+
+Regional systems add to the mix: Japan's QZSS improves coverage over Asia and Oceania, and India's NavIC covers India and the surrounding region. The signals are different, but the principle is identical, and the receiver treats them as extra equations in the same calculation. There is also a subtle political point: no country wants its navigation to depend on another country's military system, which is why each of the four was built. The redundancy is a gift to users — the sky now has more than a hundred navigation satellites, and a receiver that can hear them all almost always finds a good fix.
+
+## Where GPS fails — and what replaces it
+
+GPS is superb outdoors and useless in some of the places people most want it. The signals are too weak to pass through roofs, deep canyons, or tunnels, and they can be jammed or faked. Each failure has spawned its own technology.
+
+- **Indoors.** Satellite signals do not penetrate buildings, so phones fall back on Wi-Fi positioning — matching the Wi-Fi networks nearby against a database of their locations — and on Bluetooth beacons in shops and airports, which can locate you to within a metre or two.
+- **Jamming.** A cheap transmitter can drown out the faint satellite signals over a small area. It is illegal in most countries and a real problem near airports and ports, where receivers now watch for sudden losses of signal and flag them.
+- **Spoofing.** A more sophisticated attack broadcasts fake GPS signals that convince a receiver it is somewhere else. Ships have been spoofed into the wrong waters and drones into the wrong fields. Defences include checking the signals against other sources, like inertial sensors and the mobile network, and newer satellites broadcast authenticated signals that are much harder to fake.
+- **Underwater and underground.** Radio does not travel through water or rock, so submarines navigate by inertial systems that track every acceleration since the last known position, surfacing to take a GPS fix, while miners use the same technique in tunnels.
+
+The pattern is worth noticing: GPS did not replace older navigation, it joined it. Sailors still learn dead reckoning, aircraft still carry inertial systems, and your phone blends GPS with Wi-Fi, cell towers, a compass, a barometer for altitude, and a motion sensor. The blue dot is a consensus of many instruments, and GPS is simply the most accurate voice in the room when the sky is visible.
+
+## A short history of finding yourself
+
+GPS began as a military project, and its civilian history is a story of a door opening slowly. The first satellite, Navstar 1, launched in 1978. The system was declared operational in 1995. For the first years, civilian signals were deliberately degraded by a feature called Selective Availability, which added up to 100 metres of error — the military had the accurate signal, everyone else got the fuzzy one. In 2000, the US government switched Selective Availability off, and civilian accuracy improved tenfold overnight. Hikers, drivers, and eventually every smartphone owner benefited from a decision that was, at the time, controversial inside the military.
+
+That decision also created an industry. The first car navigation systems were expensive luxuries; then came the standalone sat-nav, then the smartphone, which folded the receiver, the map, the screen, and the data connection into one device. The maps themselves changed too: early systems shipped on CDs, then downloaded updates, and now stream live traffic and road closures. The satellite part of the system barely changed through all of this — the same constellation, the same signals — while everything around it was reinvented. That stability is the point of infrastructure: build it well once, and a thousand products can stand on it.
+
+## Frequently asked questions
+
+### Does GPS need the internet or a mobile signal?
+
+No. A GPS receiver works entirely by listening to satellites, and it needs no data connection at all. What the internet provides is the map and the fast start: A-GPS downloads satellite data and the map tiles, which is why offline maps still show your position perfectly well in airplane mode, as long as the map was downloaded first.
+
+### Why does my location jump around indoors?
+
+Indoors, your phone cannot hear satellites, so it guesses from Wi-Fi networks and cell towers, which are far less precise. The blue dot wanders because the phone is blending weak, conflicting clues. Step outside, and the satellite fix takes over and the dot settles.
+
+### Can GPS track me?
+
+The satellites cannot track you — they only broadcast, and your receiver only listens. But your phone can report its own position to apps and services, and that is where tracking happens. GPS the system is anonymous; GPS the phone feature is not, which is why location permissions exist.
+
+### How accurate is GPS, really?
+
+A modern phone outdoors typically manages 3 to 5 metres. A dedicated receiver with dual-frequency reception can do better, and survey-grade RTK systems reach centimetres. The accuracy depends on the sky view, the number of satellites, and how much the signals have bounced off nearby surfaces.
+
+### Why does GPS drain my battery?
+
+The receiver itself is not the biggest cost — the screen and the constant map downloads are. But GPS does keep the radio and processor busy, especially in areas with poor satellite visibility where the receiver works hard to hold a lock. Navigation apps are among the hungriest on a phone, which is why a car charger is a common accessory.
+
+### What happens if GPS goes down?
+
+Aviation, shipping, and agriculture would notice within minutes, and power grids and mobile networks, which use GPS time to synchronise, would drift. That is why backup systems exist: ground-based radio navigation, atomic clocks at key sites, and the other satellite constellations. No single failure is supposed to take the whole system down.
+
+## The bottom line
+
+GPS works by turning time into distance. Satellites with atomic clocks broadcast their position and the time, your receiver measures how long each signal took to arrive, and four or more of those distances — corrected for the receiver's own imperfect clock — pin you down to a few metres anywhere on Earth. Around that simple idea sits a remarkable stack of physics and engineering: pseudo-random codes that let a whisper be heard through noise, ionospheric corrections, relativistic clock adjustments, and a constellation maintained by ground stations around the planet. The satellites never know you are there, and that is the genius of it: one broadcast serves everyone, forever, for free. The next time the blue dot appears on your screen, it is worth a moment's appreciation — you are listening to clocks in orbit, corrected for Einstein, telling you where you are to within a few steps.

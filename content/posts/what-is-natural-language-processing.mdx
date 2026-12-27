@@ -1,0 +1,139 @@
+import { Callout } from '@/components/Callout';
+
+Language is the most human thing there is, and also one of the most machine-hostile. It is full of words that mean different things in different sentences, rules that have exceptions, exceptions that have exceptions, and meaning that lives not in the words themselves but in the shared context between speaker and listener. When you read the word "bank", you know instantly whether the sentence is about money or a river, because everything around it tells you. A computer has none of that instinct. Natural language processing, or NLP, is the field that tries to give it one — the set of techniques that lets machines read, understand, generate, and translate human language.
+
+NLP is older than most people realise. The first attempts date to the 1950s, when researchers tried to translate Russian to English with dictionaries and grammar rules, and failed in instructive ways. The field spent decades swinging between two philosophies: hand-written rules, where linguists encoded grammar by hand, and statistics, where machines learned patterns from large collections of text. The statistical side won, then deep learning won again, and today the machines that answer your questions, summarise your documents, and translate your messages are built on the same family of models that power large language models. This post explains how those machines read — from the first step of chopping text into tokens to the attention mechanisms that let a model weigh every word against every other word.
+
+## The first problem: text is not numbers
+
+A computer can only do arithmetic, and language is not arithmetic. Before any understanding can happen, text must be turned into numbers, and the choices made at this stage shape everything that follows. The first step is tokenization: splitting a stream of characters into units the machine can work with.
+
+For English, the obvious units are words, but words are a surprisingly awkward choice. A vocabulary of whole words is huge — hundreds of thousands of entries — and every new word, name, or typo is a stranger the model has never seen. Modern systems therefore use subword tokenization: common words stay whole, rare words are split into familiar pieces. "Unbelievable" might become "un", "believ", "able". This keeps the vocabulary manageable, usually tens of thousands of tokens, and lets the model handle any word by assembling it from parts it knows. It also has a side effect users notice: the model can be oddly bad at spelling and counting letters, because it never actually sees individual letters — it sees chunks.
+
+Each token is then turned into a vector, a list of hundreds of numbers called an embedding. The numbers are not random: they are learned from how words are used, so words that appear in similar contexts end up with similar vectors. This is the famous distributional idea — you shall know a word by the company it keeps — and it gives the machine its first, crude sense of meaning. In the embedding space, the vector for "king" minus "man" plus "woman" lands close to the vector for "queen", not because anyone taught the machine about royalty, but because the patterns of usage make it so. The arithmetic is not magic; it is statistics made geometric.
+
+## Cleaning up: the unglamorous pipeline
+
+Before a model ever sees text, the text is usually cleaned and normalised, and this unglamorous work matters more than it sounds. Real text is messy: inconsistent capitalisation, stray punctuation, contractions, typos, HTML tags, and emojis. The classic pipeline handles it in stages, and most production NLP systems still do some version of this even in the age of deep learning.
+
+- **Normalization.** Lowercasing, unifying quotes and dashes, expanding contractions, and stripping markup so that "Don't" and "don't" are the same token.
+- **Tokenization.** Splitting the text into tokens, as above, while deciding what to do with punctuation, numbers, and hyphenated words.
+- **Stop-word removal.** Dropping very common words like "the", "and", and "of" for tasks like search and classification, where they carry little signal — though modern models usually keep them, because context needs them.
+- **Lemmatization and stemming.** Reducing words to their base form, so "running", "ran", and "runs" all map to "run". Lemmatization uses a dictionary and grammar; stemming just chops endings off, which is faster and cruder.
+- **Part-of-speech tagging.** Labelling each word as a noun, verb, adjective, and so on, which helps with tasks like finding the subject of a sentence or extracting named entities.
+
+None of this is understanding. It is preparation, like washing vegetables before cooking, and it is where a surprising share of real-world NLP failures begin: a tokenizer that mangles a language it was not designed for, a stop-word list that deletes a negation, a lemmatizer that turns "meeting" the noun into "meet" the verb. The best systems are the ones whose preparation matches the language and the task, and the worst failures are usually pipeline failures, not model failures.
+
+<Callout title="Why machines struggle with 'bank'" tone="green">
+The word "bank" is the classic example of ambiguity: it can mean a financial institution, the side of a river, or a verb meaning to tilt an aircraft. A human resolves it instantly from context, but a machine has to learn that the words around it — "money", "river", "account", "turn" — change its meaning. Early systems stored one meaning per word; modern models store a vector that shifts with context, so "bank" in "river bank" and "bank" in "bank account" get different representations. That shift, called contextual embedding, is one of the key advances of the last decade.
+</Callout>
+
+## Teaching machines to read: the statistical turn
+
+For a long time, NLP was ruled by hand-written grammar. Linguists wrote rules for how sentences are built, and programmers encoded them, and the systems worked beautifully on the sentences their authors had thought of and fell apart on the ones they had not. Language turned out to be too irregular, too creative, and too full of exceptions for a rulebook. The statistical turn of the 1990s changed the strategy: instead of telling the machine the rules, show it millions of examples and let it infer the patterns.
+
+The workhorse of that era was the n-gram model, which predicts the next word from the previous few. A trigram model, for example, estimates the probability of a word given the two words before it, by counting how often that sequence appears in a large corpus. It is crude — it has no idea what the words mean — but it captures a surprising amount of language structure, and it powered early speech recognition and machine translation. Its weakness is the one you would expect: it cannot remember anything beyond its short window, and it has no answer for a sequence it has never seen, which, in language, is most sequences.
+
+The statistical approach also gave NLP its evaluation culture. Instead of arguing about whether a system "understands", researchers measured it: accuracy on a labelled test set, precision and recall for extraction tasks, BLEU scores for translation. That culture made progress measurable, and measurable progress attracted data, and data attracted better models, in a loop that is still running today.
+
+## The deep learning revolution: sequences and attention
+
+The next leap came from neural networks that could remember. Recurrent neural networks, or RNNs, process text one token at a time, carrying a hidden state forward like a memory of what has been read so far. In principle, they can remember anything; in practice, the memory fades, and training them is difficult because the signal weakens as it passes back through many steps — the vanishing gradient problem. A refined version, the long short-term memory network, or LSTM, added gates that decide what to keep, what to forget, and what to output, and LSTMs powered a generation of translation and speech systems.
+
+Then, in 2017, a paper called "Attention Is All You Need" introduced the transformer, and the field changed almost overnight. The transformer's core idea is attention: when processing a word, the model looks at every other word in the sentence and decides how much each one matters for understanding this one. In "The animal didn't cross the street because it was too tired", attention lets the model connect "it" to "animal" rather than "street" — the kind of reference that older models got wrong constantly. Attention is computed for all words in parallel, which makes transformers fast to train on modern hardware, and it scales: more data and more parameters keep improving the results, which is why the largest models today are transformers with hundreds of billions of parameters.
+
+The transformer also made a new training strategy practical: pretraining. Instead of training a model from scratch for each task, you first train it on an enormous amount of raw text with a simple objective — predict the next word, or fill in a masked word — and then fine-tune it for the specific job. The pretraining teaches the model the structure of language itself; the fine-tuning teaches it the task. This is how a single base model can be adapted to summarisation, translation, question answering, and sentiment analysis with relatively little task-specific data, and it is the foundation of the large language models that now dominate the field.
+
+```python
+from transformers import pipeline
+
+# A ready-made sentiment classifier, no training required
+classifier = pipeline("sentiment-analysis")
+
+results = classifier([
+    "The new update is fast and I love the design.",
+    "The app crashed again and deleted my notes.",
+])
+
+for text, result in zip(
+    ["The new update is fast and I love the design.",
+     "The app crashed again and deleted my notes."],
+    results,
+):
+    print(f"{result['label']} ({result['score']:.2f}) — {text}")
+
+# Output:
+# POSITIVE (1.00) — The new update is fast and I love the design.
+# NEGATIVE (1.00) — The app crashed again and deleted my notes.
+```
+
+That short script is the whole modern NLP workflow in miniature: download a pretrained model, point it at text, and get a structured answer. The model was trained on millions of examples you never saw, and the pipeline handles tokenization, batching, and decoding for you. The barrier to building an NLP application has never been lower — and the barrier to building a good one, with the right data and evaluation, has never been more important to respect.
+
+## What NLP actually does: the task zoo
+
+NLP is not one job but a family of jobs, and the same underlying machinery serves all of them. Understanding the tasks helps explain why a technique that works for one can fail for another.
+
+| Task | What it does | Example |
+| --- | --- | --- |
+| Sentiment analysis | Judges the attitude in text | A review is positive or negative |
+| Named entity recognition | Finds people, places, organisations | "Paris" is a city, "Marie Curie" is a person |
+| Machine translation | Converts text between languages | English to Bengali, in real time |
+| Summarisation | Compresses long text | A ten-page report becomes five sentences |
+| Question answering | Finds or generates answers | "Who wrote this book?" |
+| Text classification | Sorts text into categories | Spam or not spam, urgent or routine |
+| Information extraction | Pulls structured facts from text | Dates, prices, and names from an invoice |
+| Dialogue | Holds a conversation | A chatbot that remembers context |
+
+Some of these are extractive — the answer is copied from the text, as in a summary that lifts sentences — and some are abstractive, where the model writes new words, as in a summary that rephrases. Abstractive systems are more fluent and more dangerous, because a model that writes freely can invent facts that were never in the source. That failure has a name, hallucination, and it is the central reliability problem of modern NLP: the models are fluent enough to sound certain about things they have made up, and the only defences are grounding the model in retrieved documents, verifying its claims, and knowing when to say "I don't know".
+
+## How machines learn meaning: embeddings and beyond
+
+The embedding idea deserves a closer look, because it is the foundation everything else stands on. An embedding is a point in a high-dimensional space, and the geometry of that space encodes meaning: words that are used similarly sit close together, and directions in the space correspond to relationships. The classic example — king, man, woman, queen — works because the difference between "king" and "man" points in roughly the same direction as the difference between "queen" and "woman", the direction of royalty, or gender, or both. Nobody programmed that direction in; it fell out of the statistics of usage.
+
+Contextual embeddings go further. In older systems, each word had one vector, fixed forever. In a transformer, each word's representation is computed fresh every time, shaped by the whole sentence around it. The word "bank" gets a different vector in "river bank" and "bank account", and the word "it" gets a representation that carries information about what "it" refers to. This is why modern models are so much better at the ambiguities that defeated earlier systems: meaning is not a property of a word, it is a property of a word in context, and the model finally represents it that way.
+
+There are limits, and they matter. Embeddings capture how words are used, which means they also capture the biases in the text they were trained on — associations between professions and genders, between names and sentiment — and those biases leak into every application built on top. They also capture nothing about the world beyond text: a model can write fluently about gravity without any sense of what it is like for something to fall. That gap, between language and experience, is one of the open questions of the field, and it is why researchers argue about whether these systems "understand" anything at all, or merely manipulate symbols very well.
+
+## The hard parts: ambiguity, sarcasm, and the long tail
+
+Language is hard for machines for reasons that are easy to list and hard to fix. Ambiguity is everywhere: most common words have several meanings, and sentences can be parsed in several ways. "I saw the man with the telescope" — who has the telescope? Humans resolve it without noticing, using world knowledge a machine does not have. Sarcasm and irony invert the literal meaning entirely, and they are conveyed by tone, context, and shared knowledge that text alone often does not carry. Idioms mean the opposite of their words: "kick the bucket" has nothing to do with buckets.
+
+Then there is the long tail. Language follows a brutal distribution: a small number of words and patterns account for most of what people say, and an enormous tail of rare words, names, dialects, and constructions accounts for the rest. A model trained on standard written English can be excellent on news articles and poor on a regional dialect, a historical text, or a teenager's slang — and the people whose language is in the tail are the ones most likely to be misunderstood by the systems that are supposed to serve them. Multilingual NLP faces the same problem at scale: the world's most widely spoken languages have abundant training data, and thousands of others have almost none, which is why the best systems work well in English and a handful of other languages and far worse elsewhere.
+
+Evaluation makes all of this harder to see. A model can score well on a benchmark and still fail in the real world, because benchmarks are clean, curated, and drawn from the same distribution as the training data. Real text is messy, adversarial, and full of the cases the benchmark never thought to include. The field has learned, slowly, that a benchmark score is a beginning, not a verdict, and that the serious work is in testing on the text your actual users write.
+
+## Where NLP lives in your day
+
+You probably use NLP dozens of times a day without noticing. The spam filter that quietly removed three junk messages this morning is a text classifier. The autocomplete that finished your sentence is a small language model. The voice assistant that set your timer used speech recognition, then intent detection, then a response generator. The search engine that understood "cheap flights to Dhaka next Friday" used entity recognition and query understanding. The translation tool that rendered a foreign news article, the summariser that condensed a long email thread, the grammar checker that caught a misplaced comma — all NLP, all invisible when they work.
+
+The applications that matter most are often the least glamorous. In medicine, NLP reads clinical notes and extracts diagnoses, medications, and allergies, turning free text into structured records. In law, it reviews contracts and finds the clauses that matter. In customer service, it routes tickets and drafts replies. In accessibility, it generates descriptions of images and captions for video, and reads text aloud for people who cannot see it. These are the uses that justify the field, and they share a property: the cost of an error is real, so the systems are built with humans in the loop, checking the machine's work rather than trusting it blindly.
+
+## Frequently asked questions
+
+### Is NLP the same as AI?
+
+NLP is a subfield of AI, focused on language. AI is the broader project of making machines do things that require intelligence; NLP is the part of it concerned with words, sentences, and meaning. Most modern NLP is built on machine learning, but the field predates deep learning by decades.
+
+### Do large language models understand language?
+
+It depends what you mean by understand. They can use language with extraordinary fluency, follow instructions, and answer questions — and they can also confidently state falsehoods, fail at simple reasoning, and be confused by a reworded question. Most researchers would say they model the statistical structure of language very well, and that whether that counts as understanding is a philosophical question, not a technical one.
+
+### What is the difference between NLP and NLU?
+
+Natural language understanding, or NLU, is the part of NLP concerned with comprehension — working out what a sentence means. NLP is the wider field, which also includes generation (writing text), translation, and speech. In practice, the terms are often used interchangeably.
+
+### Why is translation still imperfect?
+
+Because translation is not word substitution; it requires understanding meaning, tone, and culture, then rebuilding it in a language with different grammar and idioms. Modern systems are excellent for common language pairs and everyday text, and noticeably weaker for rare languages, poetry, legal text, and anything where a single word choice changes the meaning.
+
+### Can NLP handle my language?
+
+It depends on the language and the task. English, Spanish, French, German, Chinese, and a few others have large datasets and strong models. Many other languages, including several with tens of millions of speakers, have far less training data, and the models are weaker. The gap is closing as multilingual models improve, but it is still one of the field's biggest inequities.
+
+### What should I learn first if I want to work in NLP?
+
+Start with Python and the basics of machine learning, then work through a library like Hugging Face Transformers on a real task — sentiment analysis or summarisation — with real data. The fastest way to learn is to build something, evaluate it honestly on data you did not train on, and discover where it fails.
+
+## The bottom line
+
+Natural language processing works by turning words into numbers, learning the patterns in how those numbers relate, and using those patterns to predict, classify, translate, and generate text. Tokenization chops language into pieces, embeddings give those pieces a geometry of meaning, and transformers let each word be understood in the light of all the others. The result is machinery that can summarise a report, translate a conversation, and answer a question — and that still stumbles on sarcasm, ambiguity, and the long tail of human expression. That mix of power and fragility is the honest picture: NLP has given machines a working command of language, but understanding, in the full human sense, remains the frontier. The next time an app finishes your sentence or translates a message, remember what it is doing — arithmetic, at enormous scale, on the statistical shape of how humans use words — and how remarkable it is that arithmetic gets it right so often.
