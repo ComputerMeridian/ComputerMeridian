@@ -58,6 +58,12 @@ import HowPasswordManagersWork from './posts/how-password-managers-work.mdx';
 import HowVirtualMachinesWork from './posts/how-virtual-machines-work.mdx';
 import HowWebHostingWorks from './posts/how-web-hosting-works.mdx';
 import WhatIsDataVisualization from './posts/what-is-data-visualization.mdx';
+import HowEcommerceWorks from './posts/how-ecommerce-works.mdx';
+import WhatIsMachineVision from './posts/what-is-machine-vision.mdx';
+import HowCdnWorks from './posts/how-cdn-works.mdx';
+import HowMalwareIsDetected from './posts/how-malware-is-detected.mdx';
+import HowServerlessWorks from './posts/how-serverless-works.mdx';
+import WhatIsTimeSeriesData from './posts/what-is-time-series-data.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -1046,6 +1052,102 @@ export const posts: Post[] = [
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
     ],
     Content: WhatIsDataVisualization,
+  },
+  {
+    slug: 'how-ecommerce-works',
+    tags: ['ecommerce', 'online shopping', 'payments', 'cart', 'checkout'],
+    title: 'How e-commerce works: from cart to doorstep',
+    description: 'E-commerce is a chain of five systems working together — storefront, cart and checkout, payment processing, warehouse picking and packing, and delivery — and the full journey of an online order from the first click to the doorstep, and back again through returns.',
+    category: 'Web Development', date: '2026-10-28', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-ecommerce-works.webp', popular: 12,
+    tools: [
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Currency Converter', url: 'https://meridianparagon.com/currency-converter' },
+      { name: 'Discount Calculator', url: 'https://meridianparagon.com/discount-calculator' },
+      { name: 'Invoice Generator', url: 'https://meridianparagon.com/invoice-generator' },
+      { name: 'Barcode Generator', url: 'https://meridianparagon.com/barcode-generator' },
+    ],
+    Content: HowEcommerceWorks,
+  },
+  {
+    slug: 'what-is-machine-vision',
+    tags: ['machine vision', 'computer vision', 'image recognition', 'cameras', 'ai'],
+    title: 'What is machine vision: how computers see',
+    description: 'How computers understand pictures — cameras turning light into numbers, edge and feature detection, convolutional neural networks that learn from examples, and the real systems inspecting factories, steering cars, and helping doctors read scans — plus the hard problems nobody has fully solved.',
+    category: 'Artificial Intelligence', date: '2026-10-27', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-machine-vision.webp', popular: 10,
+    tools: [
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
+      { name: 'Background Remover', url: 'https://meridianparagon.com/background-remover' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: WhatIsMachineVision,
+  },
+  {
+    slug: 'how-cdn-works',
+    tags: ['cdn', 'caching', 'edge servers', 'performance', 'delivery'],
+    title: 'How CDNs work: content delivery networks explained',
+    description: 'How CDNs make the web feel instant — edge servers and points of presence, DNS/anycast routing, cache hits and misses, Cache-Control and TTL, cache invalidation and purging, origin shield, DDoS protection, TLS termination, and adaptive video streaming — plus the privacy and outage trade-offs.',
+    category: 'Computer Science', date: '2026-10-26', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-cdn-works.webp', popular: 8,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+    ],
+    Content: HowCdnWorks,
+  },
+  {
+    slug: 'how-malware-is-detected',
+    tags: ['malware', 'antivirus', 'detection', 'signatures', 'sandbox'],
+    title: 'How malware is detected: antivirus and beyond',
+    description: 'The layered war between malware writers and defenders — signature and hash matching, heuristic analysis, behavioural monitoring with rollback, sandboxing, cloud reputation, and machine learning — and why detection still fails against targeted attacks and social engineering.',
+    category: 'Cybersecurity', date: '2026-10-25', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-malware-is-detected.webp', popular: 6,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowMalwareIsDetected,
+  },
+  {
+    slug: 'how-serverless-works',
+    tags: ['serverless', 'lambda', 'functions', 'cloud', 'scaling'],
+    title: 'How serverless computing works: code without servers',
+    description: 'Serverless computing lets you deploy a function and forget the machine entirely — you pay per invocation instead of per hour, the platform handles scaling, and idle time costs nothing. This post explains stateless functions, the billing model, cold starts, and how to decide when serverless fits and when it does not.',
+    category: 'Programming', date: '2026-10-24', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-serverless-works.webp', popular: 4,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON to YAML', url: 'https://meridianparagon.com/json-to-yaml' },
+      { name: 'YAML to JSON', url: 'https://meridianparagon.com/yaml-to-json' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+    ],
+    Content: HowServerlessWorks,
+  },
+  {
+    slug: 'what-is-time-series-data',
+    tags: ['time series', 'trends', 'forecasting', 'metrics', 'analytics'],
+    title: 'What is time series data: trends over time',
+    description: 'Almost everything worth measuring changes over time — temperatures, stock prices, heartbeats, server metrics. This post explains why order is the data, the four components (trend, seasonality, cycles, noise), forecasting, anomaly detection, time series databases, and the traps that fool even careful analysts.',
+    category: 'Data Science', date: '2026-10-23', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-time-series-data.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: WhatIsTimeSeriesData,
   },
 ];
 
