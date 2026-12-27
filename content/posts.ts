@@ -118,6 +118,12 @@ import HowBackupStrategiesWork from './posts/how-backup-strategies-work.mdx';
 import WhatIsEdgeAi from './posts/what-is-edge-ai.mdx';
 import HowDatabaseIndexesWork from './posts/how-database-indexes-work.mdx';
 import HowJavascriptAsyncWorks from './posts/how-javascript-async-works.mdx';
+import HowSatelliteInternetWorks from './posts/how-satellite-internet-works.mdx';
+import WhatIsTheInternetOfThings from './posts/what-is-the-internet-of-things.mdx';
+import HowDigitalSignaturesWork from './posts/how-digital-signatures-work.mdx';
+import HowLlmFineTuningWorks from './posts/how-llm-fine-tuning-works.mdx';
+import HowDataLakesWork from './posts/how-data-lakes-work.mdx';
+import HowApiGatewaysWork from './posts/how-api-gateways-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -2066,6 +2072,102 @@ export const posts: Post[] = [
       { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
     ],
     Content: HowJavascriptAsyncWorks,
+  },
+  {
+    slug: 'how-satellite-internet-works',
+    tags: ['satellite internet', 'broadband', 'leo', 'orbits', 'latency'],
+    title: 'How satellite internet works: beaming broadband from orbit',
+    description: 'How satellite internet beams broadband from orbit — the GEO/MEO/LEO orbit trade-off, why low-flying constellations cut latency, the dish-to-ground-station round trip, laser links between satellites, and the weather, cost, and capacity limits that keep it from replacing fibre.',
+    category: 'Computer Science', date: '2026-08-29', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-satellite-internet-works.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Time Zone Converter', url: 'https://meridianparagon.com/time-zone-converter' },
+    ],
+    Content: HowSatelliteInternetWorks,
+  },
+  {
+    slug: 'what-is-the-internet-of-things',
+    tags: ['internet of things', 'iot', 'sensors', 'smart home', 'connectivity'],
+    title: 'What is the Internet of Things: when everything is online',
+    description: 'The Internet of Things is the quiet project of giving everyday objects the ability to sense, communicate, and act — the sense-send-decide-act loop, device anatomy, protocols, the 90% rule of IoT data, security, and what happens when millions of devices work together.',
+    category: 'Computer Science', date: '2026-08-28', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-the-internet-of-things.webp', popular: 10,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Random Number Generator', url: 'https://meridianparagon.com/random-number-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: WhatIsTheInternetOfThings,
+  },
+  {
+    slug: 'how-digital-signatures-work',
+    tags: ['digital signatures', 'cryptography', 'hashing', 'public key', 'certificates'],
+    title: 'How digital signatures work: proving a file is really yours',
+    description: 'How digital signatures prove a file is really yours — hash functions, asymmetric keys, the signing and verification steps, RSA vs ECDSA vs Ed25519, certificates and chains of trust, and the everyday places signatures quietly protect you.',
+    category: 'Cybersecurity', date: '2026-08-27', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-digital-signatures-work.webp', popular: 8,
+    tools: [
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowDigitalSignaturesWork,
+  },
+  {
+    slug: 'how-llm-fine-tuning-works',
+    tags: ['fine-tuning', 'llm', 'lora', 'training', 'ai'],
+    title: 'How LLM fine-tuning works: teaching a giant model a new job',
+    description: 'How LLM fine-tuning teaches a giant model a new job — what fine-tuning changes and what it does not, prompting vs fine-tuning, full fine-tuning vs LoRA and QLoRA, data quality, the training loop, RLHF and DPO, evaluation, and cost.',
+    category: 'Artificial Intelligence', date: '2026-08-26', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-llm-fine-tuning-works.webp', popular: 6,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: HowLlmFineTuningWorks,
+  },
+  {
+    slug: 'how-data-lakes-work',
+    tags: ['data lakes', 'lakehouse', 'parquet', 'storage', 'analytics'],
+    title: 'How data lakes work: one place for all your raw data',
+    description: 'How data lakes hold all your raw data in one place — schema-on-read vs schema-on-write, object storage, Parquet and ORC columnar formats, partitioning, catalogs, Iceberg/Delta Lake/Hudi table formats, ingestion, and the lakehouse convergence.',
+    category: 'Data Science', date: '2026-08-25', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-data-lakes-work.webp', popular: 4,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
+    ],
+    Content: HowDataLakesWork,
+  },
+  {
+    slug: 'how-api-gateways-work',
+    tags: ['api gateway', 'microservices', 'routing', 'rate limiting', 'apis'],
+    title: 'How API gateways work: the front door of microservices',
+    description: 'How API gateways serve as the front door of microservices — routing and service discovery, authentication, rate limiting, request transformation, the BFF pattern, observability, deployment models, and the failure modes that take the whole door down.',
+    category: 'Programming', date: '2026-08-24', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-api-gateways-work.webp', popular: 2,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowApiGatewaysWork,
   },
 ];
 
