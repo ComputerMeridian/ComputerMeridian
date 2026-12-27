@@ -1,0 +1,181 @@
+import { Callout } from '@/components/Callout';
+
+Ten developers, one codebase, and a release date next Friday. One of them is building a new payment feature, another is fixing a security bug, a third is experimenting with a redesign that may never ship. How do they all work on the same code without overwriting each other, breaking the product, or losing a week's work? The answer is a branching strategy: an agreed set of rules for how code moves from a developer's laptop into production.
+
+Branching is one of those topics that sounds like bookkeeping and turns out to be architecture. The strategy a team chooses shapes how fast it can release, how safely it can change course, and how painful its bad days are. Get it right and releases become boring — in the best sense of the word. Get it wrong and every release becomes a negotiation, a merge conflict, or a late night.
+
+## Why branching strategies exist
+
+Version control systems like Git make branching cheap: a branch is little more than a pointer to a commit, so creating one costs almost nothing. That cheapness is a blessing and a trap. With no rules, every developer invents their own workflow, branches live for months, merges become archaeology, and nobody can say with confidence what is in the next release.
+
+A branching strategy answers five questions before they become arguments:
+
+- **Where does new work start?** From the main line, from a development branch, or from the last release?
+- **How long does a branch live?** Hours, days, or months?
+- **How does code get reviewed?** Through pull requests, pair review, or direct commits?
+- **How does a release get cut?** From a frozen branch, a tag, or the main line itself?
+- **How are emergencies fixed?** Can a hotfix reach production without waiting for everything else?
+
+Two strategies dominate the discussion, and they sit at opposite ends of the spectrum. GitFlow is the careful, structured one. Trunk-based development is the fast, minimal one. Most real teams live somewhere between them, but understanding the two extremes makes every middle ground easier to judge.
+
+## GitFlow: the structured approach
+
+GitFlow, described by Vincent Driessen in 2010, was designed for software with scheduled releases — the kind of product that ships version 2.4 on a Tuesday and supports version 2.3 for another year. It gives every kind of work its own branch, and every branch has a clear purpose.
+
+| Branch | Purpose | Lifetime |
+|---|---|---|
+| `main` | Production-ready code; every commit is a release | Permanent |
+| `develop` | Integration branch; the latest delivered features | Permanent |
+| `feature/*` | One new feature, branched from `develop` | Days to weeks |
+| `release/*` | Preparing a version for release: final fixes, version bumps | Days |
+| `hotfix/*` | Urgent production fix, branched from `main` | Hours to days |
+
+The flow works like this. A developer starts a feature branch from `develop`, works on it, and merges it back when it is done and reviewed. When the team decides to release, they create a `release/2.4` branch from `develop`. Only bug fixes and release preparation go into that branch — no new features. When it is ready, the release branch is merged into `main` (and tagged as version 2.4) and back into `develop`, so the fixes are not lost. A production emergency gets a `hotfix` branch from `main`, which is merged back into both `main` and `develop`.
+
+```bash
+# GitFlow in practice: starting and finishing a feature
+git checkout develop
+git checkout -b feature/user-profiles
+# ... write code, commit, push, open a pull request ...
+git checkout develop
+git merge --no-ff feature/user-profiles
+git branch -d feature/user-profiles
+
+# Cutting a release
+git checkout -b release/2.4 develop
+# ... final bug fixes, version bump ...
+git checkout main
+git merge --no-ff release/2.4
+git tag -a v2.4 -m "Release 2.4"
+git checkout develop
+git merge --no-ff release/2.4
+```
+
+GitFlow's strength is clarity. Anyone can look at the branch list and know exactly what is in progress, what is about to ship, and what is already live. It supports multiple versions in the field, which matters for software that customers install rather than software you host. Its weakness is overhead: long-lived branches drift apart, merges get harder the longer a feature sits, and the ceremony of release branches slows down teams that want to ship every day.
+
+## Trunk-based development: the fast lane
+
+Trunk-based development takes the opposite bet: keep the main line — the trunk — always releasable, and make branches so short they barely exist. Developers branch from `main`, work for a day or two at most, and merge back through a pull request. There is no `develop` branch, no release branch, and no long-lived anything.
+
+```bash
+# Trunk-based development in practice
+git checkout main
+git pull
+git checkout -b add-search-filter
+# ... write a small, complete change, commit, push ...
+# Open a pull request; review; merge to main the same day.
+# Incomplete work is hidden behind a feature flag, not a branch.
+```
+
+The key idea that makes this work is the feature flag. A half-finished feature is merged into `main` but switched off, so it cannot affect users. When it is ready, the flag is flipped on — no merge, no deployment, no risk of a last-minute conflict. Large changes are broken into small, safe steps, each of which keeps the product working.
+
+Trunk-based development is the strategy behind continuous delivery: the practice of deploying to production many times a day. It demands discipline — comprehensive automated tests, code review on every change, and the ability to roll back quickly — but it pays for that discipline with speed. Merge conflicts almost disappear, because branches live for hours, not weeks. And because `main` is always deployable, a release is just a decision, not a project.
+
+Its weakness is that it assumes a mature engineering culture. Without good tests, trunk-based development turns `main` into a minefield. Without feature flags, an unfinished feature cannot be merged at all. And for software that must support multiple released versions in the field, the single trunk has no natural place to put a fix for last year's version.
+
+## Head-to-head: GitFlow vs trunk-based
+
+| Question | GitFlow | Trunk-based development |
+|---|---|---|
+| Branch lifetime | Days to weeks | Hours to a day or two |
+| Permanent branches | `main` and `develop` | `main` only |
+| Release process | Release branch, then tag | Deploy `main` whenever ready |
+| Unfinished work | Lives on a feature branch | Lives behind a feature flag |
+| Best for | Scheduled releases, installed software, multiple supported versions | Web services, continuous delivery, fast-moving teams |
+| Main risk | Merge conflicts and stale branches | Broken `main` without strong tests |
+| Team size sweet spot | Medium to large teams with release managers | Small to medium teams with strong automation |
+
+Neither is objectively better. They optimise for different things: GitFlow optimises for control and predictability; trunk-based optimises for speed and simplicity. The right choice depends on what your product is and how your team actually works, not on which one is fashionable.
+
+## The middle ground: GitHub Flow and GitLab Flow
+
+Most teams do not adopt either extreme in pure form. Two popular middle-ground strategies are worth knowing.
+
+**GitHub Flow** is trunk-based development with one addition: every change goes through a pull request, and deployment happens from `main` after the pull request merges. It is simple, it is the default workflow for millions of open-source projects, and it works well for teams that deploy continuously.
+
+**GitLab Flow** adds environment branches to the trunk model: `main` is the source of truth, and branches like `staging` and `production` track which commits have been deployed where. It suits teams that deploy continuously to staging but release to production on a schedule, or that maintain several production environments.
+
+The lesson is that a branching strategy is a living agreement, not a religion. Teams regularly start with GitFlow, find the release branches too heavy, and drift toward trunk-based. Others start with trunk-based, discover they need to support two versions, and add a release branch. The strategy should serve the team, not the other way around.
+
+## Merge vs rebase: the eternal argument
+
+Every strategy eventually faces the question of how a branch rejoins the main line: merge or rebase. A merge preserves history exactly as it happened, including the branch structure, and it is safe because it never rewrites commits. A rebase replays a branch's commits on top of the latest main line, producing a clean, linear history — but it rewrites history, which is dangerous on shared branches.
+
+A practical rule: merge shared branches, rebase private ones. While you are working alone on a feature branch, rebase it onto the latest `develop` or `main` to keep it fresh and conflict-free. Once the branch is shared with others or under review, merge it, and let the merge commit record the moment the work landed. Teams that follow this rule get clean history without the accidents.
+
+## Choosing a strategy for your team
+
+Ask these questions before choosing, and let the answers decide.
+
+- **How often do you release?** Daily or continuous points toward trunk-based; monthly or quarterly points toward GitFlow.
+- **Do you support multiple versions?** If customers run old versions, you need release branches or maintenance branches — GitFlow's home turf.
+- **How strong is your test automation?** Trunk-based development without a fast, reliable test suite is reckless. If tests are thin, GitFlow's review gates give you more protection.
+- **How big is the team?** A handful of developers can coordinate on a single trunk with ease. A team of fifty needs the structure of named branches to avoid stepping on each other.
+- **What happens when main breaks?** If you can roll back in minutes, trunk-based is safe. If a broken main means a broken release for thousands of customers, the extra gates of GitFlow are worth the cost.
+
+<Callout title="Start simple, add ceremony only when it hurts" tone="green">
+The most common branching mistake is adopting a heavy strategy before the team needs it. Start with the simplest workflow that works — usually trunk-based with pull requests — and add release branches, hotfix branches, or environment branches only when a real problem demands them. Every branch you add is a promise to maintain it.
+</Callout>
+
+## Common mistakes
+
+- **Branches that live for months.** A branch that is three months old is not a branch; it is a fork. Its merge will be painful, its review will be superficial, and its author will have forgotten half of it. Break the work down or use feature flags.
+- **Merging without review.** A pull request with no review is a ceremony, not a control. Even a quick review by one colleague catches a surprising share of mistakes.
+- **Committing directly to main without tests.** If main is always releasable, every direct commit is a release decision. Protect the branch with required reviews and passing tests.
+- **Inconsistent naming.** Branches named `fix`, `fix2`, and `final-fix` tell nobody anything. Agree on a convention — `feature/`, `bugfix/`, `hotfix/` — and stick to it.
+- **Forgetting to delete merged branches.** A branch list with two hundred stale entries is noise that hides the branches that matter. Delete a branch the moment it is merged.
+
+## Release trains, versioning, and the human side
+
+A branching strategy does not exist in a vacuum. It interacts with how a team versions its software, how it schedules releases, and how its developers actually behave on a Tuesday afternoon.
+
+Release trains are a scheduling idea that pairs well with trunk-based development. Instead of deciding when a feature is "ready" and then building a release around it, the team ships on a fixed schedule — every two weeks, say — and whatever is ready boards the train. Features that miss the train simply catch the next one. This removes the most common source of release stress: the negotiation about whether an unfinished feature should hold up everyone else's work. Feature flags make the train possible, because unfinished work can ride along switched off.
+
+Versioning is the other half of the release story. Semantic versioning — major, minor, patch — tells users what changed: a major version may break compatibility, a minor version adds features, a patch fixes bugs. In a GitFlow world, the version number is stamped when the release branch is cut. In a trunk-based world, the version is often generated automatically from tags or commit messages at deploy time. Either way, the version number is a promise to users, and the branching strategy is what makes that promise keepable.
+
+Then there is the human side, which no diagram captures. A branching strategy only works if developers actually follow it, and developers only follow it if it makes their day easier. That is why the simplest strategy that works is usually the best one to start with. A team that adopts GitFlow because a blog post recommended it, while shipping a web app twice a day, will spend more time managing branches than writing features — and developers will quietly start working around the process. A team that adopts trunk-based development without investing in tests will learn the same lesson from the opposite direction, when a broken main line blocks everyone.
+
+The healthiest sign is that the strategy is discussed openly and changed when it stops fitting. The best teams treat their branching strategy like their code: reviewed regularly, refactored when it gets in the way, and documented where new developers can find it. A strategy written down in the team handbook beats a strategy that lives in one senior developer's head, because the handbook is still there when that developer goes on holiday.
+
+One more practical detail: whatever strategy you choose, protect your main branch in the repository settings. Require pull requests, require at least one approval, require the test suite to pass, and block force pushes. These are not bureaucracy; they are the guardrails that make a fast workflow safe. A team that moves quickly and breaks things constantly is not agile — it is just disorganised at speed.
+
+## When merges go wrong
+
+Even with a good strategy, merges go wrong. Two developers edit the same function, a long-lived branch finally comes home, or a rebase is run on a shared branch by mistake. Knowing how to recover calmly is as important as knowing how to merge in the first place.
+
+The first rule is: do not panic, and do not force push to a shared branch to "fix" it. A force push rewrites history for everyone who has already pulled, and it turns a small mess into a team-wide one. If a merge has conflicts, resolve them one file at a time, run the tests after each fix, and commit only when the tree is green. If a rebase has gone badly, the reflog is your friend: Git keeps a log of where every branch pointer has been, and you can almost always return to the state before the mistake.
+
+```bash
+# Recovering from a bad rebase or merge
+git reflog                    # find the commit before things went wrong
+git reset --hard HEAD@{1}     # go back to it (on your own branch only)
+git merge --abort             # abandon a merge that is going badly
+git rebase --abort            # abandon a rebase that is going badly
+```
+
+The second rule is to keep merges small enough that recovery is cheap. A merge of three hundred lines can be understood and fixed in an afternoon. A merge of thirty thousand lines is a project in itself, and nobody can review it properly. If you find yourself facing a monster merge, the real mistake happened weeks ago, when the branch was allowed to grow that large. Break the remaining work into smaller merges, or — better — change the process so it cannot happen again.
+
+The third rule is that a merge conflict is information, not failure. A conflict means two people changed the same code for different reasons, and the right resolution usually requires a conversation, not just picking one side. The developer who wrote the change and the developer whose change it conflicts with should talk for five minutes. That conversation is often more valuable than the merge itself, because it surfaces a design disagreement that would otherwise have stayed hidden.
+
+## Frequently asked questions
+
+**Is GitFlow outdated?**
+Not outdated — specialised. It remains the right choice for software with scheduled releases and multiple supported versions. What changed is that many products moved to continuous delivery, where GitFlow's release branches add cost without benefit.
+
+**Can I switch strategies mid-project?**
+Yes, and teams do it regularly. The transition is usually gradual: shorten feature branches, introduce feature flags, then drop the `develop` branch once the team is comfortable. Announce the change, update the documentation, and expect a few weeks of adjustment.
+
+**Do feature flags replace branches?**
+Not entirely. Flags hide unfinished work; branches isolate work in progress. Trunk-based development uses flags for the first job and short branches for the second. The two techniques complement each other.
+
+**What about monorepos with many teams?**
+Large monorepos usually run trunk-based development with strong ownership rules: each directory has code owners who must approve changes, and automated tests run only for the parts that changed. The branch strategy matters less than the review and test automation around it.
+
+**Should personal projects use a branching strategy?**
+Even a solo developer benefits from the basics: a `main` branch that always works, short feature branches for experiments, and tags for releases. It costs almost nothing and saves you the day you break something at midnight and need to get back to the last working version.
+
+## The bottom line
+
+A branching strategy is a team's agreement about how work flows from an idea to a user's screen. GitFlow gives you structure, release branches, and the comfort of knowing exactly what is shipping. Trunk-based development gives you speed, tiny merges, and a main line that is always ready. Most teams land somewhere between the two, and that is fine — the strategy is a tool, not an identity.
+
+The test of any branching strategy is simple: can a new developer understand it in an afternoon, can the team release on a bad day, and can you fix production without a meeting? If the answer to all three is yes, the strategy is working. If not, the branches are not the problem — the agreement is. Fix the agreement, and the branches will follow.

@@ -1,0 +1,165 @@
+import { Callout } from '@/components/Callout';
+
+Point your phone at a restaurant table, a train ticket, a parcel, or a poster on a wall, and a little square of black and white pixels opens a website, pays a bill, or checks you in. The QR code — short for Quick Response code — is one of the most successful inventions in computing, and also one of the most invisible. It works so reliably that most people never stop to ask how a pattern that looks like static can hold a web address, survive a coffee stain, and be read in a fraction of a second by a camera that is shaking in your hand.
+
+The answer is a neat stack of ideas: a clever geometric design that tells the scanner where the code is and which way is up, a compact way of packing text into binary, and a mathematical trick called error correction that rebuilds missing pieces from the pieces that remain. This post takes the square apart, layer by layer, and explains what each part does, how much a code can hold, why a damaged code still scans, and where the technology is heading — including the scams that exploit the fact that humans cannot read these codes at all.
+
+## The problem QR codes were invented to solve
+
+The QR code was born on a factory floor. In the early 1990s, the Japanese automotive supplier Denso Wave needed to track thousands of parts moving through its plants, and the barcode — the familiar striped label on every product — was running out of room. A barcode stores information in one dimension only, in the widths of its stripes, so it can hold only a short string of digits, and it has to be scanned in a straight line at the right angle. Workers were scanning ten barcodes for every single part, and the system was slow.
+
+The name says what the design prioritised: quick response. A barcode scanner has to be aimed carefully and swept across the stripes; a QR reader only has to see the code. The three corner squares act like beacons, telling the camera "here is a code, and here is its orientation," and the rest of the pattern fills in the data. That design decision is why you can scan a code upside down, sideways, or at an angle, and why a phone can find a code in a cluttered photo in well under a second.
+
+## What you are actually looking at
+
+A QR code looks random, but almost every square has a job. Strip away the data and the skeleton underneath is a set of landmarks and reference marks that exist purely to help the scanner. Once you know them, you can read the structure of any code at a glance.
+
+- **Finder patterns.** The three large squares in the top-left, top-right, and bottom-left corners. Each one is a 7 by 7 module square with a distinctive ratio — a dark square, a white ring, and a dark centre — that looks the same from any direction. The scanner hunts for this pattern first, and once it finds all three it knows the code's position, size, and rotation.
+- **Separators.** A one-module white border around each finder pattern that keeps it visually distinct from the data modules around it.
+- **Timing patterns.** The alternating black and white modules running in a row and a column between the finder patterns. They tell the scanner how many modules wide the code is and give it a ruler to measure against, so it can work out the grid even when the image is distorted.
+- **Alignment patterns.** Small squares, like miniature finder patterns, scattered across larger codes. They correct for perspective distortion — the warping you get when a code is photographed at an angle or printed on a curved surface.
+- **Format information.** A strip of modules next to the finder patterns that records two facts the decoder needs before it can read anything: which error correction level the code uses, and which mask pattern was applied to the data.
+- **Version information.** Present on larger codes (version 7 and above), this records the code's version number — its size — so the decoder knows the grid dimensions without counting.
+- **Data modules.** Everything else. The actual message, plus the error correction codewords, is written into these modules in a zigzag pattern that snakes up and down through the grid in two-module-wide columns.
+- **Quiet zone.** The blank white margin around the whole code, at least four modules wide. Without it, nearby text or graphics could be mistaken for part of the code, and scanners may fail to find it at all. A code printed without a quiet zone is the single most common reason a QR code does not scan.
+
+The modules themselves are the smallest unit: a single black or white square. A code is a grid of modules, and the grid size is determined by its version. Version 1, the smallest, is 21 modules by 21 modules. Each higher version adds four modules per side, so version 2 is 25 by 25, version 3 is 29 by 29, and the largest, version 40, is 177 modules by 177 modules. Bigger grid, more room for data — but also a code that needs to be printed larger to stay readable.
+
+| Part of the code | What it does | Why it matters |
+| --- | --- | --- |
+| Finder patterns | Mark the three corners | Scanner finds the code and its orientation |
+| Timing patterns | Alternating row and column | Scanner measures the grid size |
+| Alignment patterns | Small reference squares | Corrects perspective and surface distortion |
+| Format information | Error level and mask | Decoder knows how to read the data |
+| Data modules | The message and error correction | The actual payload |
+| Quiet zone | Blank margin, 4+ modules | Keeps the code separable from its surroundings |
+
+## How much can one square hold
+
+Capacity depends on two choices: the version (the grid size) and the error correction level (how much of the code is spent on redundancy). The largest possible QR code, version 40 at the lowest error correction level, can hold 7,089 numeric characters, or 4,296 alphanumeric characters, or 2,953 bytes of binary data. That is enough for a short document, though in practice almost nobody uses the largest size: most codes you meet in daily life are small versions holding a short URL, a Wi-Fi password, or a payment reference.
+
+The reason capacity is quoted three ways is that QR codes have different encoding modes, and the mode changes how efficiently the data is packed. Numeric mode stores digits three at a time in ten bits, which is extremely efficient. Alphanumeric mode stores pairs of characters — digits, capital letters, and a handful of symbols like the dollar sign, percent, and space — in eleven bits. Byte mode stores each character as eight bits, which handles any text including lowercase letters and non-Latin scripts, but at the cost of more space per character. Kanji mode is a specialised encoding for Japanese characters.
+
+| Version | Grid size | Numeric capacity | Alphanumeric capacity | Byte capacity |
+| --- | --- | --- | --- | --- |
+| 1 | 21 × 21 | 41 | 25 | 17 |
+| 2 | 25 × 25 | 77 | 47 | 32 |
+| 5 | 37 × 37 | 271 | 161 | 106 |
+| 10 | 57 × 57 | 652 | 395 | 271 |
+| 20 | 97 × 97 | 1,832 | 1,111 | 755 |
+| 40 | 177 × 177 | 7,089 | 4,296 | 2,953 |
+
+These figures are for error correction level L, the lowest. Raise the error correction level and the capacity falls, because more of the grid is devoted to redundancy instead of data. That trade-off — capacity against toughness — is the central engineering decision in every QR code, and it is worth understanding properly.
+
+## Error correction: the magic that lets a torn code still work
+
+The most impressive thing about QR codes is not that they hold data, but that they keep working when part of them is destroyed. Tear off a corner, spill coffee on a printed code, or cover a chunk with a sticker, and it often still scans. The trick is Reed-Solomon error correction, a mathematical technique originally developed for deep-space communication, where a signal from a probe billions of kilometres away arrives garbled and has to be rebuilt from fragments.
+
+The idea is simple to describe and deep in the mathematics. When a QR code is generated, the data is not just written out plainly. Extra codewords are computed from the data and interleaved with it across the grid. If some modules are unreadable, the decoder uses the surviving codewords to reconstruct the missing ones, like solving a puzzle where the extra pieces tell you what the lost pieces looked like. The four error correction levels decide how much redundancy is included:
+
+| Level | Damage it can survive | Best for |
+| --- | --- | --- |
+| L (Low) | About 7% of modules unreadable | Clean, controlled printing where space matters |
+| M (Medium) | About 15% of modules unreadable | Everyday use — the default for most generators |
+| Q (Quartile) | About 25% of modules unreadable | Codes printed on packaging or outdoors |
+| H (High) | About 30% of modules unreadable | Codes with a logo in the middle, or rough handling |
+
+Level H is the reason you see QR codes with a company logo stamped in the centre. The logo destroys the modules underneath it, but at level H the code can lose almost a third of its area and still decode. That is a deliberate design choice, not a hack: the error correction was built into the standard from the beginning, and the logo trick simply spends the redundancy budget on branding instead of damage tolerance.
+
+<Callout title="Why the three big squares are the key to everything" tone="green">
+The finder pattern's ratio — one dark module, one white module, three dark modules, one white module, one dark module — is the same when scanned from any direction, and it almost never occurs by accident in ordinary printed material. That is why a camera can spot a QR code in a busy photograph in milliseconds: it scans for that one unmistakable ratio. The whole speed of QR scanning starts with those three squares.
+</Callout>
+
+## What happens when your phone scans one
+
+Scanning looks instant, but your phone runs a small pipeline of computer vision steps in a few tens of milliseconds. Knowing the pipeline explains why codes sometimes fail, and what to do about it.
+
+- **Detection.** The camera frame is converted to greyscale and searched for the finder pattern ratio. Modern phones do this continuously in the camera app, which is why the code highlights before you even tap anything.
+- **Localisation.** Once the three finder patterns are found, the phone knows the code's corners and its orientation, and can tell whether it is looking at the code straight on or at an angle.
+- **Perspective correction.** The image is warped mathematically so the code appears as a perfect square grid, undoing the distortion from the viewing angle. The alignment patterns help here, especially on large codes or curved surfaces.
+- **Sampling.** The corrected image is sampled module by module, each one judged black or white by comparing its brightness with its neighbours — which is why a code printed in low contrast, like pale grey on white, is hard to read.
+- **Decoding.** The format information is read first, then the data modules are unmasked and the bitstream is extracted, using the version and error correction level to guide the process.
+- **Error correction.** Reed-Solomon decoding rebuilds any missing or unreadable codewords, and the result is checked before it is accepted.
+- **Action.** The decoded text is interpreted: a URL opens in the browser, a Wi-Fi code joins the network, a payment code opens the payment app. The phone never executes code from the square — it only reads text and hands it to an app.
+
+## Static vs dynamic QR codes
+
+Not all QR codes are the same kind of object, and the difference matters for anyone who prints them. A static QR code contains its destination directly: the URL, the text, or the Wi-Fi credentials are encoded in the modules themselves, and the code works forever without any server involved. Change the destination and you must print a new code.
+
+A dynamic QR code contains a short redirect URL that points to a service, which then forwards the scanner to the real destination. The destination can be changed at any time without reprinting, and the service can count scans, record locations, and run analytics. The trade-off is dependence: if the redirect service shuts down, every printed code stops working, and the service sees every scan. For a menu on a table or a poster in a shop window, the convenience is usually worth it. For a code etched into a product or a plaque meant to last decades, static is the safer choice.
+
+## Where QR codes quietly run the world
+
+Thirty years after their invention, QR codes have escaped the factory and embedded themselves in daily life in ways that are easy to miss, because each use is small and the code itself is unremarkable.
+
+- **Payments.** In much of Asia, scanning a merchant's code is the default way to pay, and the code carries the account details so the customer never types a number. The same pattern now appears on invoices and bills worldwide.
+- **Tickets and boarding passes.** A code on a phone screen replaces a paper ticket, and the gate scanner reads it in a fraction of a second — with the added advantage that each code can be unique, so a photocopied ticket is easy to reject.
+- **Logistics.** Parcels, warehouse bins, and hospital wristbands carry codes that are scanned at every handoff, building a trail of where a thing has been and who touched it.
+- **Menus and information.** Restaurants, museums, and exhibitions use codes to link physical places to digital content without printing a new sign every time the content changes.
+- **Authentication.** Many two-factor authentication setups show a QR code that transfers a secret key into an authenticator app, and some login systems let you scan a code with your phone instead of typing a password on a shared computer.
+- **Healthcare.** Patient wristbands, medicine labels, and lab samples use codes to reduce the risk of a mix-up, which in a hospital can be a matter of life and death.
+- **Marketing.** Codes on packaging link to instructions, recipes, warranty registration, and promotions — a bridge between a physical product and its digital afterlife.
+
+The pattern in all of these uses is the same: a QR code is the cheapest possible bridge between the physical world and the digital one. It costs nothing to print, needs no battery, no chip, and no network connection in the code itself, and any phone made in the last decade can read it.
+
+## The dark side: quishing and malicious codes
+
+A QR code has one serious weakness, and it is a human one: people cannot read it. A URL printed as text can be inspected before you click it; a URL hidden inside a square cannot. Attackers have noticed. The scam has a name — quishing, QR phishing — and it works like this: a fake code is stuck over a real one on a parking meter, a restaurant table, or an invoice, and it points to a lookalike website that steals a password or a payment. Because the code itself looks legitimate and the sticker is easy to apply, the attack is cheap and hard to spot.
+
+The defences are simple, and worth making into habits. Check the URL your phone shows before you tap through, and look for the domain you expect rather than a close imitation. Be suspicious of codes on stickers placed over other codes, and of codes in unexpected places — an email asking you to scan a code to "verify your account" is almost always a scam, since legitimate services rarely ask you to do that. Use a scanner that shows you the destination before opening it, rather than one that opens links automatically. And for payments, confirm the payee name your banking app shows before approving anything. The code is not the danger; the blind trust is.
+
+```python
+import qrcode
+
+# Build a QR code the way most generators do it:
+# version=None lets the library pick the smallest size that fits,
+# ERROR_CORRECT_M is the everyday default, and box_size controls
+# how many pixels each module gets in the final image.
+qr = qrcode.QRCode(
+    version=None,
+    error_correction=qrcode.constants.ERROR_CORRECT_M,
+    box_size=10,
+    border=4,  # the quiet zone, four modules wide
+)
+qr.add_data("https://example.com/menu")
+qr.make(fit=True)
+
+img = qr.make_image(fill_color="black", back_color="white")
+img.save("example-qr.png")
+print("Saved a", qr.version, "code,",
+      qr.modules_count, "modules per side")
+```
+
+The code above is the whole recipe: pick a version, set the error correction level, add the data, and render the modules. Everything else — the finder patterns, the timing patterns, the masking, the Reed-Solomon codewords — is handled by the library, following the same standard your phone's scanner expects.
+
+## Beyond the square: smaller codes and what's next
+
+The classic QR code is not the end of the story. The standard has grown a small family of variants for jobs the original was too big or too rigid for. Micro QR is a tiny version with a single finder pattern, designed for very small parts and labels where a full code would not fit. Rectangular Micro QR, or rMQR, stretches the code into a rectangle, which suits long, narrow spaces like the edge of a circuit board or a slim label. There are also structured append codes, where one long message is split across several codes that are scanned in sequence.
+
+Meanwhile, the world is moving toward a successor in retail: the GS1 Digital Link, a QR code that carries a standardised product identifier, so the same code that a shopper scans for information can be read at the checkout like a barcode. The ambition is that one code replaces both the barcode and the QR code on a product, carrying the price, the expiry date, the ingredients, and a link to the manufacturer's website all at once.
+
+## FAQ
+
+**Can a QR code expire?**
+A static code never expires — the data is in the squares themselves. A dynamic code stops working if its redirect service is shut down or the subscription lapses, which is the most common reason a code "expires".
+
+**How much data can a QR code hold?**
+The largest version, version 40 at the lowest error correction level, holds 7,089 digits, 4,296 alphanumeric characters, or 2,953 bytes. Most everyday codes are far smaller, holding a short URL or a few dozen characters.
+
+**Can a QR code be copied and reused?**
+Yes — anyone can photograph a code and reprint it, which is why codes should never be the sole proof of something valuable. Tickets and payments pair the code with a server-side check so a copy is rejected.
+
+**Do QR codes work without the internet?**
+Yes, if the data is in the code itself — a Wi-Fi password, a phone number, or a piece of text needs no connection. A code that contains a web address needs the internet only to load the page it points to.
+
+**Why does my QR code sometimes not scan?**
+The usual causes are a code printed too small for the distance, low contrast, a missing quiet zone, glare on a glossy surface, or a damaged code at a low error correction level. Printing it larger, with a clear margin and level M or higher, fixes most cases.
+
+**Is it safe to scan any QR code?**
+Mostly, but not blindly. Always check the URL your phone shows before opening it, be wary of stickers placed over other codes, and never scan a code in an unexpected email asking you to verify an account.
+
+## The bottom line
+
+A QR code is a small masterpiece of engineering disguised as a random pattern. Three corner squares let a camera find it instantly from any angle. A grid of modules packs a surprising amount of text into a tiny space. Reed-Solomon error correction rebuilds the message even when a third of the code is destroyed. And the whole system costs nothing to print and needs no power, no chip, and no network in the code itself.
+
+That combination — cheap, tough, fast, and universal — is why a design meant for tracking car parts in 1994 now runs payments, tickets, hospital wristbands, and restaurant menus. The next time you scan one, take a second to look at the squares before your phone does its work. The pattern is not random at all: it is a carefully designed machine-readable language, and now you can read its structure, even if you still cannot read its words.

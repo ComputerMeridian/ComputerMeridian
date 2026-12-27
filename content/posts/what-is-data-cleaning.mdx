@@ -1,0 +1,168 @@
+import { Callout } from '@/components/Callout';
+
+Every impressive analysis you have ever seen — a chart that revealed a trend, a model that predicted churn, a dashboard that changed a decision — stood on top of data that someone had cleaned first. The cleaning rarely gets mentioned. It is the unglamorous work that happens before the interesting work: fixing dates that arrive in three formats, removing the same customer listed five times, deciding what to do with the blank cells, and catching the order where the quantity is negative and the price is zero.
+
+It is also where most data projects quietly fail. A model trained on dirty data does not produce a slightly worse answer; it produces a confident wrong answer, and the wrongness is invisible until a decision based on it goes bad. Data cleaning is the discipline of finding the dirt, understanding why it is there, and removing or repairing it in a way that is documented, repeatable, and honest about what was changed.
+
+<Callout title="The short version" tone="green">
+Data cleaning is the process of finding and fixing errors, inconsistencies, and gaps in a dataset before analysis. The most common problems are missing values, duplicates, inconsistent formats, invalid values, and outliers. Clean in a documented, repeatable script — never by hand-editing the original file — and keep a record of every decision, because every cleaning choice changes the answer.
+</Callout>
+
+## Why data is always messy
+
+Data is messy because the real world is messy, and because every system that records it was designed by different people, at different times, for different purposes. A customer record might be created by a web form, a call centre agent, an imported spreadsheet, and a mobile app — each with its own idea of how a phone number should look. A sensor might drop readings when the network fails. A person filling in a form might type their age as "thirty-four", leave the field blank, or enter 999 as a joke.
+
+The mess falls into a few recurring categories, and learning to recognise them is half the job:
+
+- **Missing values.** Blank cells, nulls, empty strings, and placeholders like "N/A" or "-" that mean different things in different rows.
+- **Duplicates.** The same customer, order, or reading recorded more than once — sometimes exactly, sometimes with a typo that makes the two copies look different.
+- **Inconsistent formats.** Dates as "2026-01-05", "05/01/2026", and "Jan 5, 2026" in the same column. Currencies with and without symbols. "USA", "US", "United States", and "U.S.A." as four values for one country.
+- **Invalid values.** Ages of 250, negative quantities, emails without an "@", postcodes that do not exist.
+- **Outliers.** Values that are technically possible but wildly unlike the rest — a $10,000 coffee order, a temperature reading of 400 degrees from a sensor that normally reads 20.
+- **Structural problems.** Columns that contain two pieces of information ("New York, NY"), merged cells, headers in the wrong row, and files where the same column means different things in different sections.
+
+None of this is anyone's fault, exactly. It is the normal state of data that has passed through human hands and multiple systems. The cleaner's job is not to blame the source but to understand it.
+
+## Start by looking, not fixing
+
+The most common beginner mistake is to start fixing things before understanding the data. The first step of any cleaning job is profiling: describing the dataset before changing a single value. How many rows and columns are there? What type is each column — numbers, dates, text? How many values are missing in each column, and are the missing values random or patterned? What are the minimum and maximum values, and do they make sense? How many distinct values does each categorical column have, and do any of them look like the same thing spelled differently?
+
+```python
+import pandas as pd
+
+df = pd.read_csv("orders.csv")
+
+# Shape, types, and missing values — the first thing to check
+print(df.shape)
+print(df.dtypes)
+print(df.isna().sum())
+
+# Numeric summaries: do the ranges make sense?
+print(df.describe())
+
+# Categorical columns: look for near-duplicates like "US" vs "USA"
+print(df["country"].value_counts(dropna=False).head(20))
+```
+
+Profiling often reveals the story of the data. Missing values concentrated in one month may point to a broken import. A column that is suddenly all text after row 10,000 may mean two files were concatenated with different formats. A spike in duplicate rows on one date may mean a job ran twice. Understanding the cause matters, because the right fix depends on it: a sensor that was offline needs different handling from a form field that users deliberately skip.
+
+## Missing values: the most common problem
+
+Missing data is the problem cleaners meet first and argue about most, because there is no single right answer. The choice depends on why the values are missing and how much is missing.
+
+Statisticians distinguish three kinds of missingness. Data is missing completely at random when the gaps have no pattern — a dropped sensor reading, a random glitch. Data is missing at random when the gaps relate to other observed values — younger customers, say, skip the income question more often. And data is missing not at random when the gap itself carries information — people with very high incomes may be the ones who refuse to state their income. The third case is the dangerous one: the missing values are systematically different from the present ones, and any method that ignores that will bias the result.
+
+The main strategies, from simplest to most involved:
+
+- **Drop the rows.** Safe when very little data is missing and the gaps look random. Dangerous when the missing rows are systematically different, because dropping them silently changes who the dataset represents.
+- **Drop the column.** Reasonable when a column is mostly empty and carries little information. Unreasonable when the column is important and the emptiness is the story.
+- **Fill with a summary value.** Replacing missing numbers with the mean or median is quick and common, but it shrinks the variance and can create a false sense of precision. The median is usually safer than the mean, because it is not pulled around by outliers.
+- **Fill with a sensible default.** A missing "country" for orders shipped from a single warehouse might legitimately be that warehouse's country — but only if you can verify it, not assume it.
+- **Model-based imputation.** Predicting the missing value from the other columns, or using multiple imputation to reflect the uncertainty. More honest, more work, and the right choice when a lot of data is missing and the analysis depends on it.
+
+Whatever you choose, document it. "Missing ages were filled with the median age of 34" is a decision a reader can evaluate. A silently filled column is not.
+
+## Duplicates: same thing, different spelling
+
+Exact duplicates are easy: the same row twice, found with a single command and removed. Near-duplicates are the real problem. "Jon Smith" and "John Smith" at the same address might be one person or two. "Acme Ltd" and "Acme Limited" are almost certainly the same company. A customer who signed up with a work email and a personal email might be one person with two accounts.
+
+Deduplication is therefore a judgement call, not a mechanical step. The usual approach is to define matching rules — same email, or same name plus same phone number — and to keep the most complete or most recent record. Fuzzy matching tools can suggest candidates by string similarity, but a human should review the borderline cases, because merging two different people is worse than keeping one duplicate.
+
+| Problem | How to spot it | Typical fix |
+|---|---|---|
+| Exact duplicates | Same row repeated | Drop all but one copy |
+| Near-duplicates | Similar names, same contact details | Fuzzy match, review, merge |
+| Inconsistent casing | "london" vs "London" | Standardise case |
+| Extra whitespace | " New York " vs "New York" | Strip leading/trailing spaces |
+| Mixed formats | Dates in three styles | Parse to one canonical format |
+| Wrong types | Numbers stored as text | Convert with validation |
+| Impossible values | Age 250, negative price | Investigate, then correct or remove |
+
+## Formats, types, and the tyranny of dates
+
+Dates cause more cleaning pain than almost anything else. A column might contain "2026-01-05", "01/05/2026", "5 Jan 2026", and "1736035200" (a Unix timestamp) all at once — and "01/05/2026" is 1 May in most of the world and 5 January in the United States. The only safe approach is to parse each format explicitly and convert everything to a single canonical representation, ideally ISO 8601 (`YYYY-MM-DD`), and to flag any value that does not parse instead of guessing.
+
+The same discipline applies to everything else: strip currency symbols and thousands separators before converting to numbers, standardise country names against a reference list, normalise phone numbers to a single format, and convert text to a consistent case. The goal is a column where every value means the same kind of thing, expressed the same way. A computer cannot tell that "US" and "U.S.A." are the same country; it will happily count them as two different countries and produce a wrong chart.
+
+Text fields deserve special attention. Leading and trailing whitespace, inconsistent capitalisation, and stray characters are invisible in a spreadsheet but devastating to a grouping operation. A simple pass that trims whitespace and standardises case fixes a surprising share of "why are there two categories for the same thing" mysteries.
+
+## Outliers: signal, error, or both
+
+An outlier is a value far from the rest. Sometimes it is an error — a decimal point in the wrong place turns a $10.50 coffee into a $1,050 coffee. Sometimes it is the most interesting thing in the data — the one customer who spent ten times more than anyone else, or the sensor reading that caught a genuine failure. The cleaner's job is to tell the two apart, and the distinction is never purely statistical.
+
+The standard detection methods are well known: values beyond a certain number of standard deviations from the mean, or outside the interquartile range by a wide margin. But these are starting points for investigation, not verdicts. Before deleting or changing an outlier, ask: is this value physically possible? Does it match other records — a $1,050 coffee order with a quantity of 100 cups is plausible; with a quantity of one, it is probably a typo. Is there a pattern — do the outliers cluster on one date, one store, one operator?
+
+The handling options mirror the missing-value choices: leave it (if it is real), correct it (if the error is obvious and verifiable, like a misplaced decimal), cap it (winsorising — replacing extreme values with a percentile boundary — which preserves the row while limiting its influence), or remove the row (only when the value is clearly wrong and cannot be repaired). Deleting data because it is inconvenient is not cleaning; it is fabrication.
+
+## Validation: proving the data is clean
+
+Cleaning without validation is wishful thinking. After every cleaning step, check that the fix worked and that nothing else broke. A good validation pass includes:
+
+- **Range checks.** Ages between 0 and 120, quantities positive, dates within the expected period.
+- **Uniqueness checks.** Primary keys — customer IDs, order numbers — should be unique after deduplication.
+- **Referential checks.** Every order should point to a customer that exists; every product code should appear in the product catalogue.
+- **Consistency checks.** End dates after start dates, totals equal to the sum of their parts, percentages between 0 and 100.
+- **Re-profiling.** Run the same profiling from the start and compare: missing values down, distinct values sensible, ranges plausible.
+
+Validation should be automated and repeatable, written as assertions in the cleaning script so that the next batch of data gets the same checks. A cleaning job that only works once, by hand, in a spreadsheet, is a job that will need doing again next month — and the second time, nobody will remember what was changed.
+
+## The cleaning pipeline: script it, version it, log it
+
+The golden rule of data cleaning is: never edit the original file. Keep the raw data untouched, and write a script that reads it and produces a cleaned version. This makes the work reproducible — the same script on the same raw data gives the same result — and auditable, because every transformation is visible in code rather than hidden in a series of manual spreadsheet edits.
+
+A practical pipeline looks like this:
+
+1. **Ingest.** Copy the raw data to a working area. Record where it came from and when.
+2. **Profile.** Generate a report of the data's shape, types, missing values, and anomalies.
+3. **Clean.** Apply transformations in a fixed order: fix types and formats first, then handle missing values, then deduplicate, then deal with outliers.
+4. **Validate.** Run the checks above and stop the pipeline if any fail.
+5. **Log.** Write a report of what changed — how many rows were dropped, how many values were filled, which rules were applied — so that anyone reading the analysis can see exactly what happened to the data.
+6. **Version.** Keep the script in version control, so the cleaning process itself has a history.
+
+This is more work than opening a spreadsheet and fixing things by hand. It is also the difference between a dataset someone can trust and a dataset someone has to take on faith. In regulated industries — finance, healthcare, government — the audit trail is not optional; it is the point.
+
+## Cleaning for machine learning: a few extra rules
+
+Machine learning raises the stakes on cleaning, because a model will learn whatever patterns the data contains — including the patterns your cleaning created. A few rules matter specifically here.
+
+First, fit your cleaning to the training data and apply it to the rest. If you compute a median or a scaling factor from the whole dataset, information from the test set leaks into training, and your evaluation becomes optimistic. Split first, then clean each split with statistics derived from the training split only.
+
+Second, keep the cleaning identical between training and production. A model trained on data where missing values were filled with the median will behave unpredictably if the live system fills them with zero instead. The cleaning script should be a shared component, used in both places, not two implementations that drift apart.
+
+Third, treat labels with the same suspicion as features. A mislabelled training example — a fraudulent transaction marked legitimate, a tumour marked benign — is worse than a missing value, because the model actively learns the wrong lesson from it. Label errors are hard to find, but simple checks help: examples the model is most confident about yet gets wrong, or labels that contradict strong domain rules, are worth a human look.
+
+Finally, remember that the model cannot fix what cleaning broke. If a cleaning step removed the very variation the model needed — for instance, standardising away a genuine difference between two groups — no amount of tuning will recover it. When in doubt, preserve information and let the model decide what matters.
+
+## Common traps
+
+A few mistakes recur so often they deserve naming:
+
+- **Cleaning away the signal.** Aggressively removing outliers or filling missing values can erase exactly the pattern the analysis was meant to find. If the question is "why do customers leave", and the customers who leave are the ones with missing data, filling or dropping those rows destroys the answer.
+- **Leaking the future.** Using information from the whole dataset — including the test set — to fill missing values or scale features, which makes a model look better in testing than it will be in production. Cleaning decisions should be made on training data only, then applied to the rest.
+- **Silent defaults.** Replacing blanks with zero is the most dangerous default in data cleaning, because zero is a real value. A missing income is not an income of zero; a missing temperature is not freezing. Use an explicit marker or a documented imputation, never a silent zero.
+- **Over-cleaning.** Not every inconsistency needs fixing. A free-text comment field with typos does not need spell-checking if nobody analyses it. Spend the effort where the analysis depends on it.
+- **One-off fixes.** A fix applied once, by hand, to one file, will be forgotten by next month and redone differently by someone else. If a fix matters, it belongs in the script.
+
+## Frequently asked questions
+
+**How much of a data project is cleaning?**
+It varies, but practitioners commonly report that cleaning and preparation consume the majority of a data project's time — often more than the analysis and modelling combined. The proportion is a symptom of how data is produced, not a sign that cleaning is unimportant. It is the work that makes the rest possible.
+
+**Should I use a spreadsheet or a script?**
+For a one-off look at a small file, a spreadsheet is fine. For anything that will be repeated, shared, or audited, use a script — Python with pandas, R, or SQL. Scripts are reproducible, reviewable, and testable in ways spreadsheets are not.
+
+**What is the difference between data cleaning and data transformation?**
+Cleaning fixes errors and inconsistencies so the data is correct. Transformation reshapes correct data into the form an analysis needs — aggregating daily sales into monthly totals, for example, or encoding categories as numbers for a model. Cleaning comes first; transforming dirty data just produces wrong answers faster.
+
+**Can cleaning be automated?**
+Partly. Format standardisation, type conversion, duplicate detection, and range validation can all be automated, and should be. Judgement calls — whether two similar names are one person, whether an outlier is real — resist full automation and need a human in the loop.
+
+**What tools do people use?**
+Python with pandas is the most common choice, with R close behind for statisticians. SQL is essential when the data lives in a database. Dedicated tools exist for profiling and validation, but the core skill is not the tool — it is the habit of looking at the data before trusting it.
+
+**How do I know when the data is clean enough?**
+When the validation checks pass, the cleaning decisions are documented, and the remaining imperfections are known and small enough not to change the conclusions. Perfectly clean data does not exist; clean enough data, honestly described, is the real goal.
+
+## The bottom line
+
+Data cleaning is not janitorial work that stands between you and the real analysis. It is the real analysis — the part where you learn what your data actually contains, where it came from, and what it can and cannot tell you. The tools are simple: profile before you fix, fix in a script, validate everything, and write down every decision. The discipline is harder: resisting the urge to delete what is inconvenient, to fill what is unknown with a convenient number, and to present a cleaned dataset as though it were the raw truth. A good analyst is honest about the dirt. The cleaning log is not an embarrassment; it is the evidence that the work can be trusted.

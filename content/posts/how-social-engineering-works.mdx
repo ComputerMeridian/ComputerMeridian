@@ -1,0 +1,144 @@
+import { Callout } from '@/components/Callout';
+
+The most expensive computer security failure in history did not begin with a clever exploit or a zero-day vulnerability. It began with a phone call. A friendly voice, a plausible story, a small favour — and a door opened that no firewall was guarding. The attacker never touched a keyboard exploit. They simply asked, and a helpful person said yes.
+
+That is social engineering: the art of hacking people instead of computers. Where a technical attack breaks through code, a social engineering attack walks through the front door, wearing the borrowed authority of a colleague, a boss, a support technician, or a delivery driver. It works because organisations are built on trust, and trust is exactly what the attacker borrows.
+
+It is worth understanding properly, because it changes how you think about security. A perfect password policy and a flawless firewall mean very little if an employee can be talked into handing over a login, wiring money to a fraudulent account, or holding a door open for a stranger with a confident smile and a box of doughnuts. The human is the last line of defence, and the attacker knows it.
+
+## What social engineering actually is
+
+Social engineering is any attack that manipulates a person into doing something that harms their organisation or themselves — revealing information, granting access, or taking an action they would not take if they knew the full truth. The deception is the weapon; technology is only the delivery mechanism.
+
+It is not the same as phishing, though phishing is its most common form. Phishing is social engineering delivered by email or message. Social engineering is the broader discipline, and it includes phone calls, face-to-face encounters, physical intrusion, and even leaving an infected USB stick in a car park for a curious employee to plug in. The phishing post in this series covered the email trap in depth; this post is about the whole playbook.
+
+Every social engineering attack has the same shape underneath. The attacker needs something they cannot get on their own — a password, a door code, a wire transfer, a file, a foothold on a network — and they need a human to provide it. So they build a story, a pretext, in which the request seems normal, urgent, and safe. Then they deliver that story through the channel the victim trusts most.
+
+## Why it works: six levers of influence
+
+The psychologist Robert Cialdini spent years studying how people are persuaded, and his six principles of influence read like a checklist for social engineers — because attackers use them deliberately, every day.
+
+- **Authority.** People comply with instructions from figures of authority, and attackers borrow authority with uniforms, titles, and spoofed email addresses. A message from the chief executive, an IT administrator, or a police officer carries weight that the same words from a stranger would not.
+- **Urgency and scarcity.** A deadline short-circuits careful thinking. "Your account will be locked in two hours" or "this offer expires today" pushes people to act before they verify. The attacker manufactures the rush.
+- **Social proof.** People look to others for cues about what is correct. "Your whole team has already completed this" or a fake crowd of approving comments makes a request feel normal.
+- **Liking.** People say yes more easily to people they like. Attackers mirror their targets — shared hobbies, the same hometown, a friendly tone — to build rapport quickly.
+- **Reciprocity.** A small gift or favour creates an obligation to return it. The classic example is the attacker who helps a receptionist carry a heavy box, then asks to be let through the secure door.
+- **Consistency.** Once someone has agreed to a small request, they are more likely to agree to a larger one. The attacker starts with something trivial — confirming a name, verifying an email address — and escalates step by step.
+
+None of these levers is malicious in itself. They are the ordinary mechanics of human cooperation. Social engineering is what happens when someone uses them as lock picks.
+
+## The attack lifecycle: four phases
+
+A serious social engineering attack is rarely improvised. Like any operation, it follows a plan, and the plan usually has four phases.
+
+**Reconnaissance.** The attacker studies the target before making contact. Public sources supply most of what they need: the company website lists team members and their roles, social media reveals who works in finance and who is on holiday, job adverts describe the software the company uses, and a press release announces the new supplier relationship. This phase is invisible, and it is where most attacks are won or lost.
+
+**The hook.** First contact is designed to be unremarkable. An email that looks like an ordinary invoice, a phone call from someone claiming to be from the IT helpdesk, a LinkedIn message from a recruiter. The goal is not to steal anything yet — it is to start a conversation and be believed.
+
+**The play.** Trust established, the attacker makes the real request: a password reset, a wire transfer, a file download, a door held open. Often the request is broken into small steps, each one seeming reasonable on its own, so the victim never sees the whole picture until it is too late.
+
+**The exit.** A good attacker disappears quietly, covering their tracks — deleting logs, closing the fake account, leaving the victim unaware anything happened. Many victims only discover the attack weeks later, when the money is gone or the data appears for sale.
+
+<Callout title="The ten-minute rule" tone="green">
+If a request is urgent, unexpected, and involves money, credentials, or access, stop for ten minutes before acting. Use that time to verify the request through a channel you trust — call the person back on a number you already have, not the one in the message. Almost every social engineering attack depends on the victim acting immediately. Ten minutes of calm breaks the spell.
+</Callout>
+
+## The main attack playbook
+
+Attackers reuse a small set of proven techniques. Knowing their names makes them easier to spot, because a named threat is a recognisable threat.
+
+| Technique | How it works | What the attacker wants |
+|---|---|---|
+| Pretexting | Inventing a believable scenario — a support call, an audit, a delivery problem — to justify asking for information | Credentials, account details, internal information |
+| Baiting | Leaving something tempting where a target will find it, such as a USB stick labelled "salaries" or a free download | Malware installed by the victim themselves |
+| Tailgating | Following an authorised person through a secure door, often carrying something heavy and looking busy | Physical access to offices and server rooms |
+| Quid pro quo | Offering a service in exchange for access — "I am from IT, let me fix your computer" | Remote access or login credentials |
+| Vishing | Voice phishing: a phone call impersonating a bank, a supplier, or a senior executive | Passwords, codes, or a wire transfer |
+| Business email compromise | Impersonating a boss or supplier to redirect a payment | A large fraudulent transfer |
+| Watering hole | Compromising a website the target group visits regularly | Malware on many machines at once |
+| Reverse social engineering | Creating a problem, then arriving as the helpful person who can fix it | The victim invites the attacker in |
+
+Business email compromise deserves a closer look, because it causes some of the largest single losses of any cybercrime. The attacker studies a company's payment patterns, then sends a message that appears to come from a chief executive or a trusted supplier, asking finance to change the bank details for an upcoming payment. The email is short, polite, and timed for a Friday afternoon. One approval, and the money is gone. The defence is not a better spam filter; it is a rule that bank details are never changed on the strength of an email alone.
+
+## Famous cases that changed the industry
+
+Social engineering has a long history, and its most famous practitioner became its most famous critic. Kevin Mitnick spent the 1980s and 1990s breaking into corporate networks almost entirely by talking his way in — calling employees, posing as a colleague, asking for a password or a dial-in number, and being given it. He was eventually caught and served time in prison, and after his release he built a career teaching companies how to defend against exactly the tricks he had used. His story is the classic proof that the weakest link in a network is rarely a piece of software.
+
+In 2020, a group of attackers targeted employees of a major social media platform, posing as internal IT staff and convincing them to hand over credentials to internal tools. With those tools, the attackers took over dozens of high-profile accounts and posted a cryptocurrency scam. No firewall was breached. The attack worked because the employees believed they were helping a colleague.
+
+A year earlier, a well-known security company was breached through a different route: a targeted email with a spreadsheet attachment. An employee opened it, and the attachment exploited a vulnerability to install malware. The email itself was the social engineering — a plausible message with a plausible attachment. The technical exploit only mattered after the human had opened the door.
+
+## How to defend: building a human firewall
+
+You cannot patch people, but you can train them, and you can design processes that make social engineering hard to pull off. The strongest defences are organisational, not technical.
+
+- **Verify through a second channel.** Any unusual request for money, credentials, or access gets confirmed by phone, in person, or through a known contact — never through the same channel the request arrived on.
+- **Make verification normal, not rude.** A culture where people are afraid to question a senior executive is a culture an attacker can exploit. Leaders should say publicly that they expect to be verified.
+- **Least privilege.** Employees should only have access to what their job needs. When an attacker compromises one account, the damage is limited to what that account can reach.
+- **Multi-factor authentication.** A stolen password alone should not be enough. Hardware keys and authenticator apps close the door that social engineering opens.
+- **Realistic training.** Annual slide decks do not work. Short, realistic simulations — a fake phishing email, a test phone call, a stranger at the door — build the reflex of pausing and checking. Train people to report, not to feel ashamed.
+- **A reporting path.** Make it easy and blame-free to report a suspicious message or call. The faster an attack is reported, the faster it can be contained, and one report can protect the whole organisation.
+- **Physical controls.** Badge readers, visitor logs, and a rule that nobody tailgates through a secure door — these are the physical equivalents of a password policy.
+
+## Reading a suspicious message like a detective
+
+When a message feels slightly wrong, a few quick checks often confirm it. The sender's display name may say "IT Support" while the actual address belongs to a free email service. The domain may be one letter different from the real one. The greeting may be generic, where a real colleague would use your name. The link, when you hover over it without clicking, may point somewhere entirely different from the text it shows.
+
+```bash
+# Inspect a suspicious link without clicking it:
+# 1. Hover over the link and read the real destination in the status bar.
+# 2. From a terminal, look up the domain before trusting it:
+nslookup suspicious-domain.example
+whois suspicious-domain.example
+
+# Inspect an email's real sender in its headers:
+# In most mail apps: View -> Message Source, then search for
+# "Return-Path" and "Authentication-Results" to see who really sent it.
+```
+
+The point is not to become a forensic analyst. It is to build one habit: when something feels off, pause and look for one more piece of evidence before acting. Attackers count on you not bothering.
+
+## Social engineering outside the office
+
+It is a mistake to think of social engineering as a workplace problem. The same techniques target individuals every day, and the defences are the same: pause, verify, and never act on a single channel of trust.
+
+The fake support call is the classic example. Your phone rings, and the caller says they are from a well-known technology company. They have detected a virus on your computer, or suspicious activity on your account, and they need you to install a remote-access tool so they can fix it. The caller is polite, professional, and patient. They know your name, because it was in a data breach. They know your operating system, because they asked. Once you install the tool, they have your computer — and the "fix" is a request for payment, or a quiet theft of your files while you watch a fake scan run.
+
+Romance scams work on a longer timeline. The attacker builds a relationship over weeks or months — messages, photos, shared interests — and then a crisis arrives: a medical bill, a stranded traveller, a business deal that needs a short loan. The victim sends money willingly, because by then the relationship feels real. The defence is the same as in the office: verify through a second channel. A video call, a reverse image search of the photos, a conversation with a friend who can look at the situation without emotion.
+
+QR code scams, sometimes called quishing, are newer. A fake parking ticket carries a QR code that leads to a payment page designed to steal card details. A poster in a café offers free Wi-Fi through a QR code that installs malware. The code itself is innocent — it is just a link in a square — but people scan codes without the suspicion they would bring to a typed link. The habit to build is simple: treat a QR code exactly like a link from a stranger, because that is what it is.
+
+Even physical spaces are not exempt. A person in a high-visibility vest carrying a clipboard can walk into most buildings unchallenged, because the vest and the clipboard are uniforms, and uniforms signal authority. Security teams test this regularly: in authorised exercises, testers dressed as delivery workers or maintenance staff routinely reach server rooms, simply by looking like they belong. The fix is a culture where anyone can politely ask, "Can I see your badge?" — and where being asked is normal, not an insult.
+
+## When it happens: the first hour
+
+No defence is perfect, and every organisation should plan for the day an attack succeeds. The first hour after discovery matters more than the first week, because that is when money moves and data leaves.
+
+The first step is containment: change the compromised credentials, revoke the sessions, and stop the bleeding. If money was transferred, call the bank immediately — recovery is sometimes possible in the first hours and rarely possible after days. If malware was installed, disconnect the machine from the network before investigating it, so the infection cannot spread while you are looking at it.
+
+The second step is reporting, and this is where culture decides the outcome. An employee who fears punishment will hide the mistake, and a hidden breach is an uncontained breach. Organisations that handle incidents well make one thing clear in advance: reporting quickly is always the right choice, and nobody is punished for being tricked. The attacker is the criminal, not the victim.
+
+The third step is learning. Every incident is a free lesson about a real weakness: a process that allowed a bank change on one email, a door that was routinely propped open, a team that had never practised verifying an urgent request. Fix the process, not just the symptom, and share the lesson with the whole organisation — without naming or shaming the person involved.
+
+## Frequently asked questions
+
+**Is social engineering illegal?**
+Yes, when it is used to commit fraud, theft, or unauthorised access — and it usually is. Security professionals who test an organisation's defences with social engineering do so only with written permission, as part of an authorised penetration test.
+
+**Can technical tools stop social engineering?**
+Partly. Email filters catch many phishing messages, multi-factor authentication blocks stolen passwords, and endpoint protection catches some malware. But no tool can stop an employee from being persuaded to wire money or open a door. That is why training and process matter as much as software.
+
+**Why do smart people fall for it?**
+Because social engineering does not target intelligence; it targets trust, routine, and time pressure. A tired employee at the end of a long day, a new starter eager to be helpful, a finance officer under deadline — all are human, and the attack is designed for humans.
+
+**What should I do if I think I have been tricked?**
+Act immediately and without shame. Change the compromised password, report the incident to your IT or security team, and tell your bank if money was involved. Speed matters far more than embarrassment — most damage happens in the hours after the attack, while the victim is still deciding whether to say anything.
+
+**Does social engineering only target big companies?**
+No. Small businesses are attacked constantly, precisely because they have less training and fewer controls. Individuals are targeted too, through fake support calls, romance scams, and messages impersonating family members.
+
+## The bottom line
+
+Social engineering works because organisations run on trust, and trust cannot be switched off. The answer is not to make people suspicious of everything — that would paralyse a company just as surely as an attack would. The answer is to make verification a normal, respected part of the job: a ten-minute pause, a second channel, a question asked without apology.
+
+The attacker has one advantage: they only need to succeed once. The defender has one advantage too: every employee who learns to spot the trick becomes a sensor, and a company full of sensors is a very hard place to run a con. Security is not a product you buy. It is a habit you build, one verified request at a time.

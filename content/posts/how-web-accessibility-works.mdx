@@ -1,0 +1,166 @@
+import { Callout } from '@/components/Callout';
+
+Imagine you open a website and nothing works. The buttons do not respond to your keyboard. The images have no descriptions, so your screen reader reads out filenames like `IMG_4829.jpg`. The text is pale grey on a white background, and no matter how much you squint, the words blur together. The video has no captions. You have not done anything wrong — the website simply was not built for you.
+
+That is the daily experience of a large share of internet users when a site ignores accessibility. Web accessibility means building websites that everyone can use, including people with visual, hearing, motor, or cognitive disabilities, people using assistive technology, and people in situations that temporarily limit them — a broken arm, a glaring screen in sunlight, a slow connection. It is not a niche feature or a box to tick at the end of a project. It is the difference between a web that works for everyone and a web that quietly locks people out.
+
+<Callout title="The short version" tone="green">
+Web accessibility means anyone can perceive, understand, navigate, and interact with a website, whatever their body, device, or situation. The core recipe is simple: use semantic HTML, make everything keyboard-operable, give every image a text alternative, keep contrast high enough to read, and test with real assistive technology. Most accessibility is just good engineering.
+</Callout>
+
+## What accessibility actually means
+
+The World Wide Web Consortium's Web Accessibility Initiative defines accessibility through four principles, remembered by the acronym POUR: content must be **Perceivable**, **Operable**, **Understandable**, and **Robust**. These four words sound abstract, but each one maps to concrete failures you have probably seen.
+
+Perceivable means users can take in the information with the senses they have. A blind user cannot see an image, so the image needs a text alternative. A deaf user cannot hear a video's audio, so the video needs captions. A user with low vision cannot read pale grey text on a white background, so the contrast needs to be strong enough.
+
+Operable means users can use the interface. A person who cannot use a mouse must be able to reach every button and link with a keyboard. A person with a tremor needs targets that are big enough to hit. A person who reads slowly needs enough time to finish a form before the page logs them out.
+
+Understandable means users can make sense of the content and the interface. Language should be clear. Navigation should behave consistently from page to page. Error messages should say what went wrong and how to fix it, not flash a red box that says "Error".
+
+Robust means the content works with the wide variety of browsers, devices, and assistive technologies people actually use — today and tomorrow. That is mostly about writing clean, standards-compliant code instead of relying on tricks that only work in one browser.
+
+## Who accessibility is for
+
+It is tempting to think of accessibility as a service for a small group, but the audience is far larger than most developers assume. Permanent disabilities include blindness, deafness, and limited mobility. Temporary disabilities include a broken wrist, an eye infection, or recovering from surgery. Situational limitations include holding a baby in one arm, trying to read a phone in bright sunlight, or watching a video on a train with the sound off.
+
+Then there are the people nobody counts. Older users whose eyesight and dexterity change gradually. Users on cheap phones with small screens. Users on slow connections where images fail to load — and when an image fails, its alt text is what appears in its place. Accessibility work helps all of them, and it usually improves the experience for everyone else too. Captions help people watching in a quiet office. Good contrast helps everyone reading outdoors. Keyboard shortcuts help power users.
+
+Assistive technology is the other half of the story. A screen reader is software that reads a page aloud and lets the user navigate by headings, links, and landmarks. The most widely used ones are NVDA and JAWS on Windows and VoiceOver on Apple devices. Other tools include screen magnifiers, switch devices that replace a mouse with one or two buttons, voice control software, and braille displays that turn text into raised dots. Your website does not talk to these tools directly — the browser builds an accessibility tree from your HTML, and the assistive technology reads that tree. The quality of your HTML decides the quality of that tree.
+
+| Assistive technology | Who uses it | What it needs from your site |
+|---|---|---|
+| Screen reader | Blind and low-vision users | Semantic headings, landmarks, labelled controls, alt text |
+| Screen magnifier | Low-vision users | Layouts that survive 200–400% zoom without breaking |
+| Keyboard / switch device | Motor-impaired users | Every action reachable and visible by keyboard alone |
+| Voice control | Motor-impaired users | Controls with visible, speakable names |
+| Captions / transcripts | Deaf and hard-of-hearing users | Captions on video, transcripts for audio |
+
+## Semantic HTML is the foundation
+
+The single most effective accessibility technique is also the simplest: use the right HTML element for the job. A `<button>` is not just a styled `<div>` — the browser already knows a button is clickable, focusable, and activatable with the Enter and Space keys, and it announces "button" to a screen reader. A `<div>` with a click handler knows none of that, and a developer has to rebuild all of it by hand — and usually forgets half.
+
+The same applies everywhere. Headings should be real `<h1>` through `<h6>` elements in a logical order, not bold paragraphs, because screen reader users navigate by headings the way sighted users scan a page. Navigation should live in a `<nav>`, the main content in a `<main>`, and the footer in a `<footer>`, so assistive technology can jump straight to the part the user wants. Lists should be `<ul>` and `<ol>`, tables should use `<th>` for headers, and form fields should have real `<label>` elements.
+
+```html
+<!-- Accessible: the browser and screen reader understand all of this -->
+<main>
+  <h1>Book a flight</h1>
+  <form>
+    <label for="departure">Departure city</label>
+    <input id="departure" name="departure" type="text" required>
+    <button type="submit">Search flights</button>
+  </form>
+</main>
+
+<!-- Inaccessible: looks the same, works for nobody using assistive tech -->
+<div class="heading">Book a flight</div>
+<div class="field">Departure city</div>
+<div class="input" tabindex="0"></div>
+<div class="button" onclick="search()">Search flights</div>
+```
+
+Both versions can look identical on screen. Only the first one works for a keyboard user, a screen reader user, or a voice control user. The second version is a picture of a form, not a form. This is why accessibility is not a coat of paint applied at the end — it is a property of the structure underneath.
+
+## The keyboard test
+
+Here is a test every developer can run in thirty seconds: put your mouse aside and use only the Tab key, Shift+Tab, Enter, Space, and the arrow keys to use your site. Can you reach every link, button, and form field? Can you see where you are — is there a visible focus indicator on the element you are on? Can you open menus, close dialogs, and submit forms? Can you get out of every widget you get into, or does focus get trapped somewhere?
+
+If the answer to any of those is no, the site is broken for keyboard users, and keyboard users are not rare. They include people with motor impairments, people with repetitive strain injuries, blind users (screen readers are driven by keyboard), and power users who simply prefer it. Common failures include:
+
+- **No visible focus indicator.** Many designers remove the focus outline because they find it ugly, leaving keyboard users with no idea where they are. The fix is to style the outline, not remove it.
+- **Custom widgets that ignore the keyboard.** Date pickers, sliders, and dropdown menus built from `<div>` elements often work only with a mouse. Rebuilding them accessibly means adding keyboard handlers, focus management, and ARIA roles — or better, using the browser's built-in elements.
+- **Focus traps.** Modal dialogs must keep focus inside while open and return it to the triggering element when closed. A dialog that lets focus escape behind it, or swallows focus entirely, strands the user.
+- **Keyboard shortcuts that conflict.** A custom shortcut that hijacks a key the screen reader needs can make a page unusable. Shortcuts should be optional, documented, and easy to turn off.
+
+## ARIA: powerful, and easy to misuse
+
+ARIA — Accessible Rich Internet Applications — is a set of attributes that lets developers describe custom interface components to assistive technology. It adds roles (this element behaves like a tab), states (this menu is expanded), and properties (this field is described by that paragraph). Used well, ARIA makes complex widgets like tab panels, tree views, and live-updating feeds understandable. Used badly, it makes things worse than having no ARIA at all.
+
+The first rule of ARIA, stated in the specification itself, is: do not use ARIA if a native HTML element does the job. A `<button>` is always better than a `<div role="button">`, because the native button brings keyboard behaviour, focus handling, and semantics for free, while the ARIA version brings only the announcement — the developer must rebuild everything else and usually misses something.
+
+The second rule is that ARIA describes semantics, not behaviour. Adding `role="button"` to a `<div>` does not make it focusable or clickable by keyboard. It only tells a screen reader to announce it as a button, which makes the failure more confusing, not less.
+
+The third rule is to keep ARIA simple and test it. A handful of well-understood patterns — `aria-label` for an icon-only button, `aria-expanded` for a disclosure, `aria-live` for a status message that updates without a page reload — cover most real needs. The more exotic the ARIA, the more likely it is to behave differently in different screen readers, and the more it needs testing with the actual tools people use.
+
+```html
+<!-- Good ARIA: a label for a button that has no visible text -->
+<button aria-label="Close dialog">✕</button>
+
+<!-- Good ARIA: telling assistive tech that a region updates live -->
+<div aria-live="polite" id="status">3 items added to your cart.</div>
+
+<!-- Bad ARIA: overriding semantics the browser already got right -->
+<h2 role="button" tabindex="0">Our services</h2>
+```
+
+## Colour, contrast, and text
+
+Colour is one of the most common accessibility failures, and one of the easiest to fix. The Web Content Accessibility Guidelines (WCAG) require a contrast ratio of at least 4.5:1 for normal text and 3:1 for large text and graphical elements. Pale grey text on a white background, light blue links on a light background, and placeholder text used as labels routinely fail these ratios. A contrast checker — the kind that takes two colours and returns a ratio — makes this a five-second check during design, and fixing it early is far cheaper than redesigning a finished site.
+
+But contrast is only part of it. Colour must never be the only way information is conveyed. A form that marks errors in red alone is unreadable to a colourblind user; it needs an icon or text as well. A chart that distinguishes series only by colour needs labels or patterns. Roughly one in twelve men has some form of colour vision deficiency, so this is not an edge case.
+
+Text itself matters too. Line length, line height, and font size affect readability for everyone, and dyslexic users in particular benefit from generous spacing and the ability to change fonts. Text must remain readable when zoomed to 200%, and the layout must not break or force horizontal scrolling at that zoom. Users should be able to resize text without content disappearing behind other elements.
+
+## Images, video, and audio
+
+Every image that carries meaning needs a text alternative — the `alt` attribute. A good alt text says what the image communicates, not what it literally depicts: `alt="A bar chart showing sales doubling between 2022 and 2025"` rather than `alt="chart"`. Decorative images that add nothing should have an empty alt attribute (`alt=""`) so screen readers skip them instead of announcing a meaningless filename.
+
+Complex images — charts, diagrams, infographics — need more than a sentence. The usual approach is a short alt text plus a longer description nearby, or a link to a data table with the same information. A chart that exists only as pixels is a wall for a blind user; the same data as a table is fully accessible.
+
+Video needs captions for dialogue and sound, and audio descriptions for important visual information. Audio needs a transcript. Auto-generated captions are a start, but they are often wrong in exactly the places that matter — names, numbers, technical terms — so human review matters. And anything that moves, flashes, or autoplays needs a pause control, because motion can trigger vestibular disorders and seizures, and autoplayed sound can drown out a screen reader entirely.
+
+## Forms: where accessibility is won or lost
+
+Forms are where users hand over money, sign up, and ask for help, so form failures are the most expensive accessibility failures. The rules are straightforward but frequently ignored:
+
+- Every input needs a visible, properly associated `<label>`. Placeholder text is not a label — it disappears when the user starts typing, and it is usually too low-contrast to read.
+- Required fields should be marked clearly, and the marking should not rely on colour alone.
+- Error messages should be specific and helpful — "Enter a date in the format DD/MM/YYYY" rather than "Invalid input" — and they should be announced to screen readers, ideally by moving focus to the error or using a live region.
+- Group related fields with `<fieldset>` and `<legend>`, so a screen reader user understands that "card number" and "expiry date" belong to the same payment section.
+- Do not impose short time limits without warning. A user who types slowly, or who needs to look up information, should not lose their work because a session expired after two minutes.
+
+## Testing: automated checks catch a quarter of problems
+
+Automated accessibility checkers — tools built into browsers, linters, and continuous integration — are genuinely useful. They catch missing alt text, insufficient contrast, unlabelled form fields, and invalid ARIA quickly and reliably. Every team should run them.
+
+But they catch only a fraction of real problems, commonly estimated at roughly a quarter to a third. An automated checker can verify that an image has alt text, but it cannot tell whether the alt text is accurate. It can confirm that a button is focusable, but not whether the focus order makes sense. It cannot tell whether a heading structure is logical, whether an error message is helpful, or whether a custom widget behaves correctly with a screen reader.
+
+Real testing needs real people and real tools:
+
+- **Keyboard-only walkthroughs** of every key flow, on a regular schedule.
+- **Screen reader testing** with at least one common screen reader, by someone who knows how to use it — ideally a blind user, since a sighted developer fumbling with a screen reader for ten minutes learns little.
+- **Zoom testing** at 200% and 400%, and testing with text spacing increased.
+- **Testing with users with disabilities**, paid for their expertise, not as an afterthought but as part of the design process. Nothing replaces it.
+
+## The law, the business case, and the ethics
+
+In many countries, accessibility is not optional. Laws such as the Americans with Disabilities Act in the United States, the European Accessibility Act, and the UK Equality Act have all been applied to websites, and lawsuits over inaccessible sites have become common, particularly in retail, banking, and public services. Public sector websites in many jurisdictions face explicit legal accessibility requirements.
+
+The business case is equally direct. An inaccessible site turns away customers who cannot complete a purchase, and it performs worse in search: search engines, like screen readers, read the structure of a page, and semantic HTML, descriptive alt text, and clear headings are exactly what search ranking rewards. Accessible sites also tend to be faster, more robust, and easier to maintain, because they rely on standard elements instead of fragile custom widgets.
+
+But the strongest argument is the simplest one. The web was designed to be universal. Its inventor intended it for everyone, regardless of disability. Building a site that only works for people with perfect vision, perfect hearing, and a mouse is not a technical limitation — it is a choice. And it is a choice that is easy to reverse, one label, one heading, and one contrast fix at a time.
+
+## Frequently asked questions
+
+**Does accessibility mean my site has to look plain?**
+No. Accessible sites can be beautiful, animated, and distinctive. Accessibility constrains a few specific things — contrast, focus visibility, semantic structure — and within those constraints, designers have enormous freedom. Many of the most celebrated websites are also highly accessible.
+
+**Is accessibility expensive?**
+Fixing accessibility at the end of a project is expensive. Building it in from the start costs very little — mostly the habit of using semantic HTML and checking contrast as you design. The expensive version is the retrofit: rebuilding custom widgets, rewriting forms, and retesting everything after launch.
+
+**What is WCAG, and which version should I follow?**
+WCAG is the Web Content Accessibility Guidelines, the international standard, published by the W3C. Version 2.1 is widely adopted, and 2.2 is the current recommendation. Conformance levels run from A (the minimum) through AA (the standard most laws and organisations target) to AAA (the strictest, rarely required for a whole site). Aim for AA.
+
+**Do I need to test with a screen reader myself?**
+Yes, at least a basic pass. You do not need to become an expert user, but you should know how your site sounds through one. Even better, involve blind users in testing — they will find problems no checklist ever will.
+
+**What about accessibility overlays and widgets that promise to fix my site?**
+Be sceptical. Overlay tools that add a toolbar or inject fixes with JavaScript are widely criticised by accessibility experts and disability advocates: they often interfere with the assistive technology people already use, and they do not fix the underlying structural problems. There is no shortcut that replaces accessible code.
+
+**Does accessibility help search engine optimisation?**
+Yes, consistently. Search engines parse pages much like screen readers do — through headings, semantic structure, alt text, and link text. The same work that makes a page understandable to a blind user makes it understandable to a search crawler.
+
+## The bottom line
+
+Web accessibility is not a feature, a checklist, or a legal burden to be minimised. It is the craft of building a web that works for everyone who shows up — blind users, deaf users, keyboard users, older users, users on bad connections, and users in bright sunlight with one hand free. The techniques are unglamorous: semantic HTML, visible focus, honest labels, sufficient contrast, captions, and testing with real people. But their effect is profound: they decide who gets to participate. Start with the keyboard test, fix what it finds, and keep going. The web is better when everyone can use it.
