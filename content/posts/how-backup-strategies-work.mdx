@@ -1,0 +1,153 @@
+import { Callout} from '@/components/Callout';
+
+Every hard drive dies. Not might die — will die. The platters inside a spinning disk wear out, the flash cells inside a solid-state drive eventually stop holding a charge, and the laptop that holds your only copy of your thesis, your family photos, or your company's invoices can be stolen, dropped, drowned, or encrypted by ransomware on an ordinary Tuesday afternoon. The question is never whether your data will be threatened. The question is whether, when it happens, you will shrug and restore it — or stare at a dead screen and realise the last ten years of your digital life existed in exactly one place.
+
+A backup strategy is the answer to that question, written down before the bad day arrives. It is not a single program or a single hard drive. It is a set of decisions: what to copy, how often, how many copies to keep, where to keep them, and — the part almost everyone skips — how you will prove that the copies actually work. This post explains the three kinds of backup, the famous 3-2-1 rule and the stronger versions that replaced it, the two numbers that define how much loss you can tolerate, the immutability trick that stops ransomware from eating your backups too, and how to test a restore before your life depends on it.
+
+<Callout title="The short version" tone="green">
+A backup strategy is a plan for losing data gracefully: copy what matters, keep several copies in different places, and test that you can actually restore them. Full backups copy everything, incremental backups copy only what changed since the last backup, and differential backups copy everything that changed since the last full backup. The classic 3-2-1 rule — three copies, two different media, one off-site — is the minimum, and modern practice adds an offline or immutable copy because ransomware now hunts backups first. Two numbers define your plan: RPO, how much data you can afford to lose, and RTO, how long you can afford to be down. And the golden rule: a backup you have never tested is not a backup, it is a hope.
+</Callout>
+
+## The day your drive dies
+
+Imagine two people, both with a laptop that refuses to boot on a Monday morning. The first person has no backup. Their photos, documents, browser bookmarks, email archive, and the half-finished novel exist only on a drive that now clicks and spins down. A recovery service might rescue some of it for a painful fee, or it might rescue nothing. The second person has a backup strategy. They are annoyed, but they are not afraid: they buy a replacement drive, restore from last night's backup, and are working again by lunch. The difference between these two people is not luck, and it is not money. The second person spent an afternoon setting something up, once, and then let it run.
+
+Most people live in a third state: they believe they have a backup, and they are wrong. The external drive on the desk that was last plugged in three months ago is not a backup, it is a snapshot of the past. The folder of photos synced to a cloud service is not necessarily a backup either — syncing mirrors deletions and corruption just as faithfully as it mirrors new files, so if ransomware encrypts your documents, the sync service may helpfully upload the encrypted versions and overwrite the good ones. A real backup strategy is designed around failure, including the failure of the backup itself.
+
+The first step is deciding what matters. Not everything on your computer is equally precious. The operating system and your applications can be reinstalled. Your documents, photos, email, financial records, and the work you created cannot be downloaded again. A good strategy protects the irreplaceable first, and treats the replaceable as a convenience. Write the list down — documents folder, photo library, email, browser profile, project files, the password manager vault — and let that list drive every decision that follows.
+
+## The three kinds of backup
+
+Every backup program in existence builds on three basic operations. Understanding them is the key to understanding every schedule, every storage bill, and every restore-time horror story.
+
+A **full backup** copies everything you selected, every time. It is the simplest to understand and the simplest to restore from: one backup set contains everything, and restoring means reading that one set. Its disadvantage is obvious — it takes the longest and uses the most storage, because it copies unchanged files again and again. A full backup of a large photo library every night is slow and wasteful, but a full backup once a week is the foundation of most serious strategies.
+
+An **incremental backup** copies only the files that changed since the last backup of any kind. The first backup is a full one; after that, each incremental is small and fast, because most files do not change day to day. The price is paid at restore time: to rebuild your data you need the full backup plus every incremental since it, in order. If any one incremental in the chain is damaged, everything after it in the chain is useless. Incremental backups are fast and cheap to make, and fragile to restore.
+
+A **differential backup** is the middle ground. It copies everything that changed since the last full backup. Each differential grows larger as the week goes on, but a restore needs only two sets: the full backup and the latest differential. It is slower and hungrier than incremental, and far simpler to restore.
+
+| Backup type | What it copies | Speed of backup | Storage used | Speed of restore | Risk if one set is damaged |
+| --- | --- | --- | --- | --- | --- |
+| Full | Everything, every time | Slowest | Most | Fastest — one set | Only that backup is lost |
+| Incremental | Changes since the last backup of any kind | Fastest | Least | Slowest — needs the full backup plus every incremental in order | Everything after the damaged set is lost |
+| Differential | Changes since the last full backup | Medium, growing over time | Medium | Fast — needs the full backup plus the latest differential | Only that differential is lost |
+
+In practice, most strategies combine them: a full backup on the weekend, incrementals or differentials during the week, and a fresh full backup often enough that no restore chain ever gets long. How often is "often enough"? That depends on the next two ideas.
+
+## The 3-2-1 rule, and why it is only the beginning
+
+The most quoted rule in backup is **3-2-1**, and it has survived for decades because it is short, memorable, and almost right. It says: keep at least **three** copies of your data, on at least **two** different kinds of media, with at least **one** copy off-site. Three copies means the original plus two backups. Two media types means, for example, an internal drive plus an external drive, or a hard drive plus cloud storage — so that one kind of failure cannot take all copies at once. One copy off-site means a copy that is not in the same building, so that a fire, flood, burglary, or burst pipe cannot destroy the original and the backup together.
+
+The rule is a minimum, not a target, and the threats it was written for have grown teeth since it was coined. Ransomware changed the game: modern ransomware does not just encrypt your files, it searches for your backups and encrypts or deletes those first, then leaves the ransom note. A backup that is connected to the same computer, on the same network, with the same credentials, is a backup the ransomware can reach. This is why the rule has grown two extra digits in modern practice.
+
+**3-2-1-1-0** adds two conditions. The second **1** means one copy should be offline or immutable — disconnected from the network, or stored in a form that cannot be modified or deleted for a set period, so that even an attacker with your credentials cannot touch it. The **0** means zero errors in your verification: backups are tested, and the test reports no errors. A backup job that "completed with warnings" is a backup that failed in a polite voice.
+
+Other variants exist — some people add air-gapped tape, some add a second cloud provider — but the principle is the same: your copies should not share a single point of failure. Ask of every copy: what one event could destroy this copy and the original at the same time? If the answer is "a fire", "a ransomware attack", or "someone stealing the laptop bag that also holds the external drive", that copy is not independent enough.
+
+## RPO and RTO: how much can you lose, and how long can you wait?
+
+Two numbers sit at the heart of every serious backup plan, and naming them turns vague anxiety into a schedule you can actually build.
+
+**RPO — recovery point objective** — is how much data you can afford to lose, measured in time. If your backup runs once a night, your RPO is roughly a day: in the worst case you lose everything since last night's backup. A photographer who shoots a wedding on Saturday needs an RPO measured in minutes, not days. A casual user who mostly browses the web might be fine with a weekly backup. RPO is a business decision disguised as a technical one: it asks how much work you are willing to redo.
+
+**RTO — recovery time objective** — is how long you can afford to be without your data. A hospital's patient records have an RTO measured in minutes. A novelist might accept a weekend of restoring from a slow external drive. RTO decides what your backup is stored on and how it is organised: restoring a terabyte from a cloud service over a home internet connection can take days, while restoring the same data from a local external drive takes hours. This is why many strategies keep one fast local copy for quick restores and one slower off-site copy for disasters — the local copy serves the common case, the off-site copy serves the catastrophe.
+
+| Situation | Sensible RPO | Sensible RTO | What that implies |
+| --- | --- | --- | --- |
+| Family photos and personal documents | A day or less | A day | Nightly backup to an external drive plus a cloud copy |
+| A freelancer's active client work | An hour or less | A few hours | Continuous or hourly backup, local copy for fast restore |
+| A small business's orders and invoices | Minutes | An hour or less | Frequent automated backup, tested restore procedure |
+| A large company's core systems | Minutes or seconds | Minutes | Replication, hot standby, rehearsed disaster recovery |
+
+Notice what RPO and RTO do: they tell you how often to back up, and how fast your restore path must be. A plan that backs up weekly has a one-week RPO whether you admit it or not. Naming the numbers forces honesty, and honesty is what separates a strategy from a superstition.
+
+## Immutability: the backup ransomware cannot rewrite
+
+If ransomware can reach your backups, it will destroy them — so the strongest modern defence is to make the backup impossible to change. An **immutable backup** is stored in a way that forbids modification and deletion for a set retention period. Even an administrator, even an attacker holding stolen administrator credentials, cannot alter or delete it until the lock expires. The mechanism varies — object storage with an object lock, a write-once filesystem, a dedicated backup appliance — but the effect is the same: the backup becomes a fact that cannot be undone.
+
+Immutability is not a replacement for the 3-2-1 rule; it is what makes the rule survive contact with a real attacker. Think of it this way: a connected backup is a door, and ransomware is very good at finding doors. An immutable backup is a door with a time lock that nobody can open early, not even you. The trade-off is real — if you accidentally back up corrupted data, you cannot delete that copy until its lock expires, and immutable storage usually costs more — but for the one copy that must survive a determined attack, it is the cheapest insurance available.
+
+A simpler cousin of immutability is the **air gap**: a copy that is physically disconnected. An external drive that sits in a drawer, unplugged, cannot be encrypted over the network, because it is not on the network. A drive that lives in a safe at a relative's house is air-gapped and off-site at the same time. Air gaps are gloriously low-tech and gloriously effective, and their only weakness is human: someone has to remember to plug the drive in, run the backup, and put it back. Automation beats memory, which is why most good strategies pair an automated online backup with a periodic offline one.
+
+## Testing restores: a backup you never tested is a hope
+
+Here is the most uncomfortable fact in all of backup: most backup failures are discovered during a restore, which is the worst possible time to discover them. The backup job reported success every night for a year. The drive was healthy. The files were all there. And then, when you actually needed them, the backup turned out to be encrypted with a password nobody remembers, or the backup software's catalogue was corrupt, or the one folder that mattered was quietly excluded by a filter someone added and forgot.
+
+Testing a restore is not paranoia; it is the entire point. A backup is not a file sitting on a drive — it is a capability, the ability to get your data back, and capabilities can only be proven by exercising them. Schedule a test restore the way you schedule the backup itself: pick a random set of files, restore them to a separate location, and open them. Are the photos viewable? Does the document open? Is the database intact? Then, once in a while, rehearse the full disaster: pretend the main machine is gone, and rebuild a working system from the backups alone, on a spare drive or a virtual machine. Time the rehearsal. If it takes eight hours and your RTO is four, your strategy has a hole, and it is better to find it on a calm Saturday than during a real crisis.
+
+A test also catches the slow, silent killers: a backup that has been quietly failing for weeks because a password changed, a cloud subscription that lapsed, a drive that filled up and started silently dropping the oldest backups. Backup software is good at reporting success and bad at reporting the things that matter, so treat the green checkmark as a rumour and the successful test restore as evidence.
+
+<Callout title="The one test that matters most" tone="orange">
+Restore a single file you care about, right now, to a different folder — and open it. If that works, your backup is probably real. If it fails, you have just discovered the problem on a day when nothing else is wrong, which is the cheapest possible time to discover it. Do this once a month, and rehearse a full restore at least once a year. The day you need a restore for real should be the second time you have done it, never the first.
+</Callout>
+
+## Cloud vs local: where should the copies live?
+
+The 3-2-1 rule demands an off-site copy, and for most people that copy now lives in the cloud. Cloud backup has real strengths: it is off-site by definition, it runs automatically, it scales without you buying hardware, and a reputable provider stores your data redundantly across multiple facilities. Its weaknesses are equally real: restoring a large amount of data over a home internet connection is slow, you are trusting a company with your files, and the monthly bill never stops. Encryption before upload — where you hold the key, not the provider — answers the trust question, but it also means that if you lose the key, nobody can help you, including the provider.
+
+Local backup — an external drive, a network-attached storage box — is the opposite shape. Restores are fast, there is no monthly fee, and nobody else holds your data. But a local copy shares your building's fate, which is exactly what the off-site rule exists to prevent, and it requires you to remember to connect the drive or maintain the device. Local backup is excellent at the common case — the deleted file, the failed drive — and useless at the rare catastrophe, the fire or the burglary that takes the original and the backup together.
+
+The honest answer is both. A common, sensible shape is: a fast local copy for everyday restores, an automated cloud copy for disasters, and a periodic offline copy — an external drive rotated off-site — as the immutable backstop. Each copy covers the others' weaknesses, and each copy is cheap compared with the data it protects. The question is never "cloud or local". The question is "which failure is this copy for?"
+
+| Copy | Best at | Weak at | Typical cost |
+| --- | --- | --- | --- |
+| Local external drive | Fast restores, no subscription | Shares your building's fate, needs manual connection | One-time hardware cost |
+| Network storage at home | Automatic, fast, shared by the household | Still in your building, needs maintenance | Hardware plus electricity |
+| Cloud backup | Off-site, automatic, scales | Slow large restores, monthly fee, needs encryption key discipline | Monthly subscription |
+| Offline drive stored elsewhere | Immune to ransomware and local disaster | Manual, easy to forget, slowest to update | One-time hardware cost |
+
+## A backup plan for a real person
+
+Theory is cheap, so here is a concrete plan that a single person can set up in an afternoon and then mostly forget about. It is not the only good plan, but it is a good one, and it follows every principle in this post.
+
+1. **List what matters.** Write down the folders and files that would hurt to lose: documents, photos, email, projects, the password vault. Everything else is a bonus.
+2. **Buy two external drives** — or one drive and a cloud subscription. The first is your local copy, the second is your off-site copy. Encrypt both.
+3. **Set up automatic backup software** to run a full backup weekly and incremental backups nightly. Point it at the local drive first.
+4. **Set up cloud backup** for the same list of folders, with encryption where you hold the key. Write the key down on paper and store it somewhere safe — not on the computer it protects.
+5. **Rotate an offline copy.** Once a month, copy the essentials to the second external drive, unplug it, and store it somewhere else — a drawer at work, a relative's house, a safe. This is your air gap.
+6. **Test a restore monthly.** Pick three random files, restore them somewhere else, open them. Once a year, rehearse the full rebuild.
+
+For the technically inclined, a single scheduled command can carry the local half of this plan. The example below uses a common file-sync tool to mirror a home directory to an external drive, keeping deleted files in a dated archive folder instead of destroying them — because a backup that deletes what you deleted is a backup that shares your mistakes:
+
+```bash
+#!/bin/bash
+# Nightly local backup: mirror home to the external drive,
+# keep deleted files in a dated folder instead of erasing them.
+SOURCE="$HOME/"
+DEST="/mnt/backup-drive/home/"
+ARCHIVE="/mnt/backup-drive/deleted/$(date +%Y-%m-%d)"
+
+rsync -a --delete --backup --backup-dir="$ARCHIVE" \
+  --exclude='.cache' --exclude='Downloads' \
+  "$SOURCE" "$DEST"
+
+echo "Backup finished at $(date). Check the log before you forget."
+```
+
+Run it on a schedule, watch it the first few nights, and then — this is the important part — test a restore from it. The script is ten lines long. The discipline of testing is the whole strategy.
+
+## FAQ
+
+### Is syncing my files to the cloud the same as backing them up?
+
+No, and the difference matters exactly when things go wrong. Syncing mirrors your files: change, delete, or encrypt a file locally, and the sync service faithfully copies that change to the cloud. A backup keeps versions and history, so you can go back to the file as it was before the mistake. Some cloud services do keep version history, which narrows the gap — but a sync service with no version history is a mirror, not a safety net.
+
+### How many copies do I really need?
+
+Three is the floor: the original plus two backups, in different places, on different media. More copies are better up to a point, but each extra copy is another thing to maintain, encrypt, and test. For most people, three well-chosen copies — local, cloud, offline — beat five sloppy ones.
+
+### How long should I keep old backups?
+
+Long enough to notice a problem. Ransomware sometimes sits quietly for weeks before revealing itself, and a corrupted file can go unnoticed for months. Keeping several months of version history, and a yearly snapshot kept longer, means you can reach back past the point where the damage started. Storage is cheap; discovering a problem after your only good copy has been overwritten is not.
+
+### Should I back up my phone too?
+
+Yes — and for most people the phone is where the most precious, least replaceable data lives: photos and videos that were never copied anywhere else. Turn on automatic cloud backup for the phone, and make sure the photos are included, not just the settings. A phone that falls in a river should be an inconvenience, not a bereavement.
+
+### What if my backup drive is full?
+
+A full backup drive is a backup that has stopped working, and it usually stops quietly. Set up alerts for low space, and design the retention policy before the drive fills: keep daily versions for a month, weekly versions for a few months, and a monthly snapshot for a year. Deleting the oldest versions on purpose is a policy. Running out of space by accident is a failure.
+
+## The bottom line
+
+Backups are not about technology. They are about admitting, calmly and in advance, that things break, that people make mistakes, and that attackers exist — and then arranging your digital life so that none of those facts can ruin you. Copy what matters, keep three copies in different places with at least one offline or immutable, back up as often as your tolerance for loss demands, and test your restores until the day you need one is the second time you have done it, not the first. The afternoon you spend setting this up is the cheapest insurance you will ever buy, because the alternative is the most expensive lesson in computing: discovering what your data was worth at the exact moment it is gone.

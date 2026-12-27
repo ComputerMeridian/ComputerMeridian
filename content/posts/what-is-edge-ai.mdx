@@ -1,0 +1,133 @@
+import { Callout} from '@/components/Callout';
+
+Unlock your phone with your face and it recognises you in a fraction of a second, in a basement, on an aeroplane, with no signal at all. Ask your earbuds to translate a conversation and the words appear while the other person is still speaking. Your car watches the lane markings, your doorbell tells a person from a package, and your smartwatch notices an irregular heartbeat — all without sending a single frame to a distant data centre. None of this is magic. It is edge AI: artificial intelligence that runs where the data is created, on the device in your hand, in your car, or on your wall, instead of in the cloud.
+
+For most of the last decade, AI lived in the cloud because that was where the computing power lived. You sent your photo, your voice, or your question to a server farm, and the answer came back. That model works beautifully when you have a fast connection and a second to spare. It fails the moment you do not — in a tunnel, on a factory floor, in a hospital operating theatre, or in a car that needs to decide whether to brake now, not after a round trip to a server. Edge AI is the answer to that failure, and it is quietly becoming the way most people actually experience artificial intelligence, even if they never hear the term.
+
+This post explains what edge AI really is, how engineers squeeze large models onto small chips, why running AI locally is faster and more private, where it already works — phones, cars, cameras, factories — and where its limits still force the cloud to do the heavy lifting.
+
+<Callout title="The short version" tone="green">
+Edge AI means running machine-learning models on the device that collects the data — a phone, a car, a camera, a sensor — instead of sending the data to a cloud server and waiting for an answer. Models are made small enough to fit through compression techniques like quantization and pruning, and they run on specialised chips built for AI math. The payoff is speed, because there is no network round trip; privacy, because raw data never leaves the device; and reliability, because the device works offline. The trade-off is that edge devices have far less computing power, memory, and energy than a data centre, so the biggest models still live in the cloud, and the two work best as a team.
+</Callout>
+
+## Why send the data away at all?
+
+To understand edge AI, start with the ordinary cloud model and its hidden costs. Every time a cloud service recognises your voice or labels your photo, four things happen: your device captures the data, sends it over a network, a server runs the model, and the answer travels back. Each step adds delay, and the network step is the unpredictable one — a few milliseconds on good Wi-Fi, hundreds of milliseconds on a congested mobile connection, and forever when there is no connection at all.
+
+That delay is invisible for many tasks. If you ask a voice assistant about the weather, half a second is fine. But some tasks cannot wait. A car travelling at motorway speed covers a long stretch of road in the time a cloud round trip takes; a decision about braking cannot be outsourced to a server that might be busy, slow, or unreachable. A factory camera inspecting products on a production line cannot pause the line while it waits for an answer. A heart monitor that detects a dangerous rhythm cannot depend on the hospital Wi-Fi.
+
+There is also the question of volume. A single security camera produces a continuous stream of video; sending every frame to the cloud means paying for bandwidth and storage for hours of footage in which nothing happens. A factory with hundreds of sensors, or a city with thousands of cameras, would drown its own network trying to send everything to one place. Edge AI flips the economics: instead of moving the data to the model, move the model to the data, and send back only the answer — "a person is at the door", "this product is defective", "the machine is vibrating abnormally".
+
+And then there is privacy. A camera that sends video to the cloud is a camera that can leak video. A voice assistant that streams audio to a server is a microphone that can be overheard, subpoenaed, or breached. Processing on the device means the raw data — your face, your voice, your home — never leaves the room. That is not a marketing claim; it is an architectural fact, and it is the reason edge AI has become the default answer for anything involving a camera or a microphone in a private space.
+
+## How do you fit a brain into a pocket?
+
+The central engineering problem of edge AI is that the most capable models are enormous — far too large, and far too hungry, to run on a phone. A model that needs a rack of servers cannot simply be copied onto a watch. So engineers shrink models, and they have developed a small set of techniques that do most of the work.
+
+**Quantization** is the workhorse. A model stores its knowledge as numbers, and by default those numbers are stored with high precision — thirty-two bits each, like writing every measurement to six decimal places. Quantization rounds those numbers down to eight bits, or even four, like writing them to one decimal place. The model gets four to eight times smaller and much faster to run, and the accuracy usually drops only slightly, because neural networks are surprisingly tolerant of small errors. Most on-device models today are quantized, and it is the single biggest reason your phone can run AI at all.
+
+**Pruning** removes the parts of a model that do little work. After training, many of the connections inside a neural network contribute almost nothing to the output; pruning cuts them away, sometimes removing a large fraction of the model while keeping its behaviour. It is the equivalent of editing a long essay down to its essential paragraphs: the meaning survives, the bulk does not.
+
+**Knowledge distillation** trains a small model to imitate a large one. The large model, the teacher, has learned from vast amounts of data; the small model, the student, learns not from the raw data but from the teacher's answers, including the teacher's uncertainty. The student ends up far smaller and far faster, and often nearly as capable on the specific task it was trained for.
+
+**Efficient architectures** are models designed small from the start, rather than shrunk afterwards. Instead of taking a giant model and compressing it, researchers design networks that do more with fewer operations — using clever layer designs that reuse computation and skip work that does not matter. These small-by-design models are what power the everyday features on your phone: face unlock, photo search, keyboard predictions, noise cancellation.
+
+None of these techniques is free. Every compression trades something — a little accuracy, a little generality, a little flexibility — for size and speed. The art of edge AI is choosing the right trade for the job, and knowing when the job is too big for the edge at all.
+
+| Technique | What it does | Typical effect | Cost |
+| --- | --- | --- | --- |
+| Quantization | Stores model numbers with fewer bits | Model several times smaller and faster | Small accuracy loss |
+| Pruning | Removes unimportant connections | Fewer operations, smaller model | Needs retraining to recover accuracy |
+| Knowledge distillation | Small model imitates a large teacher | Much smaller model, near-teacher quality on one task | Student is narrow — good at its task, poor outside it |
+| Efficient architecture | Designed small from the start | Fast and light by design | Less capable on complex, open-ended tasks |
+
+## The chips that make it possible
+
+Shrinking the model is only half the story. The other half is the hardware it runs on, because a general-purpose processor is a poor tool for AI math. Neural networks spend almost all of their time doing one operation — multiply many numbers and add them together — and a chip designed for that single operation can do it far faster, and with far less energy, than a chip designed to do everything.
+
+That is why modern phones contain a **neural processing unit**, an NPU, alongside the familiar CPU and graphics processor. The NPU is a specialist: it does AI math quickly and sips power while doing it, which is why your phone can recognise your face without the battery noticing. Cameras, smart speakers, and wearables carry smaller versions of the same idea. Cars carry far more powerful ones, because a car needs to run several large models at once — detecting pedestrians, reading signs, tracking lanes — and it needs to do so continuously, in heat and cold, for years.
+
+The result is a quiet hardware revolution that most users never see: the computing power that once required a data centre now sits in a chip the size of a fingernail, and the software that once needed a server now runs on a battery. That combination — small models plus specialist chips — is what turned edge AI from a research curiosity into a feature in your pocket.
+
+## Where edge AI already works
+
+The easiest way to understand edge AI is to look at what it already does, every day, mostly unnoticed.
+
+**Phones** are the showcase. Face unlock runs entirely on the device: the phone maps the shape of your face, compares it with a stored mathematical template, and opens — without sending your face anywhere. Photo apps sort your pictures into people, places, and things on the device. Keyboards predict your next word, translate text in the camera view, and remove background noise from calls, all locally. The reason these features feel instant is that they are instant: there is no network in the loop.
+
+**Cars** are the most demanding edge AI environment in ordinary life. A modern car runs models that detect pedestrians and cyclists, read road signs, track lane markings, monitor the driver's attention, and decide when to brake or warn. The latency requirement is brutal — a decision delayed by a second is a decision made too late — and the reliability requirement is absolute, because the car must work in a tunnel, in a storm, and in the middle of nowhere. No carmaker would trust those decisions to a network connection, and no driver should want them to.
+
+**Cameras and doorbells** show the privacy argument in its purest form. A doorbell camera with edge AI can tell a person from a package from a passing cat, and it can do so without uploading video of your front door to a company's servers. A baby monitor can detect crying locally. A wildlife camera can identify species in the forest and send back a single alert instead of hours of footage. The raw video never leaves the property, and the useful information still arrives.
+
+**Factories and farms** show the scale argument. A production line camera that inspects every product can reject a defective one in milliseconds, and it can do so without streaming video to a data centre. A sensor on a machine can learn the sound and vibration of normal operation and raise an alarm the moment something changes, days before a human would notice. A drone over a field can spot a diseased crop and mark the exact location, processing images as it flies instead of after it lands. In all of these, the value is not just speed — it is that the system keeps working when the network does not.
+
+## What edge AI cannot do
+
+For all its strengths, edge AI has hard limits, and pretending otherwise leads to bad products. The first limit is raw power. An edge device has a fraction of the computing power, memory, and energy of a data centre, and it cannot run the largest models. A model with hundreds of billions of parameters needs server-grade hardware; the phone in your pocket can run a model with millions or a few billions of parameters, which is plenty for recognising a face or translating a sentence, and nowhere near enough for open-ended reasoning about arbitrary questions. Edge models are specialists; cloud models are generalists.
+
+The second limit is updating. A cloud model can be improved overnight — the provider retrains it, deploys it, and every user gets the better version instantly. An edge model lives inside an app or a device's firmware, and updating it means shipping a software update, which users may delay or never install. A face-unlock model from two years ago is still running on millions of phones, while its cloud cousin has been improved a dozen times since. This is why edge models are usually designed for tasks that do not change much: faces, lanes, voices, and defects are stable problems; slang, news, and fashion are not.
+
+The third limit is energy and heat. Running AI continuously drains a battery and warms a device, and a hot device slows itself down to protect its hardware. Engineers manage this by running models only when needed — the camera wakes the model when it sees motion, the voice assistant listens for a single wake word with a tiny model and only starts the larger one after hearing it — but the trade-off never goes away. Every milliwatt spent on AI is a milliwatt not spent on the screen, the radio, or the battery's remaining life.
+
+The fourth limit is the hardest to see and the most important to respect: a small model can be confidently wrong. A compressed model that has never seen a particular situation will still produce an answer, because that is what models do — they answer. On the edge, there is no larger model standing behind it to double-check. Good edge systems are designed with this in mind: they know what they do not know, they say so, and they hand the hard cases to a human or to the cloud.
+
+<Callout title="The wake-word trick" tone="orange">
+Your smart speaker is not listening to everything you say — but it is always listening for one thing. A tiny model, small enough to run continuously on almost no power, watches the audio stream for a single phrase. Only when it hears that phrase does it wake the larger models and, depending on the design, start sending audio to the cloud. This layered approach — a cheap model guarding an expensive one — is one of the most common patterns in edge AI, and it is why the speaker can respond instantly without burning its battery or streaming your living room to a server all day.
+</Callout>
+
+## Edge and cloud: a team, not a rivalry
+
+The most common mistake in discussions of edge AI is treating it as a replacement for the cloud. In practice, the two are partners, each doing the part of the job it is best at, and the most interesting systems are the ones that split the work deliberately.
+
+A typical split looks like this: the edge handles the fast, private, always-on work — detecting, recognising, deciding in the moment — and the cloud handles the slow, heavy, collective work — training the models, analysing long-term trends, and answering the questions that need the biggest model or the most context. The doorbell camera decides locally that a person is at the door; the cloud, if the user wants it, stores the clip and lets them search a month of events. The car's safety systems decide locally, in milliseconds; the carmaker's cloud collects anonymised data from the whole fleet and uses it to train the next, better model.
+
+The boundary between the two moves over time. As chips get faster and models get smaller, tasks that needed the cloud last year run on the device this year — on-device translation and image generation are recent examples. As models get larger, the frontier of what only the cloud can do moves further out. The boundary is a moving line, not a wall, and the right question for any product is not "edge or cloud" but "which part of this job belongs where, and what happens when the network disappears?"
+
+For developers, that question has a concrete shape. The sketch below shows the usual pattern for an on-device feature: load a small, quantized model once, run it on each new piece of data as it arrives, and only escalate to the cloud when the local model is unsure:
+
+```python
+# On-device inference: load once, run locally, escalate only when unsure.
+# The model file is a quantized, device-sized version of a larger model.
+interpreter = load_model("wake_word_quantized.tflite")
+interpreter.allocate_tensors()
+
+def handle_audio_frame(frame):
+    # Run the model on the device — no network involved.
+    result = interpreter.run(frame)
+    if result.confidence > 0.90:
+        return handle_locally(result)
+    elif result.confidence > 0.60:
+        # Uncertain: ask the cloud, and learn from the answer later.
+        return ask_cloud(frame)
+    else:
+        # Almost certainly nothing: ignore it and keep listening.
+        return None
+```
+
+The pattern matters more than the code: fast local decisions for the common case, a graceful fallback for the hard cases, and nothing sent anywhere unless it needs to be. That is the whole philosophy of edge AI in a dozen lines.
+
+## FAQ
+
+### Does edge AI mean my data never leaves my device?
+
+Not automatically. Edge AI means the AI runs on the device, but a device can still send data to the cloud for other reasons — syncing, storage, analytics. The privacy benefit comes from the design: if the feature is built to process data locally and only send back an answer, the raw data never leaves. Read what a product actually does, not just the label on the box.
+
+### Is on-device AI less accurate than cloud AI?
+
+Usually, a little. The model on your phone is smaller than the model in a data centre, and smaller models know less. For narrow tasks — recognising a face, detecting a wake word, spotting a defect — the gap is tiny or invisible. For open-ended tasks — answering arbitrary questions, writing long text, reasoning about unfamiliar problems — the cloud's larger models are still far ahead. The gap shrinks every year as models get more efficient, but it has not closed.
+
+### Why do phones need a special AI chip?
+
+Because AI math is repetitive and power-hungry. A neural network does the same multiply-and-add operation billions of times, and a chip built specifically for that operation does it far faster and with far less energy than a general-purpose processor. Without a dedicated chip, on-device AI would be slower and would drain the battery in hours. The chip is what makes the feature feel free.
+
+### Will edge AI replace cloud AI?
+
+No — and that is the wrong way to think about it. The two solve different problems. The cloud is where models are trained, where the biggest models live, and where data from millions of devices can be analysed together. The edge is where instant, private, offline decisions happen. The future is not one replacing the other; it is the boundary between them becoming smarter, with each job going to the place that does it best.
+
+### What happens when an edge model gets something wrong?
+
+The same thing that happens when any system gets something wrong — except there is no server to catch it. Good edge products are designed for this: they set confidence thresholds, they ask the user or the cloud when they are unsure, and they fail in ways that are safe rather than confident. A car that is unsure about a lane marking should slow down and warn the driver, not guess. Designing for uncertainty is part of designing for the edge.
+
+## The bottom line
+
+Edge AI is what happens when artificial intelligence grows up and moves out of the data centre. It runs where the data is born — in your phone, your car, your camera, your factory — because that is where speed, privacy, and reliability live. Small models, squeezed by quantization, pruning, and distillation, and specialist chips that do AI math on a sip of power, have made it possible for a device to understand the world without asking a server for permission. The limits are real: edge models are smaller, harder to update, and bound by battery and heat. But the direction is unmistakable. The AI you meet most often in daily life is already the one that never leaves your pocket — and as chips get faster and models get leaner, more and more of intelligence will happen at the edge, where you are, instead of in a building you will never see.

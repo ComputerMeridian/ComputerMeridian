@@ -1,0 +1,192 @@
+import { Callout} from '@/components/Callout';
+
+Open a live chat app, a stock ticker, or a multiplayer game, and something quietly extraordinary is happening: the page on your screen is changing without ever being reloaded, and without your browser asking the server for anything. A message typed on the other side of the world appears in front of you in a fraction of a second, as if the two computers were connected by a wire. In a sense, they are. That wire is a WebSocket — a persistent, two-way connection between a browser and a server that stays open for as long as both sides need it, letting either side speak whenever it has something to say.
+
+WebSockets are easy to take for granted because they work so invisibly. Every time a typing indicator pulses, a live score updates, a collaborative document shows a colleague's cursor gliding across the page, or a trading dashboard ticks upward, a WebSocket is probably doing the work. Yet the idea behind them is a surprisingly recent fix to a very old limitation: the web was built on a protocol, HTTP, in which the client always asks and the server always answers. Nothing in that design lets the server speak first. WebSockets are the escape hatch — a way to upgrade an ordinary HTTP connection into something that behaves like a telephone line instead of a letter exchange.
+
+## The problem: HTTP only talks when asked
+
+To understand why WebSockets exist, you have to understand the shape of the web's original conversation. HTTP is a request-response protocol. The browser sends a request — "give me this page", "here is my form data" — and the server sends a response. Then the conversation ends. The connection may be reused for the next request, but the initiative always belongs to the client. The server cannot tap the browser on the shoulder and say, "something changed, you should know about this."
+
+For most of the web's history, that was fine. Pages were documents, and documents do not change while you read them. But as web applications grew more ambitious, the limitation began to bite. A chat app needs new messages to arrive the moment they are sent, not the next time the user happens to ask. A stock ticker that updates once a minute is useless. A multiplayer game cannot wait for each player to poll the server for the latest positions.
+
+Developers invented workarounds, and the workarounds tell you a lot about how painful the problem was.
+
+**Short polling** is the simplest: the browser asks the server "anything new?" every few seconds. It works, but it is wasteful. Most of the time the answer is "no", and every one of those empty answers costs a full HTTP request and response — headers, cookies, TLS overhead — multiplied by every user, every few seconds. A million users polling every five seconds is twelve million requests a minute, nearly all of them saying nothing.
+
+**Long polling** is cleverer: the browser asks, and the server holds the request open until it has something to send, or a timeout arrives. Then the browser immediately asks again. This cuts down on empty answers, but it is still a chain of requests, each one paying the cost of HTTP headers and connection setup, and the server must keep thousands of half-open requests alive, which is its own engineering headache.
+
+**Server-Sent Events** (SSE) go further: the server keeps one HTTP response open forever and streams events down it. That solves the server-to-client direction elegantly, but it is still one-way. If the client needs to send data back — a chat message, a move in a game — it must open a separate HTTP request, so the conversation is split across two channels.
+
+WebSockets solve the problem at its root. Instead of bending request-response into a pretence of real time, they turn the connection itself into a two-way channel. Once established, either side can send a message at any time, with almost no overhead, for as long as the connection lives.
+
+## The handshake: how an HTTP connection becomes a WebSocket
+
+A WebSocket connection does not appear out of thin air. It starts its life as an ordinary HTTP request — and that design choice was deliberate. By beginning as HTTP, WebSockets can pass through the same proxies, firewalls, and load balancers that the rest of the web already uses, on the same ports (80 and 443) that are almost always open.
+
+The browser opens a connection to the server and sends a request that looks like an HTTP request with a few extra headers:
+
+```http
+GET /chat HTTP/1.1
+Host: example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+```
+
+Each header has a job. `Upgrade: websocket` and `Connection: Upgrade` tell the server that the client would like to switch protocols. `Sec-WebSocket-Key` is a random value the browser generates for this connection, encoded in base64. It is not a password and not a security credential — it exists so the server can prove it understood the request, by transforming the key in a specific way and sending the result back.
+
+If the server supports WebSockets, it answers with a `101 Switching Protocols` response:
+
+```http
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+```
+
+That `Sec-WebSocket-Accept` value is the key the client sent, concatenated with a fixed magic string defined in the specification, hashed with SHA-1, and encoded in base64. The browser checks it, and if it matches, both sides know the upgrade succeeded. From this moment on, the connection no longer speaks HTTP. It speaks the WebSocket protocol.
+
+If the server does not support WebSockets, or refuses the upgrade, it simply answers with an ordinary HTTP response — a 400 or 404, say — and the connection remains HTTP. That graceful fallback is one of the protocol's quiet virtues: a WebSocket attempt never breaks a server that does not understand it.
+
+<Callout title="Why the handshake matters more than it looks" tone="green">
+The upgrade handshake is the reason WebSockets spread so fast. A brand-new protocol that needed new ports and new firewall rules would have taken years to deploy. By dressing up as HTTP for the first request, WebSockets rode on infrastructure that already existed — proxies, load balancers, TLS termination — and only switched to their own language once both sides agreed. The lesson generalises: the fastest way to ship a new idea on the internet is to make it look like an old one until it is safely inside.
+</Callout>
+
+## Frames: the anatomy of a WebSocket message
+
+Once the handshake completes, data flows in units called **frames**. A frame is a small envelope around a piece of a message, and its design is a masterclass in keeping overhead low. An HTTP request carries hundreds of bytes of headers every single time; a WebSocket frame can carry a message with as little as two bytes of overhead.
+
+Every frame begins with a compact header:
+
+- **FIN bit** — whether this is the final fragment of a message. Large messages can be split across several frames, and the receiver reassembles them.
+- **Opcode** — what kind of frame this is. The important ones are text (0x1), binary (0x2), close (0x8), ping (0x9), and pong (0xA). Continuation frames (0x0) carry the middle pieces of a split message.
+- **Mask bit** — whether the payload is masked. Frames sent by the client must be masked with a random key, a defence against cache-poisoning attacks through misbehaving proxies. Frames sent by the server are never masked.
+- **Payload length** — the size of the data that follows, encoded in 7 bits for small payloads, 16 bits for medium ones, and 64 bits for very large ones.
+- **Masking key** — four bytes, present only when the mask bit is set.
+- **Payload** — the actual data: text, binary, or a control message.
+
+The distinction between text and binary frames matters. Text frames carry UTF-8 text — a chat message, a JSON update, a notification. Binary frames carry raw bytes — an image chunk, audio data, a compressed blob, a game-state snapshot. The protocol does not care what is inside a binary frame, which makes WebSockets useful far beyond chat: they can carry anything a TCP connection can carry, with a thin, well-understood framing layer on top.
+
+Control frames are the protocol's housekeeping. A **ping** frame asks the other side, "are you still there?" A **pong** answers, "yes, I am." A **close** frame says, "I am done, let us shut this down cleanly," and the other side answers with its own close frame before the connection is torn down. These small frames are what keep a long-lived connection honest: without them, neither side could tell a healthy idle connection from a dead one.
+
+## Full-duplex: both sides talk whenever they want
+
+The word that captures the WebSocket model is **full-duplex** — communication in both directions at the same time, on the same connection. Either side can send a message at any moment without waiting for the other to finish, and messages can cross in flight. This is fundamentally different from HTTP, where the client asks, waits, and only then gets an answer.
+
+In practice, that changes how applications are designed. A chat client does not need a separate channel for sending and receiving; the same socket carries messages in both directions. A collaborative editor can broadcast one user's keystrokes to everyone else while simultaneously receiving theirs. A game server can push the world state to all players sixty times a second while receiving their inputs on the same connection.
+
+Here is what opening a WebSocket looks like from JavaScript in the browser:
+
+```javascript
+const socket = new WebSocket('wss://example.com/chat');
+
+socket.addEventListener('open', () => {
+  socket.send(JSON.stringify({ type: 'join', room: 'general' }));
+});
+
+socket.addEventListener('message', (event) => {
+  const data = JSON.parse(event.data);
+  renderMessage(data);
+});
+
+socket.addEventListener('close', () => {
+  console.log('Connection closed — trying to reconnect in 3 seconds');
+  setTimeout(connect, 3000);
+});
+```
+
+Notice the URL scheme: `wss://` instead of `https://`. The extra `s` means the WebSocket runs over TLS, exactly like HTTPS. Unencrypted WebSockets use `ws://`, but in production you should always use `wss://`, because an unencrypted connection can be read or tampered with by anyone on the path, and because many browsers and networks treat unencrypted WebSockets with suspicion.
+
+Notice also the `close` handler with its reconnect timer. WebSockets do not reconnect by themselves. When a connection drops — a flaky mobile network, a laptop waking from sleep, a server restart — the application has to notice and reconnect. That sounds like a small detail, and it is the source of a surprising amount of real-world complexity, as the section on heartbeats will show.
+
+## Heartbeats: keeping a quiet connection alive
+
+A WebSocket can sit idle for a long time. A user might open a chat tab and not receive a message for an hour. During that hour, nothing travels across the connection — and that silence is dangerous, because the internet is full of middleboxes that quietly discard connections they think are dead.
+
+Proxies, NAT routers, and load balancers all keep tables of active connections, and those tables have limited space. To free it up, they drop connections that have been idle for too long — often after sixty seconds, sometimes after a few minutes. The cruel part is that they usually do this silently: neither the browser nor the server is told. Both sides believe the connection is still open, and the next message one of them sends vanishes into a hole. This is the classic **half-open connection** problem.
+
+The standard defence is the **heartbeat**: a regular ping-pong exchange that proves the connection is alive and resets the idle timers of every middlebox along the path. The server (or the client) sends a ping frame every twenty or thirty seconds, and expects a pong in return. If the pong does not arrive within a reasonable window, the connection is declared dead and closed cleanly, so the application can reconnect instead of sitting on a corpse.
+
+Heartbeats do more than keep middleboxes happy. They give the application an honest signal about connection health, they let servers detect and clean up dead clients instead of holding their resources forever, and they make failure visible quickly — a connection that fails its heartbeat is a connection the user should be told about, or one the client should silently rebuild.
+
+There is a trade-off to tune: heartbeat too often and you waste bandwidth and battery, especially on mobile; heartbeat too rarely and dead connections linger. Twenty-five to thirty seconds is a common sweet spot, short enough to beat most middlebox idle timeouts and long enough to be nearly free.
+
+## How WebSockets scale: the hard part nobody warns you about
+
+A single WebSocket server holding ten thousand open connections is easy. Holding ten million is an engineering discipline of its own, because WebSockets are **stateful**: each connection lives on one specific server, in one specific process, holding memory for its socket, its buffers, and whatever session data the application keeps. You cannot just add more servers behind a load balancer and expect everything to work, because a message that arrives at server A may need to reach a client connected to server B.
+
+The standard solution has three layers.
+
+**Sticky sessions** make sure that once a client connects to a server, its connection stays on that server. A load balancer that routes by connection rather than by request can do this, or the client can be told which server to connect to. Without stickiness, a reconnect could land the client on a different server and lose its session.
+
+**A pub/sub backbone** connects the servers to each other. When server A receives a chat message for a room, it publishes the message to a channel — in Redis, Kafka, NATS, or a similar broker — and every server subscribed to that channel receives it and forwards it to whichever of its own connected clients belong to that room. The broker is the nervous system; the WebSocket servers are just the limbs.
+
+**Horizontal scaling with backpressure** keeps the system honest under load. If clients connect faster than servers can accept them, or messages arrive faster than slow clients can consume them, something has to give. Well-designed systems apply backpressure — slowing the producer, shedding load, or dropping non-essential messages — rather than letting memory grow until the process crashes.
+
+There are also subtler scaling questions. How many connections can one process hold? With modern operating systems and event-driven runtimes, a single server can comfortably hold tens or hundreds of thousands of idle connections, because an idle WebSocket costs very little — a file descriptor, a small buffer, a few kilobytes. The cost comes when messages flow: serialising JSON, encrypting TLS, and writing to sockets all consume CPU, and that is where the real capacity planning happens.
+
+| Approach | How it works | Latency | Server cost | Best for |
+| --- | --- | --- | --- | --- |
+| Short polling | Client asks every few seconds | Seconds | Very high | Rarely — legacy fallback only |
+| Long polling | Server holds the request until data arrives | Near-instant | High | Simple apps, strict HTTP-only environments |
+| Server-Sent Events | Server streams events down one open response | Near-instant | Medium | One-way feeds: news, notifications, logs |
+| WebSockets | Persistent two-way connection | Near-instant | Medium | Chat, games, collaboration, trading |
+| WebRTC data channels | Peer-to-peer between browsers | Lowest | Low (server only signals) | Voice, video, peer file sharing |
+
+## WebSockets vs polling vs Server-Sent Events
+
+Choosing between these is less about which is "best" and more about matching the shape of the communication to the shape of the tool.
+
+Polling survives because it is simple and works everywhere. If your data changes once an hour and a few seconds of delay do not matter, polling every minute is perfectly reasonable, and it needs no special server support. The moment updates become frequent or latency matters, polling's cost explodes: the overhead of a full HTTP request for every check, most of them empty, is the price of simplicity.
+
+Server-Sent Events are the right tool when the flow is genuinely one-way. A live news feed, a build log streaming to a dashboard, a notification stream — the server talks, the client listens, and SSE does it with less machinery than WebSockets, including automatic reconnection built into the browser's EventSource API. But SSE cannot carry client-to-server messages on the same channel, it is text-only (no binary frames), and it is limited to six concurrent connections per domain in some browsers, because it uses ordinary HTTP connections.
+
+WebSockets win when the conversation is two-way and frequent. Chat, multiplayer games, collaborative editing, live trading, remote control of devices — anywhere both sides need to speak often and quickly. The cost is complexity: you must handle reconnection, heartbeats, scaling, and authentication yourself, because the protocol gives you a raw pipe and leaves the rest to you.
+
+There is one more consideration that trips up newcomers: **WebSockets are not a replacement for HTTP**. A chat app still uses HTTP for login, for fetching message history, for uploading images. WebSockets carry the live stream; HTTP carries everything else. The two complement each other, and a healthy architecture uses both, each for what it is good at.
+
+## Security: the things that go wrong
+
+WebSockets inherit all of the web's security concerns and add a few of their own. The handshake is HTTP, so it carries cookies — and that means a WebSocket endpoint is vulnerable to **cross-site WebSocket hijacking** (CSWSH), the WebSocket cousin of cross-site request forgery. A malicious page can open a WebSocket to your server, and the browser will happily attach the victim's cookies. If the server trusts the cookie alone, the attacker rides the victim's session. The defences are the same ones that protect HTTP endpoints: check the `Origin` header on the handshake and reject origins you do not recognise, and require an authentication token that a cross-site page cannot obtain — a token in the handshake that is not automatically attached by the browser, for example.
+
+Authentication itself needs thought. A WebSocket has no headers after the handshake, so the usual pattern is to authenticate during the handshake — a token in the URL query string or a cookie — and then bind the connection to that identity for its lifetime. Tokens in URLs can leak into logs, so short-lived tokens issued specifically for the WebSocket connection are the careful choice.
+
+Rate limiting matters more for WebSockets than for HTTP, because a single connection can send thousands of messages. A client that floods the server with messages — deliberately or because of a bug — can starve other connections. Good servers limit messages per second per connection, cap message sizes, and close connections that misbehave.
+
+Finally, always use `wss://` in production. An unencrypted WebSocket leaks everything it carries and can be tampered with in transit, and because the handshake is HTTP, an attacker who can intercept it can hijack the connection before it even upgrades.
+
+<Callout title="The golden rule of real-time design" tone="orange">
+Do not build real time because it is fashionable; build it because the user needs to see the change the moment it happens. A chat app without live delivery is broken. A settings page with live delivery is a waste of engineering. Ask, for each feature: what happens if the user sees this ten seconds late? If the answer is 'nothing bad', HTTP is enough. If the answer is 'they miss the message, lose the trade, or die in the game', reach for a WebSocket.
+</Callout>
+
+## Where WebSockets show up in real life
+
+Once you know what to look for, WebSockets are everywhere. Messaging apps use them to deliver messages and typing indicators instantly. Trading platforms stream price ticks to thousands of dashboards simultaneously. Collaborative tools — documents, whiteboards, code editors — broadcast every keystroke and cursor movement to everyone in the session, which is why you can watch a colleague type in real time. Multiplayer games send player positions and game events dozens of times a second. Live sports apps push scores and commentary. IoT dashboards receive telemetry from sensors and send commands back to devices. Even the terminal in a cloud IDE is often a WebSocket carrying keystrokes one way and screen updates the other.
+
+The pattern is always the same: something changes on one side, and everyone who cares needs to know immediately, without asking. WebSockets are the web's answer to that need — a simple idea, a persistent two-way pipe, that quietly powers the live internet.
+
+## Frequently asked questions
+
+**Are WebSockets faster than HTTP requests?**
+For a single message, not meaningfully — the network round trip dominates either way. WebSockets win on repeated messages, because they skip the HTTP request/response overhead (headers, cookies, connection setup) on every exchange. A chat app sending a hundred messages over one WebSocket pays that overhead once; over HTTP it pays it a hundred times.
+
+**Do WebSockets work through firewalls and proxies?**
+Usually yes, because the handshake is HTTP on ports 80 and 443. But some corporate proxies and older middleboxes do not understand the upgrade and will break the connection. That is why production apps keep an HTTP fallback — usually long polling — for clients whose WebSocket handshake fails.
+
+**How many WebSocket connections can one server handle?**
+It depends on the runtime and the workload. Idle connections are cheap — tens or hundreds of thousands per server is realistic with an event-driven runtime. Active connections that send and receive constantly are limited by CPU, mostly JSON serialisation and TLS encryption. Measure with your real message patterns, not with idle connections.
+
+**Do WebSockets reconnect automatically?**
+No. The browser's WebSocket API fires a `close` event and leaves reconnection to you. Production clients implement reconnect with exponential backoff — wait one second, then two, then four, up to a cap — and usually re-authenticate and re-subscribe to whatever channels they were in before the drop.
+
+**Can I use WebSockets with HTTP/2 or HTTP/3?**
+The WebSocket handshake is an HTTP/1.1 mechanism, so a WebSocket connection itself does not run over HTTP/2 or HTTP/3 multiplexing. There is a standardised way to tunnel WebSockets over HTTP/2, but in practice most deployments still use HTTP/1.1 for the upgrade, even on servers that speak HTTP/2 for everything else.
+
+**Are WebSockets the same as WebRTC?**
+No. WebSockets connect a browser to a server. WebRTC connects browsers directly to each other, peer to peer, and is designed for audio, video, and low-latency data between users. WebRTC still needs a signalling channel — often a WebSocket — for the two peers to find each other and negotiate the connection.
+
+## The bottom line
+
+The web began as a world of documents, fetched on demand. WebSockets are what turned it into a world of live applications — a persistent, two-way connection that lets the server speak first, the client answer instantly, and both sides stay in sync for as long as the conversation lasts. The protocol itself is small: a handshake borrowed from HTTP, a framing format with two bytes of overhead, ping and pong to keep the line honest. The engineering around it — reconnection, heartbeats, authentication, scaling across many servers — is where the real work lives, and it is work worth doing whenever the user needs to see the change the moment it happens. The next time a message appears on your screen before you could possibly have asked for it, you will know what carried it there: not magic, just a wire that never hangs up.

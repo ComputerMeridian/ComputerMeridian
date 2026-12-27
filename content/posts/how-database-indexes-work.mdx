@@ -1,0 +1,163 @@
+import { Callout} from '@/components/Callout';
+
+Imagine a library with a million books and no catalogue. Every time you want one book, a librarian walks down every aisle, opens every cover, and checks the title — until the right book turns up. On a good day the book is near the entrance. On a bad day it is the last one on the last shelf. That is exactly what a database does when it has no index: it reads the whole table, row by row, to answer a question that concerns a handful of rows. It works. It is also, at any real scale, unbearably slow.
+
+A database index is the catalogue. It is a separate data structure that maps the values you search by to the places where the matching rows live, so the database can jump straight to the answer instead of reading everything. The idea is old — older than computers, older than databases — and it is the single most important performance tool in the relational database world. Most slow queries are not slow because the database is weak. They are slow because the database has no index for the question being asked, and it is doing the librarian's walk.
+
+This post explains how indexes work, from the ground up: the data structures underneath them, how the query planner decides when to use one, what they cost, and the very real ways they can make things worse. By the end you will be able to look at a slow query and know whether an index is the answer — and, just as importantly, when it is not.
+
+<Callout title="The short version" tone="green">
+A database index is a separate, sorted data structure — usually a B-tree — that maps search values to the rows that contain them, so the database can find matching rows with a handful of lookups instead of reading the whole table. Indexes make reads dramatically faster and writes measurably slower, because every insert, update, and delete must also maintain every index on the table. The art of indexing is choosing the few indexes that serve your real queries and avoiding the rest: a good index on the right column can turn a ten-second query into a ten-millisecond one, while a bad index costs storage, slows writes, and never gets used.
+</Callout>
+
+## The full table scan: the problem indexes solve
+
+To understand indexes, start with what happens without one. A table is stored on disk as a heap of rows, usually in the order they were inserted. When you run a query like `SELECT * FROM orders WHERE customer_id = 42`, and there is no index on `customer_id`, the database has no shortcut. It performs a sequential scan — a full table scan — reading every page of the table from disk into memory and checking each row against the condition.
+
+For a table with a hundred rows, this is instant and nobody cares. For a table with a hundred million rows, it is a disaster: gigabytes of data read from disk, most of it thrown away, to find a few dozen rows. And the cost grows linearly. Double the table, double the time. A query that takes a second today takes ten seconds when the table is ten times bigger, and a hundred seconds when it is a hundred times bigger. This is why applications that felt fast in development become unusable in production: the development database had a thousand rows, and the production one has fifty million.
+
+The full table scan is not always wrong. If a query genuinely needs most of the rows — say, computing the total revenue across all orders — reading the whole table is the honest cost of the job, and an index would not help. Scans are also fine for tiny tables, where the whole table fits on a single disk page. The problem is a query that needs a tiny fraction of a large table. That is the query an index exists for.
+
+Here is the intuition that matters. Finding one row in a sorted list of a million entries by checking each one takes, on average, half a million checks. Finding it with binary search — checking the middle, discarding half, repeating — takes about twenty checks, because two to the power of twenty is about a million. An index turns the first kind of search into the second. That is the whole trick, and everything else in this post is a variation on it: how to keep the sorted structure efficient on disk, how to handle many columns, and how to pay the smallest possible price for the privilege.
+
+```sql
+-- Without an index: the database reads every row (a sequential scan)
+EXPLAIN ANALYZE SELECT * FROM orders WHERE customer_id = 42;
+
+-- With an index on customer_id: the database jumps straight to the rows
+CREATE INDEX idx_orders_customer ON orders (customer_id);
+EXPLAIN ANALYZE SELECT * FROM orders WHERE customer_id = 42;
+```
+
+The `EXPLAIN` output tells the story. Before the index, the plan shows a sequential scan with a cost that grows with the table. After it, the plan shows an index scan: a few page reads, and the query returns in milliseconds. Learning to read `EXPLAIN` output is the single most valuable indexing skill, because it turns guessing into evidence. If the plan shows a sequential scan on a large table for a selective query, you probably need an index. If it shows an index scan, you probably already have one — or the planner decided the scan was cheaper, which is also useful information.
+
+## B-trees: the workhorse of indexing
+
+Almost every index you will ever create is a B-tree, short for balanced tree. It is the default index type in PostgreSQL, MySQL, SQL Server, Oracle, and SQLite, and it has earned that position by being good at almost everything: equality lookups, range scans, sorting, and prefix matching.
+
+A B-tree is a tree in which every node holds a sorted set of keys and pointers to its children, and — this is the crucial property — the tree stays balanced. Every leaf is the same distance from the root, no matter how many rows are inserted or deleted. That balance is what guarantees the logarithmic lookup time: the depth of the tree grows very slowly as the table grows. A B-tree holding a million keys is typically three or four levels deep. A B-tree holding a billion keys is five or six levels deep. Each level is one disk read, so finding any row costs a handful of reads, regardless of table size.
+
+Each node in the tree corresponds roughly to a page on disk, and that is not an accident. B-trees were designed for disks, where reading one page costs about the same as reading any other, and where sequential reads are far cheaper than random ones. The tree is wide — each node holds hundreds of keys — so it stays shallow, and most of the upper levels live in memory anyway. In practice, finding a row in a huge table often costs one or two disk reads, because the root and the upper levels are cached in the database's buffer pool and only the leaf page needs to come from disk.
+
+The leaves hold the actual data, or pointers to it. In PostgreSQL, a leaf entry points to the heap tuple — the physical location of the row. In MySQL's InnoDB, the primary key index is clustered: the leaf pages hold the entire row, and secondary indexes point back to the primary key. This distinction matters for performance, because a secondary index lookup in InnoDB costs two trips — one through the secondary index to find the primary key, then one through the primary key index to fetch the row — while in PostgreSQL it costs one index lookup plus one heap fetch. It is the kind of detail that explains why the same query can behave differently on two databases.
+
+B-trees also make range queries and ordering cheap. Because the keys are stored in sorted order, a query for `WHERE created_at BETWEEN '2026-01-01' AND '2026-01-31'` can walk the leaves in order, reading exactly the range it needs. And `ORDER BY created_at` can be satisfied by reading the index in order, with no sorting step at all. A hash index cannot do either of these things, which is one reason the B-tree is the default and the hash index is a specialist tool.
+
+| Property | B-tree | Hash index |
+|---|---|---|
+| Equality lookup (`=`) | Fast, a few page reads | Fast, often one read |
+| Range query (`BETWEEN`, `<`, `>`) | Fast, walks leaves in order | Not supported |
+| Ordering (`ORDER BY`) | Can return rows in index order | Not supported |
+| Prefix matching (`LIKE 'abc%'`) | Supported | Not supported |
+| Memory use | Moderate | Smaller for pure lookups |
+| Best for | General-purpose queries | Exact-match lookups only |
+
+## Hash indexes: fast, narrow, and often forgotten
+
+A hash index works completely differently. It feeds the indexed value through a hash function — a deterministic function that scrambles the value into a bucket number — and stores the row's location in that bucket. To find a row, the database hashes the search value, goes straight to the bucket, and checks the handful of entries there. For pure equality lookups, a hash index can be slightly faster than a B-tree, because it skips the tree traversal and goes directly to the answer.
+
+## Covering indexes: answering without touching the table
+
+A normal index lookup has two steps: find the row's location in the index, then fetch the row from the table. That second step — the heap fetch — is a random disk read, and if the query matches many rows, those reads add up. A covering index eliminates the second step entirely, by including every column the query needs inside the index itself.
+
+Consider a query that only needs two columns: `SELECT order_id, total FROM orders WHERE customer_id = 42`. If the index on `customer_id` also contains `order_id` and `total`, the database can answer the query from the index alone, without ever touching the table. The plan will say "index-only scan", and the query becomes dramatically faster, because index entries are small and densely packed — a single page holds hundreds of them, where the table's wide rows might hold only a dozen.
+
+```sql
+-- A covering index: the query's columns all live inside the index
+CREATE INDEX idx_orders_customer_covering
+  ON orders (customer_id) INCLUDE (order_id, total);
+
+SELECT order_id, total FROM orders WHERE customer_id = 42;
+-- The planner can now answer from the index alone: an index-only scan.
+```
+
+## Composite indexes and the leftmost prefix rule
+
+Most real queries filter on more than one column, and that is where composite indexes — indexes on two or more columns — come in. An index on `(customer_id, status)` can serve queries that filter on `customer_id` alone, on both columns together, and on `customer_id` with a range or sort on `status`. What it cannot do is serve a query that filters only on `status`, because the index is sorted first by `customer_id`, and within each customer by `status`. The values of `status` are scattered across the whole index, so the database cannot use it to find a particular status efficiently.
+
+This is the leftmost prefix rule: a composite index is usable for the leading columns, in order, and for the leading column plus the next one, and so on — but never for a later column on its own. It is the single most misunderstood rule in indexing, and it explains a common failure: someone creates an index on `(status, customer_id)` because they saw a query filtering on both, and then wonders why queries filtering only on `customer_id` still do full scans. The index is backwards for that query. Column order in a composite index is a design decision, and the right order is: the most selective equality column first, then the next equality column, then range or sort columns last.
+
+Selectivity matters. A column is selective when it divides the table into many small groups — a customer ID with thousands of distinct values is highly selective, while a boolean flag with two values is not. An index on a low-selectivity column is rarely useful on its own, because the query still matches a large fraction of the table, and scanning the table directly may be cheaper than hopping through an index for half the rows. But that same low-selectivity column can be a fine second or third column in a composite index, where the earlier columns have already narrowed the search to a small set.
+
+```sql
+-- Good: equality columns first, range/sort column last
+CREATE INDEX idx_orders_customer_status_date
+  ON orders (customer_id, status, created_at);
+
+-- This query uses all three columns of the index
+SELECT * FROM orders
+WHERE customer_id = 42 AND status = 'shipped'
+ORDER BY created_at DESC;
+
+-- This query cannot use the index efficiently: it filters on status alone
+SELECT * FROM orders WHERE status = 'shipped';
+```
+
+## How the query planner chooses
+
+Creating an index does not force the database to use it. The query planner — the component that turns a SQL statement into an execution plan — estimates the cost of every plausible plan and picks the cheapest. It knows the size of the table, the distribution of values in each column, and the cost of reading a page from disk versus from memory. Its decision is a calculation, not a preference, and understanding that calculation explains most of the surprises people meet when they start indexing.
+
+The planner's cost model depends on statistics. The database periodically samples the table and records, among other things, how many distinct values each column has and how they are distributed. If those statistics are stale — because a table grew tenfold since the last analysis, or because a bulk load changed the data's shape — the planner's estimates go wrong, and it may choose a full scan when an index would be faster, or an index when a scan would be cheaper. Running `ANALYZE` after large data changes is cheap insurance, and in most databases it happens automatically on a schedule. When it does not, mysterious slowdowns are often the result.
+
+The planner also weighs selectivity. For a query that matches 90 percent of the table, an index is pure overhead: the database would read the index and then fetch nearly every row anyway, which is slower than just scanning the table once. The planner knows this and chooses the scan. This is correct behaviour, and it surprises people who believe an index always helps. It also explains why the same index can be used for one value and ignored for another: `WHERE status = 'cancelled'` might match 1 percent of rows and use the index, while `WHERE status = 'completed'` matches 90 percent and scans.
+
+You can watch this decision happen. `EXPLAIN` shows the plan and its estimated costs; `EXPLAIN ANALYZE` runs the query and shows the actual timings alongside the estimates. When the estimate and the reality diverge wildly, the statistics are usually the problem. When the planner refuses to use an index you expected it to use, check three things: whether the statistics are fresh, whether the query's selectivity is actually high enough to justify the index, and whether the query is written in a way that prevents index use — for example, wrapping the indexed column in a function, like `WHERE YEAR(created_at) = 2026`, which forces the database to compute the function for every row instead of looking the value up.
+
+<Callout title="The function trap" tone="orange">
+The most common reason an index is ignored is a function on the indexed column. A query like WHERE LOWER(email) = 'a@b.com' cannot use an index on email, because the database would have to apply LOWER to every value in the table to know which ones match. The fix is either to rewrite the query so the column stands alone, or to index the expression itself: CREATE INDEX ON users (LOWER(email)). The same applies to arithmetic on a column, date truncation, and type casts. Keep the indexed column bare in the WHERE clause, and the planner can do its job.
+</Callout>
+
+## The write cost: every index is a tax
+
+Indexes are not free. Every index on a table is a data structure that must be kept in sync with the table, and that maintenance is paid on every write. Insert a row, and the database must insert an entry into every index on that table. Update an indexed column, and the old entry must be removed and a new one written. Delete a row, and every index entry for it must be removed. A table with ten indexes pays the write cost ten times over, and on a write-heavy workload that cost is the difference between a system that keeps up and one that falls behind.
+
+## When indexes hurt
+
+Indexes can make queries slower, not just writes. The clearest case is the low-selectivity query discussed earlier: an index on a boolean column where the query matches half the table will do more work than a scan, because it reads the index and then performs a random heap fetch for every matching row. Random reads are far slower than sequential ones on spinning disks, and still noticeably slower on solid-state storage, because each fetch is a separate lookup rather than a stream of consecutive pages.
+
+| Situation | Index helps? | Why |
+|---|---|---|
+| Selective filter on a large table | Yes, dramatically | A few lookups replace a full scan |
+| Query needs most of the table | No | A scan is already the honest cost |
+| Tiny table (a few pages) | No | One scan read is cheaper than tree traversal |
+| Low-selectivity filter (matches half the rows) | No | Random heap fetches cost more than a scan |
+| Write-heavy table, many indexes | Hurts writes | Every index must be maintained per write |
+| Random-key inserts (UUID primary key) | Hurts writes | Constant page splits fragment the tree |
+| Hot query reading few columns | Yes, with a covering index | Index-only scan skips the table entirely |
+
+## Designing indexes well: a practical checklist
+
+Good indexing is a habit, not a talent. The following checklist covers most of what working database engineers actually do.
+
+- **Index the columns your real queries filter on.** Start from the slow-query log, not from the schema. An index on a column no query ever filters by is decoration.
+- **Put the most selective equality column first** in a composite index, then the next equality column, then range or sort columns last.
+- **Index foreign keys.** Joins filter on them constantly, and most databases do not index foreign keys automatically.
+- **Consider covering indexes for hot queries** that read a few narrow columns repeatedly — but keep them narrow, and never include wide text columns.
+- **Use partial indexes** when a query only ever cares about a subset of rows, like active records or unpaid invoices.
+- **Watch for the function trap.** Keep indexed columns bare in the WHERE clause, or index the expression itself.
+- **Measure with EXPLAIN ANALYZE**, before and after adding an index. If the plan does not improve, the index does not stay.
+- **Prune unused indexes regularly.** Check index usage statistics every few months and drop the ones with no scans.
+- **Mind the write side.** On write-heavy tables, every index is a tax; count the cost before adding one.
+- **Keep statistics fresh.** Run ANALYZE after bulk loads and large changes, so the planner's estimates stay honest.
+
+## Frequently asked questions
+
+**How many indexes should a table have?**
+There is no magic number, but most well-tuned tables have somewhere between two and six. One or two usually serve the primary access patterns, and each additional index should be justified by a real, measured query. A table with twenty indexes is almost certainly over-indexed: the write cost is high, and many of those indexes are probably never used. Check the usage statistics and prune.
+
+**Should I index every foreign key?**
+Almost always yes. Joins filter on foreign keys constantly, and a missing index on a foreign key turns every join into a full scan of the child table. It is the most common indexing omission in real applications, and the easiest to fix. The exception is a tiny lookup table where the scan is already trivial.
+
+**Why did the planner ignore my index?**
+The usual reasons, in order: the query is not selective enough for the index to pay off; the statistics are stale, so the planner's cost estimate is wrong; the indexed column is wrapped in a function or a type cast; or the query filters on a non-leading column of a composite index. Run EXPLAIN ANALYZE, check the actual rows returned versus the estimate, and work through the list.
+
+**Can an index ever make a query slower?**
+Yes. For low-selectivity queries that match a large fraction of the table, the index path — tree traversal plus a random heap fetch per row — costs more than a single sequential scan. For tiny tables, the same logic applies. The planner usually avoids these cases on its own, which is why you should trust its decisions and verify them with EXPLAIN ANALYZE rather than assuming an index always helps.
+
+## The bottom line
+
+An index is a catalogue for your data: a sorted structure that lets the database jump to the rows it needs instead of reading everything. The B-tree does this for almost every kind of query — equality, ranges, sorting — and it does it in a handful of disk reads no matter how large the table grows. Covering indexes go further, answering some queries without touching the table at all. Hash indexes are faster for one narrow job and useless for everything else.
+
+The price is real and always paid on writes: every index on a table must be maintained on every insert, update, and delete, and a table with too many indexes becomes slow to write, large to store, and hard to maintain. The skill is not adding indexes — anyone can add an index. The skill is adding the right few, in the right column order, for the queries that actually run, and removing the ones that do not earn their keep.
+
+Start with the slow-query log. Find the query that hurts, read its EXPLAIN output, and add the index that turns its full scan into a handful of lookups. Measure before and after, keep the statistics fresh, and prune what is unused. Do that consistently, and your database will feel fast at ten rows and at ten million — because the librarian will finally have a catalogue.

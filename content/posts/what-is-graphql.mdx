@@ -1,0 +1,194 @@
+import { Callout} from '@/components/Callout';
+
+Every app you use is a conversation between a screen and a server, and for most of the web's history that conversation followed a simple pattern called REST. The screen asks for a resource at a fixed address — `/users/42`, `/posts/17/comments` — and the server answers with a fixed-shaped reply. It works, it is well understood, and it quietly wastes an enormous amount of effort. The screen often gets far more data than it needs, or far less, and has to ask again, and again, to assemble one view. GraphQL was born from the frustration of that waste, inside Facebook, where a mobile app loading a single news feed could trigger dozens of round trips to stitch together posts, authors, comments, and likes.
+
+GraphQL is not a database, not a framework, and not a replacement for HTTP. It is a query language and a runtime for APIs, a way for the client to describe exactly the data it wants — no more, no less — and for the server to deliver exactly that shape in a single response. Instead of the server deciding what a "user" looks like, the client asks for the fields it needs and nothing else. That one inversion of control changes how APIs are designed, how front ends are built, and how teams work together.
+
+## The problem: REST gives you what it wants, not what you need
+
+Consider a simple profile screen in a social app. It needs the user's name and avatar, their five most recent posts, and the like count on each post. With a REST API, this is a small expedition. First you fetch the user, and the response includes everything the server thinks a user is — email, settings, internal flags, a dozen fields the screen will never display. Then you fetch the posts, and each post comes with its full body, metadata, and fields you do not need. Then you fetch the likes for each post, one request per post. That is seven requests for one screen, and most of the bytes that crossed the network were thrown away on arrival.
+
+That is **over-fetching**: the server sends more than the client asked for, because the endpoint's shape is fixed. The opposite problem is **under-fetching**: the endpoint sends too little, so the client has to make more requests to fill the gaps. Mobile apps feel both problems acutely, because every extra request costs battery and latency on a slow network, and every wasted byte costs the user data.
+
+GraphQL attacks both problems with a single idea: let the client write the query. The client sends one request that describes the exact shape of the data it wants, and the server answers with exactly that shape. The profile screen's query might look like this:
+
+```graphql
+query {
+  user(id: "42") {
+    name
+    avatarUrl
+    posts(first: 5) {
+      title
+      likeCount
+    }
+  }
+}
+```
+
+And the response mirrors the query, field for field:
+
+```json
+{
+  "data": {
+    "user": {
+      "name": "Ayesha Rahman",
+      "avatarUrl": "https://cdn.example.com/avatars/42.png",
+      "posts": [
+        { "title": "Why caching matters", "likeCount": 128 },
+        { "title": "A field guide to DNS", "likeCount": 96 }
+      ]
+    }
+  }
+}
+```
+
+No extra fields, no missing pieces, one round trip. If the screen later needs the author's bio, the client adds one line to the query — no new endpoint, no server change, no new version of the API.
+
+## Schemas: the contract everything else hangs on
+
+At the heart of every GraphQL API is a **schema**: a typed, self-describing contract that lists every type of data the API can provide, every field on each type, and every operation the client can perform. The schema is written in the GraphQL schema definition language, and it serves as documentation, validation, and a development tool all at once.
+
+```graphql
+type User {
+  id: ID!
+  name: String!
+  avatarUrl: String
+  posts(first: Int = 10): [Post!]!
+}
+
+type Post {
+  id: ID!
+  title: String!
+  body: String!
+  likeCount: Int!
+  author: User!
+}
+
+type Query {
+  user(id: ID!): User
+  post(id: ID!): Post
+}
+```
+
+A few things in that schema deserve attention. The `!` marks a field that can never be null — `name: String!` promises the client will always get a string, never nothing. That promise is enforced by the runtime: if a resolver returns null for a non-null field, the error propagates up to the nearest nullable parent, and the client gets a partial result plus an explicit error, instead of a silent hole in the data.
+
+Types nest and connect. A `Post` has an `author` of type `User`, and a `User` has `posts` of type `[Post!]!`. That means a single query can walk the graph — user to posts to each post's author to that author's posts — as deep as the client needs, in one request. The name GraphQL is literal: the data is a graph, and the query language traverses it.
+
+The schema is also the reason GraphQL tooling is so good. Because the schema is typed and machine-readable, editors can autocomplete queries, validate them before they are sent, and catch typos at development time rather than in production. Tools can generate TypeScript types from the schema, so the front end gets compile-time guarantees that the data it expects matches what the server can provide. And because the schema is served by the API itself — through a built-in feature called **introspection** — a client can ask the server what it offers, which is how interactive explorers like GraphiQL let developers browse and test an API without reading a page of documentation.
+
+## Queries, mutations, and subscriptions
+
+GraphQL has three kinds of operations, and each maps to a different kind of work.
+
+**Queries** read data. They are the most common operation, and they are what the examples above show. A query names the fields it wants, and the server resolves each one. Queries are read-only by convention, and they are the reason GraphQL can be so efficient: one query replaces a whole chain of REST calls.
+
+**Mutations** change data — creating, updating, or deleting. They look like queries, but they run in sequence rather than in parallel, so that a mutation that creates a post and then a mutation that comments on it happen in the order you wrote them. A mutation usually returns the changed object, so the client can update its screen from the response without a second request:
+
+```graphql
+mutation {
+  createPost(title: "Hello, graph", body: "My first post.") {
+    id
+    title
+    likeCount
+  }
+}
+```
+
+**Subscriptions** are the real-time operation. A subscription keeps a connection open — usually over a WebSocket — and pushes an event to the client every time something changes. A chat app subscribes to new messages in a room; a dashboard subscribes to price updates. Subscriptions complete the trio: read, write, and listen.
+
+## Resolvers: where the data actually comes from
+
+The schema describes what the data looks like. **Resolvers** are the functions that fetch it. Every field in the schema has a resolver — a small function that knows how to produce that field's value, given its parent object and its arguments. When a query arrives, the GraphQL runtime walks the query tree, calls the resolver for each field, and assembles the results into the response shape.
+
+```javascript
+const resolvers = {
+  Query: {
+    user: (_, { id }) => db.users.findById(id),
+  },
+  User: {
+    posts: (user, { first }) => db.posts.findByAuthor(user.id, first),
+  },
+  Post: {
+    author: (post) => db.users.findById(post.authorId),
+    likeCount: (post) => db.likes.countForPost(post.id),
+  },
+};
+```
+
+This design is powerful because resolvers are independent. The `User.posts` resolver does not need to know how `Post.likeCount` works, and the `Post.author` resolver does not care where the post came from. Each resolver is responsible for one field, and the runtime composes them. That separation is also what makes GraphQL easy to adopt incrementally: you can put a GraphQL layer in front of an existing database, an existing REST API, or several microservices, writing one resolver per field, without rewriting the systems behind them.
+
+It is also the source of GraphQL's most famous performance trap. If a query asks for a hundred posts and each post's author, a naive runtime calls the author resolver a hundred times — one database query per post. That is the **N+1 problem**, and it is the first thing every GraphQL developer learns to fix, usually with a batching utility like DataLoader, which collects the hundred author lookups, deduplicates them, and fires a single query for all of them.
+
+## GraphQL vs REST: a fair comparison
+
+GraphQL is often presented as the successor to REST, and that framing is misleading. They are different tools with different trade-offs, and the honest comparison is a table, not a slogan.
+
+| Concern | REST | GraphQL |
+| --- | --- | --- |
+| Data shape | Fixed per endpoint; server decides | Client decides per query |
+| Over-fetching | Common — endpoints return full resources | Rare — client asks for exactly what it needs |
+| Under-fetching | Common — several requests per screen | Rare — one query walks the graph |
+| Round trips | Often many per view | Usually one per view |
+| Caching | Easy — URLs are cache keys, HTTP caching works | Harder — one endpoint, POST bodies, custom cache keys |
+| Versioning | New versions of endpoints (v1, v2) | Evolve the schema; deprecate fields instead of versioning |
+| Tooling | Mature, universal | Excellent for typed clients; needs schema-aware tooling |
+| Learning curve | Low — HTTP and JSON | Higher — schema, resolvers, query language |
+| File uploads | Trivial — multipart forms | Needs a convention or extension |
+
+REST's greatest strength is that it leans on the web itself. A REST endpoint is a URL, so browsers, CDNs, and proxies can cache it, and HTTP status codes and methods carry meaning that every tool on the internet understands. GraphQL gives most of that up: typically everything goes to one endpoint, usually over POST, so HTTP caching does not apply out of the box and you must build caching into the GraphQL layer yourself.
+
+GraphQL's greatest strength is the client experience. Front-end teams can move fast without waiting for back-end teams to build new endpoints, because adding a field to a query is a client-side change. That independence is why GraphQL took off inside large organisations with many teams and many clients — web, iOS, Android — all consuming the same API with different needs. One schema serves them all, and each client takes only what it uses.
+
+Versioning illustrates the difference sharply. REST APIs version by URL — `/v1/users`, then `/v2/users` — and old versions must be maintained for years. GraphQL APIs evolve: you add new fields and deprecate old ones, marking them with `@deprecated` so clients know to move on. The schema grows without breaking existing clients, because a query that does not mention a new field is unaffected by its arrival, and a query that uses a deprecated field keeps working until the field is actually removed.
+
+## Caching: the price of flexibility
+
+If GraphQL has an Achilles' heel, it is caching. REST gets caching almost for free, because each resource has a URL and HTTP defines exactly how to cache it. GraphQL's single endpoint and per-query shapes defeat that machinery: two queries that ask for the same user with different fields are different requests, and a CDN cannot tell that they overlap.
+
+The community has built answers. **Persisted queries** let the client send a short hash instead of the full query text, and the server looks the query up — which makes requests small, cacheable, and safe from arbitrary query abuse. **Response caching** at the GraphQL layer can cache whole query results keyed by the query and its variables. **Field-level caching** with tools that understand the graph can cache individual entities and reassemble them per query. And on the client, libraries like Apollo Client and Relay maintain a normalised cache: they store each object once, keyed by its type and id, and update every query that references it when one changes — which is why a mutation that returns the updated object can refresh the whole screen without a refetch.
+
+None of this is automatic, and that is the honest cost. Teams that adopt GraphQL should budget real time for caching strategy, because a GraphQL API without one will be slower under load than the REST API it replaced, however elegant its queries look.
+
+## The pitfalls nobody mentions in the tutorial
+
+GraphQL's flexibility is a double-edged sword, and the sharp edge shows up in production. A client can ask for anything the schema allows — including a deeply nested query that walks the graph ten levels deep and asks for a million records. A single innocent-looking query can trigger thousands of database calls. Production servers defend themselves with **query complexity analysis** (assigning a cost to each field and rejecting queries over a budget), **depth limits**, **pagination on every list** (never return an unbounded array), and **timeouts**.
+
+Introspection is another quiet risk. The same feature that powers wonderful developer tools also lets anyone ask your server for its full schema. Most teams disable introspection in production, or restrict it, because a public schema is a map of your data model handed to attackers.
+
+Error handling is subtler than in REST. A GraphQL response almost always returns HTTP 200, even when something went wrong — the errors live inside the response body, in an `errors` array alongside whatever `data` succeeded. Clients must be written to check for partial data plus errors, not just the status code, or they will treat a half-failed response as a success.
+
+And then there is the organisational cost. GraphQL is not a drop-in library; it is a layer that needs ownership. Someone must design the schema, guard its evolution, write resolvers, fix N+1 queries, and tune caching. Small teams with one client and simple data often find that well-designed REST endpoints are simpler and faster to ship. GraphQL earns its keep when there are many clients, many teams, and data that genuinely forms a graph.
+
+<Callout title="The question to ask before adopting GraphQL" tone="green">
+Do not ask 'is GraphQL better than REST?' Ask 'do our clients need different shapes of the same data, and do our teams need to move independently?' If the answer is yes — several apps, several platforms, one API, and a front end that keeps waiting on new endpoints — GraphQL will pay for itself. If the answer is no — one client, stable screens, simple data — a few good REST endpoints will serve you better, and you will ship sooner.
+</Callout>
+
+## Where GraphQL shows up in real life
+
+GraphQL runs some of the largest APIs on the internet. It started at Facebook, where it still powers the mobile apps, and spread to GitHub, whose public API is GraphQL and lets developers fetch a repository, its issues, and its contributors in a single query. Shopify, Airbnb, Netflix, and The New York Times all run GraphQL APIs, mostly for the same reason: many clients, many teams, one graph of data. Developer tools have followed — code generators that turn a schema into typed clients, gateways that federate many services behind one schema, and managed platforms that host the whole layer.
+
+The pattern that made it stick is federation. In a large organisation, no single team owns all the data, so a **federated** GraphQL gateway stitches together many small schemas — users from one service, orders from another, inventory from a third — into one graph the client queries as if it were a single API. The client never knows the data lives in a dozen services, and each team keeps owning its own piece.
+
+## Frequently asked questions
+
+**Is GraphQL a database query language?**
+No. GraphQL queries look a little like database queries, but they run against an API, not a database. Resolvers decide where the data comes from — a database, another API, a file, a calculation — and the client never sees the difference.
+
+**Does GraphQL replace REST?**
+It replaces REST where REST's fixed shapes are the bottleneck: many clients, many teams, screens that need data from several resources at once. It does not replace REST where HTTP's own features matter — caching at the edge, simple public APIs, file uploads, or webhooks. Many organisations run both, side by side.
+
+**Can I use GraphQL with my existing REST API?**
+Yes, and this is the most common adoption path. You write a GraphQL schema and resolvers that call your existing REST endpoints behind the scenes. Clients get the GraphQL experience immediately, and the back end changes only as fast as you want it to.
+
+**What is the N+1 problem, and how do I fix it?**
+It happens when a query returns a list and each item triggers its own database call — a hundred posts, a hundred author lookups. The standard fix is DataLoader, which batches the lookups for one request into a single query, and caches results within that request so the same object is never fetched twice.
+
+**Is GraphQL slower than REST?**
+For a single simple request, GraphQL adds a small overhead: parsing the query, walking the resolvers. For a screen that needs data from several resources, GraphQL is usually faster, because it replaces many round trips with one. The performance question is almost always about the resolvers and the caching strategy behind the schema, not the query language itself.
+
+**Should I disable introspection in production?**
+Most teams do. Introspection is a wonderful development tool and a free map of your data model for anyone probing your API. Disable it in production, or restrict it to authenticated internal users.
+
+## The bottom line
+
+GraphQL is a simple bargain: the client describes exactly the data it wants, and the server promises to deliver exactly that shape, in one trip, from a typed schema that both sides can trust. It trades REST's free HTTP caching and low learning curve for freedom from over-fetching and under-fetching, freedom from versioning, and freedom for front-end teams to move without waiting for new endpoints. That bargain is worth it when many clients share one API and the data genuinely forms a graph — and it is not worth it when the data is simple and the clients are few. Used where it fits, GraphQL does something rare for an API technology: it makes the conversation between screen and server feel like it was designed for the people on both ends.

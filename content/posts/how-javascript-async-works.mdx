@@ -1,0 +1,187 @@
+import { Callout} from '@/components/Callout';
+
+There is a famous puzzle that trips up almost every JavaScript developer at least once. You write a `setTimeout` with a delay of zero, expecting it to run immediately, and it does not. It runs after code that comes later in the file. Or you call `fetch`, store the result in a variable, and discover the variable is still empty on the next line — because the network request has not finished yet, and JavaScript has already moved on. Or you write an `async` function, `await` something, and find that the code after the `await` runs much later than you expected, while everything around it carried on without waiting.
+
+None of these are bugs. They are the visible surface of the model that makes JavaScript work: a single thread, an event loop, and a promise system that lets the language handle slow things — network requests, file reads, timers — without ever stopping to wait for them. If you understand the event loop, asynchronous JavaScript stops being a collection of surprises and becomes a system you can reason about. This post builds that understanding from the ground up: the event loop itself, the two queues that decide what runs next, promises as contracts, `async` and `await` as syntax, the pitfalls that catch everyone, and the concurrency patterns that experienced developers reach for every day.
+
+<Callout title="The short version" tone="green">
+JavaScript runs on a single thread with an event loop: it executes one piece of code at a time, and when a task would have to wait — a network request, a timer, a file read — it registers a callback and moves on to other work, returning to the result when it is ready. Promises are objects that represent a value that does not exist yet, with then, catch, and finally for handling the outcome. The async and await keywords are syntax on top of promises that lets asynchronous code read like synchronous code. Two queues decide ordering: the microtask queue, which holds promise callbacks and always drains completely before anything else, and the macrotask queue, which holds timers, I/O, and rendering. Knowing which queue a callback lands in explains almost every async surprise in the language.
+</Callout>
+
+## JavaScript is single-threaded — and that is a feature
+
+JavaScript has one call stack and one thread of execution. At any instant, exactly one function is running. There is no parallelism inside a single JavaScript program: no two lines of your code ever execute at the same time. This sounds like a limitation, and in one sense it is — a long-running computation will block everything, and the page will freeze until it finishes. But it is also the reason JavaScript programs are comparatively easy to reason about. There are no race conditions between two threads mutating the same variable, no locks, no deadlocks, because there is only one thread and it never switches in the middle of a synchronous block of code.
+
+The trick is that JavaScript rarely waits. Most of what a program does — talking to a server, reading a file, waiting for a user to click — involves waiting on something outside the language, and JavaScript refuses to sit idle during that wait. Instead of blocking the thread until the answer arrives, it hands the work to the environment — the browser or Node.js — and gets on with other code. When the answer is ready, the environment puts a message in a queue, and the event loop picks it up when the thread is free. The thread is never idle and never blocked; it is always either running code or waiting for the next message.
+
+This is why a `fetch` call does not freeze the page. The request goes out, JavaScript moves on, and the response is handled when it arrives. It is also why a `while` loop that never ends will freeze the page completely: the loop never yields the thread, so the event loop never gets a chance to run anything else — not the rendering, not the click handler, not even the timer that was supposed to stop the loop. The single thread is a contract: JavaScript will run your code quickly and without interruption, and in return your code must not hog the thread.
+
+```js
+// This blocks everything: the page freezes until the loop finishes.
+let i = 0;
+while (i < 1e9) i++;
+
+// This does not block: the work is handed off and the result arrives later.
+fetch('https://api.example.com/data')
+  .then((response) => response.json())
+  .then((data) => console.log('Got it:', data));
+console.log('This line runs first — the fetch has not finished yet.');
+```
+
+The output order tells the story. "This line runs first" prints before "Got it", because the `fetch` promise resolves later, after the network round trip. The code after the `fetch` call does not wait. It runs immediately, and the callback runs when the data arrives. Once you internalise that — that asynchronous code is code that runs later, not code that runs slowly — the rest of the model falls into place.
+
+## The event loop, step by step
+
+The event loop is the mechanism that decides what runs next. Picture three parts: the **call stack**, where functions execute; the **task queues**, where work waits its turn; and the **event loop** itself, which moves work from the queues onto the stack when the stack is empty. The rule is simple and absolute: the event loop only picks up new work when the call stack is completely empty. A function on the stack runs to completion — every line, no interruptions — before anything else can run.
+
+Here is the sequence for a typical web page. The browser loads the script and pushes its top-level code onto the stack. That code runs, line by line, scheduling things as it goes: a `setTimeout` registers a timer with the browser, a `fetch` starts a network request, a click handler is attached to a button. When the top-level code finishes, the stack is empty, and the event loop looks at the queues. The first thing it checks is the **microtask queue**. If there are microtasks — promise callbacks, mostly — it runs all of them, one after another, until the queue is empty. Then it takes one task from the **macrotask queue** — a timer callback, an I/O event, a rendering step — and runs it to completion. After that task, it checks the microtask queue again, drains it, and takes the next macrotask. The cycle repeats forever, or until the page closes.
+
+That order — microtasks first, fully drained, then one macrotask — is the single most important detail in this post. It explains why a promise callback always runs before a `setTimeout` callback, even when the timer was scheduled first and its delay was zero. The timer's callback is a macrotask. The promise's callback is a microtask. Microtasks always win, and they win completely: the loop does not take a macrotask until the microtask queue is empty, even if new microtasks keep being added while it drains. A microtask that schedules another microtask, which schedules another, can starve the macrotask queue indefinitely — a real failure mode called microtask starvation, and a reason to be careful with chains of promise callbacks that never end.
+
+Rendering happens in this cycle too. After a macrotask, the browser may repaint the page — but only if the microtask queue is empty and the stack is free. A long-running synchronous task delays rendering, which is why the page freezes during heavy computation. A flood of microtasks delays it as well. The event loop is not just a scheduling detail; it is the thing that decides whether a page feels responsive or frozen.
+
+| Queue | What lives there | When it runs |
+|---|---|---|
+| Microtask queue | Promise callbacks (then, catch, finally), queueMicrotask, MutationObserver | After the current task, before the next macrotask; drains completely |
+| Macrotask queue | setTimeout, setInterval, I/O events, UI events, rendering steps | One task at a time, after the microtask queue is empty |
+| Call stack | The function currently executing | Runs to completion, never interrupted |
+
+## Microtasks vs macrotasks: the ordering that explains everything
+
+The classic demonstration fits in six lines. It is worth running it yourself, because seeing the output once teaches more than reading about it ten times.
+
+```js
+console.log('1: script start');
+
+setTimeout(() => console.log('2: timer (macrotask)'), 0);
+
+Promise.resolve().then(() => console.log('3: promise (microtask)'));
+
+console.log('4: script end');
+
+// Output:
+// 1: script start
+// 4: script end
+// 3: promise (microtask)
+// 2: timer (macrotask)
+```
+
+The timer was scheduled first, with a delay of zero, and it still runs last. That is not a quirk; it is the specification. The `setTimeout` callback goes to the macrotask queue. The promise callback goes to the microtask queue. The script finishes, the stack empties, the loop drains the microtask queue — running the promise callback — and only then takes the timer from the macrotask queue. A zero-millisecond timer means "run this as soon as possible", and as soon as possible is after all pending microtasks, because that is how the loop is defined.
+
+This ordering has practical consequences. If you use `Promise.resolve().then(...)` to defer work, that work runs before any timer, any I/O callback, and any rendering. That is useful for splitting work into chunks without yielding to the browser's paint cycle, and dangerous if the chunks keep scheduling more microtasks, because rendering never gets a turn. If you use `setTimeout(..., 0)` to defer work, the browser gets a chance to render and handle user input first, which is usually what you want for keeping a page responsive.
+
+## Promises: a contract for a future value
+
+Before promises, asynchronous JavaScript was written with callbacks, and callbacks had a structural problem. Each asynchronous step needed a function passed into the previous one, and a sequence of steps became a staircase of nested functions — the pattern developers called callback hell, or the pyramid of doom. Worse, every callback had its own error handling, or none at all, and a forgotten error in one step would vanish silently. Control flow was tangled with the logic it was supposed to organise.
+
+A promise fixes this by turning a future value into an object you can hold, pass around, and compose. A promise is in one of three states: **pending** (the work is not finished), **fulfilled** (it finished with a value), or **rejected** (it failed with a reason). Once a promise settles — fulfils or rejects — its state never changes again. That immutability is a guarantee you can rely on: a promise that resolved to a value will always resolve to that value, no matter how many times you attach handlers to it.
+
+The API is small. `then` registers a handler for the fulfilled value and returns a new promise, which is what makes chaining work: each `then` transforms the value and hands it to the next step. `catch` registers a handler for rejection, and because it is just `then` with a null fulfilment handler, a `catch` at the end of a chain catches errors from any step in the chain. `finally` runs a cleanup handler either way, and passes the original outcome through unchanged. The chain is the point: an asynchronous sequence becomes a flat, readable pipeline instead of a staircase, and an error anywhere in the pipeline flows down to the nearest `catch`, just as an exception flows to the nearest `catch` in synchronous code.
+
+```js
+// A promise chain: each step transforms the value, errors flow to catch.
+fetch('https://api.example.com/users')
+  .then((response) => {
+    if (!response.ok) throw new Error('Request failed: ' + response.status);
+    return response.json();
+  })
+  .then((users) => users.filter((u) => u.active))
+  .then((active) => active.map((u) => u.name))
+  .catch((error) => console.error('Something went wrong:', error))
+  .finally(() => console.log('Done — success or failure.'));
+```
+
+Two details of promise behaviour are worth knowing, because they explain common bugs. First, `then` callbacks always run asynchronously, even when the promise is already fulfilled. `Promise.resolve(42).then(...)` does not run the callback immediately; it queues a microtask, and the callback runs after the current synchronous code finishes. This guarantee — that a promise callback never runs synchronously — is what makes promises safe to compose: you never have to wonder whether the handler ran before or after the code that follows it. Second, a promise returned from a `then` handler is unwrapped: if a handler returns another promise, the chain waits for that promise to settle, and the next handler receives its value. This automatic flattening is what makes chains of asynchronous steps read like a sequence rather than a tree.
+
+## async and await: promises you can read
+
+`async` and `await`, added in 2017, are syntax on top of promises — not a new mechanism, but a new way to write the same thing. An `async` function always returns a promise. Inside it, `await` pauses the function's execution until the promise settles, then resumes with the resolved value — or throws the rejection reason, which a normal `try` and `catch` can handle. The function itself returns immediately, with a pending promise; only the code inside the function pauses, and the thread is free to do other work while it waits.
+
+```js
+// The same fetch, written with async and await.
+async function loadActiveUserNames() {
+  try {
+    const response = await fetch('https://api.example.com/users');
+    if (!response.ok) throw new Error('Request failed: ' + response.status);
+    const users = await response.json();
+    return users.filter((u) => u.active).map((u) => u.name);
+  } catch (error) {
+    console.error('Something went wrong:', error);
+    return [];
+  }
+}
+```
+
+<Callout title="Await is not blocking the thread" tone="orange">
+The most persistent misunderstanding about await is that it blocks. It does not. When an async function hits an await, the function suspends and returns a pending promise to its caller, and the thread goes on to run other code. The function resumes later, when the awaited promise settles, via the microtask queue. Nothing else is paused — not the event loop, not rendering, not other tasks. Await pauses one function, not the program. If your page freezes, the cause is a long synchronous computation somewhere, not an await.
+</Callout>
+
+## Common pitfalls: the traps everyone falls into
+
+**Forgetting to return a promise inside then.** In a promise chain, a `then` handler that performs an asynchronous step must return the promise for that step. If it does not, the chain moves on immediately with `undefined`, and the asynchronous work happens unobserved, outside the chain's error handling. With `async` and `await` this trap disappears, because the value is naturally the awaited result — one more reason the syntax is preferred.
+
+**Unhandled rejections.** A promise that rejects with no `catch` handler produces an unhandled rejection. In browsers this logs a warning; in Node.js it can terminate the process. The danger is that an unhandled rejection is often silent in development and fatal in production. The habit that prevents it is simple: every promise chain ends with a `catch`, and every `async` function either has a `try` and `catch` or is awaited by a caller that does.
+
+**Awaiting in a loop when the work is independent.** A loop that awaits each iteration in turn makes a sequence of dependent-looking steps out of independent work. Fetching ten URLs one at a time takes ten round trips; fetching them concurrently takes roughly one. The fix is to map the items to promises first, then `await Promise.all(promises)`. The exception is when order matters, or when the work is heavy enough that running it all at once would overwhelm the server or the machine — in which case sequential is a deliberate throttle, not a mistake.
+
+## Concurrency patterns: doing several things at once, safely
+
+JavaScript's single thread means that "concurrency" here is about overlapping waits, not parallel execution. The thread still runs one thing at a time; the win is that while one request waits for the network, another can proceed. The patterns below are how experienced developers organise that overlap.
+
+**Parallel fan-out with Promise.all.** When you have several independent asynchronous operations, start them all, then wait for all of them. This is the single most useful concurrency pattern in the language, and the one that fixes the sequential-loop mistake above.
+
+```js
+// Fetch three resources concurrently, not one after another.
+const [users, posts, comments] = await Promise.all([
+  fetch('/api/users').then((r) => r.json()),
+  fetch('/api/posts').then((r) => r.json()),
+  fetch('/api/comments').then((r) => r.json()),
+]);
+```
+
+The trade-off is failure: `Promise.all` rejects as soon as any promise rejects, and the other results are discarded. If partial results are acceptable — a dashboard that can show two of three panels — use `Promise.allSettled`, which waits for everything and reports each outcome, fulfilled or rejected, so you can handle them individually.
+
+**Timeouts with Promise.race.** A request that never returns is worse than one that fails, because it leaves the program waiting forever. Racing a fetch against a timer promise gives you a timeout in a few lines: whichever settles first wins, and if the timer wins, the operation is abandoned. Modern `fetch` supports `AbortSignal.timeout` directly, which is cleaner, but the race pattern is general and works for any promise.
+
+**Debouncing and throttling.** When an event fires rapidly — a user typing in a search box, a window resizing — you rarely want to act on every event. Debouncing waits until the events stop for a set interval, then acts once. Throttling acts at most once per interval, no matter how many events arrive. Both are timers plus a little state, and both are essential for keeping interfaces responsive without doing redundant work.
+
+| Pattern | Use when | Tool |
+|---|---|---|
+| Promise.all | Several independent operations, all results needed | Start all, await together |
+| Promise.allSettled | Partial results are acceptable | Reports every outcome |
+| Promise.race | First result wins, or a timeout is needed | Settles with the earliest |
+| Promise.any | First success wins, failures ignored | Fulfils with the first success |
+| Retry with backoff | Failures are transient | Loop with growing delays |
+| Bounded pool | Many tasks, limited capacity | Run N at a time |
+| Debounce / throttle | Events fire faster than work can be done | Timer-based gating |
+
+## Frequently asked questions
+
+**Is JavaScript really single-threaded?**
+The language is, in the sense that one JavaScript program has one call stack and one thread of execution. The environment around it is not: browsers and Node.js use threads and processes for I/O, timers, and rendering. Web Workers let you run JavaScript in a separate thread, with no shared memory, communicating by message passing. But the main thread — the one that runs your page's code — is single, and the event loop is how it stays responsive.
+
+**What is the difference between a callback, a promise, and async/await?**
+A callback is a function passed to another function to run later. A promise is an object representing a value that will exist in the future, with methods for composing it. Async and await are syntax that lets you write promise-based code as though it were synchronous. They are three generations of the same idea, and async and await are the modern default — promises are what they compile to, and callbacks are what promises replaced.
+
+**Why does my setTimeout with zero delay not run immediately?**
+Because a timer callback is a macrotask, and macrotasks run only after the microtask queue is empty. A zero delay means "as soon as possible", and as soon as possible is after every pending promise callback. If you need something to run before timers, use a microtask: queueMicrotask or a resolved promise's then.
+
+**Can await make my code slower?**
+Awaiting independent operations one at a time is slower than running them concurrently, because each round trip waits for the previous one. The fix is Promise.all. Awaiting itself has negligible overhead. The performance question is never about await; it is about whether the work you are awaiting could have overlapped.
+
+**What happens if I forget to catch a rejected promise?**
+The rejection is unhandled. Browsers log an error to the console; Node.js, in current versions, crashes the process. The result is often a failure that appears far from its cause, or a production crash from a rejected promise nobody was watching. End every chain with a catch, and treat unhandled rejections as a bug, not a warning.
+
+**Do I need to understand the event loop to write JavaScript?**
+You can write simple asynchronous code without it, and most developers do for a while. But the first time a timer runs in an unexpected order, a fetch resolves after the code that needed it, or a page freezes during a long computation, the event loop is the explanation — and without it, the behaviour looks like a bug in the language. A working mental model of the loop turns those surprises into predictable consequences.
+
+**When should I use Promise.all versus a for loop with await?**
+Use Promise.all when the operations are independent and can safely run at the same time — fetching several resources, reading several files. Use a sequential loop when each step depends on the previous one, when order matters, or when running everything at once would overwhelm a resource. The question is always about the dependencies between the operations, not about the syntax.
+
+## The bottom line
+
+Asynchronous JavaScript is not a collection of tricks; it is one model, and it is simple once you see it whole. A single thread runs your code. The event loop moves work from the queues onto the stack when the stack is empty. Microtasks — promise callbacks — always run before macrotasks — timers, I/O, rendering — and they drain completely before anything else runs. Promises turn future values into objects you can compose, and async and await let you write that composition as though it were ordinary sequential code.
+
+The surprises that frustrate developers are not exceptions to this model; they are consequences of it. The timer that runs last, the variable that is empty on the next line, the page that freezes during a loop — each follows directly from the rules above. Learn the rules, and the surprises stop being surprising.
+
+Write your asynchronous code with those rules in mind: await independent work together with Promise.all, end every chain with a catch, keep the thread free by never blocking it with long synchronous work, and remember that await pauses a function, never the program. Do that, and the single thread — which looks like a limitation — becomes what it really is: the reason your program can juggle a dozen network requests, a timer, and a user's click without ever getting tangled in itself.
