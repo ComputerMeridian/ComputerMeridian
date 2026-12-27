@@ -40,6 +40,12 @@ import HowNodejsWorks from './posts/how-nodejs-works.mdx';
 import WhatIsDataScience from './posts/what-is-data-science.mdx';
 import HowApiSecurityWorks from './posts/how-api-security-works.mdx';
 import HowChatbotsWork from './posts/how-chatbots-work.mdx';
+import HowSpamFiltersWork from './posts/how-spam-filters-work.mdx';
+import HowFirewallsWork from './posts/how-firewalls-work.mdx';
+import HowTypescriptWorks from './posts/how-typescript-works.mdx';
+import HowMlModelsAreDeployed from './posts/how-ml-models-are-deployed.mdx';
+import HowFileSystemsWork from './posts/how-file-systems-work.mdx';
+import HowResponsiveDesignWorks from './posts/how-responsive-design-works.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -740,6 +746,102 @@ export const posts: Post[] = [
       { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
     ],
     Content: HowChatbotsWork,
+  },
+  {
+    slug: 'how-spam-filters-work',
+    tags: ['spam', 'email filters', 'bayesian', 'machine learning', 'inbox'],
+    title: 'How spam filters work: catching junk before your inbox',
+    description: 'How the layered system guarding your inbox actually works — sender authentication (SPF, DKIM, DMARC), sender reputation, content analysis, Bayesian word statistics, and the machine-learning models that keep learning from every message you report or rescue.',
+    category: 'Computer Science', date: '2026-11-15', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-spam-filters-work.webp', popular: 12,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'URL Parser', url: 'https://meridianparagon.com/url-parser' },
+    ],
+    Content: HowSpamFiltersWork,
+  },
+  {
+    slug: 'how-firewalls-work',
+    tags: ['firewall', 'network security', 'packets', 'ports', 'rules'],
+    title: 'How firewalls work: the gatekeepers of the network',
+    description: 'The barrier between a trusted network and the hostile internet — packet filtering, stateful inspection, application-layer and next-generation firewalls, NAT in the home router, rule-writing principles, and the attacks a firewall cannot stop.',
+    category: 'Cybersecurity', date: '2026-11-14', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-firewalls-work.webp', popular: 10,
+    tools: [
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+    ],
+    Content: HowFirewallsWork,
+  },
+  {
+    slug: 'how-typescript-works',
+    tags: ['typescript', 'javascript', 'types', 'compiler', 'tooling'],
+    title: 'How TypeScript works: JavaScript with a safety net',
+    description: "How TypeScript catches bugs before your users do — type annotations and inference, the compiler's check-then-emit pipeline, structural typing, generics, strict mode and null safety, declaration files, the editor tooling dividend, and a gradual migration path from plain JavaScript.",
+    category: 'Programming', date: '2026-11-13', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-typescript-works.webp', popular: 8,
+    tools: [
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+    ],
+    Content: HowTypescriptWorks,
+  },
+  {
+    slug: 'how-ml-models-are-deployed',
+    tags: ['mlops', 'deployment', 'models', 'production', 'monitoring'],
+    title: 'How machine learning models are deployed: from notebook to production',
+    description: 'The journey from a working notebook to a product millions of people use — packaging models in containers, online vs batch vs edge serving, canary rollouts and shadow mode, monitoring for data and concept drift, retraining loops, and the security and cost realities of scale.',
+    category: 'Artificial Intelligence', date: '2026-11-12', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-ml-models-are-deployed.webp', popular: 6,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: HowMlModelsAreDeployed,
+  },
+  {
+    slug: 'how-file-systems-work',
+    tags: ['file systems', 'storage', 'ntfs', 'ext4', 'disks'],
+    title: 'How file systems work: FAT32, NTFS, and ext4',
+    description: 'How a file system turns a grid of numbered disk blocks into the folders and files you use every day — the allocation table behind FAT32, the Master File Table and journaling in NTFS, and the inodes and extents of ext4, plus fragmentation, crash recovery, and which format to choose.',
+    category: 'Computer Science', date: '2026-11-11', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-file-systems-work.webp', popular: 4,
+    tools: [
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: HowFileSystemsWork,
+  },
+  {
+    slug: 'how-responsive-design-works',
+    tags: ['responsive design', 'mobile', 'breakpoints', 'css', 'layout'],
+    title: 'How responsive design works: one site, every screen',
+    description: 'How a single web page rearranges itself for phones, tablets, laptops, and TVs — the viewport meta tag, fluid grids, media queries and breakpoints, Flexbox and Grid, responsive images with srcset and art direction, and touch-friendly design.',
+    category: 'Web Development', date: '2026-11-10', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-responsive-design-works.webp', popular: 2,
+    tools: [
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+    ],
+    Content: HowResponsiveDesignWorks,
   },
 ];
 
