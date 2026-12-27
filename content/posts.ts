@@ -4,6 +4,12 @@ import HowOperatingSystemsWork from './posts/how-operating-systems-work.mdx';
 import HowEncryptionWorks from './posts/how-encryption-works.mdx';
 import HowDatabasesWork from './posts/how-databases-work.mdx';
 import HowWebBrowsersRenderPages from './posts/how-web-browsers-render-pages.mdx';
+import HowCpusExecutePrograms from './posts/how-cpus-execute-programs.mdx';
+import HowWiFiWorks from './posts/how-wi-fi-works.mdx';
+import WhatIsMachineLearning from './posts/what-is-machine-learning.mdx';
+import HowGitWorks from './posts/how-git-works.mdx';
+import HowWebApisWork from './posts/how-web-apis-work.mdx';
+import HowComputerMemoryWorks from './posts/how-computer-memory-works.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -128,6 +134,102 @@ export const posts: Post[] = [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
     ],
     Content: HowWebBrowsersRenderPages,
+  },
+  {
+    slug: 'how-cpus-execute-programs',
+    tags: ['cpu', 'processor', 'instruction set', 'registers', 'pipelining'],
+    title: 'How CPUs execute programs: fetch, decode, and execute',
+    description: 'A plain-English tour of the processor\'s fetch–decode–execute loop — registers, instruction sets, the memory hierarchy, pipelining, branch prediction, and multicore design — explaining why computers feel fast or slow.',
+    category: 'Computer Science', date: '2026-12-21', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-cpus-execute-programs.webp', popular: 84,
+    tools: [
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Text to Binary Converter', url: 'https://meridianparagon.com/text-to-binary-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowCpusExecutePrograms,
+  },
+  {
+    slug: 'how-wi-fi-works',
+    tags: ['wifi', 'wireless', 'networking', 'router', 'radio'],
+    title: 'How Wi-Fi works: radio waves, routers, and the airwaves',
+    description: 'How Wi-Fi moves data through the air — radio waves, channels, modulation, MIMO and OFDMA, joining a network, WPA2/WPA3 security, and why the signal fades in the next room.',
+    category: 'Computer Science', date: '2026-12-20', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-wi-fi-works.webp', popular: 82,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'CIDR Calculator', url: 'https://meridianparagon.com/cidr-calculator' },
+    ],
+    Content: HowWiFiWorks,
+  },
+  {
+    slug: 'what-is-machine-learning',
+    tags: ['machine learning', 'ai', 'training', 'models', 'data'],
+    title: 'What is machine learning: training data, models, and predictions',
+    description: 'A research-level but readable explainer of machine learning — how models learn from labelled data instead of hand-written rules, how training, loss, and gradient descent work in plain language, and how to judge a model honestly — built around a worked spam-filter example, with overfitting, evaluation metrics, common algorithms, real uses, and limits.',
+    category: 'Artificial Intelligence', date: '2026-12-19', readTime: 15, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-machine-learning.webp', popular: 80,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: WhatIsMachineLearning,
+  },
+  {
+    slug: 'how-git-works',
+    tags: ['git', 'version control', 'commits', 'branches', 'merging'],
+    title: 'How Git works: commits, branches, and merging',
+    description: 'A research-level but readable explainer of Git\'s snapshot model, commit graph, branching, merging, and remotes — built around a complete feature-branch workflow from `git init` to a merged pull request.',
+    category: 'Programming', date: '2026-12-18', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-git-works.webp', popular: 78,
+    tools: [
+      { name: 'Gitignore Generator', url: 'https://meridianparagon.com/gitignore-generator' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'Text Diff', url: 'https://meridianparagon.com/text-diff' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+    ],
+    Content: HowGitWorks,
+  },
+  {
+    slug: 'how-web-apis-work',
+    tags: ['api', 'rest', 'http', 'json', 'web development'],
+    title: 'How web APIs work: requests, responses, and REST',
+    description: 'Explains how web APIs work from the ground up — HTTP requests and responses, REST, JSON, status codes, authentication, versioning, pagination, rate limits, retries, plus GraphQL and webhooks.',
+    category: 'Web Development', date: '2026-12-17', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-apis-work.webp', popular: 76,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'Basic Auth Header Generator', url: 'https://meridianparagon.com/basic-auth-header-generator' },
+      { name: 'cURL to Code Converter', url: 'https://meridianparagon.com/curl-to-code-converter' },
+    ],
+    Content: HowWebApisWork,
+  },
+  {
+    slug: 'how-computer-memory-works',
+    tags: ['memory', 'ram', 'cache', 'storage', 'ssd'],
+    title: 'How computer memory works: RAM, cache, and storage',
+    description: 'Explains the memory hierarchy from CPU registers through L1/L2/L3 cache, RAM, virtual memory and swap, down to HDDs and SSDs — plus memory leaks, buffer overflows, fragmentation, and ECC memory.',
+    category: 'Computer Science', date: '2026-12-16', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computer-memory-works.webp', popular: 74,
+    tools: [
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: HowComputerMemoryWorks,
   },
 ];
 
