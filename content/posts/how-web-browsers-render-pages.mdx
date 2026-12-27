@@ -1,0 +1,203 @@
+import { Callout } from '@/components/Callout';
+
+You type an address, press Enter, and a page appears — usually in less than a second. That casual experience hides one of the most complicated pipelines in consumer software. A browser must fetch bytes over a network, turn them into a living document, resolve styles, calculate the geometry of every element, paint pixels, run arbitrary code safely, and keep responding to your mouse and keyboard the whole time.
+
+This post walks the full path a page takes from a URL to pixels: fetching, parsing, styling, layout, paint, compositing, and the JavaScript engine that shares the same stage. Once you see the pipeline, the rules for building fast pages stop being folklore and start being obvious consequences of how the machine works.
+
+## Fetching: from a URL to bytes
+
+Everything begins with a URL, and the browser's first job is to turn it into bytes. That journey has more steps than most people realize:
+
+1. **DNS lookup.** The domain name is resolved to an IP address, via the browser's cache, the operating system's cache, then a DNS resolver. A slow DNS lookup delays everything that follows.
+2. **TCP connection, then TLS.** The browser opens a TCP connection and, for HTTPS, negotiates a TLS session — agreeing on encryption keys and verifying the server's certificate. Each round trip costs real time, especially on a mobile network.
+3. **The HTTP request and response.** The browser requests the HTML document; the server responds with headers — content type, caching instructions, compression — followed by the body. With HTTP/2 and HTTP/3, multiple resources can share one connection.
+4. **Caching.** Before any of this, the browser checks its caches. A resource with a valid cache entry may need no network at all; one with an ETag or Last-Modified header gets a cheap "has this changed?" check instead of a full download. Good caching is the single biggest performance win on repeat visits.
+
+One detail matters for everything that follows: the browser does not wait for the entire HTML document before starting work. HTML is a stream, and the parser begins consuming it as soon as the first chunk arrives — a server that delays its first byte delays the whole pipeline.
+
+<Callout title="The critical rendering path" tone="green">
+Performance engineers talk about the "critical rendering path": the sequence of steps between the first byte and the first paint. Everything on that path — the HTML, the CSS that blocks rendering, the scripts in the head — directly delays what the user sees. Everything else can wait. Optimizing a page is mostly the art of shrinking the critical path and pushing everything else off it.
+</Callout>
+
+## Parsing HTML into the DOM
+
+HTML is text. The browser's parser reads it token by token — start tags, end tags, attributes, text — and builds a tree called the **Document Object Model**, or DOM: every element becomes a node, nested exactly as the markup nests it, with text nodes hanging off the elements that contain them.
+
+The parser is forgiving by design. Real-world HTML is full of unclosed tags and outright mistakes, and the HTML specification defines precise error-recovery rules so every browser produces the same DOM from the same broken markup. A `<p>` inside a `<p>` gets closed implicitly; a stray `</div>` is ignored in a defined way. This forgiveness is why the web works at all, and why "view source" so rarely matches the DOM you see in developer tools — the browser has repaired the markup on the way in.
+
+Parsing is incremental and largely single-threaded. As the parser builds the DOM, it can already start the later stages for the parts it has seen. But scripts complicate the picture: a classic `<script>` tag pauses parsing until the script is downloaded and executed, because the script might call `document.write` and change the markup that follows. That is why the `defer` and `async` attributes exist — `defer` downloads in parallel and runs after parsing finishes, while `async` runs as soon as the script arrives.
+
+The HTML file is a flat string; the DOM is the tree the browser actually works with, and it is what JavaScript manipulates when your code calls `document.querySelector` or `appendChild`. Two different HTML strings can produce the same DOM. When developers say "the page", they usually mean the DOM; when they say "the source", they mean the text.
+
+## CSS and the CSSOM: the other tree
+
+While the parser builds the DOM, the browser also fetches the page's stylesheets. CSS is parsed into a second tree, the **CSS Object Model** (CSSOM), which maps selectors to declarations: which rules apply to which elements, and with what values.
+
+CSS is render-blocking by design. The browser will not paint anything until the CSSOM is ready, because painting with incomplete styles would flash unstyled content at the user and then repaint everything — worse than waiting. A slow stylesheet holds up the first paint no matter how fast everything else is.
+
+The cascade is the CSSOM's core mechanism:
+
+- **Origin and importance.** Browser defaults lose to author styles; `!important` declarations beat normal ones. This ordering is fixed and rarely the source of confusion.
+- **Specificity.** When two rules target the same element, the more specific selector wins: an ID beats a class, a class beats an element selector, and combined selectors add up. Most "my style is not applying" bugs are specificity arithmetic.
+- **Source order.** When specificity ties, the rule that appears later wins.
+
+The CSSOM is also where computed values are resolved. A rule that says `font-size: 1.2em` means nothing until the browser knows the parent's font size; `width: 50%` means nothing until the parent's width is known. Resolving these relative values is part of what makes style calculation a real cost, and it is why expensive selectors (like a bare `*` or one that must check every ancestor) can measurably slow a page down.
+
+<Callout title="Why CSS is render-blocking but images are not" tone="orange">
+The browser can paint a page without its images — it leaves a placeholder box and fills the image in when it arrives. It cannot paint without its CSS, because it does not know what anything should look like: not the colors, not the fonts, not even which elements are hidden. That asymmetry is why stylesheets belong in the head and are worth keeping small, while images can load lazily as the user scrolls.
+</Callout>
+
+## The render tree: DOM plus styles
+
+The DOM and the CSSOM are combined into a third structure, the **render tree**. It contains only the elements that will actually be displayed — elements with `display: none` are left out entirely — and each node carries its computed style: the final font, color, dimensions, and positioning that result from the cascade.
+
+The render tree is the browser's working model of what to draw. It is also, notably, not the same as the DOM: a single DOM element can produce multiple render nodes (a text node split across lines, or an element with a `::before` pseudo-element), and some DOM nodes produce none at all. Keeping the distinction clear helps when you read performance traces: "style recalculation" builds the CSSOM and computed styles, while "layout" works on the render tree.
+
+## Layout: geometry for every box
+
+With the render tree built, the browser performs **layout** — also called reflow. It walks the tree and computes the exact position and size of every box: where each element sits on the page, how wide and tall it is, how text wraps inside it, and how its children are arranged.
+
+Layout is a recursive, top-down process: a parent's size constrains its children, and the children's sizes can in turn affect the parent. The browser resolves this with multiple passes in the general case, which is one reason layout is expensive — changing one element can force the recalculation of many others.
+
+The cost depends heavily on what you change:
+
+| What changed | What the browser must redo | Relative cost |
+|---|---|---|
+| A color or background | Repaint only the affected element | Cheap |
+| A transform or opacity | Compositing only — often GPU-accelerated | Cheapest |
+| Width, height, or margins | Layout of the element and its neighbours | Expensive |
+| Font size or text content | Layout of the text and everything after it | Expensive |
+| Adding or removing a node | Layout of the subtree and possibly the whole page | Most expensive |
+
+This table is the practical heart of front-end performance. Animating `transform` and `opacity` is cheap because those properties skip layout and paint and go straight to compositing. Animating `width`, `top`, or `left` is expensive because each frame triggers layout. The famous advice to "animate transform, not position" is not a style preference — it is a direct consequence of which pipeline stages each property touches.
+
+The initial layout uses the viewport's width, and responsive designs recompute it when the window resizes or the device rotates. A page that lays out correctly at one width and breaks at another is usually one whose layout assumptions — fixed widths, missing wrapping rules — only held at the size the author tested.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rendering, step by step</title>
+  <!-- Stylesheets in the head: render-blocking, but that is the point.
+       The browser waits for them so the first paint is correct. -->
+  <link rel="stylesheet" href="/styles.css">
+  <!-- defer: download in parallel, run after parsing finishes -->
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main id="app"><!-- Content paints as the parser streams it in --></main>
+</body>
+</html>
+```
+
+## Paint and compositing: pixels on the screen
+
+Once layout has decided where everything goes, the browser **paints**: it fills in the pixels. Painting happens in layers, in a defined order — backgrounds first, then text, then borders, then positioned elements — and it is recorded as a list of drawing commands rather than executed immediately. This recording step matters because it lets the browser repaint only what changed: if one element's color changes, only its drawing commands need to run again.
+
+Then comes **compositing**, the final step. The painted content is divided into layers — transparent sheets stacked on top of each other. Elements with certain properties, such as 3D transforms or a video, get their own layer, and the compositor, often running on the GPU, draws the layers together in the right order to produce the final image.
+
+Compositing is where smooth animation lives. When you animate an element's transform, the browser reuses the already-painted layer and asks the GPU to move it, instead of repainting frame by frame. That is why a transform animation can run at 60 frames per second on a modest device while a layout animation stutters. The compositor also runs on its own thread, separate from the main thread — which is why a page can keep scrolling smoothly even while JavaScript is busy, until scrolling requires new content to be painted.
+
+## The JavaScript engine: how V8 runs your code
+
+HTML and CSS describe a page; JavaScript makes it behave. The JavaScript engine — V8 in Chrome and Edge, SpiderMonkey in Firefox, JavaScriptCore in Safari — takes source text and turns it into running code. Modern engines all follow a similar architecture, and V8 is a good example to understand.
+
+V8's pipeline has three main stages:
+
+1. **Parsing.** The source is parsed into an abstract syntax tree. Syntax errors are caught here, before anything runs.
+2. **Interpretation.** An interpreter called Ignition executes the tree directly, producing bytecode. This starts fast — the engine can begin running code without waiting for full compilation.
+3. **Optimization.** While the code runs, a profiler watches which functions run often and which types of values they see. Hot functions are handed to the optimizing compiler, TurboFan, which generates fast machine code specialized for the types it observed. If a later call breaks the assumption — a function that always saw numbers suddenly receives a string — the engine *deoptimizes*, falling back to the interpreter. This speculation is why JavaScript can be fast despite being dynamically typed, and why code with stable, predictable types runs noticeably faster than code where a variable's type changes constantly.
+
+Two properties of this design matter for everyday development. First, **startup cost is real**: parsing and compiling a large bundle takes time and memory before a single line of your code runs, and a megabyte of JavaScript is a parse-and-compile cost paid on the main thread on every device — much higher on a budget phone than on a developer's laptop. Second, **just-in-time compilation is a bet** that the future resembles the past: code that behaves consistently wins the bet and runs fast, while code where the same function is called with wildly different shapes of objects loses it repeatedly and stays slow.
+
+JavaScript is also single-threaded in the sense that matters most: one main thread runs your code, handles user input, and performs layout and paint. Web Workers exist for genuine parallelism — they run scripts on separate threads — but they cannot touch the DOM. The main thread remains the bottleneck, and everything that blocks it blocks the page.
+
+## The event loop: how one thread does many things
+
+If JavaScript has one thread, how does a page fetch data, respond to clicks, and animate all at once? The answer is the **event loop**, the mechanism that lets a single thread juggle many tasks without true parallelism.
+
+The model is simple to state:
+
+1. The engine runs your code until it finishes — a *task* runs to completion and cannot be interrupted.
+2. When a task finishes, the loop takes the next task from a queue: a click handler, a timer callback, a network response.
+3. Between tasks, the browser may repaint, and it runs *microtasks* — the callbacks of resolved promises — before the next task begins.
+
+A few consequences follow that every web developer eventually learns the hard way. A long task freezes the page: a loop that runs for 300 milliseconds blocks clicks, scrolling feedback, and painting for that whole time, so breaking long work into chunks — or moving it to a worker — is the fix. Microtasks run before the next paint, so a promise chain that keeps adding them can starve rendering. And timers are minimums, not guarantees: `setTimeout(fn, 100)` means "no sooner than 100 milliseconds from now", and if the main thread is busy, it will be later.
+
+```js
+// A long task blocks the main thread: clicks, scrolling
+// and painting all wait until this loop finishes.
+function slowTotal(items) {
+  let total = 0;
+  for (let i = 0; i < items.length; i++) {
+    total += items[i].price * items[i].quantity;
+  }
+  return total;
+}
+
+// Chunking the same work keeps the page responsive:
+// each chunk yields to the event loop, so the browser
+// can handle input and paint between chunks.
+function chunkedTotal(items, onDone) {
+  let total = 0;
+  let i = 0;
+  function step() {
+    const end = Math.min(i + 1000, items.length);
+    for (; i < end; i++) {
+      total += items[i].price * items[i].quantity;
+    }
+    if (i < items.length) {
+      setTimeout(step, 0); // yield: let the browser breathe
+    } else {
+      onDone(total);
+    }
+  }
+  step();
+}
+```
+
+The event loop also explains the ordering puzzles that confuse beginners: why a `setTimeout` with zero delay still runs after the current code finishes, and why promise callbacks run before timer callbacks. They are all consequences of one thread, a task queue, and a microtask queue with strict priority rules.
+
+## What makes pages slow — and how to fix it
+
+With the pipeline in view, slowness stops being mysterious. Nearly every slow page is slow for one of a handful of reasons:
+
+1. **Too much JavaScript.** Large bundles cost download time, parse time, and compile time, all on the main thread. Fix: ship less code, split bundles so each page loads only what it needs, and defer anything that is not needed for the first paint.
+2. **Render-blocking resources in the head.** A slow stylesheet or a synchronous script delays the first paint. Fix: keep CSS small and critical CSS inline where it matters, use `defer` or `async` on scripts, and remove anything the page does not need.
+3. **Unoptimized images.** Images are usually the largest bytes on a page. Fix: serve modern formats, size images to their display dimensions, compress aggressively, and lazy-load images below the fold.
+4. **Layout thrashing.** Reading a layout property (like `offsetHeight`) forces the browser to perform layout immediately, and doing that in a loop — read, write, read, write — forces layout on every iteration. Fix: batch reads together, then batch writes together, so layout runs once.
+5. **Third-party scripts.** Analytics, ads, chat widgets, and social embeds each bring their own downloads and main-thread work, and they often load with high priority. Fix: audit what is actually on the page, load third parties lazily, and give them a strict budget.
+6. **No caching.** Every resource downloaded fresh on every visit is a tax on repeat visitors. Fix: set long cache lifetimes with content-hashed filenames, so a changed file gets a new name and an unchanged file is never re-downloaded.
+7. **Layout shift.** Content that moves after it first appears — an image without dimensions, a font that swaps in late, an ad slot that expands — is not just slow, it is disorienting, and users click the wrong thing. Fix: reserve space for images and embeds with explicit dimensions, and use `font-display: swap` with a fallback font of similar metrics.
+
+<Callout title="Measure before you optimize" tone="green">
+Every fix above is only worth doing if it addresses your page's actual bottleneck, and the only way to know the bottleneck is to measure. The browser's developer tools record the whole pipeline — network timing, parse time, style recalculation, layout, paint, and main-thread tasks — frame by frame. A performance trace turns arguments about what is slow into a picture of what is slow. Optimize the biggest bar in the trace first, and re-measure after each change.
+</Callout>
+
+One more principle ties all of this together: **the fastest work is the work you do not do.** The cheapest byte is the one never sent; the cheapest layout is the one never triggered; the cheapest script is the one never loaded. Most performance gains come from removing things — dead code, unused CSS, redundant images, third-party widgets nobody asked for — and letting the pipeline do less.
+
+## Frequently asked questions
+
+### Why does the page sometimes flash unstyled content before the styles load?
+
+That is a flash of unstyled content: the browser painted before the CSSOM was ready, usually because styles loaded late. Keeping stylesheets in the head and small is the standard prevention, and inlining the critical CSS for above-the-fold content removes the problem almost entirely.
+
+### What is the difference between reflow and repaint?
+
+Reflow (layout) recalculates geometry — positions and sizes — and can cascade through the whole page. Repaint redraws pixels without changing geometry. Changing a color triggers a repaint; changing a width triggers a reflow followed by a repaint. Reflow is the expensive one, which is why the properties you animate matter so much.
+
+### Does the browser really parse HTML while it is still downloading?
+
+Yes. The parser is incremental: it starts building the DOM from the first chunk of the response and continues as more arrives. This streaming is why time-to-first-byte matters — the browser cannot start parsing a response it has not received — and why a server that streams its response early gives the browser a head start on rendering.
+
+### Why is my animation smooth on my laptop but janky on a phone?
+
+Phones have slower CPUs, weaker GPUs, and thermal limits that throttle performance under sustained load. An animation that triggers layout every frame might survive on a desktop and stutter on a phone. Animating only `transform` and `opacity` and testing on real mid-range devices — not just a flagship — is how you catch this before your users do.
+
+## The bottom line
+
+Rendering a page is a pipeline, and every stage has a job: fetching turns a URL into bytes; parsing turns bytes into the DOM; CSS builds the CSSOM; the two combine into the render tree; layout assigns every box a position and size; paint fills in the pixels; compositing assembles layers into the image you see. JavaScript runs on the same main thread through V8's parse-interpret-optimize pipeline, and the event loop is what lets that single thread juggle tasks, timers, and user input without ever truly doing two things at once.
+
+Slow pages are rarely mysterious once you know the pipeline. They are too much JavaScript, render-blocking resources, unoptimized images, layout thrashing, or third-party weight — and each one maps to a specific stage and a specific fix. The fastest pages are the ones that ask the pipeline to do the least: fewer bytes, fewer blocking resources, fewer layouts, and animation confined to the properties the GPU can handle alone.

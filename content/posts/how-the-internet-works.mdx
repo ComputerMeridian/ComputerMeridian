@@ -1,0 +1,185 @@
+import { Callout } from '@/components/Callout';
+
+You type an address, press Enter, and a page appears in less than a second. It feels instant and almost magical — but underneath that single keystroke is one of the most remarkable feats of engineering ever built: a message crosses the world in pieces, finds its destination among billions of devices, is reassembled, verified, encrypted, and delivered, all without you noticing any of it. The internet is not a single thing. It is a set of agreements — protocols — that let independent networks cooperate. This post explains those agreements, step by step, from the wire to the web page.
+
+## The internet is a network of networks
+
+The word "internet" is short for "internetwork": a network of networks. Your home Wi-Fi network connects to your internet service provider's network, which connects to larger backbone networks, which connect to the networks that host websites. Nobody owns the whole internet. Instead, thousands of organizations run their own networks and agree to exchange traffic with each other, following shared rules called protocols.
+
+Two design decisions from the early days still shape everything:
+
+1. **The network itself is dumb; the endpoints are smart.** The core job of the internet is to move packets from one place to another. Reliability, ordering, and error recovery are handled by the devices at the ends, not by the network in the middle. This is called the end-to-end principle, and it is why the internet could grow so fast: the middle does not need to understand what it carries.
+2. **Everything is layered.** Each layer handles one job and relies on the layers below it. The physical layer moves bits over wires and radio waves; the internet layer routes packets between networks; the transport layer manages conversations between programs; the application layer defines what those programs actually say to each other. A web browser does not need to know how Wi-Fi works, and a router does not need to know what a web page is.
+
+## IP addresses and packets
+
+Every device on the internet has an address — an IP address — so that packets can find it. The current standard, IPv4, uses 32-bit addresses written as four numbers separated by dots, such as 93.184.216.34. IPv4 provides about 4.3 billion addresses, which sounded enormous in the 1980s and ran out in practice long ago, which is why address translation and the newer IPv6 standard (128-bit addresses, written in hexadecimal, such as 2606:2800:220:1:248:1893:25c8:1946) exist alongside it.
+
+Your data never travels as one continuous stream. It is chopped into packets, each a small envelope containing two parts:
+
+- **A header** with the source and destination IP addresses, a sequence number, and other control information.
+- **A payload** with a chunk of the actual data — part of a web page, a fragment of a video frame, a piece of a file.
+
+Packets are independent. They can take different routes to the destination, arrive out of order, or even be lost along the way. Routers — the specialized computers that forward packets — look only at the destination address in the header and decide the next hop, like a postal system where each sorting office only needs to know which direction to send a letter. This is called packet switching, and it is what makes the internet resilient: if one link fails, packets simply take another route.
+
+<Callout title="Why chop data into packets?" tone="green">
+Packet switching lets many conversations share the same links efficiently. A link is never reserved for one user; packets from thousands of users are interleaved, and if one packet is lost, only that packet needs to be resent — not the whole message.
+</Callout>
+
+## TCP vs UDP: two ways to have a conversation
+
+The internet layer (IP) delivers packets but makes no promises: it does not guarantee delivery, order, or that a packet will arrive only once. Two transport protocols sit on top of IP and offer different trade-offs.
+
+### TCP: reliable, ordered, slower to start
+
+The Transmission Control Protocol (TCP) is the careful one. Before any data flows, the two endpoints perform a three-way handshake: the client sends a SYN packet ("I'd like to talk"), the server replies with SYN-ACK ("Sure, I'm ready"), and the client confirms with ACK ("Let's go"). Once connected, TCP numbers every byte, acknowledges receipt, retransmits anything that goes missing, and delivers data to the application in the exact order it was sent. It also manages flow control — slowing down if the receiver cannot keep up — and congestion control, backing off when the network is busy.
+
+That reliability costs something: the handshake adds round trips before any useful data moves, and a lost packet stalls everything behind it until it is retransmitted. For the web, email, and file transfer, the trade is worth it.
+
+### UDP: fast, simple, no promises
+
+The User Datagram Protocol (UDP) is the opposite: it sends packets and forgets about them. No handshake, no acknowledgments, no retransmission, no ordering. If a packet is lost, it is simply gone. That sounds broken, but it is exactly what real-time applications want. In a video call or an online game, a late packet is useless — by the time it arrived, the moment it described would be over. Better to lose a frame and keep moving than to stall the whole stream waiting for it. DNS, the system that translates names to addresses, also uses UDP, because a single quick question and answer does not need the ceremony of a TCP connection.
+
+| | TCP | UDP |
+| --- | --- | --- |
+| Reliability | Guaranteed delivery, in order | Best effort; packets may be lost or reordered |
+| Connection | Three-way handshake before data | Connectionless; send immediately |
+| Speed to first byte | Slower (handshake round trips) | Faster (no setup) |
+| Typical uses | Web (HTTP/HTTPS), email, file transfer | Video calls, gaming, DNS, live streaming |
+| What happens on loss | Retransmitted automatically | Lost forever; the application must cope |
+
+## DNS: the internet's phone book
+
+Humans remember names; computers route by numbers. The Domain Name System (DNS) is the service that translates the two. When you type `example.com`, something has to turn that into an IP address like 93.184.216.34 before any connection can happen.
+
+DNS is a distributed, hierarchical database. No single server holds all the names. Instead, the system is organized like a tree:
+
+- **The root** (.) sits at the top and knows which servers handle each top-level domain.
+- **Top-level domain servers** handle `.com`, `.org`, `.net`, country codes like `.uk` or `.jp`, and know which servers handle each domain under them.
+- **Authoritative name servers** hold the actual records for a domain — the A records that map a name to an IPv4 address, AAAA records for IPv6, MX records for mail servers, and others.
+
+Resolution is a chain of questions. Your computer first asks a recursive resolver — usually run by your ISP or a public service — and the resolver walks the tree on your behalf. Here is the full journey for `www.example.com`:
+
+1. **Check the cache.** Your browser, your operating system, and the resolver all keep recent answers. If `www.example.com` was looked up recently, the answer comes from cache and the chain stops here. Cached answers carry a time-to-live (TTL) after which they expire.
+2. **Ask the root.** If nothing is cached, the resolver asks a root server: "Who handles `.com`?" The root replies with the addresses of the `.com` name servers.
+3. **Ask the TLD server.** The resolver asks a `.com` server: "Who handles `example.com`?" It replies with the addresses of that domain's authoritative name servers.
+4. **Ask the authoritative server.** The resolver asks one of those: "What is the address of `www.example.com`?" It replies with the A record, for example 93.184.216.34.
+5. **Return and cache.** The resolver hands the answer back to your computer, which caches it and can finally open a connection.
+
+That is several round trips, which is why DNS is cached aggressively at every level — a typical lookup takes milliseconds precisely because steps 2–4 are usually skipped. You can watch this yourself. Ask a public resolver for the address of example.com, then trace the full chain of questions from the root down:
+
+```bash
+dig @1.1.1.1 example.com +short
+93.184.216.34
+
+dig example.com +trace
+```
+
+The `+trace` output shows each step of the walk: root, TLD server, authoritative server, answer. It is the clearest way to see that DNS is not one database but a conversation across the hierarchy.
+
+## HTTP and HTTPS: the language of the web
+
+Once your computer has an IP address, it opens a connection and speaks HTTP — the HyperText Transfer Protocol. HTTP is a simple request-response protocol: the client sends a request ("GET me the page at this path, with these headers"), and the server sends back a response (a status code, headers, and the body — usually HTML).
+
+A typical request looks like this:
+
+```http
+GET /index.html HTTP/1.1
+Host: www.example.com
+User-Agent: Mozilla/5.0
+Accept: text/html
+```
+
+And the response:
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 1256
+
+<!doctype html>
+<html>...
+```
+
+Status codes are grouped by their first digit: 2xx means success, 3xx means redirect somewhere else, 4xx means the client did something wrong (404 is the famous "not found"), and 5xx means the server failed. HTTP itself is stateless — each request stands alone, and the server remembers nothing between requests. Features that feel like memory, such as staying logged in, are built on top of HTTP with cookies: small pieces of data the server asks the browser to store and send back with each request.
+
+HTTPS is HTTP run inside an encrypted tunnel. The "S" stands for Secure, and the encryption comes from TLS, the Transport Layer Security protocol. HTTPS does three things plain HTTP cannot:
+
+- **Confidentiality:** nobody between you and the server can read the traffic.
+- **Integrity:** nobody can alter the traffic in transit without detection.
+- **Authentication:** you can be confident you are talking to the real server, not an impostor.
+
+That third property — authentication — is the one people most often overlook, and it is the reason HTTPS matters even for pages with nothing secret on them.
+
+## The TLS handshake: agreeing on secrets in public
+
+If two strangers want to exchange encrypted messages, they face a puzzle: they need a shared secret key, but they have no private channel on which to agree on one. The TLS handshake solves this in public, in front of anyone watching, using asymmetric cryptography — a pair of keys where one is public and one is private.
+
+Here is the modern TLS 1.3 handshake, simplified:
+
+1. **ClientHello.** Your browser sends a greeting: the TLS version it supports, a list of cipher suites (encryption algorithms) it can use, and a random number.
+2. **ServerHello.** The server picks one cipher suite, sends back its own random number, and sends its certificate — a document containing its public key and its domain name, signed by a trusted certificate authority.
+3. **Certificate verification.** Your browser checks the certificate: is it signed by an authority the browser trusts? Does the name on it match the site you asked for? Is it still valid and not expired or revoked? If any check fails, you get the browser's certificate warning.
+4. **Key exchange.** Using the server's public key, the two sides agree on a shared secret. In TLS 1.3 this uses Diffie-Hellman key exchange: each side combines its own private value with the other's public value, and both arrive at the same secret — while anyone watching the exchange cannot compute it. The random numbers from both hellos are mixed in, so the secret is fresh for every connection.
+5. **Encrypted from here on.** Both sides derive session keys from the shared secret and switch to symmetric encryption — the same key encrypts and decrypts — which is fast enough for the whole session. The handshake is finished, and HTTP traffic begins inside the encrypted tunnel.
+
+One important property of modern TLS is forward secrecy: the session keys are derived from fresh Diffie-Hellman values that are discarded after the session ends. Even if someone recorded all the encrypted traffic and later stole the server's private key, they could not decrypt the past sessions, because the session keys were never transmitted and cannot be reconstructed from the private key alone.
+
+<Callout title="What the padlock does not mean" tone="orange">
+The padlock in your browser means the connection is encrypted and the server proved it owns the domain name. It does not mean the site is honest, safe, or trustworthy. A scam site can get a valid certificate for its own domain in minutes. The padlock answers "am I talking privately to the site I typed?" — not "is this site good?"
+</Callout>
+
+## Certificates: who vouches for whom
+
+A certificate is only as trustworthy as the system that issues it. Certificates are issued by certificate authorities (CAs) — organizations whose root certificates ship inside browsers and operating systems. When a CA signs a site's certificate, it is vouching that the site's owner controls that domain. Before issuing, the CA checks domain control, usually by asking the applicant to place a specific value in a DNS record or serve a specific file.
+
+This system has a weakness: any of the hundred-plus trusted CAs could mis-issue a certificate. Two defenses limit the damage:
+
+- **Certificate Transparency logs.** Every publicly trusted certificate must be published in public, append-only logs. Mis-issued certificates are visible to everyone, and domain owners can monitor the logs for certificates issued for their domains without their knowledge.
+- **Short lifetimes.** Modern certificates are valid for at most about a year, and the widely used Let's Encrypt issues certificates valid for 90 days, with automated renewal. Short lifetimes mean a compromised or mistaken certificate stops working quickly.
+
+## Putting it together: typing a URL and pressing Enter
+
+Now we can trace the full journey of a single keystroke. You type `https://www.example.com` and press Enter:
+
+1. **Parsing.** The browser splits the URL into its parts: the scheme (https), the host (www.example.com), and the path (/).
+2. **DNS lookup.** The browser asks for the IP address of www.example.com, walking the DNS hierarchy or using a cached answer, and gets back 93.184.216.34.
+3. **TCP connection.** The browser opens a TCP connection to that address on port 443 (the HTTPS port), completing the three-way handshake.
+4. **TLS handshake.** ClientHello, ServerHello, certificate verification, key exchange — and from this point on, everything is encrypted.
+5. **HTTP request.** Inside the encrypted tunnel, the browser sends `GET / HTTP/1.1` with headers describing what it accepts.
+6. **Server processing.** The server receives the request, runs whatever application logic is needed — perhaps querying a database, rendering a template — and builds the response.
+7. **Response and rendering.** The HTML arrives in packets, is reassembled by TCP, decrypted by TLS, and handed to the browser, which parses it, discovers that it references stylesheets, scripts, and images, and fetches each of those too — repeating steps 2–7 for every resource, often over connections the browser has already opened and reuses.
+8. **Rendering.** The browser builds the page's structure (the DOM), applies styles, runs scripts, paints pixels, and the page appears.
+
+You can watch most of this happen with a single command, which reports the timing of each stage:
+
+```bash
+curl -w "DNS: %{time_namelookup}s\nTCP: %{time_connect}s\nTLS: %{time_appconnect}s\nTotal: %{time_total}s\n" -o /dev/null -s https://example.com
+DNS: 0.012s
+TCP: 0.031s
+TLS: 0.058s
+Total: 0.104s
+```
+
+Each stage is measured in milliseconds because the infrastructure is fast and heavily cached — but every stage is still there, every time, even when it feels instant.
+
+## Frequently asked questions
+
+**What is the difference between the internet and the web?**
+The internet is the underlying network and its protocols (IP, TCP, DNS). The web is one application that runs on the internet, built on HTTP and HTML. Email, video calls, and online games use the same internet but different application protocols.
+
+**Who runs DNS?**
+No single organization. The root is coordinated by ICANN and operated by twelve organizations; TLDs are run by registries; individual domains are run by their owners. Your recursive resolver — the one your computer actually talks to — is usually run by your ISP or a public provider.
+
+**Why does a website sometimes load slowly if my connection is fast?**
+Because speed is often limited by latency, not bandwidth. Each DNS lookup, TCP handshake, and TLS handshake is a round trip, and a page that needs dozens of resources from many domains can spend more time waiting on round trips than actually downloading data. This is why browsers reuse connections, cache aggressively, and load resources in parallel.
+
+**Is my traffic private if I use HTTPS?**
+The contents are encrypted, but metadata is not fully hidden. An observer can usually see which domain you connected to (through DNS queries and the Server Name Indication in the TLS handshake, though encrypted variants of both now exist) and how much data was transferred. HTTPS protects what you read and send, not the fact that you visited a site.
+
+**What happens if DNS fails?**
+Nothing else works. Without DNS, the browser cannot translate a name into an address, so it cannot even start a connection. This is why a DNS outage can make the entire internet appear broken even though the underlying network is fine — and why DNS resolvers cache answers aggressively.
+
+## The bottom line
+
+The internet works because thousands of independent networks agreed on a small set of simple rules and stuck to them for decades. Packets carry data without needing to know what it means; TCP adds reliability where it matters and UDP skips it where it does not; DNS turns names into numbers through a hierarchy nobody owns; and TLS lets two strangers agree on a secret in public and prove who they are talking to. Every page load is the same quiet choreography: look up the name, open the connection, agree on the secret, ask for the page. The magic is not that it happens instantly — it is that it happens at all, billions of times a day, between machines that have never met.

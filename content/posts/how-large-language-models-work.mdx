@@ -1,0 +1,165 @@
+import { Callout } from '@/components/Callout';
+
+A large language model can write an essay, debug a program, translate a poem, or explain quantum mechanics in the style of a cooking show. It is tempting to describe this as understanding, or as a mind inside a machine. The reality is both less magical and more interesting: a language model is a statistical machine that has learned, from an enormous amount of text, to predict what word is likely to come next — and doing this one thing extremely well turns out to require building an internal model of grammar, facts, reasoning patterns, and style.
+
+## What a large language model actually is
+
+At its core, a large language model (LLM) is a function. You feed it a sequence of text, and it returns a probability distribution over what token should come next. "Token" here roughly means a word or a piece of a word. Given the prompt "The capital of France is", a good model assigns a very high probability to "Paris" and a very low probability to "banana".
+
+Everything else — the essays, the code, the conversation — emerges from repeating that single operation, one token at a time. The model generates a token, appends it to the input, and asks itself the same question again: given all of this, what comes next? This loop is called autoregressive generation.
+
+The "large" in large language model refers to scale: the number of parameters (the adjustable numbers inside the model, often counted in billions), the amount of text used in training (trillions of tokens), and the amount of computation spent. Scale matters because prediction quality improves with it, but scale alone is not the explanation. The architecture and the training process are what turn raw scale into capability.
+
+## Step one: tokenization
+
+A model cannot work with letters or words directly — it works with numbers. The first step is therefore to chop text into tokens, the units the model actually sees. Tokenization is not the same as splitting on spaces. Modern models use subword tokenization, most commonly a variant of byte-pair encoding (BPE), which learns a vocabulary of frequent character sequences from training data.
+
+The idea is simple: start with individual characters, then repeatedly merge the most frequent adjacent pair into a new token. Common words end up as single tokens ("the", "and", "computer"), while rare or unusual words are split into pieces ("unbelievable" might become "un", "believ", "able"). This gives the model a fixed-size vocabulary — often around 50,000 to 200,000 tokens — that can represent any text, including words it has never seen, because any word can be spelled out with smaller pieces.
+
+Here is what tokenization looks like in practice for a typical English model:
+
+```text
+Input:  "Tokenization is the first step."
+Tokens: ["Token", "ization", " is", " the", " first", " step", "."]
+```
+
+Notice that tokens often include a leading space, so the model treats " is" as one unit. This is one reason token counts do not match word counts: English text averages roughly 0.75 words per token, or about 4 characters per token. A 1,000-word essay is therefore around 1,300 tokens. Other languages tokenize less efficiently — the same idea written in some languages can take two or three times as many tokens, which matters for cost and for context limits.
+
+Tokenization has real consequences:
+
+- **Cost is counted in tokens.** Most model providers charge per token, not per word, so tokenization efficiency directly affects price.
+- **Models can be confused by token boundaries.** A model may struggle with tasks like counting letters in a word, because it never sees the letters — it sees the tokens. Ask it how many "r"s are in "strawberry" and it may fail, not because it is stupid, but because "strawberry" arrives as one or two opaque tokens.
+- **The vocabulary is frozen.** Once training starts, the token list does not change. New words, new slang, and new technical terms must all be assembled from existing pieces.
+
+## From tokens to meaning: embeddings
+
+A token like "king" is just an ID number in a table — say, token 4,912. A number on its own carries no meaning, so the model converts each token ID into a vector: a list of hundreds or thousands of numbers called an embedding. You can think of an embedding as the token's coordinates in a high-dimensional space, where tokens that behave similarly end up close together.
+
+The model does not start out knowing that "king" is near "queen" and far from "toaster". It learns those positions during training, because tokens that appear in similar contexts get pushed toward similar vectors. The classic illustration is that in a well-trained embedding space, the vector arithmetic works out approximately like this: the vector for "king", minus "man", plus "woman", lands close to the vector for "queen". That is not a rule anyone programmed in — it is a side effect of learning to predict text.
+
+Embeddings are also where position enters the picture. A transformer reads all tokens at once rather than one after another, so it needs to know the order of the tokens. Each token's embedding is therefore combined with a positional encoding — extra numbers that record where the token sits in the sequence. Modern models often use rotary positional embeddings, which encode relative distance between tokens rather than absolute position, and this helps them generalize to sequences longer than the ones they were trained on.
+
+Key properties of embeddings:
+
+1. They are learned, not hand-designed. Nobody writes down what "democracy" means in 4,096 numbers.
+2. They are dense and continuous. Small changes in the vector correspond to small changes in meaning, which is what lets the network do smooth, graded reasoning instead of rigid lookup.
+3. They are the model's only input representation. Everything the model knows about a word at the start of processing is contained in its embedding plus its position.
+
+## The transformer and self-attention
+
+The transformer is the architecture behind essentially every modern large language model. It was introduced in a 2017 paper, "Attention Is All You Need", and its core idea is a mechanism called self-attention: every token in the sequence gets to look at every other token and decide how much each one matters for understanding it.
+
+### Why attention was needed
+
+Before transformers, the standard approach was recurrent neural networks, which read text one token at a time and carried a single "state" forward. That state had to summarize everything read so far, which made long-range dependencies hard — by the time the model reached the end of a long paragraph, the beginning had been squeezed through many steps and much of it was lost. Transformers removed the bottleneck by letting every token attend directly to every other token, no matter how far apart they are.
+
+### A small worked example
+
+Consider the sentence: "The trophy did not fit in the suitcase because it was too large."
+
+To understand this sentence, a reader must decide what "it" refers to — the trophy or the suitcase. A human knows the trophy is the thing that is too large. Here is how self-attention approaches the same problem:
+
+1. Each token is converted into three vectors, called the query, key, and value. You can think of the query as "what am I looking for?", the key as "what do I contain?", and the value as "what do I contribute if I am selected?"
+2. For the token "it", the model computes a score against every other token by comparing its query vector with each token's key vector. Tokens whose keys match the query get high scores.
+3. The scores are normalized into weights that sum to one (using the softmax function), and the output for "it" is a weighted mix of the value vectors of all tokens, weighted by those scores.
+4. In a well-trained model, the attention weights for "it" in this sentence lean toward "trophy" rather than "suitcase" — and if the sentence were "...because it was too small", the weights would shift toward "suitcase", because the surrounding context changes what "it" must mean.
+
+That last point is the crucial one: attention is computed fresh for every sentence. The model does not store a fixed meaning for "it". It builds the meaning in context, every time, by mixing information from the surrounding words. A single attention head performs one such mixing; a real model stacks many heads in parallel (multi-head attention), so different heads can track different relationships at the same time — one might track grammar, another might track the subject of a verb, another might track which names refer to the same person.
+
+### The rest of the block
+
+Attention is not the whole transformer. Each transformer block also contains a feed-forward network — a simple two-layer network applied to each token independently — which is where much of the model's stored knowledge lives. Researchers have found that feed-forward layers behave a bit like key-value memories: a pattern in the input triggers a stored association, and the output adds that information into the token's representation. Around both of these components are normalization layers and residual connections, which let information flow through dozens or hundreds of layers without being washed out.
+
+Stacking many of these blocks is what gives the model depth. Early layers tend to handle local grammar and word sense; middle layers handle syntax and relationships between clauses; later layers handle broader context, topic, and the overall direction of the text. None of this is programmed layer by layer — it emerges from training.
+
+| Component | What it does | Analogy |
+| --- | --- | --- |
+| Tokenization | Splits text into numbered units | Cutting a sentence into tiles |
+| Embeddings | Turns each token into a meaning vector | Giving every tile coordinates on a map |
+| Self-attention | Lets tokens exchange information in context | Each word asking the others what they mean |
+| Feed-forward network | Transforms each token's representation | A small specialist that adds stored knowledge |
+| Output layer | Converts the final representation into next-token probabilities | Ranking every word in the vocabulary by likelihood |
+
+## Pretraining: learning from the internet
+
+Training a language model happens in stages. The first and by far the most expensive is pretraining. The model is shown an enormous corpus of text — web pages, books, code, articles, forums — and its only task is next-token prediction. For each training example, the model guesses the next token, compares its guess with the actual token, and adjusts its parameters slightly to make the right answer more likely next time. This adjustment is done by backpropagation, which computes how each of billions of parameters contributed to the error and nudges each one in the direction that reduces it.
+
+A few facts make pretraining remarkable:
+
+- **Nobody labels the data.** The text itself is the label: the next token is always known, because it is right there in the text. This is called self-supervised learning, and it is why models can be trained on trillions of tokens without human annotators.
+- **The model is not memorizing.** With trillions of tokens and billions of parameters, the model cannot store the training data verbatim. Instead it is forced to compress: to learn general patterns — grammar, facts, styles, reasoning templates — that let it predict well on text it has never seen. Some memorization does happen, especially of frequently repeated text, but the bulk of the ability is generalization.
+- **The cost is enormous.** Pretraining a frontier model involves thousands of specialized chips running for weeks or months. This is why only a handful of organizations train the largest models, while many others fine-tune them or use them through an API.
+
+Pretraining produces a base model: a machine that is very good at continuing text, but not necessarily good at being helpful. Ask a base model a question and it may answer with another question, or continue your prompt as if it were writing a document. It has no notion of being an assistant. That gap is closed by the later stages.
+
+## Fine-tuning and instruction tuning
+
+After pretraining, the model is fine-tuned on smaller, carefully chosen datasets. The most important variant is instruction tuning: the model is shown thousands of examples of instructions paired with good responses — questions and answers, requests and completions, tasks and worked solutions — and trained to produce the response when given the instruction. This teaches the model the format of helpful behavior: answer the question, follow the request, stop when done.
+
+Fine-tuning can also specialize a model. A model fine-tuned on legal documents becomes better at legal language; one fine-tuned on medical Q&A becomes better at that domain. But fine-tuning has limits: it mostly teaches the model how to use what it already learned in pretraining. It cannot reliably inject large amounts of new factual knowledge — a fine-tuned model that has never seen a fact in pretraining will still struggle to state it correctly, and aggressive fine-tuning can even damage general ability, a problem known as catastrophic forgetting.
+
+## RLHF: learning from human preferences
+
+The final stage for most chat models is reinforcement learning from human feedback (RLHF). The process has three steps:
+
+1. Human annotators compare pairs of model responses to the same prompt and rank which one is better — more helpful, more accurate, more honest.
+2. A separate reward model is trained to predict those human preferences, learning to score any response.
+3. The language model is then trained with reinforcement learning to maximize the reward model's score, producing responses that humans would prefer.
+
+RLHF is what makes a model polite, cautious, and willing to refuse harmful requests. It is also what makes models sometimes refuse harmless things or give hedged, noncommittal answers — the reward model has learned that safe, vague answers are rarely penalized by annotators. More recent methods, such as direct preference optimization (DPO), achieve similar results without a separate reinforcement learning loop, by training the model directly on the ranked pairs.
+
+<Callout title="What RLHF does — and does not — do" tone="orange">
+RLHF shapes style, tone, and safety behavior. It does not make the model more knowledgeable or more truthful in a deep sense. A model can be perfectly well-aligned and still confidently wrong, because RLHF rewards answers humans like, and humans often like confident, fluent answers even when they are false.
+</Callout>
+
+## Inference: how text is generated
+
+When you use a chat model, the model is in inference mode: its parameters are frozen, and it generates text one token at a time. At each step it produces a probability distribution over the entire vocabulary, and the next token is chosen from that distribution. How it is chosen matters enormously, and it is controlled by sampling settings.
+
+- **Temperature** controls randomness. At temperature 0, the model always picks the single most probable token — deterministic, repetitive, but predictable. At higher temperatures, the distribution is flattened, so less likely tokens get a real chance. A temperature around 0.7 is a common default: mostly sensible, occasionally surprising. A temperature of 1.5 produces wild, often incoherent text.
+- **Top-p (nucleus) sampling** restricts the choice to the smallest set of tokens whose probabilities add up to p (for example 0.9), cutting off the long tail of unlikely tokens while keeping some variety.
+- **Top-k sampling** keeps only the k most probable tokens and discards the rest.
+
+These settings explain why the same prompt can give different answers on different runs, and why a model can seem creative one moment and dull the next. The knowledge is the same; the sampling dice are different.
+
+Inference is also where the model's practical limits show up. Generating text is sequential — each token depends on the previous one — so it cannot be fully parallelized the way training can. Providers manage this with techniques like batching many users' requests together and caching the attention state of the prompt (the KV cache), so that generating the hundredth token does not require re-reading the first ninety-nine from scratch.
+
+## Context windows
+
+The context window is the maximum amount of text — prompt plus generated output — the model can consider at once. Early models had windows of a few thousand tokens; modern models offer hundreds of thousands or even a million. A larger window lets you paste an entire book and ask questions about it, which feels like memory, but it is not memory in the human sense: the model re-reads the whole context on every interaction, and nothing is retained between conversations unless the application saves it.
+
+Large context windows come with trade-offs:
+
+- **Attention gets diluted.** With a million tokens in context, the model's attention is spread thin, and it can miss details buried in the middle — a phenomenon researchers call "lost in the middle". Important information at the very start or very end of a long context is usually handled better than information in the middle.
+- **Cost and speed grow.** Attention computation grows roughly quadratically with context length in the naive implementation, so long contexts are expensive and slower, even with optimized attention algorithms.
+- **Longer is not always better.** A focused prompt with the relevant facts often outperforms a giant dump of marginally relevant material. Retrieval-augmented generation (RAG) — fetching the most relevant passages from a database and putting only those in the prompt — exists precisely because of this.
+
+## Real limitations
+
+A clear-eyed view of language models includes what they cannot do.
+
+**Hallucination.** Models generate fluent text whether or not it is true. They have no built-in fact checker and no direct access to the world; they produce what is plausible given their training. A model can invent a citation, a historical date, or a library function that does not exist, and present it with total confidence. The more specific and obscure the request, the higher the risk. The only reliable defenses are verification against a trusted source, retrieval augmentation, and treating model output as a draft rather than a fact.
+
+**Reasoning limits.** Models are good at tasks that resemble patterns in their training data, and weaker at genuinely novel multi-step reasoning. They can solve arithmetic and logic problems when the steps are spelled out, but they do not maintain a reliable internal scratchpad, and small changes to a problem can flip them from correct to confidently wrong. Chain-of-thought prompting — asking the model to reason step by step — helps, because the intermediate tokens become part of the context the model can attend to, effectively giving it a working memory it writes to itself.
+
+**Cost and energy.** Every token generated costs compute, and the largest models are expensive to run at scale. This is why smaller, specialized models are often the better engineering choice for a narrow task.
+
+**Bias and safety.** Models inherit the biases of their training data and can reproduce stereotypes, produce misleading content, or be manipulated by adversarial prompts. Safety training reduces this but does not eliminate it.
+
+## Frequently asked questions
+
+**Do language models understand what they say?**
+It depends on what "understand" means. A model builds rich internal representations of meaning, relationships, and context — it is not a lookup table. But it has no experience of the world, no goals of its own, and no way to check its statements against reality. It is best understood as a very sophisticated simulator of language use, not a mind.
+
+**Why do models sometimes give different answers to the same question?**
+Because generation is sampled, not deterministic, unless the temperature is set to zero. Even at temperature zero, small differences in the prompt or the model version can change the output.
+
+**Can a model learn from my conversation?**
+No — not in the sense of updating its weights. Within a conversation, the model can use what you told it earlier because it is in the context window. But once the conversation ends, that information is gone unless the application stores it, and it never becomes part of the model's training.
+
+**Will language models replace search engines?**
+They complement search rather than replacing it. A model is good at synthesis, explanation, and drafting; a search engine is good at fresh, verifiable, sourced information. The most useful systems combine the two.
+
+## The bottom line
+
+A large language model is not a database, not a search engine, and not a mind. It is a machine that learned, by predicting the next token trillions of times, to build internal representations of language rich enough to produce fluent, often useful, sometimes wrong text. Tokenization turns text into numbers, embeddings turn numbers into meaning, attention lets words inform each other in context, pretraining supplies the knowledge, and fine-tuning and RLHF shape it into a helpful assistant. The result is genuinely powerful — and genuinely limited. The people who get the most from these models are the ones who understand both sides: they use the fluency and the breadth, and they verify the facts.

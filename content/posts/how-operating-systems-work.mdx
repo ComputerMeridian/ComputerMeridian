@@ -1,0 +1,185 @@
+import { Callout } from '@/components/Callout';
+
+Every time you open an application, save a file, or watch a video, a silent manager is working behind the scenes to make it all possible. That manager is the operating system. It is the software that sits between your applications and the physical hardware of your computer, translating requests, sharing resources fairly, and protecting programs from one another. Without it, every application would need to know exactly how to talk to every disk, keyboard, screen, and network card on the planet — an impossible job.
+
+This guide explains how operating systems actually work, from the kernel at their core to the moment the machine powers on. You do not need a computer science degree to follow along, but by the end you will understand the mechanisms that every modern computer relies on: processes, scheduling, virtual memory, filesystems, and system calls.
+
+## What an operating system actually does
+
+An operating system has two fundamental jobs. First, it abstracts the hardware: it presents applications with a clean, uniform interface so a program can write to "a file" without caring whether the storage is a spinning hard disk, a flash drive, or a drive on a network. Second, it manages resources: the processor, memory, storage, and devices are all shared among many programs, and the operating system decides who gets what, when, and for how long.
+
+Those two jobs produce a handful of concrete responsibilities:
+
+- **Process management** — creating, scheduling, and ending programs.
+- **Memory management** — giving each program its own private view of memory while sharing the physical RAM.
+- **Filesystem management** — organising bytes on a disk into named files and folders.
+- **Device management** — talking to keyboards, screens, network cards, and printers through drivers.
+- **Security and isolation** — stopping one program from reading or corrupting another program's data.
+
+Everything else in the system is built on top of these five responsibilities. A web browser, a game, and a spreadsheet are all, at bottom, just programs asking the operating system for processor time, memory, and files.
+
+## The kernel: the heart of the system
+
+The kernel is the central, privileged core of the operating system. It is the part that runs with full access to the hardware, and it is the only part that is allowed to touch the hardware directly. Everything else — your browser, your text editor, the music player — runs as an ordinary application and must ask the kernel for anything it needs.
+
+Kernels come in a few broad designs, and the choice shapes the whole system:
+
+| Kernel design | How it works | Examples | Trade-off |
+|---|---|---|---|
+| Monolithic | Nearly all OS services run in the kernel, in one large program | Linux, classic Unix | Fast, because services call each other directly; a bug in one service can crash the whole kernel |
+| Microkernel | Only the minimum runs in the kernel; services like filesystems run as separate programs | MINIX, QNX, seL4 | More isolated and resilient; more messages must pass between services, which can cost speed |
+| Hybrid | A monolithic core with some services moved out or loaded as modules | Windows, macOS | A practical middle ground: speed where it matters, modularity where it helps |
+
+Most systems you use every day are monolithic or hybrid. The details differ, but the core idea is identical: one trusted piece of software owns the hardware, and everyone else asks it politely.
+
+<Callout title="Why the kernel matters to you" tone="green">
+You never see the kernel, but you feel it. When your laptop stays responsive while a backup runs in the background, that is the kernel scheduling processor time fairly. When a crashing app does not take the whole machine down with it, that is the kernel isolating processes. The kernel is the reason multitasking feels safe.
+</Callout>
+
+## User space vs kernel space
+
+The processor itself enforces a boundary that makes all of this possible. Modern processors run code in at least two privilege levels, often called rings. Code running in kernel mode can execute any processor instruction and touch any memory. Code running in user mode cannot: certain instructions are forbidden, and direct access to hardware is blocked. If a user-mode program tries something privileged, the processor raises a fault and hands control to the kernel.
+
+This split creates two worlds:
+
+- **Kernel space** — the memory and code of the kernel itself. It runs in kernel mode, with full privileges.
+- **User space** — the memory and code of ordinary applications. Each application lives in its own user-space region and runs in user mode.
+
+An application cannot simply reach into kernel space and grab what it wants. Instead, it must ask. That request is called a **system call**, and it is the only doorway between the two worlds. When a program calls `read()` to get data from a file, the processor switches from user mode to kernel mode, the kernel checks that the request is legitimate, performs the work, copies the result back, and switches the processor back to user mode. That switch is called a mode transition, and it is one of the most common operations a computer performs — thousands of times per second.
+
+The boundary is not just about neatness. It is the foundation of security and stability. A bug in a browser can crash the browser; it cannot crash the kernel, because the browser never had the privilege to touch the kernel's memory. Malware faces the same wall: without a way to trick the kernel into running its code, a malicious program is stuck inside its own small user-space sandbox.
+
+## Processes and threads
+
+A **process** is a program in execution. It is more than just code: it is the code plus its own private memory, its open files, its security permissions, and its current state — where it is in the program, what values its variables hold, and what it was doing when it was last interrupted. When you double-click a text editor, the operating system creates a process for it, loads the program's code into memory, sets up its private address space, and starts it running.
+
+A **thread** is a smaller unit of execution inside a process. A process can have one thread or many. Threads inside the same process share the process's memory and open files, but each has its own stack and its own position in the code. A web browser, for example, might run one thread to render the page you are reading, another to download images in the background, and a third to play audio — all inside a single process.
+
+The distinction matters because processes and threads fail differently:
+
+1. **Processes are isolated.** If one process crashes, the others keep running. The kernel simply reclaims the dead process's memory.
+2. **Threads share memory.** If one thread corrupts shared data, the whole process can fail. Threads are fast and lightweight, but they demand careful programming.
+3. **Processes are expensive to create.** Starting a new process means setting up a whole new address space. Starting a new thread is much cheaper, because the address space already exists.
+
+This is why your operating system can run dozens of processes at once without them interfering, while a single application uses threads to stay responsive: a video editor can keep its interface smooth on one thread while another thread encodes video in the background.
+
+## Scheduling: sharing one processor among many
+
+Most computers have a handful of processor cores and far more runnable processes than cores. The operating system's scheduler decides which process runs on which core at any moment, and for how long. Because the scheduler switches between processes many times per second, it creates the illusion that everything runs at the same time. That illusion is called **multitasking**, and the rapid switching is called **context switching**.
+
+A context switch is the act of saving one process's state — its registers, its program counter, its memory mappings — and loading another process's state so it can run. It is not free: saving and restoring state takes time, and switching too often wastes processor cycles. Switching too rarely makes the system feel sluggish. The scheduler's job is to find the balance.
+
+Schedulers aim at several, sometimes competing, goals:
+
+- **Fairness** — every runnable process should get a reasonable share of processor time.
+- **Responsiveness** — an interactive program, like a text editor waiting for a keystroke, should react quickly when you type.
+- **Throughput** — the system should complete as much work as possible overall.
+- **Prioritisation** — some work is more urgent than other work, and the scheduler should respect that.
+
+Real schedulers are more subtle than a simple queue. Linux's scheduler, for example, gives each process a virtual runtime that tracks how much processor time it has consumed, and always picks the runnable process with the smallest virtual runtime — the one that has been served least. Interactive processes, which sleep often while waiting for input, naturally accumulate little runtime, so they get picked quickly when they wake up. That is why your editor feels instant even while a large file is being compressed in the background: the editor's process keeps waking up with a small runtime, and the scheduler keeps choosing it.
+
+Preemption is the other half of the trick. A **preemptive** scheduler can interrupt a running process and give the processor to someone else, whether the running process likes it or not. A hardware timer fires at regular intervals — typically every few milliseconds — and hands control back to the kernel, which can then choose a new process to run. Without preemption, a single badly behaved program could monopolise the machine forever.
+
+## Virtual memory and paging
+
+Memory is the operating system's most delicate juggling act. Every process believes it has a large, private, continuous block of memory all to itself. In reality, the machine's physical RAM is limited, shared, and fragmented. The bridge between the illusion and the reality is **virtual memory**.
+
+Each process gets its own **virtual address space**: a range of addresses that belongs to it alone. The process reads and writes virtual addresses. The hardware — a unit called the memory management unit, or MMU — translates each virtual address into a physical address in RAM, using a table the kernel maintains. That table is called the **page table**. Memory is divided into fixed-size chunks called **pages**, typically 4 kilobytes each, and the page table maps each virtual page to a physical page frame, or marks it as absent.
+
+This design buys three powerful things:
+
+- **Isolation.** Two processes can both use virtual address 0x1000, and the page tables map them to different physical frames. Neither can see the other's memory, because the translation simply never points there.
+- **Contiguity.** A process's virtual memory looks like one unbroken stretch, even if its physical pages are scattered across RAM wherever free frames happened to be.
+- **More memory than exists.** Pages that have not been used recently can be moved out of RAM onto disk — a mechanism called **swapping** or paging out. When the process touches that page again, a **page fault** occurs, the kernel reads the page back from disk, and the process continues, unaware that anything unusual happened. The disk area used for this is the swap space or page file.
+
+Page faults are normal and constant. Some are "minor": the page is already in memory but just needs a new mapping. Some are "major": the page must be fetched from disk, which is thousands of times slower than RAM. A system that spends most of its time handling major page faults is said to be **thrashing** — it is so short of memory that it swaps pages in and out faster than it can do useful work. The cure is more RAM or fewer running programs, not a faster disk.
+
+<Callout title="A useful mental model" tone="orange">
+Think of virtual memory like a library catalogue. You look up a book by its catalogue number (the virtual address), and the catalogue tells you which shelf it actually sits on (the physical address). Two readers can ask for the same catalogue number and get different books, because each reader has their own catalogue. And if a book is in off-site storage, the librarian fetches it for you — that is a page fault, and you wait while it arrives.
+</Callout>
+
+## Filesystems: turning bytes into files
+
+A disk is, at bottom, just a huge array of blocks that hold bytes. It has no idea what a file is. The filesystem is the layer that turns those raw blocks into something humans and programs can use: named files organised into directories, with permissions, timestamps, and a way to find any byte quickly.
+
+A filesystem keeps several kinds of information:
+
+- **Metadata** — for each file, its name, size, owner, permissions, and timestamps, plus where its data blocks live on disk. Unix-like systems store this in structures called **inodes**.
+- **Directory entries** — the mapping from human-readable names to files, organised as a tree of folders.
+- **Free-space tracking** — a record of which disk blocks are in use and which are free, so new data can be placed without overwriting anything.
+- **Journaling** — on modern filesystems, a log of intended changes written before the changes themselves. If the power fails halfway through a write, the journal lets the filesystem replay or undo the half-finished operation instead of leaving the disk in a corrupted state.
+
+Different filesystems make different trade-offs. Some are tuned for speed on flash storage, some for enormous files, some for resilience. But every one of them answers the same questions: where is this file, who may read it, and how do I find a free block?
+
+Files are opened through the kernel, and the kernel keeps a table of open files per process. That is why a program can hold a file open, read from it in pieces, and have its position tracked automatically — the kernel remembers the offset. It is also why two programs can open the same file and read it independently without interfering with each other's position.
+
+## System calls: how programs talk to the kernel
+
+Every interesting thing a program does — reading a file, sending network data, creating a new process, asking for more memory — goes through a system call. A system call is a controlled, deliberate request to the kernel, and the kernel validates it before acting. The application says what it wants; the kernel decides whether it is allowed.
+
+A tiny example in C shows the shape of it. This program asks the kernel to write a message to standard output, which is file descriptor 1:
+
+```c
+#include <unistd.h>
+
+int main(void) {
+    const char *msg = "Hello from user space.\n";
+    /* write() is a system call: the kernel checks the
+       file descriptor, copies the bytes, and returns
+       how many were written. */
+    ssize_t n = write(1, msg, 22);
+    return n < 0 ? 1 : 0;
+}
+```
+
+On Linux you can watch system calls happening live with the `strace` tool:
+
+```bash
+strace -e trace=write,openat,read ./hello
+```
+
+The output shows every `openat`, `read`, and `write` the program makes, with its arguments and the kernel's return value. Running `strace` on a familiar program — even `ls` — is an eye-opening exercise: a command that feels instantaneous turns out to make dozens of system calls, opening directories, reading files, and writing output, all through the kernel.
+
+The most important system calls for process management are the pair that creates new processes on Unix-like systems: `fork()` and `exec()`. `fork()` duplicates the current process, creating a child that is a near-copy of its parent. `exec()` then replaces the child's memory with a new program. A shell uses exactly this pair every time you type a command: it forks, the child execs the command you typed, and the parent waits for the child to finish.
+
+## How the OS boots
+
+None of this exists until the machine starts up. Booting is the sequence that takes a computer from powered-off hardware to a running operating system, and it happens in stages because each stage is only just powerful enough to load the next one.
+
+1. **Power on and firmware.** When you press the power button, the processor starts executing firmware — BIOS on older machines, UEFI on modern ones — stored in a chip on the motherboard. The firmware performs a basic self-test of the hardware, initialises memory and devices, and looks for a bootable device.
+2. **Bootloader.** The firmware loads a small program called a bootloader from the boot device. The bootloader's job is to find the operating system's kernel on disk, load it into memory, and hand over control. On Linux systems this is usually GRUB; on Windows it is the Windows Boot Manager.
+3. **Kernel initialisation.** The kernel starts, sets up its own data structures, initialises the memory management unit and the scheduler, and detects the hardware. It then mounts the root filesystem so it can read files.
+4. **First process.** The kernel starts the very first user-space process — traditionally called `init`, and on most modern Linux systems provided by `systemd`. Everything else you see on the machine descends from this first process: it starts system services, mounts remaining filesystems, and eventually launches the login screen or desktop.
+5. **Services and login.** Background services start — networking, logging, the graphical environment — and the system reaches a usable state. From this point on, the kernel is in charge, and every program you run is its child in some sense.
+
+If any stage fails, the stages after it cannot run, which is why boot failures are so distinctive: a missing bootloader gives a different error from a kernel that cannot find its root filesystem, and each message points at the stage that broke.
+
+## Why this design has lasted
+
+The operating system is one of the oldest ideas in computing, and its shape has barely changed in decades. That is not a sign of stagnation; it is a sign that the abstractions are right. Processes, files, and system calls are concepts that scale from a watch to a supercomputer, because they solve problems that every computer has: shared resources, untrustworthy programs, and hardware that is too varied to expose directly.
+
+## Frequently asked questions
+
+### Is the operating system the same as the kernel?
+
+No. The kernel is the privileged core of the operating system, but a complete operating system is much more: system libraries, command-line tools, the graphical environment, drivers, and the utilities that manage users and services. You can swap the user-space parts around a kernel — Linux distributions do exactly this — while keeping the same kernel underneath.
+
+### Why does my computer slow down when I open too many programs?
+
+Usually for one of two reasons. The first is processor contention: more runnable processes than cores, so each gets a smaller slice of time. The second is memory pressure: with too little free RAM, the kernel starts paging memory out to disk, and fetching pages from disk is far slower than reading RAM. Adding memory helps the second problem; closing programs helps both.
+
+### What happens when a program crashes?
+
+The kernel detects the fault — for example, an attempt to read memory the program does not own — and terminates the process. It then reclaims the process's memory, closes its open files, and notifies its parent. Because processes are isolated, other programs are unaffected. The kernel itself keeps running.
+
+### Can two programs really run at the same time?
+
+On a single processor core, no — the scheduler switches between them so quickly that it feels simultaneous. On a multi-core machine, yes: different cores genuinely execute different processes in parallel. Modern systems do both at once, scheduling across several cores.
+
+### Why do I need to restart after some updates?
+
+Some updates change the kernel itself or core libraries that every running program has loaded. The old versions stay in memory for processes that already started, so the new versions only take full effect when the system boots fresh and loads them from the beginning. User-space updates, like a new browser, usually only need that program to restart.
+
+## The bottom line
+
+An operating system is a resource manager and a referee. Its kernel owns the hardware and enforces the rules; processes are the units of work it manages; the scheduler shares the processor fairly; virtual memory gives every program a private, spacious illusion of memory; the filesystem turns raw disk blocks into files; and system calls are the single doorway through which programs ask for anything. Booting is simply the careful chain of stages that brings all of this to life, from firmware to the first user process. Understand those pieces and how they fit together, and the behaviour of every computer you use — fast or slow, stable or crashing — starts to make sense.

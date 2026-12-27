@@ -1,0 +1,177 @@
+import { Callout } from '@/components/Callout';
+
+When you log in to a website, send a message, or pay for something online, your data crosses networks you do not control. It passes through routers, cables, and servers owned by strangers. Encryption is what makes that survivable: it transforms readable information into a scrambled form that only the intended recipient can reverse. Without it, online banking, private messaging, and even logging in to a website would be impossible.
+
+Encryption is not one technique. It is a family of related ideas — symmetric keys, public keys, hashing, and digital signatures — that work together in the systems you use every day. This guide explains each one, how they fit together in TLS (the protocol behind the padlock in your browser), and how passwords are stored safely.
+
+## What encryption is — and what it is not
+
+Encryption is the process of converting **plaintext** (readable data) into **ciphertext** (scrambled data) using a **key**, in such a way that the ciphertext can be turned back into plaintext only by someone holding the right key. The algorithm that performs the transformation is called a **cipher**. The security of a good cipher does not depend on keeping the algorithm secret — modern ciphers are published, studied, and standardised in the open. It depends on keeping the key secret. This principle, known as Kerckhoffs's principle, is one of the oldest ideas in cryptography: a system should remain secure even if everything about it, except the key, is public knowledge.
+
+It is worth clearing up a common confusion early: encryption is **reversible by design**. The recipient is meant to decrypt the message. Hashing, which we will cover later, is not encryption — it is a one-way transformation, and that difference matters a great deal.
+
+## Symmetric encryption: one shared key
+
+Symmetric encryption uses a single key for both encryption and decryption. If you and a friend share the same secret key, you can encrypt a message with it, send the ciphertext across an insecure channel, and your friend can decrypt it with the identical key. Anyone who intercepts the ciphertext without the key sees only noise.
+
+The standard symmetric cipher today is the **Advanced Encryption Standard (AES)**, adopted after a public competition in the early 2000s. AES operates on blocks of 128 bits and supports key sizes of 128, 192, or 256 bits. A 256-bit key has so many possible values that trying them all, one by one, is not a realistic attack — the number of combinations is vastly larger than the number of atoms in the observable universe, and no conceivable computer could enumerate them.
+
+AES works by passing the plaintext through many rounds of substitution, shuffling, and mixing operations, each one keyed by material derived from the secret key. Each round on its own is simple; the security comes from repeating them — 10 rounds for a 128-bit key, 12 for 192-bit, and 14 for 256-bit — so that every output bit ends up depending on every input bit and every key bit in a complicated way. Change one bit of the key and the entire ciphertext changes unpredictably. That property is called the avalanche effect, and it is what makes a cipher strong: there is no shortcut, no pattern to exploit, only brute force.
+
+But symmetric encryption has a weakness, and it is not the cipher — it is the key. The two parties must somehow agree on the same secret key before they can communicate securely, and if they have never met, there is no secure channel over which to share it. If you send the key in plain text, anyone watching can read it and then decrypt everything that follows. This is called the **key distribution problem**, and it is the central problem that public-key cryptography was invented to solve.
+
+## Asymmetric encryption: two keys, one public
+
+Asymmetric encryption, also called public-key cryptography, gives each party a pair of keys that are mathematically linked:
+
+- The **public key** can be shared with anyone. It is used to encrypt messages and to verify signatures.
+- The **private key** must be kept secret. It is used to decrypt messages and to create signatures.
+
+Anything encrypted with the public key can only be decrypted with the matching private key, and the private key cannot feasibly be derived from the public key. So if you want to send me a secret message, you encrypt it with my public key, and only I — the holder of the private key — can read it. No prior secret needs to be shared. That is the breakthrough.
+
+The most famous asymmetric system is **RSA**, named after Rivest, Shamir, and Adleman, who published it in the late 1970s. RSA's security rests on a mathematical fact: multiplying two large prime numbers is easy, but factoring the product back into those primes is extraordinarily hard when the primes are large enough. The public key contains the product of two primes (and an exponent); the private key depends on knowing the primes themselves. An attacker who sees the public key would have to factor a number hundreds of digits long to recover the private key — a task that is believed to be infeasible with current mathematics and computers, even though it has never been proven impossible.
+
+In practice, RSA is slow and can only encrypt short messages, so it is rarely used to encrypt bulk data directly. Instead, it is used to encrypt a small piece of data — typically a symmetric session key — which is then used with AES for the actual conversation. This hybrid approach gets the best of both worlds: public-key cryptography solves the key distribution problem, and symmetric cryptography does the fast bulk work.
+
+## Diffie-Hellman: agreeing on a secret in public
+
+There is an even more elegant solution to the key distribution problem. The **Diffie-Hellman key exchange**, published in 1976, lets two people who have never met agree on a shared secret key while communicating over a completely public channel, with an eavesdropper hearing every word — and still the eavesdropper cannot work out the secret.
+
+The intuition is easiest with an analogy. Imagine you and a friend agree publicly on a paint colour, say yellow. Each of you privately mixes in a secret colour — you add red, your friend adds blue — and you exchange the resulting mixtures openly. You receive your friend's yellow-blue mixture and add your secret red to it; your friend receives your yellow-red mixture and adds their secret blue. You both end up with the same final colour — yellow, red, and blue mixed together — but an eavesdropper who saw only the public mixtures cannot un-mix them to discover your secret colours. Mixing paint is easy; un-mixing it is not.
+
+Diffie-Hellman works the same way with modular arithmetic instead of paint. The two parties agree publicly on a large prime number and a base value. Each picks a secret number, raises the base to that secret power modulo the prime, and sends the result to the other party. Each then raises the received value to their own secret power, and both arrive at the same shared number. An eavesdropper sees the public values but cannot recover either secret, because doing so requires solving the **discrete logarithm problem** — easy in one direction, hard in reverse, just like factoring.
+
+A modern variant called **elliptic-curve Diffie-Hellman (ECDH)** uses the mathematics of elliptic curves instead of plain modular arithmetic, achieving the same security with much shorter keys. The ephemeral form, where fresh keys are generated for every session and discarded afterwards, is called **forward secrecy**: even if someone later steals a server's long-term private key, they cannot decrypt past conversations, because the session keys that protected them no longer exist anywhere.
+
+| Approach | Key type | Strengths | Weaknesses |
+|---|---|---|---|
+| Symmetric (AES) | One shared secret key | Very fast; strong with 128–256-bit keys | Both parties must share the key securely beforehand |
+| Asymmetric (RSA) | Public/private key pair | No prior secret needed; enables signatures | Slow; only for small data; large keys needed |
+| Key exchange (Diffie-Hellman) | Agreed shared secret | Two strangers can agree on a secret in public | Needs authentication to stop a middleman impersonating either side |
+| Hashing (SHA-256) | No key | Verifies integrity; one-way | Cannot encrypt or decrypt; not a substitute for encryption |
+
+## Hashing: fingerprints, not encryption
+
+A **cryptographic hash function** takes input of any size and produces a fixed-size output called a **digest** or hash. SHA-256, the most widely used hash function today, always produces a 256-bit digest — 64 hexadecimal characters — whether the input is a single word or an entire film library.
+
+Hash functions have four properties that make them useful:
+
+1. **Deterministic** — the same input always produces the same output.
+2. **Fast to compute** — hashing a file takes a fraction of a second.
+3. **One-way** — given a digest, it is infeasible to work out what the input was. You cannot "decrypt" a hash.
+4. **Avalanche effect** — changing a single bit of the input produces a completely different digest, with no visible relationship to the original.
+
+That last pair of properties is what makes hashing different from encryption. Encryption is a two-way door with a key; hashing is a shredder that always produces the same confetti for the same document. It is used to verify **integrity**: if you download a file and its hash matches the hash published by the author, you can be confident the file was not altered or corrupted in transit, because any change, however small, would produce a different digest.
+
+A hash also gives you a **commitment**: you can publish a hash of a document to prove it existed in a certain form at a certain time, without revealing the document itself. And hash functions are the building blocks of digital signatures and of blockchains, where each block contains the hash of the previous one, chaining them together so that tampering with any earlier block changes every hash after it.
+
+<Callout title="Hashing is not encryption" tone="orange">
+This is the single most common misunderstanding in security. If someone says their data is "encrypted" because it is hashed, they are wrong. A hash cannot be reversed to recover the original data, which is exactly why it is used for password storage — but it also means hashing can never be used to protect a message that the recipient needs to read. Encryption protects confidentiality; hashing proves integrity.
+</Callout>
+
+You can see hashing in action with a few commands. The following uses Python's standard library to hash the same sentence twice, and then a version with one word changed:
+
+```python
+import hashlib
+
+msg = "The quick brown fox jumps over the lazy dog"
+print(hashlib.sha256(msg.encode()).hexdigest())
+# d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592
+
+msg2 = "The quick brown fox jumps over the lazy dog."
+print(hashlib.sha256(msg2.encode()).hexdigest())
+# ef537f25c895bfa782526529a9b63d97aa631564d5d789c2b765448c8635fb6c
+```
+
+Adding a single full stop produces a completely different digest. And the same message, hashed on any computer in the world, produces the same digest — that is what makes hashes useful as fingerprints.
+
+## Digital signatures: proving who sent it
+
+Encryption protects secrecy, but it does not by itself prove **authenticity**: that a message really came from the person who claims to have sent it, and was not altered along the way. Digital signatures solve that problem, and they use hashing and asymmetric cryptography together.
+
+To sign a message, the sender first hashes it, producing a short digest. Then the sender encrypts that digest with their **private key**. The result is the signature, sent alongside the message. Anyone who receives the message can verify it: they hash the message themselves, decrypt the signature with the sender's **public key**, and check that the two digests match. If they match, two things are proven — the message was not altered after signing, because any change would change the hash, and only the holder of the private key could have produced the signature.
+
+Notice the reversal compared with encryption. Encryption uses the recipient's public key so only the recipient can read it. Signing uses the sender's private key so anyone can verify it. Together, they give you the two things secure communication needs: confidentiality and authenticity.
+
+This is also how software updates are protected. When your operating system downloads an update, it checks the update's digital signature against the publisher's public key before installing it. If the signature does not verify, the update is rejected — it may have been tampered with, or it may be a forgery. The same mechanism protects the certificates that identify websites, which brings us to TLS.
+
+## How TLS puts it all together
+
+TLS, Transport Layer Security, is the protocol that secures the web — the "S" in HTTPS and the padlock in your browser. It is a good example of how the pieces fit together, because a single TLS connection uses symmetric encryption, asymmetric encryption, key exchange, hashing, and digital signatures, each doing the job it is best at.
+
+When your browser connects to a website, roughly the following happens:
+
+1. **Hello.** The browser and server agree on which versions of TLS and which ciphers to use, and the server sends its **certificate** — a document containing its public key, its domain name, and a digital signature from a certificate authority the browser trusts.
+2. **Authentication.** The browser verifies the certificate's signature and checks that the domain matches the site it asked for. This proves the server is who it claims to be, not an impostor. This step is where digital signatures do their work.
+3. **Key exchange.** The browser and server perform a Diffie-Hellman exchange (or use RSA to transport a key), agreeing on a shared secret that no eavesdropper can learn. This solves the key distribution problem.
+4. **Session keys.** From that shared secret, both sides derive symmetric session keys using a hash-based key derivation function. From here on, all the data is encrypted with AES, which is fast enough for the whole conversation.
+5. **Integrity.** Every record sent during the session carries a message authentication code, computed with a hash function, so any tampering with the data in transit is detected immediately.
+
+## Password storage: salting and slow hashes
+
+A website should never store your password in plain text. If its database is stolen, every password would be exposed. The standard solution is to store a **hash** of the password instead: when you log in, the site hashes the password you typed and compares it with the stored hash. The site never needs to know the actual password — only whether the hash matches.
+
+But a plain hash is not enough, because attackers can precompute the hashes of millions of common passwords — a **rainbow table** — and look up a stolen hash instantly. Two defences fix this:
+
+- **Salting.** Before hashing, the site generates a unique random string, the salt, and appends it to the password. The salt is stored alongside the hash. Two users with the same password now have completely different hashes, because their salts differ, and a precomputed table is useless — the attacker would have to recompute the table for every salt separately.
+- **Slow hashing.** A general-purpose hash like SHA-256 is designed to be fast, which is exactly what an attacker wants when guessing passwords. Password hashing functions like **bcrypt**, **scrypt**, and **Argon2** are deliberately slow and memory-hungry, and they include a cost factor that can be increased as computers get faster. A legitimate login takes a fraction of a second; an attacker trying millions of guesses faces a cost that is multiplied by the slowness of each attempt. Slowness, here, is a feature.
+
+Together, salting and slow hashing mean that even a complete database theft does not hand attackers the passwords. Strong, unique passwords still matter — a weak password can be guessed no matter how it is stored — but proper hashing turns a catastrophic breach into a manageable one.
+
+<Callout title="Try it yourself" tone="green">
+You can experiment with real encryption on the command line. The following OpenSSL commands generate a random AES key, encrypt a file, and decrypt it again — the same primitives that protect your web traffic, running locally on your own machine.
+</Callout>
+
+```bash
+# Generate a random 256-bit key and store it as hex
+openssl rand -hex 32 > aes-key.txt
+
+# Encrypt a file with AES-256 in CBC mode
+openssl enc -aes-256-cbc -salt -in secret.txt -out secret.enc -pass file:./aes-key.txt
+
+# Decrypt it back
+openssl enc -d -aes-256-cbc -in secret.enc -out secret-decrypted.txt -pass file:./aes-key.txt
+```
+
+And a short Python example shows how a password would be hashed with a salt before storage, using only the standard library:
+
+```python
+import hashlib, os
+
+password = b"correct horse battery staple"
+salt = os.urandom(16)  # a fresh random salt for this user
+
+# PBKDF2 applies SHA-256 many times, making guessing expensive
+digest = hashlib.pbkdf2_hmac("sha256", password, salt, 200_000)
+
+print("salt:", salt.hex())
+print("hash:", digest.hex())
+```
+
+Notice what is stored: the salt and the resulting digest, never the password itself. To verify a login later, the site repeats the same computation with the stored salt and checks that the digest matches.
+
+## Frequently asked questions
+
+### Is AES-256 really unbreakable?
+
+No cipher is proven unbreakable in the mathematical sense, but AES has survived decades of public analysis by cryptographers worldwide, and no practical attack against the full cipher is known. The realistic threats are not the mathematics but the implementation: a badly written program, a leaked key, or a weak random number generator. A 256-bit key is far beyond brute force with any foreseeable technology.
+
+### What is the difference between a public key and a certificate?
+
+A public key is just a number. A certificate binds that key to an identity — a domain name, an organisation — and is digitally signed by a certificate authority that browsers trust. The certificate is what lets your browser know that the public key it received for a website really belongs to that website, rather than to an impostor sitting in the middle.
+
+### If hashing is one-way, how do websites check my password?
+
+They do not reverse the hash. They hash the password you type at login, using the same salt and the same function, and compare the result with the stored digest. If the two match, the password must have been the same one, because the hash is deterministic. If they differ, the login is rejected.
+
+### Can quantum computers break encryption?
+
+A sufficiently powerful quantum computer could, in theory, break RSA and Diffie-Hellman using Shor's algorithm, and halve the effective strength of symmetric ciphers using Grover's algorithm. That is why the field of post-quantum cryptography exists, and why standards bodies are already selecting new algorithms designed to resist quantum attacks. For now, AES-256 remains considered safe even against quantum attacks, and the transition to post-quantum public-key algorithms is underway.
+
+### Why do I need a password manager if passwords are hashed?
+
+Because hashing protects the website's database, not your password. If you reuse the same password everywhere, a breach at one careless site exposes the password you use at every other site. A password manager lets you use a unique, random password for each site, so a breach anywhere only compromises that one account.
+
+## The bottom line
+
+Encryption is not a single trick but a toolkit, and each tool covers a weakness of the others. Symmetric encryption with AES is fast and strong, but it needs a shared secret. Asymmetric encryption with RSA solves the problem of sharing that secret, and Diffie-Hellman lets two strangers agree on one in public. Hashing with SHA-256 gives you fingerprints that prove data has not changed, and it is the foundation of safe password storage when combined with unique salts and deliberately slow functions. Digital signatures prove who sent a message, and TLS assembles all of these pieces into the secure connections you use every day without thinking about them. The mathematics is intricate, but the design is elegant: each layer does one job well, and together they make the open internet usable.

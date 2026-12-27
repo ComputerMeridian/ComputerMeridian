@@ -1,0 +1,193 @@
+import { Callout } from '@/components/Callout';
+
+Every app you use is, at its core, a thin layer of code sitting on top of a database. Interfaces change, frameworks come and go, but the database is where the truth lives. If the app forgets your order, charges you twice, or shows someone else's messages, the database is where the failure happened.
+
+This post explains the machinery underneath: how data is organized into tables, how an index turns a slow scan into a near-instant lookup, how the database decides on a plan before it runs your query, how transactions keep concurrent users from corrupting each other's work, and where the relational model stops being the right tool. Along the way we will look at the CAP theorem, a result that quietly shapes every distributed system you have ever used.
+
+## What a database actually does
+
+A database management system does four things:
+
+1. **Stores data durably.** When it tells you a write succeeded, that data should still be there after a crash, a power cut, or a restart.
+2. **Finds data quickly.** A table with a hundred million rows is useless if answering a question takes an hour.
+3. **Keeps data consistent.** Rules about the data — every order must belong to a customer, no account balance may go below zero — should hold even when many people write at once.
+4. **Lets many users work at the same time.** Hundreds or thousands of clients read and write concurrently without seeing each other's half-finished work.
+
+Everything else — replication, backups, monitoring dashboards, query languages — exists to serve those four jobs.
+
+<Callout title="Durability is a promise, not a hope" tone="green">
+When a database acknowledges a write, it is making a contract: this data will survive a crash. Most systems keep that promise with a write-ahead log — a sequential journal on disk where every change is recorded before the main data files are touched. If the machine dies mid-write, the database replays the log on startup and recovers. A system that acknowledges writes before they reach durable storage is faster, but it is lying about durability, and the lie only becomes visible on the worst possible day.
+</Callout>
+
+It helps to distinguish the database from the application. The application holds data in memory, in variables that vanish when the process stops. The database holds data on disk, in structures designed to survive and to be searched. Keeping those two roles separate is what makes it possible to restart, scale, or replace the application without losing the data.
+
+## Tables, rows, and relationships
+
+The relational model, invented by Edgar F. Codd in 1970, organizes data into tables. A table is a set of rows, and every row has the same columns. A `customers` table might have columns for an ID, a name, an email address, and a signup date. An `orders` table might have an order ID, a customer ID, a total, and a status. The customer ID in the orders table is a *foreign key*: it points at a row in the customers table, and the database can enforce that the row it points to actually exists.
+
+That simplicity is the point. Tables give you three powerful properties:
+
+- **A fixed shape.** Every row in a table has the same columns, so the database knows exactly what to expect and the storage engine can lay the data out efficiently.
+- **Declarative querying.** With SQL you describe *what* you want, not *how* to find it. You write `SELECT name FROM customers WHERE country = 'Canada'` and the database figures out the fastest way to answer.
+- **Relationships enforced by the system.** Foreign keys, unique constraints, and check constraints are rules the database itself enforces, so a bug in one application cannot silently create an order for a customer who does not exist.
+
+Here is a small example of the model in action. Two tables, a foreign key between them, and a query that joins them:
+
+```sql
+CREATE TABLE customers (
+  id          INTEGER PRIMARY KEY,
+  name        TEXT NOT NULL,
+  email       TEXT UNIQUE NOT NULL,
+  country     TEXT NOT NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+  id           INTEGER PRIMARY KEY,
+  customer_id  INTEGER NOT NULL REFERENCES customers(id),
+  total_cents  INTEGER NOT NULL CHECK (total_cents >= 0),
+  status       TEXT NOT NULL DEFAULT 'pending',
+  placed_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- All completed orders from Canadian customers, newest first
+SELECT c.name, o.id, o.total_cents
+FROM customers c
+JOIN orders o ON o.customer_id = c.id
+WHERE c.country = 'Canada' AND o.status = 'completed'
+ORDER BY o.placed_at DESC
+LIMIT 20;
+```
+
+A few things are worth noticing. The `PRIMARY KEY` on `id` guarantees every row is uniquely identifiable. `UNIQUE` on `email` guarantees no two customers share an address. `CHECK (total_cents >= 0)` rejects negative totals at the storage layer, before any application code runs. And the `JOIN` is the relational model's signature move: data that lives in separate tables is combined at query time, so each fact is stored once and referenced everywhere else.
+
+That "stored once" principle is called *normalization*. If a customer's email address were copied into every order row, changing the address would mean updating dozens of rows, and any missed row would leave the data contradicting itself. Normalization trades a little query complexity — you must join tables to reassemble a full picture — for a single source of truth for each fact. Most production schemas sit at a pragmatic middle ground: normalized enough to avoid contradictions, denormalized in a few deliberate places where a join would be too expensive.
+
+## How a B-tree index makes lookups fast
+
+A table without an index is like a book without an index page: to find one entry, you must read every page. Databases call that a *full table scan*, and for a large table it is exactly as slow as it sounds. An index is a separate data structure that lets the database jump straight to the rows it needs.
+
+The dominant index structure in relational databases is the **B-tree** (balanced tree). Understanding it explains why some queries are instant and others crawl.
+
+### The worked example: finding one customer in a million
+
+Imagine a `customers` table with one million rows, stored on disk in no particular order. You run:
+
+```sql
+SELECT * FROM customers WHERE email = 'maya@example.com';
+```
+
+Without an index, the database reads all one million rows, compares each email, and returns the match. If each row takes even a fraction of a millisecond to read from disk, the query takes seconds — and it gets slower as the table grows.
+
+Now add an index on `email`. The database builds a B-tree: a tree of sorted keys, where each node holds a range of keys and pointers to its children. The root node might cover the whole alphabet; its children split it into ranges like A–F, G–M, N–S, T–Z; each of those splits further. The *leaves* hold the actual email values, each paired with a pointer to the row's location on disk.
+
+To find `maya@example.com`, the database starts at the root and asks which child covers "M", follows that pointer, asks which sub-range covers "ma", and so on down to the leaf. Each step eliminates the vast majority of the remaining keys, so the number of steps grows with the *logarithm* of the number of rows, not linearly.
+
+Concretely, a B-tree node typically holds hundreds of keys, sized to fit a disk page of 8 or 16 kilobytes. With roughly 500 keys per node, the tree for one million rows is only three levels deep, so finding any email takes about **three disk reads** instead of one million row reads. If the tree grows to a hundred million rows, it only gains one more level — four reads. That logarithmic growth is why indexed lookups stay fast while tables grow a hundredfold.
+
+<Callout title="Why the tree stays balanced" tone="orange">
+A B-tree is called "balanced" because every leaf sits at the same depth. When a node fills up, it splits into two and the middle key moves up to the parent. This keeps the tree shallow and guarantees that every lookup costs about the same number of steps — there is no worst case where one key hides at the bottom of a long chain. The cost of this guarantee is paid on writes: inserting a row may split nodes and rearrange parts of the tree, which is why indexes make reads fast and writes slightly slower.
+</Callout>
+
+The same structure powers range queries: because the leaves are stored in sorted order and linked together, asking for "all customers who signed up in March" means finding the first March entry and walking forward along the leaves until April begins.
+
+### What indexes cost
+
+Indexes are not free, and understanding their price keeps you from adding them blindly:
+
+- **Write overhead.** Every insert, update, or delete must update each index on the table.
+- **Storage.** An index is a sorted copy of the indexed columns plus pointers, and on a wide table with many indexes it can rival the table itself in size.
+- **The wrong index is worse than none.** An index on a column with only two distinct values rarely helps, because the database still has to read half the table either way.
+
+The practical rule is simple: index the columns your queries actually filter and join on, measure with real query patterns, and remove indexes nobody uses. Most slow queries in production are not mysterious — they are a missing index on a column the application filters by every day.
+
+| Index type | Best for | Watch out for |
+|---|---|---|
+| B-tree | Equality and range lookups, sorting, most general queries | Write overhead grows with each additional index |
+| Hash | Exact equality lookups only | Cannot serve range queries or ordering |
+| Full-text | Searching words inside text | Larger storage, needs its own query syntax |
+| Partial | Queries that always filter the same subset | Only helps queries matching the predicate |
+| Composite (multi-column) | Queries filtering on several columns together | Column order matters — leftmost columns first |
+
+## Query planning: the database thinks before it acts
+
+When you send a SQL query, the database does not run it immediately. It first builds a *query plan*: a strategy for answering the question. You write a declarative question, and a cost-based optimizer decides whether to use an index or scan the table, which table to read first in a join, and in what order to apply the filters.
+
+The optimizer works from statistics it keeps about your tables: row counts, how many distinct values a column contains, how the values are distributed. With those numbers it estimates the cost of each candidate plan — roughly, how many disk pages it would read — and picks the cheapest. This is why the same query can be fast on one dataset and slow on another: the plan depends on the data, not just the SQL. It is also why stale statistics cause mysterious slowdowns: if a table grows tenfold but the statistics still describe the old size, the optimizer may choose a plan that was optimal for a small table and terrible for a large one.
+
+A few planning concepts worth knowing by name:
+
+- **Sequential scan.** Reading the whole table — fine for small tables or queries that need most rows, terrible for finding one row in a million.
+- **Index scan.** Walking the B-tree to find matching rows, then fetching them. Fast for selective queries.
+- **Nested loop join.** For each row in the outer table, look up matches in the inner table — efficient when the outer side is small and the inner side is indexed.
+- **Hash join.** Build a hash table of one side, then probe it with the other — efficient for joining two large tables with no useful index.
+
+You can see the plan yourself with `EXPLAIN`, which every major database supports. When a query is slow, `EXPLAIN` is the first tool to reach for: it shows what the database actually did, which is often not what you assumed.
+
+## Transactions and ACID: all or nothing
+
+So far we have assumed one user at a time. Reality is messier: thousands of people read and write the same tables concurrently. A bank transfer is the classic example of why that matters. Moving money from account A to account B is two writes — subtract from A, add to B. If the system crashes between the two, the money has vanished from A and never arrived in B. If another user reads the balances in between, they see a world where money has disappeared.
+
+A **transaction** solves this by grouping several operations into a single atomic unit: either all of them happen, or none of them do. You mark the beginning, run your statements, and then either commit — making everything permanent at once — or roll back, discarding everything as if it never happened. The database guarantees four properties, remembered as **ACID**:
+
+- **Atomicity.** A transaction is indivisible. A crash halfway through leaves no partial effects: the database recovers to either the state before the transaction or the state after it, never in between.
+- **Consistency.** A transaction moves the database from one valid state to another. Constraints, foreign keys, and rules hold before and after; a transaction that would break them is rejected.
+- **Isolation.** Concurrent transactions behave as if they ran one after another, even though they actually overlap. One transaction never sees another's uncommitted changes.
+- **Durability.** Once a transaction commits, its effects survive crashes. This is the write-ahead log's promise from the beginning of this post.
+
+Isolation is where the trade-offs live. Perfect isolation — *serializable* — means transactions behave exactly as if they ran in sequence. It is the safest level, and also the most expensive, because the database must block or abort transactions that would conflict. Most systems therefore offer weaker levels that trade a little correctness risk for much better concurrency:
+
+| Isolation level | What can go wrong | Typical use |
+|---|---|---|
+| Read uncommitted | Dirty reads — seeing another transaction's uncommitted data | Almost never used; diagnostics only |
+| Read committed | Non-repeatable reads — the same row changes between two reads in one transaction | The default in PostgreSQL and Oracle; good for most apps |
+| Repeatable read | Phantom reads — new rows appear that match a query run twice | Reporting where a stable snapshot matters |
+| Serializable | Nothing — fully isolated | Money movement, inventory, anything where correctness beats speed |
+
+The anomalies have concrete consequences: a *lost update* happens when two users read the same balance, both add to it, and both write back — one addition silently disappears. The common pattern is to run most of the application at read committed and use serializable transactions — or explicit row locks — only for the operations where money or inventory is at stake.
+
+## When relational is not the answer: document and NoSQL databases
+
+Relational databases are the default for good reason, but they are not the only model, and there are workloads where another shape fits better. The umbrella term is NoSQL — not "no SQL", but "not only SQL" — and it covers several quite different designs.
+
+**Document databases** (such as MongoDB) store records as self-contained JSON-like documents. A blog post and its comments can live in one document, so reading the post needs no join. This fits hierarchical data read as a whole — product catalogs, user profiles, content management. The trade-off is that relationships between documents become the application's job: no foreign key enforces that a comment's author exists.
+
+**Key-value stores** (such as Redis or DynamoDB) map a key to a value, and lookups by key are extremely fast. They are ideal for caches, session data, and queues — workloads where you always know the exact key — and a poor fit for questions like "find all users in Canada", which is not a key lookup.
+
+**Wide-column stores** (such as Cassandra) organize data by row key and column families, and are built for enormous write volumes spread across many machines: time-series data, event logs, telemetry. They trade flexible querying for scale.
+
+**Graph databases** (such as Neo4j) store nodes and edges as first-class citizens, which makes questions like "friends of friends who also bought this" natural to express — a good fit for recommendations and fraud detection.
+
+The decision is about which questions you ask most often, and what you are willing to give up: choose relational when your data has clear relationships and correctness under concurrency matters most; document when your data is hierarchical and read as whole units; key-value when access is always by a known key and latency is the priority; wide-column when write volume and horizontal scale dominate. Many real systems use more than one — a relational database as the system of record, a cache in front of it, a search index beside it — using the right structure for each job.
+
+## The CAP theorem, in plain terms
+
+In 2000, Eric Brewer proposed a result that has shaped distributed systems ever since. The **CAP theorem** says a distributed data store can guarantee at most two of three properties at the same time:
+
+- **Consistency.** Every read returns the most recent write, no matter which server answers.
+- **Availability.** Every request receives a response, even if some servers are down.
+- **Partition tolerance.** The system keeps working even when the network splits and servers cannot talk to each other.
+
+The catch is that partitions are not optional. Networks fail — a cable is cut, a data center loses connectivity — and when they do, a system must choose. It can refuse to answer rather than risk giving stale data (consistency over availability), or keep answering with whatever data it has locally, accepting that servers may temporarily disagree (availability over consistency). It cannot do both while the partition lasts.
+
+In practice, the theorem is a sliding scale. Modern systems choose per operation: a bank transfer waits for consistency, while a "like" count can be eventually consistent without anyone noticing. **Eventual consistency** is the compromise most distributed systems make — if writes stop, all replicas will eventually agree; in the meantime, different readers may briefly see different values.
+
+Note what CAP does *not* say: it does not force you to abandon consistency to scale. Single-node databases are not subject to it at all — there is no partition inside one machine. A system can be consistent and available under normal conditions and only face the hard choice during an actual network failure. The theorem's real value is as a design lens: whenever someone promises all three properties unconditionally, ask what happens when the network splits.
+
+## Frequently asked questions
+
+### Do I need to learn SQL if I use an ORM?
+
+Yes — an ORM is a convenience, not a replacement for understanding. ORMs generate SQL, and that SQL is what actually runs. The classic failure is the N+1 query problem: code that loads a list of items and then issues one extra query per item to fetch a related record, turning a hundred items into a hundred and one queries. You only recognize and fix that if you can read the SQL your ORM emits.
+
+### How many indexes should a table have?
+
+As few as the workload demands. Start with one index per foreign key, plus indexes on the columns your most common queries filter or sort by, then measure: most databases can tell you which indexes are never used, and dropping them is free performance on writes.
+
+### What actually happens if I skip transactions?
+
+For a single statement, nothing — most databases wrap each statement in its own transaction automatically. The danger is multi-step operations: a transfer, a checkout, a booking. Without an explicit transaction, a crash or a concurrent writer can leave your data half-updated, and the corruption is usually discovered long after it happened, when it is hardest to repair.
+
+## The bottom line
+
+A database is a machine for keeping promises about data: that it will be there tomorrow, that it can be found quickly, that it will not contradict itself, and that many people can use it at once. The relational model keeps those promises with tables, constraints, and declarative queries. A B-tree index turns a scan of a million rows into three disk reads. A query planner chooses how to answer before it starts. A transaction makes a group of writes atomic, and the ACID properties — with isolation levels you can tune — decide how much concurrency you trade for how much safety. NoSQL models exist because not every workload looks like tables and joins, and the CAP theorem exists because networks fail and distributed systems must choose what to sacrifice when they do. None of this is magic — it is a set of mechanisms, each with a cost, and the skill is choosing the right one for the question in front of you and measuring afterward to check that the choice was right.
