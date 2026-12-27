@@ -112,6 +112,12 @@ import HowZeroDayVulnerabilitiesWork from './posts/how-zero-day-vulnerabilities-
 import HowDependencyManagementWorks from './posts/how-dependency-management-works.mdx';
 import HowWebAnimationsWork from './posts/how-web-animations-work.mdx';
 import WhatIsObservability from './posts/what-is-observability.mdx';
+import HowWebsocketsWork from './posts/how-websockets-work.mdx';
+import WhatIsGraphql from './posts/what-is-graphql.mdx';
+import HowBackupStrategiesWork from './posts/how-backup-strategies-work.mdx';
+import WhatIsEdgeAi from './posts/what-is-edge-ai.mdx';
+import HowDatabaseIndexesWork from './posts/how-database-indexes-work.mdx';
+import HowJavascriptAsyncWorks from './posts/how-javascript-async-works.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -1964,6 +1970,102 @@ export const posts: Post[] = [
       { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
     ],
     Content: WhatIsObservability,
+  },
+  {
+    slug: 'how-websockets-work',
+    tags: ['websockets', 'real-time', 'web', 'networking', 'full-duplex'],
+    title: 'How WebSockets work: the internet\'s live wire',
+    description: 'How WebSockets turn the web\'s request-response model into a live two-way conversation — the HTTP upgrade handshake, frames and masking, full-duplex messaging, heartbeats and reconnection, scaling across servers, and when to use them instead of polling or server-sent events.',
+    category: 'Web Development', date: '2026-09-04', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-websockets-work.webp', popular: 12,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
+    ],
+    Content: HowWebsocketsWork,
+  },
+  {
+    slug: 'what-is-graphql',
+    tags: ['graphql', 'api', 'queries', 'schemas', 'resolvers'],
+    title: 'What is GraphQL: asking APIs exactly what you need',
+    description: 'How GraphQL lets clients ask an API for exactly the data they need and nothing more — schemas, queries, mutations and subscriptions, resolvers, the end of over-fetching and under-fetching versus REST, caching, and the pitfalls that catch teams by surprise.',
+    category: 'Programming', date: '2026-09-03', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-graphql.webp', popular: 10,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+    ],
+    Content: WhatIsGraphql,
+  },
+  {
+    slug: 'how-backup-strategies-work',
+    tags: ['backup', '3-2-1 rule', 'recovery', 'ransomware', 'data protection'],
+    title: 'How backup strategies work: the 3-2-1 rule and beyond',
+    description: 'How backups actually save you — full, incremental and differential backups, the 3-2-1 rule, RPO and RTO, immutable backups that survive ransomware, testing restores before you need them, and cloud versus local storage.',
+    category: 'Cybersecurity', date: '2026-09-02', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-backup-strategies-work.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowBackupStrategiesWork,
+  },
+  {
+    slug: 'what-is-edge-ai',
+    tags: ['edge ai', 'on-device', 'inference', 'quantization', 'iot'],
+    title: 'What is edge AI: intelligence where the data lives',
+    description: 'How edge AI moves machine learning out of the cloud and onto the device itself — on-device inference, model compression and quantization, the latency and privacy wins, phones, cars and cameras, and the limits that still send work back to the cloud.',
+    category: 'Artificial Intelligence', date: '2026-09-01', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-edge-ai.webp', popular: 6,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: WhatIsEdgeAi,
+  },
+  {
+    slug: 'how-database-indexes-work',
+    tags: ['database indexes', 'b-tree', 'query optimization', 'sql', 'performance'],
+    title: 'How database indexes work: finding rows without reading everything',
+    description: 'How a database finds one row among millions without reading the whole table — B-trees, hash indexes, covering and composite indexes, the query planner\'s cost model, the write costs every index charges, and when indexes start hurting instead of helping.',
+    category: 'Data Science', date: '2026-08-31', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-database-indexes-work.webp', popular: 4,
+    tools: [
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+    ],
+    Content: HowDatabaseIndexesWork,
+  },
+  {
+    slug: 'how-javascript-async-works',
+    tags: ['javascript', 'async', 'promises', 'event loop', 'await'],
+    title: 'How JavaScript async works: promises, the event loop, and await',
+    description: 'How JavaScript stays responsive while waiting — the single-threaded model, the event loop step by step, microtasks versus macrotasks, promises and chaining, async/await, the classic pitfalls, and concurrency patterns from Promise.all to debounce and throttle.',
+    category: 'Programming', date: '2026-08-30', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-javascript-async-works.webp', popular: 2,
+    tools: [
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+    ],
+    Content: HowJavascriptAsyncWorks,
   },
 ];
 
