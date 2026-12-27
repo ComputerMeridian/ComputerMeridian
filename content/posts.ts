@@ -70,6 +70,12 @@ import HowBiometricAuthenticationWorks from './posts/how-biometric-authenticatio
 import HowGameEnginesWork from './posts/how-game-engines-work.mdx';
 import HowCssAnimationsWork from './posts/how-css-animations-work.mdx';
 import WhatIsAbTesting from './posts/what-is-ab-testing.mdx';
+import HowQrCodesWork from './posts/how-qr-codes-work.mdx';
+import WhatIsComputerVisionInHealthcare from './posts/what-is-computer-vision-in-healthcare.mdx';
+import HowSocialEngineeringWorks from './posts/how-social-engineering-works.mdx';
+import HowBranchingStrategiesWork from './posts/how-branching-strategies-work.mdx';
+import HowWebAccessibilityWorks from './posts/how-web-accessibility-works.mdx';
+import WhatIsDataCleaning from './posts/what-is-data-cleaning.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -1250,6 +1256,102 @@ export const posts: Post[] = [
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
     ],
     Content: WhatIsAbTesting,
+  },
+  {
+    slug: 'how-qr-codes-work',
+    tags: ['qr codes', 'barcodes', 'encoding', 'scanning', 'error correction'],
+    title: 'How QR codes work: little squares, big jobs',
+    description: 'A QR code is a small masterpiece of engineering disguised as a random pattern — three corner squares that let a camera find it instantly, a grid of modules that packs a surprising amount of text into a tiny space, and Reed-Solomon error correction that rebuilds the message even when a third of the code is destroyed.',
+    category: 'Computer Science', date: '2026-10-16', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-qr-codes-work.webp', popular: 12,
+    tools: [
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Barcode Generator', url: 'https://meridianparagon.com/barcode-generator' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
+    ],
+    Content: HowQrCodesWork,
+  },
+  {
+    slug: 'what-is-computer-vision-in-healthcare',
+    tags: ['computer vision', 'healthcare', 'medical imaging', 'ai diagnosis', 'radiology'],
+    title: 'What is computer vision in healthcare: seeing disease earlier',
+    description: 'Computer vision in healthcare is software that looks at medical images the way a doctor does — flagging what deserves a closer look, sorting urgent cases to the top of the queue, and bringing expert-level screening to places with no specialist.',
+    category: 'Artificial Intelligence', date: '2026-10-15', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-computer-vision-in-healthcare.webp', popular: 10,
+    tools: [
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Background Remover', url: 'https://meridianparagon.com/background-remover' },
+    ],
+    Content: WhatIsComputerVisionInHealthcare,
+  },
+  {
+    slug: 'how-social-engineering-works',
+    tags: ['social engineering', 'manipulation', 'pretexting', 'awareness', 'security'],
+    title: 'How social engineering works: hacking people, not computers',
+    description: 'Social engineering is the art of hacking people instead of computers — borrowing trust, authority, and urgency to get victims to hand over passwords, money, or access. This post explains the psychology behind it, the full attack playbook, famous cases, and how to build a human firewall.',
+    category: 'Cybersecurity', date: '2026-10-14', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-social-engineering-works.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: HowSocialEngineeringWorks,
+  },
+  {
+    slug: 'how-branching-strategies-work',
+    tags: ['branching', 'gitflow', 'trunk-based', 'version control', 'workflows'],
+    title: 'How version control branching strategies work: GitFlow and trunk-based',
+    description: 'How teams share one codebase without chaos — GitFlow\'s structured release, feature, and hotfix branches versus trunk-based development\'s short-lived branches and feature flags — plus GitHub Flow, merge vs rebase, and how to choose the right strategy for your team.',
+    category: 'Programming', date: '2026-10-13', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-branching-strategies-work.webp', popular: 6,
+    tools: [
+      { name: 'Gitignore Generator', url: 'https://meridianparagon.com/gitignore-generator' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'Text Diff', url: 'https://meridianparagon.com/text-diff' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+    ],
+    Content: HowBranchingStrategiesWork,
+  },
+  {
+    slug: 'how-web-accessibility-works',
+    tags: ['accessibility', 'wcag', 'screen readers', 'aria', 'inclusive design'],
+    title: 'How web accessibility works: the web for everyone',
+    description: 'Web accessibility means building websites that everyone can use — including people with visual, hearing, motor, or cognitive disabilities, people using assistive technology, and people in temporarily limiting situations — covering the POUR principles, semantic HTML, keyboard navigation, ARIA, colour and contrast, forms, and real-world testing.',
+    category: 'Web Development', date: '2026-10-12', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-accessibility-works.webp', popular: 4,
+    tools: [
+      { name: 'Contrast Checker', url: 'https://meridianparagon.com/contrast-checker' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+    ],
+    Content: HowWebAccessibilityWorks,
+  },
+  {
+    slug: 'what-is-data-cleaning',
+    tags: ['data cleaning', 'data quality', 'preprocessing', 'duplicates', 'missing values'],
+    title: 'What is data cleaning: turning messy data into answers',
+    description: 'Data cleaning is the discipline of finding and fixing errors, inconsistencies, and gaps in a dataset before analysis — profiling first, handling missing values, duplicates, inconsistent formats, and outliers, validating everything, and keeping a documented, repeatable pipeline so the work can be trusted.',
+    category: 'Data Science', date: '2026-10-11', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-cleaning.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: WhatIsDataCleaning,
   },
 ];
 
