@@ -52,6 +52,12 @@ import HowVoiceAssistantsWork from './posts/how-voice-assistants-work.mdx';
 import WhatIsEdgeComputing from './posts/what-is-edge-computing.mdx';
 import HowJavascriptFrameworksWork from './posts/how-javascript-frameworks-work.mdx';
 import WhatIsBigData from './posts/what-is-big-data.mdx';
+import HowSocialMediaAlgorithmsWork from './posts/how-social-media-algorithms-work.mdx';
+import HowDataCentersWork from './posts/how-data-centers-work.mdx';
+import HowPasswordManagersWork from './posts/how-password-managers-work.mdx';
+import HowVirtualMachinesWork from './posts/how-virtual-machines-work.mdx';
+import HowWebHostingWorks from './posts/how-web-hosting-works.mdx';
+import WhatIsDataVisualization from './posts/what-is-data-visualization.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -944,6 +950,102 @@ export const posts: Post[] = [
       { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
     ],
     Content: WhatIsBigData,
+  },
+  {
+    slug: 'how-social-media-algorithms-work',
+    tags: ['social media', 'algorithms', 'feed', 'recommendation', 'engagement'],
+    title: 'How social media algorithms work: the feed that knows you',
+    description: 'What a feed algorithm actually is, how it decides what you see, why it feels like it knows you better than your friends do, and what you can do to take some control back — covering the candidate-generation/ranking pipeline, ranking signals, the attention business model, filter bubbles, the cold-start problem, creator incentives, and the history from chronological timelines to "For You" feeds.',
+    category: 'Artificial Intelligence', date: '2026-11-03', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-social-media-algorithms-work.webp', popular: 12,
+    tools: [
+      { name: 'Hashtag Generator', url: 'https://meridianparagon.com/hashtag-generator' },
+      { name: 'Social Media Image Sizes', url: 'https://meridianparagon.com/social-media-image-sizes' },
+      { name: 'Social Media Resizer', url: 'https://meridianparagon.com/social-media-resizer' },
+      { name: 'Social Media Banner Maker', url: 'https://meridianparagon.com/social-media-banner-maker' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+    ],
+    Content: HowSocialMediaAlgorithmsWork,
+  },
+  {
+    slug: 'how-data-centers-work',
+    tags: ['data centers', 'servers', 'cloud', 'infrastructure', 'cooling'],
+    title: 'How data centers work: the buildings behind the cloud',
+    description: 'The physical reality behind the word "cloud" — what is inside a data center, how racks, power, and cooling work, the tier system and five-nines uptime, why locations are chosen, the environmental cost, and the rise of edge data centers.',
+    category: 'Computer Science', date: '2026-11-02', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-data-centers-work.webp', popular: 10,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+    ],
+    Content: HowDataCentersWork,
+  },
+  {
+    slug: 'how-password-managers-work',
+    tags: ['password manager', 'vault', 'encryption', 'security', 'passwords'],
+    title: 'How password managers work: one master password for everything',
+    description: 'How a password manager turns one memorized secret into a hundred unique random passwords — zero-knowledge vault encryption, key derivation with PBKDF2/Argon2, AES-256-GCM, domain-matched autofill that defeats phishing, and what happens when things go wrong.',
+    category: 'Cybersecurity', date: '2026-11-01', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-password-managers-work.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowPasswordManagersWork,
+  },
+  {
+    slug: 'how-virtual-machines-work',
+    tags: ['virtual machines', 'hypervisor', 'virtualization', 'vmware', 'cloud'],
+    title: 'How virtual machines work: computers inside computers',
+    description: 'How a hypervisor conjures a complete computer out of software — trap-and-emulate and hardware-assisted CPU virtualization, nested paging for memory, emulated vs paravirtualized vs passthrough devices, snapshots, live migration, and how VMs differ from containers.',
+    category: 'Programming', date: '2026-10-31', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-virtual-machines-work.webp', popular: 6,
+    tools: [
+      { name: 'JSON to YAML', url: 'https://meridianparagon.com/json-to-yaml' },
+      { name: 'YAML to JSON', url: 'https://meridianparagon.com/yaml-to-json' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+    ],
+    Content: HowVirtualMachinesWork,
+  },
+  {
+    slug: 'how-web-hosting-works',
+    tags: ['web hosting', 'domains', 'servers', 'dns', 'deployment'],
+    title: 'How web hosting works: from domain to server',
+    description: 'Follows the whole journey from a typed domain name to a page on screen — DNS, the TLS handshake, the server stack — and explains shared, VPS, dedicated, cloud, managed, and static hosting, DNS records, HTTPS security, and speed, with a practical guide to choosing hosting.',
+    category: 'Web Development', date: '2026-10-30', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-hosting-works.webp', popular: 4,
+    tools: [
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowWebHostingWorks,
+  },
+  {
+    slug: 'what-is-data-visualization',
+    tags: ['data visualization', 'charts', 'dashboards', 'analytics', 'design'],
+    title: 'What is data visualization: charts that tell the truth',
+    description: 'How charts turn abstract numbers into patterns the eye can read at a glance — Anscombe\'s quartet, the visual encoding hierarchy, choosing the right chart for the question, colour, dashboards, the classic ways charts mislead, and a step-by-step process for building honest charts.',
+    category: 'Data Science', date: '2026-10-29', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-visualization.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: WhatIsDataVisualization,
   },
 ];
 
