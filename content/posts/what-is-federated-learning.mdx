@@ -1,0 +1,176 @@
+import { Callout } from '@/components/Callout';
+
+The most useful data in the world is also the data that is hardest to use. Your phone knows how you type, which words you misspell, and what you photograph. A hospital holds scans that could train a model to catch disease earlier. A bank holds transaction histories that could train a model to stop fraud faster. All of it would make machine learning better — and almost none of it can be collected in one place. Privacy laws forbid it, patients would refuse it, and moving it would be a security nightmare even if it were allowed.
+
+Federated learning is the answer to that deadlock. Instead of bringing the data to the model, it brings the model to the data. A central server sends a copy of the model out to phones, hospitals, or banks. Each one trains the model locally, on its own data, behind its own walls. Then each one sends back only what the model learned — a set of small numerical updates — and the server blends those updates into a better shared model. The raw data never leaves the device. Nobody sees anyone else's patients, messages, or transactions, yet everyone benefits from what all of them learned together.
+
+This post explains how federated learning actually works: the training round, the averaging algorithm at its heart, the privacy techniques that stop the updates themselves from leaking secrets, and the very real problems — uneven data, slow devices, and unreliable connections — that make it harder than it sounds. It is one of the most important ideas in modern machine learning, not because it is the most powerful way to train a model, but because it is the way that works when the data is not allowed to move.
+
+<Callout title="The short version" tone="green">
+Federated learning trains one shared model across many devices or organisations without collecting their data. In each round, a server sends the current model to the participants; each trains it locally on its own data; each sends back only the model's weight updates; the server averages those updates into a new global model. The raw data never leaves its home. The price is complexity: the data on different devices looks different, some devices are slow or go offline, and the updates themselves can leak information unless extra privacy techniques — secure aggregation and differential privacy — are layered on top.
+</Callout>
+
+## Why the data cannot move
+
+Centralised machine learning has a simple deal: give me all your data, and I will give you a good model. For much of the last decade that deal worked, because the data in question was public web text, public images, or data users had already handed over. But the deal breaks down in exactly the places where better models would matter most.
+
+**The law says no.** Regulations like the GDPR in Europe and health-privacy rules in the United States put strict limits on moving personal data across borders and between organisations. A hospital in Berlin cannot simply ship patient scans to a server in California, and a bank cannot pool customer transactions with a competitor. The legal risk of centralising the data is often larger than the value of the model.
+
+**The users say no.** Even where the law allows it, people do not want their typing, their photos, or their medical history uploaded to a distant server. The keyboard on your phone learns from every word you type; sending that stream to a company server would be a privacy disaster waiting to happen, and users know it.
+
+**The data is too big to move.** A fleet of phones generates far more data than it can upload. A single hospital's imaging archive can run to petabytes. Moving all of it to one place is expensive, slow, and fragile — and most of it is irrelevant to the model anyway. It is cheaper to move the model, which is megabytes, than to move the data, which is terabytes.
+
+**The data is too sensitive to trust to one place.** Even with the best intentions, a central copy of everyone's data is a single point of failure. One breach exposes everything. Keeping the data where it was created spreads the risk and shrinks the prize for an attacker.
+
+Federated learning exists because these four pressures are not going away. The question it answers is not "how do we train the best possible model?" but "how do we train a good model when the data refuses to come to us?"
+
+## The basic idea: send the model, not the data
+
+The idea is simple enough to state in one sentence, and the simplicity is the point. The model travels; the data stays home.
+
+A central server holds the current version of the model — a set of numbers called weights that define how the model behaves. In each training round, the server sends a copy of those weights to a group of participants: phones, laptops, hospital servers, bank servers. Each participant trains the copy on its own local data, the way any model is trained: it runs the data through the model, measures the errors, and nudges the weights a little in the direction that reduces them. After a few rounds of local training, each participant sends back only the *change* in the weights — the difference between the model it received and the model it now has. The server collects these updates, averages them, and applies the average to the global model. Then the next round begins.
+
+Notice what never crosses the network: no photos, no medical records, no messages, no transactions. Only weight updates — long lists of numbers that describe, in aggregate, which direction the model should move. The data stays on the device that generated it, under the control of the person or organisation that owns it.
+
+| | Centralised learning | Federated learning |
+| --- | --- | --- |
+| Where the data lives | One central server | On each participant's device |
+| What travels over the network | Raw data, uploaded once | Model weights down, weight updates up, every round |
+| Who sees the raw data | The central server | Only the device that created it |
+| Main advantage | Simple, fast, well understood | Privacy, legal compliance, uses data that cannot move |
+| Main disadvantage | Privacy risk, legal limits, huge transfers | Slower, more complex, uneven data across devices |
+
+The first large-scale demonstration of this idea came from Google, which used it to improve the predictive keyboard on Android phones. The keyboard learns from what millions of people type — but the words themselves never leave the phone. The model improved, and the typing stayed private. That example became the template: federated learning is most valuable exactly where the data is most personal.
+
+## A federated round, step by step
+
+A single round of federated learning has four steps, and understanding them is understanding the whole system.
+
+**Step 1: selection.** The server picks a subset of participants for this round — perhaps a few hundred phones out of millions, or a handful of hospitals out of a consortium. It does not need everyone every time; a random sample is enough, and sampling keeps the communication manageable. Devices that are charging, idle, and on Wi-Fi are preferred, because training takes battery and bandwidth.
+
+**Step 2: distribution.** The server sends the current global model — its weights — to each selected participant. The model is the same for everyone, and it is small enough to download: a keyboard model might be a few megabytes, a medical imaging model larger, but always far smaller than the data it will learn from.
+
+**Step 3: local training.** Each participant trains the model on its own data, privately, for a few steps. A phone might run a handful of training passes over the owner's recent typing. A hospital might run several passes over its own scans. Nobody sees this data but the participant itself, and the participant is free to use as much or as little of it as it wants.
+
+**Step 4: aggregation.** Each participant sends its weight update back to the server. The server averages all the updates — weighting them, usually, by how much data each participant trained on — and applies the average to the global model. The improved model is ready for the next round.
+
+The loop repeats, round after round, until the model is good enough. A training run might involve hundreds of rounds, each one a small step forward, each one built from the private data of thousands of participants who never shared a single record.
+
+```python
+# Simplified federated averaging (FedAvg), one round
+def federated_round(global_weights, participants):
+    updates = []
+    for client in participants:
+        local_weights = train_locally(global_weights, client.data)
+        update = local_weights - global_weights
+        # Weight by how much data this client trained on
+        updates.append((len(client.data), update))
+    total = sum(n for n, _ in updates)
+    averaged = sum((n / total) * u for n, u in updates)
+    return global_weights + averaged
+```
+
+The code looks trivial, and in a way it is: the hard parts are not in this loop. They are in everything the loop assumes — that the participants are honest, that their data is similar enough for averaging to make sense, that they stay connected long enough to finish, and that the updates they send do not secretly carry their data with them. Each of those assumptions is a research problem in its own right.
+
+## FedAvg: why averaging works at all
+
+The algorithm in the code above has a name: Federated Averaging, or FedAvg, introduced by researchers at Google in 2017. It is the workhorse of the field, and its central claim is surprising: you can train a model by averaging the *results* of separate training runs, and the result is nearly as good as training on all the data together.
+
+Why should that work? Think of training as walking downhill toward a valley: each participant starts at the same spot — the current global model — and takes a few steps downhill on its own patch of terrain. Because everyone started at the same place and took only a few steps, their positions are still close together, and the average of their positions is a sensible new spot — roughly the direction all of them were heading. The server then sends everyone to that average spot, and the next round begins.
+
+The key detail is "only a few steps". If each participant trained for a long time on its own, they would wander off in different directions — one toward the valley of its own hospital's patients, another toward the valley of its own users' typing — and averaging their positions would land somewhere in the middle of nowhere. FedAvg works because local training is kept short, so the participants never drift far from each other before they are pulled back together.
+
+In practice, the details matter enormously. How many local steps? How many participants per round? How to weight participants with different amounts of data? How to handle participants whose data is wildly different from everyone else's? These are the tuning knobs of federated learning, and getting them right is the difference between a model that converges in days and one that never converges at all.
+
+## The hard parts: data that refuses to be alike
+
+Federated learning is hard for a reason that has nothing to do with cryptography or networking. It is hard because the data on different devices is *different* — not just in size, but in kind.
+
+In centralised learning, the training data is shuffled into one big pile, so every batch the model sees is a fair sample of everything. In federated learning, there is no pile. Each participant holds its own slice of the world, and the slices do not look alike. This is called **non-IID data** — the data is not independent and identically distributed across participants — and it is the single biggest practical problem in the field.
+
+A keyboard model trained on one person's typing sees their slang, their languages, their favourite phrases. Another person types entirely differently. A hospital in a wealthy suburb sees different diseases than a hospital in a rural area. A bank in one country sees different fraud patterns than a bank in another. When each participant trains on its own skewed slice, the updates pull the global model in different directions, and averaging them can cancel out the learning or even make the model worse.
+
+The fixes are imperfect but real:
+
+- **More rounds, smaller steps.** Shorter local training keeps participants from drifting too far apart, so the average stays meaningful.
+- **Personalisation.** The global model is a starting point, and each device fine-tunes a private copy for its own user. The shared model gets everyone most of the way there; the last mile is personal.
+- **Smarter aggregation.** Instead of a plain average, the server can weight updates by quality, ignore outliers, or cluster participants with similar data and aggregate within clusters first.
+- **Better sampling.** Choosing participants whose data covers the full range — different regions, different demographics, different device types — keeps the global model from being biased toward whoever happened to be online.
+
+Alongside the data problem sit the systems problems. Participants are unreliable: phones go offline, batteries die, connections drop mid-round. The server must design for this, treating a round as successful if enough participants reply, and never waiting for the slowest one. This is called **straggler tolerance**, and it is why federated systems are built to expect failure rather than to prevent it. And communication is expensive: sending model weights back and forth every round costs bandwidth, so real systems compress the updates, send only the largest changes, or train less often.
+
+| Challenge | What goes wrong | Typical fix |
+| --- | --- | --- |
+| Non-IID data | Participants pull the model in different directions | Short local training, personalisation, smarter aggregation |
+| Stragglers and dropouts | Slow or offline devices stall the round | Sample more participants than needed, use deadlines |
+| Communication cost | Model weights are large and rounds are many | Compress updates, send only significant changes |
+| Heterogeneous devices | Old phones are slower than new ones | Let devices do different amounts of work per round |
+| Malicious participants | A bad actor can poison the model with fake updates | Robust aggregation, anomaly detection, reputation |
+
+## Privacy: the updates can leak too
+
+Here is the uncomfortable truth about federated learning: keeping the raw data on the device is necessary, but it is not sufficient. The weight updates themselves can leak information about the data they were trained on.
+
+An update is a summary of what the model learned from a participant's data — and a sufficiently clever observer can sometimes work backwards. If a participant's update moves the model strongly toward recognising a particular word, an attacker who sees that update might infer that the participant typed that word. If a hospital's update shifts the model toward a rare disease, the update itself hints at what that hospital's patients have. Researchers have demonstrated attacks that reconstruct images and text from gradients, the numbers at the heart of a training update. The data never left the device, but a shadow of it did.
+
+That is why production federated systems layer on two more techniques.
+
+**Secure aggregation** makes sure the server never sees any individual participant's update at all. The participants encrypt their updates in a way that lets the server compute only the *sum* — the average — without ever seeing the individual contributions. The server learns the direction the group is heading, but not what any single participant contributed. If a participant drops out mid-round, the cryptography is designed so the sum can still be computed from whoever remains.
+
+**Differential privacy** adds carefully calibrated noise to the updates before they leave the device, so that no single person's data can change the update very much. The noise is small enough that the average across hundreds of participants still points in the right direction, but large enough that an attacker cannot tell whether any one person participated at all. It is a mathematical guarantee, not a hope: differential privacy bounds how much any individual's data can influence the result, and that bound is provable.
+
+Together, these two techniques turn federated learning from "the data stays home" into "even the learning stays deniable". The cost is accuracy — noise and encryption both make training slower and slightly worse — and choosing how much privacy to buy with how much accuracy is one of the real engineering decisions in the field.
+
+## Where federated learning is actually used
+
+Federated learning is not a laboratory curiosity. It is running in production, in places where the data cannot move.
+
+**Keyboards and phones.** The original use case remains the biggest. Predictive keyboards, voice recognition, and on-device suggestions are trained across millions of phones without any typing ever leaving a device. The model improves from everyone's language, and nobody's messages are ever uploaded.
+
+**Hospitals.** Medical imaging is a natural fit: hospitals have scans, but they cannot share them, and each hospital alone has too little data to train a good model. Federated consortia let dozens of hospitals train a shared tumour-detection or diagnosis model, each contributing what its own patients taught it, without any patient data crossing a hospital boundary. This matters most for rare conditions, where no single hospital sees enough cases to train a model at all.
+
+**Banks and fraud.** Fraud patterns differ by country and by bank, but fraudsters operate across all of them. Banks that cannot legally share customer data can still train a shared fraud model federatively, each contributing what its own transactions taught it. The result is a model that recognises fraud patterns no single bank could have seen alone.
+
+**Cars and the edge.** Vehicles generate enormous amounts of sensor data, most of which will never be uploaded. Federated learning lets car fleets improve driver-assistance models from what every car sees on the road, without streaming raw video back to a server.
+
+**Research and science.** Institutions with sensitive datasets — genomics, social science, defence — can collaborate on models without pooling the underlying data, which is often the condition under which the data was collected in the first place.
+
+The pattern in every case is the same: the value is in the *combination* of many private datasets, and the barrier is that the datasets cannot be combined. Federated learning is the bridge across that barrier.
+
+## A worked example: five hospitals, one tumour detector
+
+Imagine five hospitals that want a model to spot a particular kind of tumour in MRI scans. Each hospital has a few thousand scans, but the scans differ: different scanner brands, different patient populations, different imaging protocols. None of them can share the scans — patient privacy law forbids it — and no single hospital has enough data to train a good model alone.
+
+They set up a federated training run. A central server, run by a neutral research institute, holds the current model. Each week, the server sends the model to all five hospitals. Each hospital trains it locally on its own scans for a few hours, then sends back its weight update — encrypted, with differential-privacy noise added. The server combines the five updates into a new global model, using secure aggregation so it never sees any hospital's individual contribution, and sends the improved model back out.
+
+In the first rounds, progress is slow: the model is confused by the differences between scanners, and the hospitals' updates pull in different directions. The team shortens the local training, so no hospital drifts too far, and the average becomes stable. After several months of rounds, the shared model outperforms any model any single hospital could have trained alone — and it works on scans from a sixth hospital that never participated, because it has seen the variety of all five.
+
+The model is not perfect, and the hospitals know it: rare cases are still hard, and the model is monitored continuously for drift as scanners and protocols change. But the alternative — each hospital training alone on too little data, or breaking the law to pool it — was worse. The federated model exists because the data could not move, and that constraint, rather than being a limitation, is what forced the collaboration into existence.
+
+## Frequently asked questions
+
+**Is federated learning the same as distributed training?**
+No, though they look similar. Distributed training splits one dataset across many machines that all belong to the same owner, to make training faster. Federated learning trains across many owners who do not share their data, to make training possible at all. The first is about speed; the second is about privacy and access.
+
+**Does federated learning mean my data is completely private?**
+Not by itself. Keeping data on the device is a big step, but the updates can leak information, as the privacy section explains. Real systems add secure aggregation and differential privacy to close that gap. When someone says "federated learning protects your privacy", ask which of those techniques are actually in place.
+
+**Why not just anonymise the data and centralise it?**
+Because anonymisation is fragile. Removing names and addresses is not enough: a combination of age, postcode, and diagnosis can re-identify a patient, and a few distinctive phrases can re-identify a typist. Anonymised datasets have been re-identified repeatedly in research. Federated learning avoids the problem by never creating the central copy in the first place.
+
+**Is federated learning slower than centralised training?**
+Yes, usually by a lot. Communication rounds, slow devices, dropouts, and the need for many rounds all add up. The trade-off is deliberate: federated learning is chosen when centralised training is impossible, not when it is merely inconvenient. If you can centralise the data legally and safely, you probably should.
+
+**What happens if a participant tries to poison the model?**
+A malicious participant can send a crafted update designed to damage the model or insert a backdoor. Defences include robust aggregation that limits the influence of any single update, anomaly detection that flags updates that look nothing like the others, and reputation systems that track participants over time. This is an active research area, and it is one of the reasons federated systems in sensitive settings use vetted participants rather than open enrolment.
+
+**Can small organisations use federated learning?**
+Increasingly, yes. Open-source frameworks now handle the machinery — the rounds, the aggregation, the privacy techniques — so a small team can run a federated project between a handful of partners. The harder part is the coordination: agreeing on a model, a data format, and who runs the server.
+
+## The bottom line
+
+Federated learning is a response to a simple fact: the most valuable data is the data that cannot move. Privacy law, user trust, sheer size, and security all push in the same direction — the data stays where it was created. The old deal, give me your data and I will give you a model, no longer holds in the places where it matters most.
+
+The new deal is subtler: the model travels, the data stays home, and everyone learns from everyone else's experience without ever seeing it. It is slower, more complex, and harder to get right than centralised training — the data is uneven, the devices are unreliable, and the updates themselves can leak. But with careful aggregation, secure computation, and differential privacy, it works, and it is already working: in keyboards, in hospitals, in banks, and in cars.
+
+The deeper lesson is that privacy and progress are not opposites. Federated learning exists because the two had to be reconciled, and the reconciliation turned out to be a better way to build models — one that treats data as something people own, not something companies collect. The models of the future will be trained on data that never leaves home, and they will be better for it.

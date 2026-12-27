@@ -1,0 +1,135 @@
+import { Callout } from '@/components/Callout';
+
+Your computer is shockingly slow at one thing: waiting. A processor can do billions of operations per second, but the memory it needs to work on sits far away, relatively speaking, and fetching data from main memory takes hundreds of processor cycles. Fetching it from a disk takes millions. Fetching it from a server on another continent takes longer still. The entire history of computer performance is, to a surprising extent, the history of one trick for hiding that waiting: caching — keeping a copy of something you will probably need again, somewhere much closer than where it came from.
+
+Caching is everywhere, and once you learn to see it, you cannot unsee it. Your processor has three levels of cache. Your browser caches images and scripts. Your operating system caches files. Content delivery networks cache entire websites at the edge of the network, close to you. Databases cache query results. Even the domain name system caches lookups. Each layer solves the same problem at a different scale: the thing you want is far away, so keep a copy nearby.
+
+This post follows a single piece of data through every layer of caching, from the silicon inside your processor to the edge server in a data center near your city, and explains the trade-offs every cache has to make: what to keep, what to throw away, and how to know when a copy has gone stale.
+
+<Callout title="The short version" tone="green">
+A cache is a small, fast store that keeps copies of data you are likely to need again, so you do not have to fetch them from a slow source every time. The idea repeats at every scale: CPU caches hold recently used memory, browsers cache web pages, and CDNs cache whole sites near their users. Every cache faces the same three questions — what to store, what to evict when it fills up, and how to tell when a copy is out of date. Get those answers right and everything feels instant; get them wrong and you serve stale data or waste the cache entirely.
+</Callout>
+
+## Why the processor needs a cache at all
+
+To understand caching, start with the speed gap that created it. A modern CPU runs at roughly 3 gigahertz — three billion clock cycles per second. In a single cycle it can do a simple operation. But reading a value from main memory (RAM) takes around 100 nanoseconds, or about 300 cycles. Reading from a solid-state drive takes around 100 microseconds, or about 300,000 cycles. Reading from a server across the internet takes tens of milliseconds — tens of millions of cycles.
+
+This gap is called the memory wall, and it has been widening for decades: processors got faster far more quickly than memory did. Without caching, a processor fast enough to do three billion operations a second would spend almost all of its time idle, waiting for data to arrive. The solution is a hierarchy of caches, each one smaller and faster than the one below it, holding copies of the data the processor has used most recently.
+
+The key insight behind all of it is **locality**. Programs do not access memory at random. They access the same variables repeatedly (temporal locality — if you used it a moment ago, you will probably use it again), and they access nearby memory addresses together (spatial locality — if you read one element of an array, you will probably read the next one). Caches exploit both: they keep recently used data, and when they fetch a value, they fetch a whole block of neighbouring values with it.
+
+## The CPU cache hierarchy: L1, L2, and L3
+
+Inside a modern processor there are usually three levels of cache, and the numbers tell the story of the trade-off between speed and size.
+
+**L1 cache** is the smallest and fastest: typically 32–64 KB per core, split into one cache for instructions and one for data. Access takes about 1 nanosecond — a handful of clock cycles. It is built from SRAM, a type of memory that is fast and expensive, and it sits physically closest to the execution units.
+
+**L2 cache** is larger and slightly slower: typically 256 KB to 1 MB per core, with access taking around 3–10 nanoseconds. It is a safety net for data that missed L1.
+
+**L3 cache** is shared between all cores on the chip: typically 8–64 MB, with access taking around 10–40 nanoseconds. It is the last stop before main memory.
+
+When the processor needs a value, it checks L1 first. On a hit, work continues immediately. On a miss, it checks L2, then L3, then main memory — each miss costing more time. A program whose data fits in L1 runs at full speed; a program that constantly misses all three caches and goes to RAM runs at a fraction of its potential. This is why the arrangement of data in memory matters so much in performance-critical code, and why a simple loop over an array is fast while jumping randomly through memory is slow.
+
+Caches store data in fixed-size blocks called **cache lines**, typically 64 bytes. When the processor reads a single byte, the cache fetches the whole 64-byte line containing it — which is why spatial locality pays off: the next few values you need are probably already in the line you just fetched. Each cache line carries a **tag** identifying which memory address it holds, and a validity bit. When a line is modified, the cache must decide when to write it back to memory: immediately (write-through) or later, when the line is evicted (write-back). Modern processors use write-back, because writing to RAM on every store would defeat the purpose.
+
+| Level | Typical size | Access time | Shared? | Built from |
+|---|---|---|---|---|
+| L1 | 32–64 KB per core | ~1 ns | No, per core | SRAM |
+| L2 | 256 KB–1 MB per core | ~3–10 ns | No, per core | SRAM |
+| L3 | 8–64 MB | ~10–40 ns | Yes, all cores | SRAM |
+| Main memory (RAM) | 8–64 GB | ~100 ns | Yes, whole system | DRAM |
+| SSD storage | 256 GB–4 TB | ~100 µs | Yes | Flash |
+| Network / internet | Effectively unlimited | ~10–100 ms | Yes | Remote servers |
+
+## Eviction: what to throw away when the cache is full
+
+A cache is useful precisely because it is small, and small means it fills up. Every cache needs an eviction policy — a rule for choosing which entry to discard when space is needed. The choice matters enormously, and there is no single right answer.
+
+**LRU (Least Recently Used)** evicts the entry that has not been touched for the longest time. It is the most common policy because it matches temporal locality well: data you have not used in a while is the least likely to be needed soon. Most CPU caches and many web caches approximate LRU, because true LRU requires tracking the exact access order of every entry, which is expensive in hardware.
+
+**LFU (Least Frequently Used)** evicts the entry accessed fewest times overall. It protects popular items from being evicted by a burst of one-off accesses, but it has a weakness: an item that was popular long ago but is no longer needed can linger forever, because its historical count stays high.
+
+**FIFO (First In, First Out)** evicts the oldest entry, regardless of how often it has been used. It is simple and cheap, but it can evict a hot item just because it arrived early.
+
+**Random replacement** evicts a random entry. It sounds lazy, and it is — but for CPU caches, where access patterns are hard to predict, random replacement performs surprisingly close to LRU while costing almost nothing in hardware. Some real processors use it.
+
+Real systems often combine policies. Databases use variants like LRU-K, which considers the last K accesses instead of just the most recent one. Web caches use TTL-based expiry alongside LRU. The lesson is the same everywhere: the eviction policy is where a cache's intelligence lives, and a bad policy can make a large cache perform worse than a small one with a good policy.
+
+## The browser cache and HTTP caching
+
+Move up a level, and the same ideas appear on the web. When your browser downloads a page, it stores copies of the images, stylesheets, and scripts in its local cache. The next time you visit, it can reuse them instead of downloading them again — which is why the second visit to a site feels faster than the first.
+
+HTTP gives servers precise control over this with headers. The `Cache-Control` header is the main tool: `max-age=3600` tells the browser the response is fresh for one hour; `no-cache` means "check with the server before reusing"; `no-store` means "do not cache this at all" — used for banking pages and anything sensitive. The `ETag` header gives each version of a resource a fingerprint; on a repeat visit the browser sends `If-None-Match` with the old fingerprint, and the server replies `304 Not Modified` if nothing changed, saving a full download. `Last-Modified` works the same way with timestamps.
+
+```http
+HTTP/1.1 200 OK
+Cache-Control: public, max-age=31536000, immutable
+ETag: "a1b2c3d4e5"
+Content-Type: image/webp
+
+# On a repeat visit, the browser asks politely first:
+GET /images/hero.webp HTTP/1.1
+If-None-Match: "a1b2c3d4e5"
+
+# If nothing changed, the server sends only this — no body:
+HTTP/1.1 304 Not Modified
+```
+
+The `immutable` directive is a nice touch for versioned assets: it tells the browser that a file at a URL containing a content hash will never change, so it can be cached for a year without even asking. That is why modern build tools put hashes in filenames — the hash changes when the content changes, so the URL itself becomes the version.
+
+## CDN caching: the edge of the network
+
+A content delivery network takes browser caching and moves it into the network itself. A CDN operates thousands of servers — points of presence — in data centers around the world. When you request a page from a site behind a CDN, your request goes to the nearest point of presence, not to the site's origin server. If that edge server already has a copy of what you asked for, it serves it immediately. If not, it fetches it from the origin once, serves it to you, and keeps a copy for the next person nearby.
+
+The performance win is mostly about distance. Light in fibre travels at roughly two-thirds of the speed of light in a vacuum, and a round trip across an ocean takes tens of milliseconds at minimum — before any server processing. Serving from a point of presence in your own city can cut that to a few milliseconds. For a page with dozens of assets, the difference is the difference between a site that feels instant and one that feels sluggish.
+
+CDN caching follows the same rules as browser caching, driven by the same headers, plus a few extras: `s-maxage` sets a different lifetime for shared caches like CDNs, and `stale-while-revalidate` lets the edge serve a slightly old copy while it fetches a fresh one in the background — trading a little staleness for a lot of speed. Cache purging — telling the CDN to drop a specific URL immediately — is the escape hatch for emergencies, like publishing a correction or removing something that should never have been public.
+
+## The hardest problem: invalidation
+
+There is a famous joke in computer science: the two hard problems are cache invalidation, naming things, and off-by-one errors. The joke survives because invalidation really is the hardest part of caching. Serving a stale copy is not a minor bug — it can mean showing a user yesterday's prices, an old version of an article, or a page that should have been taken down.
+
+The strategies, from simplest to most robust, are:
+
+- **Time-based expiry (TTL).** Every cached copy gets a lifetime. Short TTLs mean fresher data and more origin traffic; long TTLs mean less traffic and staler data. Most caches live somewhere in the middle, and the right TTL depends on how often the data changes.
+- **Versioned URLs.** Put a hash or version number in the filename or path, so new content gets a new URL and the old cached copy is simply never requested again. This is why cache invalidation is a non-problem for hashed static assets — the cache never needs to be told anything.
+- **Explicit purge.** Tell the cache to drop a specific entry right now. CDNs and reverse proxies support this, but purging is only as reliable as the list of things you remember to purge — and a missed URL means stale content.
+- **Validation on every request.** Send the `ETag` or `Last-Modified` with each request and let the server decide. This guarantees freshness but costs a round trip, which is why it is used for things that change unpredictably rather than for everything.
+
+The deepest lesson is that caching is a trade-off between speed and freshness, and there is no setting that gives you both perfectly. The art is in choosing, for each kind of data, how stale you can afford to be.
+
+## Cache coherence: when many cores share one memory
+
+So far we have talked about one cache as if it lived alone. In a modern processor it does not. Every core has its own private L1 and L2 caches, and all of them share the same main memory. That creates a problem: core A can hold a copy of a variable in its L1 cache, core B can hold a copy of the same variable in its L1 cache, and then core A changes its copy. Core B is now holding a stale value — and if it acts on that stale value, the program computes the wrong answer.
+
+This is the cache coherence problem, and hardware solves it with a protocol that watches every cache. The most common family of solutions is called MESI, named after the four states a cache line can be in: Modified (this cache has changed the line and it is the only copy), Exclusive (this cache has the only clean copy), Shared (several caches hold clean copies), and Invalid (this copy is out of date and must not be used). Whenever a core writes to a line, the hardware broadcasts an invalidate message on the bus, and every other core marks its copy Invalid. The next time one of those cores needs the value, it misses and fetches the fresh copy.
+
+Coherence traffic is one reason multi-core scaling is hard. Cores that constantly write to data held in each other's caches spend their time invalidating and refetching instead of computing — a phenomenon called false sharing, where two unrelated variables happen to sit in the same 64-byte cache line, so cores writing to different variables keep invalidating each other's lines. The fix is usually padding: spacing variables apart so they land in different cache lines. It is a strange bug to explain to someone who has never heard of a cache line, and a routine one for performance engineers.
+
+The same coherence idea appears at larger scales. A CDN with edge servers in fifty cities has the same problem as a processor with fifty cores: copies everywhere, one truth somewhere. CDNs solve it with purging and short TTLs rather than hardware bus messages, but the underlying tension is identical — every copy you create to gain speed is a copy you must somehow keep honest.
+
+## Frequently asked questions
+
+**Why is my browser showing an old version of a website?**
+Almost always caching. Try a hard refresh (Ctrl+Shift+R or Cmd+Shift+R), which bypasses the local cache. If that does not work, the stale copy may be on a CDN or a proxy between you and the site, and it will expire when its TTL runs out — or when the site owner purges it.
+
+**Does clearing my cache make my computer faster?**
+No, usually the opposite. A warm cache is what makes things fast. Clearing it forces everything to be downloaded and recomputed again. Clear the cache only when something is misbehaving — a page that will not update, or a site that loads broken assets.
+
+**What is the difference between a cache and a buffer?**
+A cache stores copies of data to avoid fetching it again; a buffer stores data temporarily to smooth out a difference in speed between a producer and a consumer, like video streaming. They overlap in practice, but the purpose is different: reuse versus smoothing.
+
+**Why do CPUs have three levels of cache instead of one big fast one?**
+Because fast memory is expensive and takes up physical space on the chip. A cache as large as L3 but as fast as L1 is not physically possible at a reasonable cost. The hierarchy is a compromise: a tiny, extremely fast layer for what you need right now, backed by progressively larger and slower layers.
+
+**What is a cache miss, and why does it matter?**
+A cache miss is when the data you need is not in the cache and must be fetched from the slower level below. Misses are expensive — a miss all the way to main memory costs hundreds of cycles, and a miss to disk or network costs millions. Performance work is largely the work of reducing misses.
+
+**Can caching cause security problems?**
+Yes. A shared cache can leak data between users if responses are cached without considering who asked — a classic bug is caching a logged-in page and serving it to a stranger. That is why responses containing personal data must carry `Cache-Control: private, no-store`, and why CDNs must be configured to vary the cache by the right request headers.
+
+## The bottom line
+
+Caching is the single most effective performance trick in computing, and it works because of a simple observation about how programs and people behave: we reuse things. The same idea, applied at different scales, gives us CPU caches that hide the memory wall, browser caches that make repeat visits instant, and CDNs that put the whole web a few milliseconds away from everyone on Earth.
+
+Every cache is a bet that the future will resemble the recent past, and every cache pays for that bet with complexity: eviction policies, expiry times, and the eternal problem of invalidation. The systems that feel fastest are not the ones with the biggest caches, but the ones whose caching matches how their data actually changes. Keep what is reused, throw away what is not, and never serve a stale copy of something that matters. Get those three things right, and everything feels instant.

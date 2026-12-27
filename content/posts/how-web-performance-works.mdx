@@ -1,0 +1,153 @@
+import { Callout } from '@/components/Callout';
+
+A page that loads in one second feels instant. The same page at five seconds feels broken — and most visitors will not wait to find out whether it gets better. Web performance is the study of everything that happens between a tap on a link and a page that responds, and the surprising truth is that most of the delay is not the network at all. It is the browser doing too much work, in the wrong order, with files it did not need.
+
+This guide explains how web performance actually works: what the browser does from the first byte to the first paint, how the Core Web Vitals measure what users really feel, where the time goes on a typical slow page, and the practical techniques that make pages fast — from shrinking files and caching to the rendering tricks that keep a page smooth after it loads.
+
+<Callout title="The short version" tone="green">
+A fast page is not one lucky optimization; it is a chain of small wins. The browser fetches HTML, parses it, discovers CSS and JavaScript, builds the page, and paints it — and every step can stall the next one. Measure what users feel with the Core Web Vitals (how fast content appears, how quickly the page responds to input, and how much it shifts around while loading), then attack the biggest delay first: usually render-blocking resources, oversized images, or JavaScript that runs before the user needs it.
+</Callout>
+
+## The journey of a page load
+
+Every page load is a relay race. The browser asks the server for the HTML document, the server answers, and then the browser reads that HTML and discovers it needs more things: stylesheets, scripts, images, fonts. Each of those is another request, and the page cannot finish until the critical ones arrive.
+
+The timeline looks roughly like this:
+
+1. **DNS lookup** — the browser turns the domain name into an IP address. Usually a few milliseconds if cached, longer on a first visit.
+2. **TCP connection and TLS handshake** — the browser opens a connection and negotiates encryption. On a fast network this is tens of milliseconds; on a slow mobile connection it can be hundreds.
+3. **Time to first byte (TTFB)** — the server receives the request, does its work, and starts sending the HTML. A slow database query or an overloaded server shows up here.
+4. **HTML download and parsing** — the browser reads the HTML as it arrives and starts building the document object model, the DOM tree that represents the page.
+5. **Discovering resources** — as the parser meets `<link>`, `<script>`, and `<img>` tags, it queues downloads. Modern browsers use a preload scanner that reads ahead in the HTML to discover resources before the main parser reaches them.
+6. **CSS and the render tree** — the browser cannot paint anything until it has the CSS, because it needs to know how everything should look. CSS is render-blocking by design.
+7. **JavaScript execution** — classic scripts block parsing until they download and run. A slow script delays everything after it.
+8. **First paint and beyond** — the browser paints the first pixels, then keeps loading images, fonts, and deferred scripts until the page is complete and interactive.
+
+The crucial insight is that these steps are mostly sequential for the critical path. The browser cannot paint before it has the CSS. It cannot run the script that builds the page before the script downloads. Every millisecond spent on one step delays all the steps after it — which is why a single slow resource, like a 2 MB hero image or a third-party script that takes a second to respond, can wreck an otherwise fast page.
+
+## The critical rendering path
+
+Performance engineers talk about the **critical rendering path**: the minimum sequence of steps the browser must complete before the user sees anything useful. Everything not on that path can be deferred; everything on it should be as small and as fast as possible.
+
+The path has five stages:
+
+| Stage | What happens | What slows it down |
+| --- | --- | --- |
+| DOM construction | The browser parses HTML into a tree of elements | Huge HTML documents, deeply nested markup |
+| CSSOM construction | The browser parses CSS into a tree of style rules | Large stylesheets, unused CSS, slow servers |
+| Render tree | DOM and CSSOM combine into a tree of visible elements | Complex selectors, layout-triggering styles |
+| Layout | The browser calculates the exact position and size of every element | Forced reflows, huge DOMs, animating layout properties |
+| Paint | Pixels are drawn to the screen | Expensive effects, large images, repainting big areas |
+
+Notice what is missing from this list: JavaScript and images. JavaScript is not part of the rendering path itself, but a classic `<script>` tag blocks the parser, so it inserts itself into the path whether you want it or not. Images are not render-blocking either — the browser can paint the page and fill images in later — but an image with no declared dimensions causes the layout to shift when it finally arrives, which is a different kind of damage.
+
+The practical rule follows directly: keep the critical path short. Ship less CSS, and only the CSS the first screen needs. Defer scripts that are not needed for the first paint. Give images their dimensions up front. Every byte that is not on the critical path is a byte that cannot slow down the first paint.
+
+## Core Web Vitals: measuring what users feel
+
+For years, performance was measured with numbers that developers cared about but users never noticed — total load time, number of requests, page weight. Google's Core Web Vitals flipped that around: they measure what a real person actually experiences, collected from real browsers in the field.
+
+There are three of them:
+
+- **Largest Contentful Paint (LCP)** — how long until the biggest visible piece of content appears. Usually the hero image or the main heading. A good LCP is under 2.5 seconds; over 4 seconds is poor. LCP is mostly determined by server response time, render-blocking resources, and how big the largest element is.
+- **Interaction to Next Paint (INP)** — how quickly the page responds when the user taps, clicks, or types. It measures the worst interaction latency across the page's life, not just the first one. A good INP is under 200 milliseconds; over 500 is poor. Long JavaScript tasks are the usual cause: if the main thread is busy for 300 milliseconds, the user's tap waits.
+- **Cumulative Layout Shift (CLS)** — how much the page's visible content jumps around while loading. A good CLS is under 0.1; over 0.25 is poor. Images without dimensions, web fonts that swap in late, and ads or banners injected above content are the classic causes.
+
+These three numbers complement each other. A page can have a fast LCP and still feel terrible if every tap takes half a second to register, or if the text jumps down just as the user starts reading. And because the vitals are measured in real browsers — the field data Google calls CrUX — they reflect real networks, real devices, and real conditions, not a developer's fast laptop on office Wi-Fi.
+
+The lab tools developers use every day, like Lighthouse and PageSpeed Insights, simulate a slow mobile device and estimate the same metrics. Lab numbers are useful for debugging, but field data is the truth: if your users are mostly on budget phones with weak connections, your lab score on a desktop machine will flatter you.
+
+## Where the time actually goes
+
+When a page is slow, the cause is usually one of a handful of familiar suspects. Here is how they rank in practice, roughly in order of how often they are the main problem.
+
+**Render-blocking CSS and JavaScript.** The single most common cause of a slow first paint. A page that loads a 300 KB stylesheet and five scripts in the `<head>` cannot paint anything until all of them arrive and run — even if most of that CSS styles a footer the user will not see for a minute. The fix is to split CSS into critical and non-critical parts, inline the critical CSS, load the rest asynchronously, and mark scripts with `defer` or `async` so they do not block parsing.
+
+**Oversized images.** Images are usually the heaviest part of a page by bytes, and most of those bytes are wasted: a 4,000-pixel photograph displayed at 400 pixels wide, a PNG used where a compressed JPEG or WebP would do, a carousel loading ten images when only one is visible. Modern image formats like WebP and AVIF can cut file sizes by a third or more at the same visual quality, and responsive images — the `srcset` attribute — let the browser download only the size it actually needs.
+
+**Too much JavaScript.** JavaScript is expensive in a way that surprises people: the browser must download it, parse it, compile it, and then execute it, all on the main thread. A megabyte of JavaScript can take a budget phone several seconds just to parse. Frameworks, analytics, chat widgets, and ad scripts add up fast. The fix is to ship less: code-split so each page loads only the code it uses, remove unused libraries, and defer anything that is not needed for the first interaction.
+
+**Slow server responses.** If the server takes a second to answer, no amount of front-end optimization can save the first paint. Common causes are uncached database queries, slow APIs, and servers located far from the user. Caching — at the CDN, at the server, and in the browser — is the usual answer, along with keeping the server close to the audience.
+
+**Third-party scripts.** Analytics, ads, social widgets, and chat tools are the silent killers of performance. Each one is a separate download from a separate server, and a slow third-party can hold up the whole page. The discipline is to audit them regularly, load them after the page is interactive, and drop any that are not earning their keep.
+
+## Caching: the fastest request is the one you never make
+
+Caching is the most powerful performance technique, and the simplest to understand: if the browser already has a file, it does not need to download it again. A returning visitor with a warm cache can load a page almost instantly, because the heavy files — the framework bundle, the fonts, the logo — are already on the device.
+
+There are three layers of cache that matter:
+
+- **Browser cache.** The server tells the browser how long a file is good for with a `Cache-Control` header. A file with `max-age=31536000` (one year) and a content-hashed filename, like `app.a3f9c2.js`, can be cached forever — when the file changes, its name changes, so the browser fetches the new one. HTML itself is usually cached briefly or not at all, so the browser always checks for the newest version of the page shell.
+- **CDN cache.** A content delivery network keeps copies of your files on servers around the world, so a user in Tokyo downloads from Tokyo instead of from a server in Virginia. For static files this is straightforward; for dynamic pages, the CDN can cache the HTML too, at least for anonymous visitors.
+- **Service worker cache.** A service worker, a script the browser runs in the background, can intercept requests and serve files from a local cache — even when the user is offline. It is the most powerful caching layer, and also the easiest to get wrong: a stale service worker can serve an old version of the site for days.
+
+```http
+Cache-Control: public, max-age=31536000, immutable
+```
+
+That single header, on a file with a hashed name, is worth more than most optimization frameworks. It says: this file will never change, keep it for a year, and never even ask the server whether it changed. The trick is to apply it only to files whose names change when their contents change — never to HTML, whose URL stays the same while its contents evolve.
+
+## Images, fonts, and the layout shift problem
+
+Images and fonts cause a specific kind of slowness that numbers like LCP do not fully capture: the page that looks ready, then jumps. You start reading, the text slides down half a screen, and you lose your place. That is layout shift, and it is one of the most irritating experiences on the web.
+
+The fix for images is embarrassingly simple: always declare width and height, or use CSS `aspect-ratio`, so the browser reserves the right amount of space before the image arrives. When the image finally downloads, it fills the reserved box instead of pushing everything else down. Lazy loading — the `loading="lazy"` attribute — keeps off-screen images from competing with the ones the user can actually see.
+
+Fonts are trickier. A web font can take a second to download, and during that second the browser has two bad choices: show nothing where the text should be (a flash of invisible text), or show the text in a fallback font and swap it later (a flash of unstyled text, with a visible jump as the metrics change). The modern compromise is `font-display: swap` combined with a fallback font whose metrics are tuned to match the web font, plus preloading the font file so it arrives as early as possible. Subsetting — shipping only the characters the page actually uses — can shrink a font file by 80 percent or more.
+
+## JavaScript: the main thread is a single lane
+
+Everything the user feels — taps, scrolls, typing — runs through the browser's main thread, and JavaScript shares that thread. If a script runs for 300 milliseconds, the page cannot respond to anything for 300 milliseconds. On a fast desktop this rarely matters; on a budget phone, a single long task can make a page feel frozen.
+
+The techniques for keeping the main thread free are well known, and they all amount to the same idea: do less work, later, in smaller pieces.
+
+- **Code splitting.** Load only the JavaScript the current page needs. A route-based split means the checkout page never downloads the code for the settings page.
+- **Defer and async.** `defer` runs a script after the HTML is parsed, in order; `async` runs it as soon as it downloads. Either one keeps a script from blocking the first paint.
+- **Break up long tasks.** A function that processes ten thousand rows can yield to the browser every hundred rows, using `setTimeout` or the newer `scheduler.yield()`, so the page stays responsive.
+- **Move work off the main thread.** Web Workers run JavaScript on a background thread — ideal for heavy computation like parsing or image processing. The main thread stays free to respond to the user.
+- **Hydration, carefully.** Frameworks that render on the server then attach interactivity in the browser can make a page look ready before it is interactive. Partial hydration — making only the interactive islands live, and the rest static — keeps the cost down.
+
+A useful rule of thumb: if a script is not needed for the first screen or the first interaction, it should not be in the first download. Analytics, chat widgets, and social buttons can almost always wait until after the page is interactive.
+
+## The network: protocols, compression, and the last mile
+
+Not all of the delay is in the browser. The network itself — and how the page uses it — matters enormously, especially on mobile connections where latency is high and bandwidth is shared.
+
+**HTTP/2 and HTTP/3.** Modern protocols multiplex many files over a single connection, so the browser no longer needs to open six parallel connections per site. HTTP/3, running on QUIC over UDP, removes the head-of-line blocking that could stall an entire HTTP/2 connection on one lost packet, and it can resume a session after switching networks without a new handshake.
+
+**Compression.** Text compresses astonishingly well: Brotli, the modern compression algorithm, can shrink HTML, CSS, and JavaScript by 70 to 80 percent. Enabling it on the server is usually a one-line configuration change and is often the single biggest byte saving available. Images and videos are already compressed, so they do not benefit — but everything textual does.
+
+**Prefetching and preconnecting.** The browser can be told to do work before the user asks for it: `<link rel="preconnect">` opens a connection to a third-party domain early, so the TLS handshake is done by the time the resource is needed; `<link rel="preload">` fetches a critical font or stylesheet ahead of the parser; `<link rel="prefetch">` downloads the next page the user is likely to visit while the browser is idle. Used sparingly, these hints shave hundreds of milliseconds off the critical path. Used carelessly, they waste bandwidth on things the user never needs.
+
+**The last mile is the user's device.** A page that scores perfectly on a developer's laptop can crawl on a three-year-old phone with a throttled connection. Performance budgets — a hard limit like "no page ships more than 200 KB of JavaScript" or "LCP must stay under 2.5 seconds on a mid-range phone" — are how teams keep the fast laptop from lying to them. Test on real devices, on real networks, and the numbers stop being a surprise.
+
+## Measuring, budgeting, and keeping it fast
+
+Performance is not a one-time project; it is a habit. Pages get slower gradually, one dependency at a time, and without measurement nobody notices until users start leaving. The teams that stay fast do three things.
+
+First, they measure continuously. Real-user monitoring collects Core Web Vitals from actual visitors and shows which pages, devices, and countries are struggling. Synthetic monitoring — automated tests run on a schedule — catches regressions before they reach users. Both matter: field data shows the truth, lab data shows where to look.
+
+Second, they set budgets and enforce them. A performance budget is a line in the sand: the JavaScript bundle may not exceed a certain size, the page may not make more than a certain number of requests, LCP may not pass 2.5 seconds on the test device. Build tools can fail a deployment that breaks the budget, which is the only reliable way to stop a slow page from shipping.
+
+Third, they treat performance as a feature, not a chore. The fastest pages are fast because someone cared about the details: the image that was resized instead of shipped at full resolution, the script that was deferred instead of loaded eagerly, the font that was subset instead of shipped whole. None of these is hard. Together, they are the difference between a page that feels instant and a page that feels broken.
+
+## Frequently asked questions
+
+**How fast should a web page load?**
+Fast enough that the user never notices the loading. In practice, aim for the largest content to appear within 2.5 seconds on a typical mobile connection, for the page to respond to input within 200 milliseconds, and for content to stop shifting almost immediately. Those are Google's Core Web Vitals thresholds, and they are a good target for any site.
+
+**What is the single biggest performance win for most sites?**
+Shrinking and deferring what the browser has to load before the first paint. Usually that means smaller images in modern formats, less JavaScript, and CSS that only covers the first screen. If you can only do one thing, compress your images and serve them at the size they are actually displayed.
+
+**Does a CDN really make a difference?**
+Yes, mostly through latency rather than bandwidth. A CDN serves files from a server near the user, which cuts the round-trip time for every request. On a page with dozens of resources, saving 50 milliseconds per request adds up fast. It also absorbs traffic spikes, so the origin server stays responsive.
+
+**Why does my page score well in Lighthouse but feel slow in real life?**
+Lighthouse simulates a specific device and network. Your real users may be on slower phones, weaker connections, or in countries far from your server — or they may be loading the page while other apps compete for the same CPU. Field data from real users is the only way to know what they actually experience.
+
+**Is a single-page application slower than a traditional site?**
+It depends on how it is built. A single-page app can feel faster after the first load, because navigation does not reload the page — but the first load is often heavier, because the browser must download the framework and the app code before anything renders. Server rendering with partial hydration gives you the best of both: fast first paint, fast navigation.
+
+## The bottom line
+
+Web performance is not about a single trick. It is about respecting the chain: the server answers quickly, the browser receives a small HTML document, the critical CSS and JavaScript arrive promptly, images are the right size, and nothing blocks the main thread while the user is trying to interact. Measure what users feel, fix the biggest delay first, and guard the result with a budget — because a fast page is a feature users notice most when it disappears.

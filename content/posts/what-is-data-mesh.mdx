@@ -1,0 +1,175 @@
+import { Callout } from '@/components/Callout';
+
+Every large company eventually hits the same wall: data is everywhere, and nobody can find the data they need — or trust it when they find it. The analytics team maintains a central warehouse, teams file tickets to get a new table added, and by the time the ticket is answered the question has changed. Meanwhile, the teams that actually produce the data know it best, and they are the furthest from the people trying to use it.
+
+Data mesh is an answer to that wall. It is not a piece of software you can buy, and it is not a new database. It is an organizational design: treat data as a product, let the teams that own the data publish it themselves, give them a shared platform so they do not have to build the plumbing, and govern it all with rules that are enforced by machines, not by meetings.
+
+<Callout title="The short version" tone="green">
+Data mesh decentralizes data ownership: the team that creates the data owns it as a product, with a named owner, documentation, quality guarantees, and an address where others can find it. A self-serve platform gives every team the same tools for storage, pipelines, and discovery, and federated governance sets the rules — security, privacy, naming — once, enforced automatically. It trades one big bottleneck for many small owners, and it works best when the central team is the bottleneck.
+</Callout>
+
+## The problem data mesh was built to solve
+
+To understand data mesh, start with the architecture it replaces: the centralized data platform. In the classic setup, every team sends its data to one place — a data warehouse or a data lake — and one central data team is responsible for everything downstream: ingesting it, cleaning it, modelling it, and serving it to analysts and machine learning models.
+
+This works beautifully at first. One team, one pipeline, one source of truth. But as the company grows, the central team becomes a bottleneck. Every new dataset means a new ticket, a new conversation about schemas and semantics, and a new item in a queue that never empties. The central team knows the pipelines, but it does not know the data: it cannot tell whether a column named `status` means the same thing in the payments system and the shipping system, because that knowledge lives with the teams that built those systems.
+
+The symptoms are familiar to anyone who has worked in a large organization:
+
+- **Long lead times.** A simple question — "how many active subscribers do we have in Brazil?" — takes weeks, because the data must be requested, ingested, modelled, and validated by a team that is already overloaded.
+- **Low trust.** Analysts find three different tables that claim to answer the same question, with three different numbers. Nobody knows which one is right, so everyone builds their own copy, and the mess multiplies.
+- **Stale data.** By the time a dataset is cleaned and published, the business has moved on. The model built on last quarter's definition of a customer is quietly wrong.
+- **Shadow pipelines.** Frustrated teams build their own extracts, their own spreadsheets, their own dashboards — and the organization ends up with dozens of unofficial truths.
+
+Data mesh starts from the observation that the bottleneck is organizational, not technical. The data is already distributed — it is created by dozens of teams in dozens of systems. The architecture should match that reality instead of fighting it.
+
+## The four principles
+
+Data mesh, as described by Zhamak Dehghani, who introduced the idea in 2019, rests on four principles. They are often presented as a checklist, but they work as a system: each one depends on the others.
+
+### 1. Domain-oriented decentralized data ownership
+
+The team that creates the data owns it. The payments team owns payment data, the logistics team owns shipment data, the support team owns ticket data. Ownership means more than possession: it means responsibility for the data's quality, its documentation, and its availability to others.
+
+A domain is a bounded area of the business with its own language and its own experts. Domains already exist in the organization — they are the teams, the services, the departments. Data mesh simply says the data should follow the same boundaries as the code and the people who understand it.
+
+### 2. Data as a product
+
+Ownership alone is not enough. A team that dumps a raw database table onto a shared drive has not really made its data usable. Data mesh borrows the discipline of product management: a data product is data packaged for consumers, with everything a consumer needs to use it safely.
+
+A good data product has:
+
+- **A named owner** — a person, not a team inbox, who is accountable for it.
+- **Documentation** — what the data means, where it comes from, how fresh it is, and what its quirks are.
+- **A stable address** — a discoverable location where consumers can find it, and a versioned interface so changes do not break them silently.
+- **Quality guarantees** — stated service levels for freshness, completeness, and accuracy, measured and reported, not assumed.
+- **Consumability** — the data is in a format consumers can actually use, with access controls already applied.
+
+The shift is in the mindset. A pipeline is built for the producer's convenience; a product is built for the consumer's needs. That change in perspective — from "here is our database" to "here is what you can rely on" — is the heart of the idea.
+
+### 3. Self-serve data infrastructure as a platform
+
+If every domain team had to build its own storage, its own pipeline tooling, its own monitoring, and its own access control, decentralization would be chaos. So data mesh pairs ownership with a platform: a shared set of tools and services that any team can use without asking permission.
+
+The platform team — the successor to the old central data team — stops building pipelines and starts building the platform. It provides the building blocks: storage, ingestion, transformation frameworks, catalog and discovery, monitoring, access control, and deployment automation. Domain teams assemble those blocks into their own data products.
+
+This is the same pattern that made cloud infrastructure work. Nobody builds their own servers any more; they use a platform that provides servers on demand. The data platform does the same for data plumbing: it makes the hard parts easy and identical everywhere, so domain teams can focus on the data itself.
+
+### 4. Federated computational governance
+
+Decentralization without governance is anarchy. If every team invents its own naming, its own privacy rules, and its own quality standards, the mesh becomes a tangle. But governance by a central committee — the old model — recreates the bottleneck.
+
+Federated governance splits the difference. A small group representing the domains agrees on global rules: how data is classified, how personal data is handled, how datasets are named and described, what interoperability standards everyone follows. Those rules are then enforced computationally, by the platform itself: a pipeline that tries to publish a dataset containing unmasked personal data is rejected automatically; a dataset without documentation cannot be registered in the catalog.
+
+The word "computational" is doing the heavy lifting. Governance that depends on humans reading a policy document and remembering to follow it does not scale. Governance embedded in the platform — as code, as automated checks, as default settings — scales effortlessly, because it runs every time, for every dataset, without a meeting.
+
+## How the pieces fit together
+
+Here is what a data mesh looks like in practice, drawn as a table of who does what:
+
+| Responsibility | Who owns it | What it looks like |
+| --- | --- | --- |
+| Data product | Domain team | A versioned dataset with an owner, docs, and quality guarantees |
+| Platform | Platform team | Storage, pipelines, catalog, monitoring, access control as a service |
+| Global rules | Federated governance group | Standards for naming, privacy, classification, interoperability |
+| Consumption | Analysts, data scientists, applications | Discover products in the catalog, subscribe, build on top |
+
+The flow of a typical question shows why this matters. Suppose a marketing analyst wants to know which customers opened the app in the last week and then bought something. In the old world, she files a ticket with the central team, which must understand the app's event data and the payments data, build a pipeline, and deliver a table — weeks later. In a mesh, the app team already publishes an "app engagement" data product, and the payments team already publishes a "completed orders" product. The analyst finds both in the catalog, joins them herself, and has an answer the same day. The knowledge stayed where it was created; only the interface travelled.
+
+## Data products in detail
+
+The data product is the unit of the mesh, so it is worth understanding what a good one contains. Think of it as a small, well-run service — like a microservice, but for data.
+
+**Inputs and outputs.** A data product consumes data from operational systems — the application's database, an event stream, a third-party API — and produces one or more output datasets. The inputs are the messy reality; the outputs are the cleaned, documented, versioned product. The transformation between them is the domain team's expertise, encoded in code.
+
+**The interface.** Consumers should never need to know how the data is stored. They interact with the product through a stable interface: a table in the warehouse, an API, a stream. When the domain team changes its internal storage, the interface stays the same, and consumers are unaffected. Versioning the interface — and announcing breaking changes in advance — is part of the product discipline.
+
+**Quality as a feature.** A data product ships with measurable quality: freshness (how old is the newest row?), completeness (what fraction of expected rows arrived?), accuracy (do the totals reconcile with the source system?). These are monitored continuously, and breaches trigger alerts to the owner — just as a failing service triggers an alert to its on-call engineer.
+
+**Metadata.** Every product carries metadata: a description in plain language, the owner, the schema, the update frequency, the lineage (where the data came from), and the access policy. This metadata is what makes the catalog searchable, and the catalog is what makes the mesh usable. Without discovery, decentralization just hides the data in more places.
+
+```yaml
+# A data product, described as code
+name: completed-orders
+domain: payments
+owner: payments-data@example.com
+description: One row per completed order, with buyer, amount, and currency.
+slo:
+  freshness: 15m
+  completeness: 99.9%
+outputs:
+  - table: analytics.completed_orders
+    format: parquet
+    partitions: [date]
+access:
+  classification: internal
+  pii: none
+```
+
+That short declaration captures the product contract: who owns it, what it contains, how fresh it must be, and who may see it. The platform can read this file and enforce it — checking freshness, scanning for personal data, and publishing the entry in the catalog — without a human in the loop.
+
+## Data mesh vs. data warehouse vs. data lake vs. data lakehouse
+
+The mesh is often confused with the technologies it sits on top of. The distinction is simple: warehouses, lakes, and lakehouses are places where data lives; data mesh is a way of organizing who owns it and how it is shared.
+
+- **Data warehouse.** Centralized, structured, optimized for analytics. In a mesh, a warehouse is often still the place where data products are published — the storage layer does not disappear, the ownership does.
+- **Data lake.** Centralized raw storage, cheap and flexible, but famously prone to becoming a swamp of undocumented files. A mesh can use a lake as storage, but the product discipline — documentation, ownership, quality — is what keeps it from becoming a swamp.
+- **Data lakehouse.** A lake with warehouse-like features: transactions, schema enforcement, and fast queries on open formats. It is a popular storage layer for a mesh, because it lets domain teams publish products in a shared, queryable format without a separate warehouse.
+- **Data fabric.** A related idea that emphasizes automation and a unified metadata layer across distributed systems. Where mesh is an organizational design with a platform, fabric is often sold as a technology layer that stitches existing systems together. The two can coexist, but they solve different problems.
+
+The key point is that adopting data mesh does not mean throwing away the warehouse. Many organizations run a mesh on top of their existing warehouse or lakehouse: the storage stays central, while the ownership, the product discipline, and the governance become distributed.
+
+## When data mesh helps — and when it does not
+
+Data mesh is not a universal answer. It solves a specific problem — the central data team as a bottleneck in a large, complex organization — and it introduces its own costs. Knowing when it fits matters more than knowing how it works.
+
+**It helps when:**
+
+- The organization is large enough that one team cannot understand all the data. If three teams produce all the data, a central team can learn it; if fifty do, it cannot.
+- Data is a competitive advantage and many teams need it, so the queue for the central team is always full.
+- Domains are genuinely different — payments, logistics, and support really do speak different languages — so the knowledge cannot be centralized without loss.
+- The organization already has, or is willing to build, a capable platform team. Without the platform, decentralization means every domain reinvents the plumbing.
+
+**It does not help when:**
+
+- The organization is small. A central team of three can serve a company of a hundred; the mesh's overhead — product owners, governance, platform — would cost more than the bottleneck it removes.
+- The data is simple and stable. If the same ten reports answer every question, a warehouse and a small team are enough.
+- There is no appetite for the cultural change. Data mesh is mostly an organizational change dressed as an architecture. If domain teams will not accept ownership, or if leadership will not fund the platform, the mesh will exist only on slides.
+- The goal is a quick fix. A mesh takes quarters to build and years to mature. It is a strategy, not a tool.
+
+A common failure mode is adopting the vocabulary without the substance: renaming the warehouse's tables as "data products" and the central team as "the platform team," while nothing about ownership or workflow actually changes. The test is simple: can a domain team publish a new dataset without asking a central team for permission? If the answer is no, it is not a mesh.
+
+## The hard parts nobody puts on the slide
+
+Every architecture has a shadow side, and data mesh has several that are worth naming honestly.
+
+**Duplication.** When every domain owns its data, the same concept gets modelled twice. The payments team and the subscriptions team may both publish a notion of "customer," with subtly different definitions. The mesh answer is shared standards and a canonical model for the most common entities — but agreeing on those standards is political work, and it never fully ends.
+
+**Discoverability.** A mesh with a thousand data products is useless if nobody can find the right one. The catalog must be excellent — searchable, well-described, with usage signals like "this dataset is used by forty teams" — or consumers will rebuild what already exists. Discovery is a product in itself, and it needs an owner.
+
+**Skills.** Domain teams are staffed with software engineers, not data engineers. Asking them to own data products means asking them to learn pipeline tooling, quality monitoring, and data modelling. The platform must make those skills as light as possible — templates, sensible defaults, and guardrails — or the teams will quietly refuse.
+
+**Incentives.** A domain team's performance is measured on its own product, not on the quality of the data it publishes. Without explicit incentives — and without the product owner role being a real, recognized job — data products become the work nobody has time for. Leadership has to treat data products as first-class work, or they will be treated as a chore.
+
+**Migration.** Nobody starts with a mesh. Every organization has an existing warehouse, existing pipelines, and existing consumers. The transition is gradual: pick one or two domains with strong ownership and painful bottlenecks, let them publish real products on the platform, and let the results recruit the next domains. A big-bang rewrite is how meshes die.
+
+## Frequently asked questions
+
+**Is data mesh a product I can buy?**
+No. It is an architectural and organizational approach. Vendors sell platforms, catalogs, and governance tools that help you build a mesh, but the mesh itself is a set of decisions about ownership, products, and governance. Buying a tool without making those decisions is the most common way to fail at it.
+
+**How is data mesh different from just giving every team its own database?**
+Ownership without product discipline is just fragmentation. The difference is the contract: a data product has an owner, documentation, quality guarantees, and a discoverable address. A raw database shared by a connection string has none of those, and consumers cannot rely on it.
+
+**Does the central data team disappear?**
+No — it changes jobs. The central team becomes the platform team, building the tools every domain uses, and the governance group, setting the rules. It stops being the bottleneck for every dataset and starts being the enabler for every domain. That is usually a smaller team doing higher-leverage work.
+
+**What is the relationship between data mesh and data governance?**
+Governance is one of the four principles, and it is the one that most often gets skipped. In a mesh, governance is federated — domains agree on global rules together — and computational — the rules are enforced by the platform, not by a committee reviewing tickets. Without it, decentralization becomes chaos.
+
+**Can a small company use data mesh?**
+It can borrow the ideas — treat data as a product, document it, give it an owner — without adopting the full architecture. The full mesh pays off when the central team is the bottleneck, which usually means a large organization with many domains. Small teams should take the product discipline and skip the rest.
+
+## The bottom line
+
+Data mesh is a response to a real failure: the central data team that knows the pipelines but not the data, and the queue of unanswered questions that grows behind it. Its answer is to move ownership to the people who understand the data, package that data as a product with a real contract, give every team the same platform so they do not rebuild the plumbing, and govern it with rules enforced by machines. It is expensive, it is slow to build, and it only pays off at scale — but for organizations where data is the bottleneck, it is the architecture that matches how the data actually lives.

@@ -1,0 +1,171 @@
+import { Callout } from '@/components/Callout';
+
+Every software team has a story like this one. A developer finishes a feature, merges it into the shared codebase, and the whole application breaks. Not because the feature was bad, but because it was written against a version of the code that no longer exists. Meanwhile, three other developers have been working for weeks on their own branches, and none of their work fits together either. The team stops building features and starts a long, painful ritual called "integration" — days of untangling conflicts, fixing broken builds, and discovering bugs that were introduced weeks ago and are now almost impossible to trace. The release slips. Everyone is miserable.
+
+Continuous integration, usually shortened to CI, is the practice that kills this ritual. The idea is almost embarrassingly simple: instead of integrating rarely and painfully, integrate constantly and painlessly. Every developer merges their work into the shared codebase at least once a day, and every merge triggers an automated build and test run that tells the team within minutes whether anything broke. Problems are found while the code is still fresh in the author's mind, when they are small and cheap to fix. Integration stops being an event and becomes a background habit.
+
+This post explains how continuous integration actually works: the pipeline that runs on every commit, the test pyramid that decides what gets checked, the disciplines that make it work — small commits, trunk-based development, fast feedback — and the failure modes that turn a CI system into expensive decoration. It is not really a story about tools. It is a story about a team deciding that finding out about problems late is the most expensive mistake in software.
+
+<Callout title="The short version" tone="green">
+Continuous integration means developers merge their work into the shared codebase frequently — at least daily — and every merge triggers an automated pipeline that builds the code and runs the tests. If the pipeline goes red, the team fixes it before writing anything new. The payoff is that bugs are found within minutes of being introduced, when they are cheap and obvious, instead of weeks later during a dreaded integration phase. CI only works with small commits, a fast pipeline, and a team rule that a broken build is everyone's top priority.
+</Callout>
+
+## The old way: integration hell
+
+To understand why CI matters, it helps to remember what software development looked like before it. The dominant pattern was the long-lived feature branch: a developer would copy the codebase, work in isolation for days or weeks, and then attempt to merge everything back at once. If several developers did this at the same time, the merge became a collision of weeks of independent decisions — renamed functions, changed interfaces, conflicting assumptions about how a feature should work.
+
+The merge itself was only the start. Once the code was combined, it had to be built, and the build usually failed. Then it had to be tested, and the tests usually failed too. And because the changes were weeks old, nobody remembered exactly what they had done or why. Debugging a failure meant reconstructing the thinking of several people across several weeks. Teams responded by scheduling "integration phases" and "code freezes" — periods where nobody was allowed to write new code while the team untangled the last batch. Features waited. Releases slipped. And the moment the freeze lifted, the cycle started again.
+
+The insight behind CI is that the pain of integration grows with the size of the integration. Merge a day's work and the conflicts are small, the failures are fresh, and the fix is obvious. Merge a month's work and the conflicts are enormous, the failures are mysterious, and the fix is a project of its own. So the discipline is to keep integrations small by doing them constantly. The automation exists to make constant integration cheap: a machine does the building and testing, so humans do not have to.
+
+## What a CI pipeline actually does
+
+A CI pipeline is an automated sequence of steps that runs every time code is pushed to the shared repository. It is usually defined as a configuration file in the repository itself, and it runs on a CI server — a machine, or a fleet of machines, whose only job is to run pipelines. The exact steps vary, but the shape is almost always the same.
+
+**Step 1: check out the code.** The CI server takes a clean copy of the repository at the new commit. Clean matters: the build must work from a fresh copy, not from whatever happened to be lying around on a developer's laptop.
+
+**Step 2: install dependencies.** The pipeline installs the libraries and tools the project needs, ideally with locked versions so the build is reproducible. If dependency installation is slow, it is cached — but the cache is a convenience, not a crutch, and the pipeline must still work if it is empty.
+
+**Step 3: build.** The code is compiled, bundled, or packaged, exactly as it would be for release. If the build fails, the pipeline stops immediately and reports the failure. There is no point running tests on code that does not build.
+
+**Step 4: static checks.** Linters check the code style and catch common mistakes; type checkers verify that the code is internally consistent; security scanners look for known vulnerable dependencies. These checks are fast, and they catch a surprising share of problems before a single test runs.
+
+**Step 5: tests.** The test suite runs — unit tests, integration tests, and whatever else the team has written. The pipeline reports which tests passed and which failed, and the whole run is timed. A test suite that takes an hour is a test suite developers will learn to ignore, so keeping it fast is part of the job.
+
+**Step 6: report.** The pipeline posts its result back to the team: a green check or a red cross on the commit, a message in the team's chat, and a detailed log for anyone who needs to investigate. The result is attached to the commit itself, so there is never any doubt about which change broke what.
+
+| Stage | What it does | If it fails |
+| --- | --- | --- |
+| Checkout | Takes a clean copy of the code | The pipeline cannot start |
+| Install | Installs locked dependencies | The environment is broken |
+| Build | Compiles or bundles the code | Stop immediately, report to the author |
+| Static checks | Lint, types, security scan | Stop, fix the code, push again |
+| Tests | Runs the automated test suite | Stop, the change is not safe to merge |
+| Report | Posts the result on the commit | Nobody knows — which is why reporting is a stage |
+
+A typical pipeline configuration looks like this:
+
+```yaml
+# .github/workflows/ci.yml — a minimal CI pipeline
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Test
+        run: npm test
+      - name: Build
+        run: npm run build
+```
+
+This file is short, and that is the point. The pipeline does the same thing every time, in the same order, on a clean machine. A developer can read it in thirty seconds and know exactly what will happen to their code after they push. When the pipeline fails, the failure is attached to a specific commit by a specific person, minutes after it was written — not discovered by someone else three weeks later.
+
+## The test pyramid: what to check, and how much
+
+A pipeline is only as good as its tests, and the most common mistake teams make is testing at the wrong level. The test pyramid is the standard guide: a wide base of fast, cheap unit tests, a smaller layer of integration tests, and a thin cap of slow, expensive end-to-end tests.
+
+**Unit tests** check a single function or module in isolation, with its dependencies replaced by fakes. They are fast — milliseconds each — and they are precise: when one fails, it points at exactly the broken piece. A healthy codebase has hundreds or thousands of them, and they run on every commit.
+
+**Integration tests** check that real pieces work together: the application talking to a real database, an API calling another service, a file being written and read back. They are slower and less precise, but they catch the problems unit tests cannot — the wrong configuration, the mismatched interface, the assumption that was true in isolation and false in combination.
+
+**End-to-end tests** drive the whole application the way a user would: open the app, click through a flow, check the result. They are the most realistic and the slowest, and the most fragile — a small change in the interface can break them for reasons that have nothing to do with the feature. Teams keep them few and focused on the critical paths: can a user sign up, pay, and get what they paid for?
+
+| Layer | What it tests | Speed | How many |
+| --- | --- | --- | --- |
+| Unit tests | One function or module, in isolation | Milliseconds | Hundreds to thousands |
+| Integration tests | Real pieces working together | Seconds | Tens to hundreds |
+| End-to-end tests | The whole app, as a user would use it | Minutes | A handful, on critical paths |
+
+The pyramid shape matters because the cost of a test grows as you climb it. An inverted pyramid — a few unit tests and a mountain of end-to-end tests — produces a pipeline that is slow, flaky, and feared. Developers stop trusting it, then stop running it, and the team is back to integration hell with extra steps. The rule of thumb is simple: test at the lowest level that can catch the bug, and reserve the slow tests for the things only the slow tests can see.
+
+## Small commits and trunk-based development
+
+CI is a technical practice, but it only works as a social one. The pipeline can build and test whatever it is given; the team has to give it small, frequent changes. Two disciplines make that possible.
+
+**Small commits.** A commit should be one logical change, small enough to review in a few minutes and to revert without pain. A thousand-line commit that rewrites three features is not a commit, it is a surprise. Small commits make failures easy to find — the pipeline fails on a specific small change, and the author knows exactly what they did — and easy to fix, because reverting a small change is safe. Developers who commit in small steps also merge in small steps, which is the whole point.
+
+**Trunk-based development.** Instead of long-lived feature branches, developers work on short-lived branches — hours or a day at most — or directly on the main branch, called the trunk. Features that are not ready are hidden behind feature flags: switches in the code that turn new behaviour on or off at runtime. The trunk is always in a releasable state, because nothing unready is ever visible in it. This removes the entire category of merge conflict that comes from branches drifting apart for weeks. It also removes the temptation to treat a branch as a private workspace where quality does not matter yet.
+
+These two disciplines are the hard part of CI, because they ask developers to change how they work. It feels safer to keep a feature private until it is perfect; it feels faster to write a thousand lines and commit once. Both feelings are wrong, and the evidence is the integration pain they produce. CI teams learn the opposite instinct: merge early, merge often, and let the pipeline tell you what is wrong while you still remember writing it.
+
+## CI, CD, and continuous deployment: three different promises
+
+CI is often mentioned alongside two related terms, and they are worth separating, because they promise different things.
+
+**Continuous integration** is the promise that the code in the shared repository always builds and passes its tests. It says nothing about releasing anything. A team can have excellent CI and still release once a quarter.
+
+**Continuous delivery** adds the promise that the code is always in a state that *could* be released. The pipeline does not just build and test; it also produces a release artefact — a packaged application, a container image — that has been verified and is ready to ship. Releasing is still a human decision, a button someone presses, but pressing it is safe and boring, because everything up to that point is automated.
+
+**Continuous deployment** removes the human entirely: every change that passes the pipeline goes straight to production, automatically. This is the most demanding of the three, because it requires the pipeline to be trustworthy enough that no human needs to check its work. Teams that deploy continuously invest heavily in automated testing, monitoring, and the ability to roll back instantly, because the pipeline is the only gate between a developer's keyboard and the users.
+
+| Practice | Promise | Who releases |
+| --- | --- | --- |
+| Continuous integration | The code always builds and passes tests | Nobody yet |
+| Continuous delivery | The code is always ready to release | A human, pressing a button |
+| Continuous deployment | Every passing change is released | Nobody — the pipeline does it |
+
+Most teams should start with CI, get it working well, and only then ask whether delivery or deployment is worth the investment. CI is the foundation; the other two are built on top of it, and they fail without it.
+
+## Why CI pipelines go wrong
+
+CI is a simple idea, and it still goes wrong in predictable ways. The failure modes are worth knowing, because every team will meet at least one of them.
+
+**The pipeline is too slow.** A pipeline that takes an hour teaches developers to push and go home, or to batch their work into bigger commits to avoid waiting. Both defeat the purpose. The fixes are the boring kind: cache dependencies, run tests in parallel, split the suite so the fast checks run first and the slow ones run later, and delete tests that no longer earn their time. A common target is under ten minutes for the full pipeline, and under a minute for the checks that gate a merge.
+
+**The pipeline is flaky.** A test that fails randomly — a timing issue, a shared resource, a test that depends on the order it runs in — is worse than no test at all, because it teaches the team to ignore failures. The first time a developer says "just re-run it, it usually passes", the pipeline has lost its authority. Flaky tests should be quarantined and fixed or deleted, not tolerated. A pipeline that cries wolf will be ignored when the wolf actually arrives.
+
+**The red build is nobody's problem.** CI only works if a broken build is the team's top priority. If developers keep writing new code on top of a red build, the failures pile up and nobody knows which change caused which failure. The rule in healthy teams is simple: when the build goes red, stop and fix it before doing anything else. Some teams make this literal, with a rule that the person who broke the build owns the fix, and the rest of the team helps.
+
+**The tests check the wrong things.** A suite full of tests that assert trivial details — the exact wording of an error message, the internal structure of a component — breaks every time the code is legitimately changed, and tells the team nothing about whether the software works. Tests should check behaviour, not implementation: given this input, does the system do the right thing? The tests that survive are the ones that would have caught a real bug.
+
+**CI is decoration.** The most insidious failure: the pipeline exists, it runs, and nobody looks at it. Merges happen without waiting for green, failures are waved through, and the team congratulates itself for having CI while working exactly as it did before. CI is a practice, not a tool. A pipeline that nobody trusts is worse than no pipeline, because it gives the illusion of safety without any of it.
+
+## A worked example: the team that stopped fearing Fridays
+
+Consider a team of eight developers building a web application. For years they worked in the old way: two-week feature branches, a Friday merge, and a weekend of fixing whatever broke. Releases were monthly, and every release was an event that required a war room and a rollback plan. Nobody wanted to be the person who merged last.
+
+They adopted CI in stages. First, they set up a pipeline that built the code and ran the existing tests on every push. It was slow — forty minutes — and the tests were flaky, so they spent two weeks fixing the worst offenders and parallelising the suite until it ran in eight minutes. Then they made a rule: no merge without a green pipeline, and a red build is everyone's first priority. The first week was painful. Developers who were used to committing a week's work at once had to learn to commit daily, in small pieces. Code reviews got smaller and faster, because there was less to review at once.
+
+The turning point came about a month in. A developer pushed a change that broke a payment flow, and the pipeline caught it in six minutes — while the developer was still at their desk, still thinking about the code. The fix took ten minutes. Under the old system, that bug would have been found during the Friday merge, or worse, in production, and the fix would have taken a day. The team started to trust the pipeline, and trust changed the culture: developers merged more often, because merging was no longer scary, and because merging was no longer scary, merges got smaller, and because merges got smaller, they broke less often. The feedback loop ran in the right direction for once.
+
+Six months later, the team releases several times a week, and nobody can remember the last war room. The pipeline is not the reason the team is good — the team is good because it built the habits the pipeline rewards. But the pipeline is what made those habits possible, by making the cost of doing the right thing smaller than the cost of doing the wrong thing.
+
+## Frequently asked questions
+
+**Is CI just a tool I install?**
+No. CI is a practice supported by tools. Installing a CI server without changing how the team commits, merges, and responds to failures produces a pipeline that runs and is ignored. The tools are the easy part; the discipline — small commits, fast feedback, fixing red builds first — is the work.
+
+**How often should developers commit?**
+At least once a day, and ideally several times a day. The rule is not really about time; it is about size. A commit should be small enough to review quickly and revert safely. If a developer has not committed by the end of the day, the change is probably too big.
+
+**What if my tests are slow?**
+Speed up the pipeline before adding more tests. Split the suite: fast checks first, slow checks later. Run tests in parallel. Cache dependencies. Delete tests that no longer catch real bugs. And remember that a slow pipeline is not a minor annoyance — it is a direct cause of bigger commits and less frequent merging, which is the problem CI exists to solve.
+
+**Can a solo developer benefit from CI?**
+Yes. A solo developer gets the same benefits — a clean build on a clean machine, tests that run on every push, a record of exactly which commit broke what — without the team coordination. It is also the cheapest way to learn the practice before a team depends on it.
+
+**Does CI replace manual testing?**
+No. Automated tests check what the team thought to check. Exploratory testing by a human — clicking around, trying the strange inputs, noticing that something feels wrong — finds the problems nobody predicted. CI makes manual testing more valuable, not less, because it removes the routine checks and leaves humans free to do the thinking.
+
+**What is the difference between CI and a pre-commit hook?**
+A pre-commit hook runs checks on a developer's own machine before a commit is made. It is useful, but it is not CI: it runs in an uncontrolled environment, it can be skipped, and it cannot be trusted as the team's source of truth. CI runs on a clean machine the team controls, on every push, and its result is visible to everyone. Use both, but do not confuse them.
+
+## The bottom line
+
+Continuous integration is a bet on a simple idea: finding out about a problem early is always cheaper than finding out about it late. A bug found six minutes after it was written is a ten-minute fix. The same bug found six weeks later is a day of detective work, a broken release, and a team that has learned to fear merging.
+
+The machinery is not complicated — a pipeline that builds and tests every commit, a test suite shaped like a pyramid, a team that commits small and merges often. The difficulty is cultural: it asks developers to give up the comfort of working in private until something is perfect, and to accept the small, constant friction of a pipeline that says no. Teams that make that trade discover something surprising: the friction disappears, and what is left is the confidence to change the code whenever it needs changing. That confidence — not the tooling — is what continuous integration is really for.

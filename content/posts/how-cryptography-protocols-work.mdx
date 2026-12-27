@@ -1,0 +1,156 @@
+import { Callout } from '@/components/Callout';
+
+Every time you log in to your bank, push code to a server, or open a website with a little padlock in the address bar, a cryptographic protocol is doing invisible work on your behalf. Not just one algorithm, but a choreographed conversation between two computers that have never met — a conversation that has to answer three hard questions in a fraction of a second: who are you really, can anyone else read this, and has anyone tampered with it along the way?
+
+That conversation is what this post is about. A cipher on its own is just maths. A protocol is the set of rules that turns that maths into something you can actually trust: who speaks first, what each side proves, how keys are agreed without ever being sent across the wire, and what happens when something goes wrong. The two protocols that matter most in everyday computing are TLS, which secures the web, and SSH, which secures remote servers. They solve similar problems in different ways, and understanding both will change how you think about the padlock icon forever.
+
+<Callout title="The short version" tone="green">
+A cryptographic protocol is a scripted handshake: two strangers agree on secret keys, prove who they are, and then encrypt everything that follows. TLS does this for the web — your browser checks the server's certificate, they negotiate a session key using public-key cryptography, and then switch to fast symmetric encryption. SSH does it for servers — the client checks the server's host key, authenticates with a key pair instead of a password, and opens an encrypted channel for shells and file transfers. The ciphers are the ingredients; the protocol is the recipe that makes them safe to use.
+</Callout>
+
+## Why a cipher alone is not enough
+
+Imagine you invent a perfect lock. It cannot be picked, it cannot be cut, and no one can guess its combination. Now imagine you need to send that lock to a stranger on the other side of the world, along with the combination, through a postal service run by people you do not trust. The lock is useless until the combination arrives safely — and the combination cannot arrive safely without a lock. This is the key distribution problem, and it is the central problem of cryptography.
+
+Symmetric encryption — one shared secret key that both encrypts and decrypts — is fast and strong. AES, the standard symmetric cipher, can encrypt gigabytes per second on modern hardware. But it has a fatal logistical flaw: both sides need the same key before they can talk, and there is no safe way to send it. Asymmetric encryption solves the distribution problem with a key pair: a public key anyone can use to encrypt, and a private key only its owner holds. But asymmetric encryption is slow — thousands of times slower than symmetric encryption — and it cannot protect large amounts of data practically.
+
+The elegant answer, used by every real protocol, is hybrid encryption: use slow asymmetric cryptography once, at the start, to agree on a fast symmetric session key, then use symmetric encryption for everything else. The protocol is the careful sequence of steps that makes this handoff safe — because a careless handoff is where real attacks happen. An attacker does not need to break AES. They just need to trick you into agreeing a key with them instead of with the real server, or into using a weaker cipher than you thought you were using.
+
+That is why protocols matter more than ciphers. AES has never been broken in practice. Protocols, on the other hand, have been broken repeatedly — not because the maths failed, but because the conversation around the maths had a flaw: a missing check, an ambiguous message, a fallback to an older version that nobody noticed.
+
+## The two kinds of cryptography, in thirty seconds
+
+Before the handshakes make sense, you need the two building blocks clear in your head.
+
+**Symmetric cryptography** uses one secret key for both directions. AES with a 256-bit key is the workhorse: it encrypts data in blocks, and with a mode like GCM it also produces an authentication tag that proves the data was not modified. Fast, strong, but useless until both sides somehow share the key.
+
+**Asymmetric cryptography** uses a matched pair. Anything encrypted with the public key can only be decrypted with the private key, and anything signed with the private key can be verified with the public key. RSA and elliptic-curve cryptography (ECC) are the two common families. ECC gives the same strength as RSA with far shorter keys — a 256-bit ECC key is roughly as strong as a 3,072-bit RSA key — which is why it dominates on mobile devices. Asymmetric cryptography is slow, but it does two things symmetric cryptography cannot: it lets strangers establish a shared secret without a pre-shared key, and it lets one side prove its identity with a digital signature.
+
+Protocols combine these with a third ingredient, **hashing**. A hash function like SHA-256 turns any input into a fixed-size fingerprint. Change one bit of the input and the fingerprint changes completely. Hashes are how protocols verify that a message was not altered, how certificates are signed, and how passwords are stored safely.
+
+| Building block | What it does | Speed | Key problem it solves |
+|---|---|---|---|
+| Symmetric (AES) | Encrypts and decrypts with one shared key | Very fast | Bulk encryption of the session |
+| Asymmetric (RSA, ECC) | Public key encrypts, private key decrypts; private key signs, public key verifies | Slow | Key agreement and identity |
+| Hashing (SHA-256) | Produces a fixed-size fingerprint of data | Very fast | Integrity and signatures |
+| Key exchange (Diffie-Hellman) | Two parties agree on a shared secret over a public channel | Moderate | Establishing a session key safely |
+
+## TLS: the handshake that secures the web
+
+TLS — Transport Layer Security — is the protocol behind the padlock. Every `https://` connection begins with a TLS handshake, and in modern TLS 1.3 that handshake takes a single round trip. Here is what happens, step by step, when your browser connects to a website.
+
+**Step 1: ClientHello.** Your browser sends a greeting: the TLS versions it supports, a list of cipher suites (combinations of key exchange, encryption, and hashing algorithms) it is willing to use, and a random number called the client random. This message is sent in plain text — there is no encryption yet, and nothing secret in it.
+
+**Step 2: ServerHello.** The server picks one TLS version and one cipher suite from the browser's list, sends its own random number, and then sends its certificate. The certificate contains the server's public key and its domain name, signed by a certificate authority (CA) — an organisation your browser already trusts. Your browser verifies the signature against its built-in list of trusted CAs, checks that the name on the certificate matches the site you asked for, and checks that the certificate has not expired or been revoked.
+
+**Step 3: key agreement.** In TLS 1.3, the client has already guessed which key-exchange method the server will pick and sent a Diffie-Hellman public value in its first message. Diffie-Hellman is a piece of mathematical magic: two parties can each send a public value across an open channel and independently compute the same shared secret, while anyone listening learns nothing useful. The server sends its own Diffie-Hellman value, and both sides now hold the same secret — without it ever crossing the wire.
+
+**Step 4: finished.** Both sides derive session keys from the shared secret and the two random numbers, then exchange short encrypted "finished" messages that prove the handshake was not tampered with. From this point on, every byte of the HTTP conversation is encrypted with fast symmetric AES (or ChaCha20) and authenticated, so tampering is detected immediately.
+
+The whole exchange, in TLS 1.3, takes one round trip: the client's greeting goes out, the server's reply comes back, and data can start flowing. On a repeat visit, TLS 1.3 can even do 0-RTT — the client sends encrypted application data in its very first message, reusing session parameters from the last visit. As with the similar feature in QUIC, 0-RTT data can theoretically be replayed by an attacker, so browsers restrict it to safe, repeatable requests.
+
+## What changed in TLS 1.3
+
+TLS 1.3, standardised in 2018, was a deliberate clean-up. Earlier versions of TLS (and its predecessor SSL) had accumulated a decade of legacy features, and several of the worst internet security incidents — Heartbleed, POODLE, BEAST — were attacks on those legacy corners rather than on the core cryptography. TLS 1.3 removed the dangerous parts entirely.
+
+The most important change was removing RSA key exchange. In older TLS, the client encrypted a random secret with the server's RSA public key and sent it across. That worked, but it had a devastating weakness: if an attacker recorded the encrypted traffic and later stole the server's private key, they could decrypt everything — months or years of past conversations. TLS 1.3 only allows Diffie-Hellman key exchange with **ephemeral** keys: fresh keys generated for each session and thrown away afterwards. This property is called **forward secrecy**. Even if the server's long-term private key is stolen tomorrow, yesterday's traffic stays unreadable, because the session keys no longer exist anywhere.
+
+TLS 1.3 also removed weak ciphers and compression, shortened the handshake from two round trips to one, and encrypted more of the handshake itself — including the server's certificate, which in older versions was sent in plain text, leaking which site you were visiting to anyone watching the network.
+
+| Feature | TLS 1.2 and earlier | TLS 1.3 |
+|---|---|---|
+| Handshake | 2 round trips | 1 round trip (0-RTT on repeat visits) |
+| Key exchange | RSA or Diffie-Hellman | Ephemeral Diffie-Hellman only |
+| Forward secrecy | Optional | Always |
+| Weak ciphers | Still negotiable | Removed entirely |
+| Certificate visibility | Sent in plain text | Encrypted |
+| 0-RTT resumption | No | Yes, with replay limits |
+
+## Certificates: how your browser knows who it is talking to
+
+The handshake proves that you are talking to someone who holds the private key matching the certificate. But how do you know the certificate belongs to the real site and not an impostor? That is the job of the certificate authority system.
+
+A certificate is a small signed document. It says, in effect: "The organisation named Example Bank controls the domain examplebank.com, and its public key is X. Signed, a certificate authority." Your browser ships with a list of around a hundred trusted root CAs. When it receives a certificate, it checks the signature chain: the site's certificate was signed by an intermediate CA, which was signed by a root CA in the browser's trust store. If every signature verifies and the domain name matches, the browser accepts the identity.
+
+This system has real weaknesses, and honest engineers admit them. Any of those hundred CAs can issue a certificate for any domain, so a compromised or careless CA is a global problem. That is why the industry added **Certificate Transparency**: every publicly trusted certificate must be published in public, append-only logs that anyone can audit. If a CA secretly issues a certificate for your domain, it shows up in the logs, and the site owner can spot it. Browsers now refuse certificates that are not logged.
+
+For most site owners today, certificates come from Let's Encrypt, a free, automated CA that has issued certificates for hundreds of millions of websites. Automation matters: a certificate that renews itself every ninety days is far less likely to expire unnoticed than one a human has to remember to renew once a year. Expired certificates remain one of the most common causes of "your connection is not private" errors — and of real outages.
+
+## SSH: the protocol that runs the internet's servers
+
+While TLS secures the web, SSH — Secure Shell — secures the servers behind it. Almost every cloud server in the world is administered over SSH, and the protocol also powers Git pushes, file transfers (SCP and SFTP), and port forwarding. SSH is older than TLS, and it solves a slightly different problem: the client is usually a human with an account, not an anonymous browser.
+
+The SSH handshake has the same shape as TLS, with one crucial difference in how identity works.
+
+**Step 1: version exchange and key agreement.** Client and server agree on a protocol version and algorithms, then run a Diffie-Hellman exchange to establish a shared secret and derive session keys. As with TLS 1.3, modern SSH uses ephemeral keys, giving forward secrecy.
+
+**Step 2: server authentication.** The server proves its identity with its host key — a long-term key pair stored on the server. The first time you connect, your SSH client shows you the host key's fingerprint and asks whether to trust it. If you say yes, the fingerprint is stored in a file called `known_hosts`, and future connections are checked against it. If the key ever changes, SSH refuses to connect and warns you loudly. This is the famous "WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED" message, and it exists because a changed host key is exactly what a man-in-the-middle attack looks like.
+
+**Step 3: client authentication.** Now the client proves who it is. The modern way is public-key authentication: your computer holds a private key, and the server holds the matching public key in the `authorized_keys` file. The server sends a random challenge, your client signs it with the private key, and the server verifies the signature. The private key never leaves your machine. Password authentication still exists, but it is weaker — passwords can be guessed, phished, or leaked — and most serious servers disable it.
+
+```bash
+# Generate a modern SSH key pair (Ed25519 is the current recommendation)
+ssh-keygen -t ed25519 -C "laptop-2026"
+
+# Copy your public key to a server (it never sends your private key)
+ssh-copy-id user@server.example.com
+
+# Check a server's TLS certificate from the command line
+openssl s_client -connect example.com:443 -servername example.com
+
+# See the TLS version and cipher actually negotiated
+curl -v https://example.com 2>&1 | grep -E "SSL connection|TLS"
+```
+
+## TLS vs SSH: same ideas, different jobs
+
+TLS and SSH share the same DNA — Diffie-Hellman key exchange, hybrid encryption, forward secrecy — but they are optimised for different relationships.
+
+| Aspect | TLS | SSH |
+|---|---|---|
+| Main use | Web browsing, APIs, email | Server administration, Git, file transfer |
+| Server identity | Certificate signed by a public CA | Host key, verified on first use (trust on first use) |
+| Client identity | Usually anonymous; sometimes client certificates | Public-key authentication, usually required |
+| Trust model | Centralised: browser trust store of CAs | Decentralised: you verify the fingerprint yourself |
+| Session | Short-lived, per connection | Long-lived interactive session |
+| Extra features | None — it is a transport | Shell, file transfer, port forwarding, tunnels |
+
+The trust models are the interesting contrast. TLS trusts a list of authorities chosen by your browser vendor. SSH trusts you: you check the fingerprint once, and the software remembers it. Each model has a failure mode. TLS fails when a CA misbehaves. SSH fails when a user clicks past a fingerprint warning without checking — which is why that warning is written in such alarming language, and why you should never ignore it on a server you care about.
+
+## What actually goes wrong
+
+Real protocol failures are rarely about broken ciphers. They are about the conversation around the cipher. Here are the patterns that keep appearing.
+
+**Downgrade attacks.** If a client and server negotiate the strongest version they both support, an attacker in the middle can try to interfere with the negotiation so both sides settle for an older, weaker version. Modern protocols defend against this with signed negotiation: in TLS 1.3, the handshake transcript is authenticated, so tampering with the offered versions is detected. Older versions were vulnerable, which is one more reason old TLS versions are now disabled by browsers.
+
+**Man-in-the-middle.** An attacker who can intercept traffic can present their own certificate or host key and relay the connection, reading everything. TLS defeats this with CA-signed certificates; SSH defeats it with host-key verification. Both defences fail the same way: when the human clicks "accept" on something they should have checked. The padlock and the fingerprint warning are the two moments where the protocol asks the human to pay attention — and most breaches of these protocols start with a human not doing so.
+
+**Implementation bugs.** Heartbleed, in 2014, was a bug in OpenSSL's implementation of a TLS heartbeat feature: a missing bounds check let an attacker read 64 kilobytes of a server's memory at a time, including private keys and session data. The cryptography was fine. The code around it was not. This is why modern implementations are written in memory-safe languages or subjected to continuous fuzzing, and why keeping libraries updated matters more than choosing the perfect cipher.
+
+**Misconfiguration.** A server that still allows TLS 1.0, accepts weak ciphers, or uses a certificate with the wrong domain name has a protocol that looks secure but is not. Tools like the SSL Checker in the tools box below can audit a site's configuration in seconds — it is worth running on any site you operate.
+
+## Frequently asked questions
+
+**Is HTTPS the same as TLS?**
+Almost. HTTPS is HTTP carried over TLS. When people say "the site uses HTTPS", they mean the HTTP traffic is wrapped in a TLS session. TLS is the security layer; HTTP is the application riding on top of it.
+
+**Why does my browser sometimes say "your connection is not private"?**
+Usually one of three things: the certificate has expired, the certificate's domain name does not match the site, or the certificate was not issued by a trusted authority. All three mean the browser cannot verify who it is talking to, so it refuses to proceed quietly. Do not click through this warning on a site where you will enter a password.
+
+**Is SSH more secure than TLS?**
+Neither is "more secure" in general — they are designed for different jobs. SSH's trust-on-first-use model gives the user more control but more responsibility. TLS's CA model scales to billions of anonymous users but concentrates trust in a hundred organisations. Both are secure when configured correctly and dangerous when their warnings are ignored.
+
+**What is the difference between TLS 1.2 and 1.3 in practice?**
+Faster connections (one round trip instead of two), forward secrecy by default, and no weak ciphers to misconfigure. If you run a website, enabling TLS 1.3 and disabling everything older than 1.2 is one of the highest-value security changes you can make.
+
+**Can quantum computers break TLS and SSH?**
+A sufficiently powerful quantum computer could break RSA and elliptic-curve cryptography, which would undermine the key exchange and signatures both protocols rely on. Symmetric ciphers like AES would only be weakened, not broken. The industry is already standardising post-quantum algorithms, and TLS 1.3 was designed so new key-exchange methods can be added without redesigning the handshake. This is a real but future risk, not an immediate one.
+
+**Why do I need a private key if I already have a strong password?**
+A private key is a secret that never travels over the network — only signatures made with it do. A password must be sent (or a proof of it) to the server, which means it can be intercepted, phished, or stolen from the server's database. Keys are longer, random, and unphishable in the same way. That is why key-based SSH login is recommended everywhere.
+
+## The bottom line
+
+Cryptographic protocols are conversations with rules strict enough that two strangers can trust each other over a hostile network. TLS runs the web's version of that conversation: certificates prove identity, Diffie-Hellman agrees a secret, and forward secrecy makes sure a stolen key cannot unlock the past. SSH runs the server's version: host keys, key-based login, and a warning system that treats a changed fingerprint as an emergency.
+
+The ciphers are the easy part — AES and its friends are effectively unbreakable. The hard part is everything around them: who you trust, what you check, and what you do when a warning appears. So the practical takeaway is simple. Use TLS 1.3 everywhere and let certificates renew automatically. Use SSH keys instead of passwords, and never ignore a changed host key warning. The protocols have done their part. The rest is up to the humans using them.
