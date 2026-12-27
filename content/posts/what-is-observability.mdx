@@ -1,0 +1,140 @@
+import { Callout } from '@/components/Callout';
+
+At 3 a.m., a payment service stops working. Your phone buzzes. You open your laptop and face the question every engineer dreads: what is happening, and where? The dashboard shows a red line going up. The logs show a thousand lines of errors. Somewhere in those two facts is the answer — a bad deploy, a saturated database, a downstream service timing out — but neither the dashboard nor the logs alone will tell you which. This is the problem observability exists to solve.
+
+Observability is the ability to understand what a system is doing from the outside, by looking at the signals it emits. It is not a product you buy or a dashboard you build; it is a property of a system, like reliability or security, that you design into it. A system is observable when you can ask it a question you did not think to ask in advance — why is this one user's checkout failing? — and get an answer from the data it already produces. If you can only answer the questions you prepared for, you have monitoring. Observability is what you need for the questions you never saw coming.
+
+<Callout title="The short version" tone="green">
+Observability is the ability to understand a system's internal state from the signals it emits — metrics, logs, and traces — without needing to add new instrumentation for each new question. Metrics tell you something is wrong, logs tell you what happened, and traces tell you where it happened and why. Together, correlated by shared identifiers, they let you answer questions you never thought to ask in advance. The goal is not more dashboards; it is the ability to go from an alert to a root cause in minutes, even for failures nobody predicted.
+</Callout>
+
+## Monitoring is not observability
+
+The two words are often used interchangeably, and the confusion matters, because they describe different things. **Monitoring** is watching known things: you decide in advance what could go wrong, you set up checks for those specific failures, and you get alerted when one of them happens. CPU above 90 percent, error rate above 1 percent, disk fuller than 80 percent — these are monitoring. It is essential, and it is not enough.
+
+**Observability** is the ability to explore unknown things. When a failure occurs that nobody predicted — a slow query that only affects users in one region, a memory leak that only appears under a specific traffic pattern, a bug that only triggers for one customer — monitoring tells you something is wrong and nothing else. Observability is what lets you investigate: slice the data by region, follow one request through every service it touched, and find the exact line of code that is slow.
+
+The classic definition comes from control theory, where a system is observable if you can determine its internal state from its outputs. A car dashboard is monitoring: it shows speed, fuel, temperature. A car's diagnostic port is observability: a mechanic can plug in and ask the car anything — what was the fuel pressure at 2:14 p.m., which cylinder misfired, what did the oxygen sensor read. The dashboard answers the questions the manufacturer expected. The diagnostic port answers the questions the mechanic actually has.
+
+The practical test is simple. When something breaks, can you find the cause with the data your system already emits, or do you have to add logging, redeploy, and wait for it to break again? If you have to redeploy to understand a failure, your system is not observable enough. The fix is not a better dashboard; it is better instrumentation, emitted all the time, so the data is already there when you need it.
+
+## The three pillars: metrics, logs, traces
+
+Observability is conventionally described as resting on three pillars. Each answers a different kind of question, and each is weak without the others.
+
+**Metrics** are numbers over time: how many requests per second, how long they take, how many fail. They are aggregated, cheap to store, and perfect for alerting, because a metric can be checked every few seconds against a threshold. Metrics answer the question "is something wrong?" and "how bad is it?" — but they cannot tell you why. A rising error rate is a metric; the reason for the errors is not in the metric.
+
+**Logs** are timestamped records of discrete events: a request arrived, a query ran, an error was thrown, a user logged in. Logs are the most detailed signal, and the most expensive to store and search. They answer the question "what happened?" — but only if you can find the relevant lines among millions, which is why structured logs, written as JSON with consistent fields, have largely replaced free-form text.
+
+**Traces** follow a single request as it travels through a system: from the load balancer to the web server to the database to the payment provider and back. Each hop is a span with a start time, a duration, and metadata, and the spans link together into a tree. Traces answer the question "where did the time go, and which step failed?" — the question that matters most in a system made of many services.
+
+The three pillars are not alternatives; they are a team. A metric alerts you that checkout errors have doubled. A trace shows you that the errors all involve the payment service and that the payment calls are timing out. A log from the payment service shows the exact error message from its database. The investigation flows from the broad signal to the narrow one, and it only works if the three are connected — usually by shared identifiers like a request ID or a trace ID that appears in the metric labels, the log lines, and the spans.
+
+| Signal | Question it answers | Strength | Weakness |
+|---|---|---|---|
+| Metrics | Is something wrong? How bad? | Cheap, fast, great for alerting | No detail about why |
+| Logs | What happened, exactly? | Richest detail | Expensive, hard to search at scale |
+| Traces | Where did it go wrong? | Shows the full path of a request | Needs instrumentation everywhere |
+| Events (the fourth pillar) | What changed, and when? | Links causes to effects | Often forgotten entirely |
+
+Some practitioners add a fourth pillar, **events**: records of things that changed, like a deploy, a configuration change, or a scaling event. Events matter because most outages are caused by a change, and the first question in any investigation should be "what changed recently?" A deploy marker on a graph is often the fastest route to a root cause in existence.
+
+## Metrics: the art of counting well
+
+Metrics look simple — just numbers — but choosing the right ones is a discipline. The most useful framework is the one Google popularised: the four golden signals. For any service, watch **latency** (how long requests take), **traffic** (how much demand there is), **errors** (how often requests fail), and **saturation** (how full the service's resources are). If all four are healthy, the service is healthy. If one is off, you know where to look.
+
+Latency deserves special attention, because averages lie. If the average response time is 200 milliseconds, that could mean every request takes 200 milliseconds — or that 99 percent take 50 milliseconds and 1 percent take 15 seconds. The users experiencing those 15-second requests are having a terrible time, and the average hides them completely. This is why latency is measured in **percentiles**: the p50 (median), the p95, and the p99. A p99 of 800 milliseconds means 1 percent of requests are slower than that — and for a service handling millions of requests, 1 percent is a lot of unhappy users.
+
+The basic metric types are few. A **counter** only goes up: total requests, total errors. A **gauge** goes up and down: current connections, memory used, queue depth. A **histogram** records the distribution of values, which is how percentiles are computed: it buckets observations by size, so you can ask what fraction of requests took longer than a second. A **summary** is similar but computes quantiles on the client side. Choosing between them matters less than choosing the right labels — the dimensions you slice by, like endpoint, status code, or region — because labels are what turn a single number into a question you can answer.
+
+```text
+# A Prometheus-style metric line: name, labels, value
+http_requests_total{method="POST", endpoint="/checkout", status="500"} 42
+http_request_duration_seconds_bucket{endpoint="/checkout", le="0.5"} 9812
+```
+
+Labels are powerful and dangerous. Every unique combination of label values creates a new time series, and the number of combinations multiplies fast — endpoints times status codes times regions times user IDs. That last one is the trap: a label with unbounded values, like a user ID or an email address, creates a new series for every user and can overwhelm the metrics system. This is called **cardinality explosion**, and the rule is simple: never put a high-cardinality value in a metric label. Put it in a log or a trace instead, where it belongs.
+
+## Logs: the system's diary, written for machines
+
+Logs are the oldest observability signal, and the most abused. A log line is a record that something happened, and the difference between a useful log and noise is structure. A free-text log — `Error processing order 12345` — is readable by a human and useless to a machine. A structured log — a JSON object with fields like `timestamp`, `level`, `service`, `trace_id`, `user_id`, `error`, `duration_ms` — is searchable, filterable, and correlatable. Modern systems log in JSON by default, and the few extra bytes per line pay for themselves the first time you need to find every error for one user in the last hour.
+
+What to log is a judgement call, and the common failure is logging too much of the wrong thing and too little of the right thing. Useful logs record: requests and their outcomes, errors with enough context to reproduce them, state changes, and the decisions a system made. Useless logs record: every routine heartbeat, every successful internal call, and anything that happens thousands of times a second. Volume is the enemy, because logs are billed by the gigabyte, and a noisy system drowns its own signal. A good rule: if a log line would never help you debug anything, delete it.
+
+Log levels exist to control this, and they work only if they are used honestly. **DEBUG** is for developers investigating locally. **INFO** is for normal, notable events. **WARN** is for something unexpected that the system handled. **ERROR** is for something that failed and needs attention. The most common logging sin is logging everything at ERROR, which trains everyone to ignore errors — the observability equivalent of a car alarm that goes off all night until nobody looks out the window anymore.
+
+Two practices make logs dramatically more useful. First, **include a correlation ID** — a trace ID or request ID — in every log line, so that one identifier retrieves the entire story of a request across every service it touched. Second, **log context, not just messages**: the user, the request, the parameters, the timing. An error that says "database timeout" is a dead end; an error that says "database timeout after 30s on query X for user Y during checkout" is a lead.
+
+## Traces: following one request through the maze
+
+In a system made of one service, logs are enough. In a system made of twenty, they are not. A single user action — placing an order — might touch a web server, an authentication service, an inventory service, a pricing service, a payment provider, and a notification service. When it fails, each service's logs contain a fragment of the story, and nobody's logs contain the whole thing. Traces solve this by following the request itself.
+
+A trace is a tree of **spans**. Each span represents one unit of work — an HTTP call, a database query, a function execution — with a start time, an end time, and metadata. Spans nest: the span for the checkout request contains spans for each service call, which contain spans for each database query. The result is a waterfall diagram that shows, at a glance, where the time went: the checkout took 2.4 seconds, of which 2.1 were spent waiting on the payment provider, which spent 1.9 of those waiting on its database.
+
+The magic that makes traces work across services is **context propagation**. When a service calls another, it passes along a trace ID and a span ID in the request headers, so the downstream service can attach its spans to the same trace. The standard for this is W3C Trace Context, which defines the `traceparent` header. If every service in your system propagates these headers, a trace follows a request across service boundaries, languages, and even organisations, with no central coordination.
+
+```text
+traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+             │  │                                │                │
+             │  trace ID (shared by all spans)   │                sampling flag
+             │                                   parent span ID
+             version
+```
+
+Instrumentation is the price of traces. Every service needs a library that creates spans, propagates context, and exports the data — the OpenTelemetry project has become the standard for this, with SDKs for most languages and a vendor-neutral format that works with any backend. The work is front-loaded: instrument once, and every request thereafter produces a trace. The alternative — adding logging to each service when something breaks — is slower, more error-prone, and arrives after the damage is done.
+
+Traces also solve a problem metrics cannot: **which requests are slow, and why those ones**. Averages and percentiles tell you that 1 percent of checkouts are slow. A trace of one slow checkout tells you that the slow ones all hit a cold cache in the pricing service, or that they all belong to users with unusually large carts. Sampling makes this affordable: you keep all traces for errors and slow requests, and a small percentage of normal ones, which is enough to answer most questions without storing everything.
+
+## Putting it together: from alert to root cause
+
+The real test of observability is the investigation. Here is how a good one flows, using all three pillars together.
+
+It starts with an **alert**, which should be based on a symptom users feel, not a cause you guessed. Alerting on error rate or latency — things users experience — produces fewer false alarms than alerting on CPU usage, which users never notice. A good alert fires when a service-level objective is at risk: the promise you made about how reliable the service will be, measured as the fraction of requests that succeed within a latency budget.
+
+From the alert, you look at the **metrics** to scope the problem: is it all endpoints or one? All regions or one? All users or one group? The labels on your metrics answer this in seconds. The scope tells you where to look next.
+
+Then you pull a **trace** — ideally, the trace of a failing request, found by filtering traces by the error. The waterfall shows which service is slow or failing. You follow the chain down to the specific span: a database query taking 30 seconds, a downstream call timing out, a cache miss cascading into a thundering herd.
+
+Finally, you read the **logs** for that service at that moment, using the trace ID to pull exactly the relevant lines. The logs give you the error message, the parameters, the context — the detail that turns "the database is slow" into "this specific query is scanning a table with no index, for users with more than a thousand orders."
+
+This flow — metric, trace, log — is fast because each step narrows the search. It is the difference between grep-ing a million log lines and reading ten. And it only works if the signals are connected: the same trace ID in the logs and the spans, the same labels on the metrics and the traces, the same service names everywhere.
+
+<Callout title="Alert on symptoms, not causes" tone="orange">
+The single most effective observability habit is alerting on what users feel — error rate, latency, availability — rather than on internal causes like CPU or memory. A CPU alert fires when the machine is busy, which may be perfectly fine. An error-rate alert fires when users are failing, which is never fine. Symptom-based alerts produce fewer pages, fewer false alarms, and faster investigations, because the alert itself tells you what is broken from the user's point of view. Causes are for the investigation that follows, not for the alert that starts it.
+</Callout>
+
+## The hard parts: cardinality, cost, and culture
+
+Observability has real costs, and the systems that fail at it usually fail on one of three fronts.
+
+**Cardinality** is the first. Every label, every field, every distinct value multiplies the data you store and query. A metric with a user-ID label, a log field with a full request body, a trace attribute with a unique session token — each of these can explode storage and slow queries to a crawl. The discipline is to keep high-cardinality data in the signal built for it: put user IDs in logs and traces, never in metric labels; put request bodies nowhere, or sampled; and set explicit limits on the number of distinct values any label can take.
+
+**Cost** is the second. Observability data is voluminous by nature: a busy service can produce gigabytes of logs and millions of spans per hour. The bill for storing and querying that data is often the largest line item in a team's infrastructure budget, and it grows with traffic. The answers are sampling (keep all errors, keep a fraction of successes), retention tiers (hot storage for recent data, cheap storage for old data), and aggressive filtering (drop the debug logs in production, drop spans for health checks). Observability should cost a small fraction of the system it observes; if it costs more, something is misconfigured.
+
+**Culture** is the third, and the hardest. Observability is not a tooling problem; it is a habit. It requires engineers to instrument their code as they write it, to add a span when they add a service call, to include context in their log lines, to define an SLO before they ship. It requires on-call rotations that treat alerts as signals to investigate, not noise to silence. And it requires the humility to admit that the system will fail in ways nobody predicted — and to build the tooling to understand those failures when they happen, rather than blaming the user, the network, or bad luck.
+
+## Frequently asked questions
+
+**What is the difference between observability and monitoring?**
+Monitoring is watching for known failures: you decide in advance what to check, and you are alerted when a check fails. Observability is the ability to investigate unknown failures: you can ask new questions of the data your system already emits and find causes nobody predicted. Monitoring answers "is the thing I expected broken?" Observability answers "what is broken, and why, even if I never expected it?"
+
+**Do I need all three pillars, or can I start with one?**
+Start with metrics and structured logs — they cover most investigations in a small system. Add traces when you have more than a handful of services, or when a single user action crosses service boundaries and you cannot follow it in the logs alone. The pillars are complementary, and each one you add makes the others more useful, because correlation is what turns three data sources into one investigation.
+
+**What is OpenTelemetry, and do I have to use it?**
+OpenTelemetry is the open standard for instrumenting software: libraries that generate traces, metrics, and logs in a vendor-neutral format, plus a collector that forwards them to whatever backend you use. You do not have to use it, but it has become the default because it avoids lock-in — you can change backends without re-instrumenting your code. If you are starting from scratch, it is the sensible choice.
+
+**How much should observability cost?**
+As a rough guide, a healthy observability setup costs a small single-digit percentage of the infrastructure it observes. If it costs much more, you are probably logging too much, sampling too little, or retaining data for too long. Sampling is the biggest lever: keeping every error trace and a small percentage of successful ones usually preserves nearly all diagnostic value at a fraction of the cost.
+
+**What is an SLO, and why does it matter?**
+A service-level objective is a promise about reliability, stated as a target over a window: for example, 99.9 percent of requests succeed within 300 milliseconds over 30 days. The SLO turns reliability from a feeling into a number, and it gives you an error budget — the amount of failure you can afford before you must stop shipping features and fix reliability. Alerting on error-budget burn is the most effective alerting strategy in common use, because it fires only when reliability is genuinely at risk.
+
+**Can a system be too observable?**
+Yes — if the instrumentation itself harms the system. Tracing every function call, logging every request body, or attaching a span to every loop iteration adds latency, consumes memory, and can change the behaviour of the thing being measured. The rule is to instrument at the boundaries — service calls, database queries, external APIs — and to sample aggressively inside hot paths. Observability should be a window into the system, not a weight on it.
+
+## The bottom line
+
+Observability is the difference between knowing something is broken and knowing why. Metrics tell you something is wrong, logs tell you what happened, and traces tell you where it happened — and when the three are connected by shared identifiers, they let you go from a 3 a.m. alert to a root cause in minutes, even for a failure nobody predicted.
+
+The investment is mostly upfront: instrument at the boundaries, log in structured JSON with correlation IDs, measure latency in percentiles, alert on symptoms rather than causes, and define an SLO so you know what good looks like. Do that, and the next time your phone buzzes at 3 a.m., you will not be staring at a red line and a thousand log lines wondering where to begin. You will be following a trace to the exact span, the exact log line, and the exact cause — and you will be back asleep before the coffee gets cold.

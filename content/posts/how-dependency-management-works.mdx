@@ -1,0 +1,180 @@
+import { Callout } from '@/components/Callout';
+
+No modern program is written from scratch. The application you open every morning is a thin layer of original code sitting on top of a mountain of other people's work: a framework for the interface, a library for dates, another for network requests, another for parsing files, each of those built on more libraries still. A typical web application can depend on hundreds or even thousands of packages, most of which its developers have never read. Dependency management is the discipline of keeping that mountain standing — choosing which packages to use, which versions to accept, how to resolve the conflicts between them, and how to update them without breaking everything.
+
+It sounds like bookkeeping. In practice it is one of the most consequential engineering decisions a team makes, because dependencies are where software gets its power and where it inherits its problems. A dependency is a bet: you are betting that someone else's code is correct, maintained, compatible with your code, and safe. Dependency management is how you place that bet carefully, and how you notice when the odds change.
+
+<Callout title="The short version" tone="green">
+Dependency management is how a project tracks, installs, and updates the external packages it builds on. A package manager reads a manifest of what you need, resolves a version of every package that satisfies every constraint, records the exact result in a lockfile, and reinstalls that exact result everywhere. Get it right and updates are boring; get it wrong and a Tuesday morning update breaks production.
+</Callout>
+
+## What a dependency actually is
+
+A dependency is any piece of code your code needs in order to run. There are two kinds, and confusing them is the source of many problems.
+
+**Direct dependencies** are the packages you chose on purpose. You added them to your project, you import them in your code, and you could name them from memory. A web framework, a date library, a testing tool — these are direct dependencies.
+
+**Transitive dependencies** are the packages your dependencies depend on. You did not choose them, you may not know they exist, and your code never imports them directly — but your program still needs them, because the library you chose needs them. Transitive dependencies are where the numbers explode: a project with fifty direct dependencies can easily have a thousand transitive ones, and the deepest chains can run a dozen levels deep. A bug or a security flaw in a package five levels down is still your problem, because it ships inside your application.
+
+Dependencies are also split by when they are needed. **Runtime dependencies** must be present when the program runs. **Development dependencies** are only needed while building or testing — a test runner, a code formatter, a tool that bundles the code for release. Mixing the two up bloats what you ship and widens what can go wrong in production.
+
+The unit of all of this is the **package**: a bundle of code, published with a name, a version, and a list of its own dependencies. Packages live in **registries** — public catalogues like npm for JavaScript, PyPI for Python, crates.io for Rust, and Maven Central for Java — and a **package manager** is the tool that fetches packages from a registry and installs them for you.
+
+## The manifest: declaring what you want
+
+Every package manager starts with a manifest file: a human-written declaration of what the project needs. In JavaScript it is `package.json`; in Python, `pyproject.toml` or `requirements.txt`; in Rust, `Cargo.toml`; in Go, `go.mod`. The manifest lists direct dependencies and the range of versions you are willing to accept.
+
+Version ranges are the heart of the system, and they are expressed in a convention called **semantic versioning**, or semver. A version number like `2.4.1` has three parts: the major version (2), the minor version (4), and the patch version (1). The rule is simple in theory: a patch release fixes bugs without changing behavior, a minor release adds features without breaking existing ones, and a major release may break things. So when you write `^2.4.1` in a manifest, you are saying: give me version 2.4.1 or anything newer that stays within major version 2 — patches and new features are welcome, breaking changes are not.
+
+In practice, semver is a social contract, not a law of physics. Some maintainers follow it rigorously; others ship breaking changes in a minor release by accident or by disagreement about what counts as breaking. That gap between the promise and the reality is why lockfiles exist, and it is why experienced teams treat version ranges with respect rather than blind trust.
+
+A manifest entry looks different in every ecosystem, but the idea is always the same. Here is a small JavaScript example:
+
+```json
+{
+  "name": "my-app",
+  "version": "1.0.0",
+  "dependencies": {
+    "express": "^4.18.0",
+    "date-fns": "^3.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^1.0.0"
+  }
+}
+```
+
+And the Rust equivalent says the same thing in a different dialect:
+
+```toml
+[package]
+name = "my-app"
+version = "1.0.0"
+
+[dependencies]
+serde = "1.0"
+tokio = { version = "1.0", features = ["full"] }
+
+[dev-dependencies]
+criterion = "0.5"
+```
+
+The manifest is a statement of intent: what you want, and how much change you will tolerate. The lockfile is the record of what you actually got.
+
+## Resolution: solving the puzzle
+
+Given a manifest, the package manager must solve a puzzle: find one version of every package — direct and transitive — that satisfies every constraint at once. This is harder than it sounds, because constraints conflict.
+
+Suppose your project depends on library A and library B. Library A needs version 2 of a shared helper, and library B needs version 3 of the same helper. There is no single version that satisfies both. The package manager has to make a choice, and different ecosystems make different choices:
+
+- **One version, picked by rules.** Some managers pick the newest version that satisfies the most constraints, or fail loudly and ask a human to decide. Failing loudly is annoying, but it is honest: it tells you about the conflict instead of hiding it.
+- **Nested copies.** JavaScript's npm historically allowed each package to have its own private copy of a dependency, so A could use version 2 and B could use version 3, each in its own folder. This resolves the conflict, but it means the same code is installed twice, the application gets bigger, and two copies of a library that was supposed to be shared can disagree with each other in subtle ways — the classic example is a library that relies on there being exactly one instance of itself.
+- **A single resolved graph.** Modern managers try to flatten the tree as much as possible, sharing one copy where the constraints allow and nesting only where they do not.
+
+The resolution process also has to handle **peer dependencies**: packages that expect the host project to provide a dependency, rather than bringing their own copy. A plugin for a framework, for example, declares the framework as a peer dependency — it needs the framework, but it must use the same copy the project uses, not its own private one. Getting peer dependencies wrong produces the most confusing errors in dependency management: everything installs fine, and then the program fails at runtime because two copies of the same framework are fighting.
+
+Resolution is, in the general case, a hard computational problem — in fact, it can be as hard as the classic satisfiability problems that computer scientists study — but in practice package managers solve it quickly with heuristics, because real dependency graphs are mostly well-behaved. The interesting failures are the ones where the heuristics produce a solution that is technically valid and practically wrong.
+
+## The lockfile: the exact answer, written down
+
+Resolution is deterministic in theory and flaky in practice. Run the same manifest twice, a week apart, and you may get different versions, because a maintainer may have published a new patch release in between. That is fine for a single developer trying the latest code, and it is poison for a team: the developer's machine runs one set of versions, the test server runs another, and production runs a third. A bug that appears in one environment and not another is the hardest kind to debug, and version drift is a reliable way to create it.
+
+The lockfile fixes this. After resolving, the package manager writes down the exact version of every package it installed — direct and transitive — along with a checksum of each package's contents. The lockfile is committed to version control alongside the code, and every install after that reproduces the exact same tree. New versions only enter the picture when someone deliberately runs the update command and commits the new lockfile.
+
+This is why one of the most common pieces of advice in software engineering is so blunt: **commit your lockfile**. A project without a lockfile is a project whose builds are not reproducible, and a build that is not reproducible is a build you cannot trust.
+
+The lockfile also has a security role. Because it records a checksum for every package, an install can verify that the package it downloaded matches the one the lockfile describes. If a registry account is compromised and a package is replaced with a malicious version, the checksum will not match, and the install fails instead of silently pulling in the attacker's code.
+
+| File | Ecosystem | Purpose |
+| --- | --- | --- |
+| `package.json` + `package-lock.json` | JavaScript (npm) | Manifest + lockfile |
+| `pnpm-lock.yaml` | JavaScript (pnpm) | Lockfile for pnpm's shared store |
+| `pyproject.toml` + `poetry.lock` / `uv.lock` | Python | Manifest + lockfile |
+| `Cargo.toml` + `Cargo.lock` | Rust | Manifest + lockfile |
+| `go.mod` + `go.sum` | Go | Manifest + checksums |
+| `Gemfile` + `Gemfile.lock` | Ruby | Manifest + lockfile |
+| `pom.xml` | Java (Maven) | Manifest; versions pinned or ranged |
+| `composer.json` + `composer.lock` | PHP | Manifest + lockfile |
+
+## Updating: the art of not breaking things
+
+Dependencies rot. A library that is never updated accumulates known security vulnerabilities, drifts away from the rest of the ecosystem, and eventually becomes impossible to update at all — because the jump from the old version to the current one spans years of breaking changes at once. The teams that suffer the most are not the ones that update too often; they are the ones that update too rarely, and then face a migration so large that nobody wants to start it.
+
+The healthy pattern is small, frequent updates. Update one dependency at a time, run the tests, and commit. If something breaks, you know exactly which update caused it. Tools that automate this — bots that open a pull request for each new version, test suites that run on every update — turn a dreaded chore into background maintenance.
+
+But updates still break things, and the reasons fall into a few recognizable categories:
+
+- **Breaking changes shipped as minor releases.** The maintainer believed the change was safe; your code depended on the old behavior in a way nobody anticipated. This is the most common cause, and it is why a good test suite is the real safety net of dependency management: it catches the break before your users do.
+- **A dependency of a dependency changed.** You updated nothing yourself, but a transitive dependency moved, and its behavior changed under you. The lockfile protects you from this until you deliberately update, which is exactly why the lockfile matters.
+- **The package disappeared or changed hands.** Packages are occasionally removed from registries, or a maintainer hands a popular package to someone new, and the new maintainer ships something different — sometimes maliciously. This has happened in public, more than once, and it is why pinning exact versions and verifying checksums is not paranoia.
+- **Version conflicts on update.** Updating library A requires a newer version of a shared helper, but library B still needs the old one. The resolver reports the conflict, and a human has to decide whether to update B as well, wait, or find an alternative.
+
+The discipline that experienced teams adopt is simple to state and hard to follow: update continuously, in small steps, with tests that actually exercise the behavior you care about, and never update everything at once on a Friday afternoon.
+
+## Dependency hell, and how to escape it
+
+Every programmer has a name for the state where dependencies stop cooperating: dependency hell. It takes several forms, and each has its own escape route.
+
+**Version conflict hell** is the classic form: two libraries need incompatible versions of the same package, and no single version satisfies both. The escapes are to update the older library, replace one of the libraries, or — in ecosystems that allow it — accept nested copies and live with the duplication. The real fix is usually social: the libraries involved need to agree on a shared version, and that often means waiting for a maintainer to release an update.
+
+**Diamond dependency hell** is the same problem drawn as a shape: your project depends on A and B, and both depend on C, but they need different versions of C. It is the most common shape of conflict in real projects, and it is why the resolver's job matters.
+
+**Bloated tree hell** is what happens when a project accumulates dependencies without anyone noticing: hundreds of packages, most of them transitive, many of them unused or duplicated. The escapes are auditing tools that show the tree, removing dependencies that are no longer used, and — the most effective one — pausing before adding a new dependency and asking whether the problem is big enough to justify one. A surprising number of dependencies are added for a single small function that could have been written in a few lines.
+
+**Abandoned dependency hell** is what happens when a library's maintainer stops maintaining it. The package still works, but security flaws are not fixed, and it slowly becomes incompatible with everything around it. The escapes are to fork it, replace it, or contribute the fix yourself. The warning sign is a package whose last release is years old and whose issue tracker is full of unanswered reports.
+
+**Supply chain hell** is the security version of the problem: a malicious or compromised package enters your tree through a transitive dependency you never chose. The defenses are lockfiles with checksums, scanning tools that check dependencies against databases of known vulnerabilities, and a policy of vetting the packages you depend on directly. No defense is perfect — a determined attacker can compromise a maintainer's account — but scanning and pinning turn a silent compromise into a loud one.
+
+A useful rule of thumb, learned the hard way by many teams: **a dependency is a liability you adopt, not an asset you acquire**. Every package you add is code you must trust, update, and eventually replace. The best dependency is the one you do not need.
+
+## The supply chain problem
+
+In recent years, dependency management has become a security discipline in its own right, because attackers noticed something obvious: if you cannot break into a thousand companies one by one, you can break into the one package they all depend on.
+
+The attacks take several forms. **Typosquatting** publishes a package with a name one letter away from a popular one, hoping a tired developer mistypes it. **Dependency confusion** exploits the way some private registries fall back to public ones: an attacker publishes a package with the same name as a company's internal package but a higher version number, and the company's build tool fetches the attacker's version. **Account compromise** targets a maintainer directly — steal their credentials, publish a malicious release, and wait for the update bots to deliver it to thousands of projects. **Protestware** is the stranger case: a maintainer deliberately ships code that behaves differently for certain users, as a political statement, and every project that depends on the package inherits the behavior.
+
+The industry's response has been a set of practices that are now standard in serious projects:
+
+- **Lockfiles and checksums**, so installs are reproducible and tampered packages are detected.
+- **Vulnerability scanning**, built into package managers and continuous integration, checking every dependency against databases of known flaws.
+- **Software bills of materials (SBOMs)**, machine-readable lists of everything inside a shipped application, so that when a new vulnerability is announced, a company can answer the question "are we affected?" in minutes instead of weeks.
+- **Provenance and signing**, so that a package can be traced back to the source code and build that produced it, and a release that does not match its claimed origin is rejected.
+- **Private registries and vendoring**, where a company mirrors the packages it uses and only allows approved versions through, trading freshness for control.
+
+None of this makes the problem go away. It makes the problem visible, and visible problems can be managed.
+
+## Tools of the trade
+
+The package manager is the central tool, but a mature dependency workflow has several more:
+
+- **The resolver and installer.** npm, pnpm, yarn, pip, Poetry, uv, Cargo, Go modules, Bundler, Maven — each ecosystem has its own, and each makes different trade-offs between speed, disk usage, strictness, and compatibility.
+- **The audit tool.** Commands that scan the tree for known vulnerabilities and report which packages are affected and whether a fixed version exists. They are most useful when they run automatically, on every pull request, so that a vulnerable dependency never merges unnoticed.
+- **The update bot.** Automated pull requests for new versions, one per dependency, with the test suite running on each. The bot does the tedious work; humans review the results.
+- **The tree inspector.** Commands that print the dependency tree, show why a particular package is installed, and find duplicates. When something goes wrong, the first question is always "why is this package here, and which version is it?" — and the tree inspector answers it.
+- **The version policy.** Not a tool but a document: which version ranges are allowed, how updates are reviewed, who approves a new dependency, and what happens when a dependency is abandoned. Teams that write this down argue less and break less.
+
+One practical note that surprises newcomers: **pnpm, npm, and yarn all read the same `package.json`, but they produce different lockfiles and different on-disk layouts**. Switching managers mid-project is possible, but it means regenerating the lockfile and re-verifying the whole tree. Pick one, commit to it, and let the lockfile be the source of truth.
+
+## FAQ
+
+**How many dependencies is too many?**
+There is no magic number. A web application with a thousand transitive dependencies is normal; a small command-line tool with a thousand is a sign that something is off. The question to ask is not how many, but whether each direct dependency earns its place — and whether the transitive tree has been audited recently.
+
+**Should I pin exact versions or use ranges?**
+Use ranges in the manifest and exact versions in the lockfile. The range says what you will accept; the lockfile says what you actually have. Pinning exact versions in the manifest as well is defensible for applications that value stability above all, but it means you stop receiving patch updates automatically, and security fixes can slip past unnoticed.
+
+**What is the difference between a dependency and a library?**
+A library is a piece of reusable code. A dependency is a relationship: your project depends on that library. All dependencies are libraries (or frameworks, or tools), but not all libraries you know about are your dependencies — only the ones your project actually uses.
+
+**Why do two projects need different versions of the same package?**
+Because they were written at different times, against different versions of that package's interface. A function that changed its behavior in a major release forces every project that used the old behavior to either stay on the old version or update its code. Multiply that by a thousand packages and you have the dependency graph.
+
+**Is it safe to use a package with no recent releases?**
+It depends on what it does. A small, finished utility that has not changed in five years may be perfectly fine — some code is simply done. A package that handles network input, cryptography, or file parsing and has not been updated in five years is a risk, because the threat landscape moved on while it stood still.
+
+**What should I do when a dependency has a known vulnerability?**
+Update to the fixed version if one exists. If no fix exists, check whether your project actually exercises the vulnerable code path — many vulnerabilities affect features you never use — and if it does, look for a workaround, a fork, or a replacement. And tell the team: a known vulnerability in a dependency is a fact the whole project should know about, not a secret for one person to carry.
+
+## The bottom line
+
+Dependency management is the unglamorous infrastructure underneath all modern software. Nobody starts a project excited about version resolution, and nobody's users have ever praised a lockfile — but every project that survives its first year does so because someone took dependencies seriously. Declare what you want in a manifest, let the resolver find a consistent set of versions, record the exact result in a lockfile, update in small steps with tests running, and audit the tree you actually ship. The mountain of other people's code is what makes modern software possible. Managing it well is what makes modern software reliable.

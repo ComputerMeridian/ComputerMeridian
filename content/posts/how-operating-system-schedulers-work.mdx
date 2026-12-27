@@ -1,0 +1,173 @@
+import { Callout } from '@/components/Callout';
+
+Right now, your computer is doing something absurd. It is running a web browser with dozens of tabs, a music player, a chat app, a cloud-sync service, an antivirus scanner, and the operating system itself — and it is doing all of it on a processor that can only truly do one thing at a time per core. Your machine has perhaps eight or sixteen cores, but it has hundreds of processes and thousands of threads competing for them. The illusion that everything runs at once is one of the operating system's greatest tricks, and the trick has a name: scheduling.
+
+The scheduler is the part of the operating system that decides, hundreds or thousands of times per second, which process gets the CPU next and for how long. Every keystroke you type, every frame of video you watch, every file that downloads — all of it passes through the scheduler's decisions. When the scheduler does its job well, your computer feels instant and smooth. When it does its job badly, the mouse stutters, the audio crackles, and a single runaway program can freeze the whole machine.
+
+This post explains how that decision is made. We will look at the states a process moves through, the goals a scheduler has to balance, the classic algorithms — from the beautifully simple to the fiendishly clever — and the real schedulers inside Linux, Windows, and macOS. By the end, you will understand why your computer feels fast even though it is, at any given instant, mostly waiting its turn.
+
+<Callout title="The short version" tone="green">
+A CPU scheduler decides which runnable process gets a processor core next and for how long. It must balance competing goals: keep the CPU busy, give interactive programs fast responses, treat processes fairly, and never let anyone starve. Simple policies like first-come-first-served are fair but slow for interactive work; modern systems use preemptive, priority-based schedulers — Linux's Completely Fair Scheduler, Windows' multilevel feedback queues — that give every process a share of time, boost interactive tasks, and age waiting processes so nobody is forgotten forever.
+</Callout>
+
+## One CPU, hundreds of tenants
+
+To understand scheduling, start with what a process actually is. A process is a running program: it has its own memory, its own open files, and one or more threads of execution. A thread is the smallest unit the scheduler works with — a single sequence of instructions with its own stack and registers. When people say "the scheduler picks a process", they usually mean it picks a thread.
+
+At any moment, each thread is in one of a handful of states:
+
+- **Running** — it is executing on a CPU core right now.
+- **Ready** — it could run, but no core is free, so it waits in the scheduler's queue.
+- **Blocked (waiting)** — it is waiting for something, usually input/output: a disk read, a network packet, a keystroke. It cannot run even if a core is free.
+- **Terminated** — it has finished, and its resources are being reclaimed.
+
+Threads move between these states constantly. A thread runs for a few milliseconds, asks the disk for data, blocks, and the scheduler immediately picks another ready thread to fill the gap. When the disk answers, the blocked thread becomes ready again and rejoins the queue. This dance is called **multiprogramming**, and it is the reason your computer can keep the CPU busy even though most programs spend most of their time waiting.
+
+The scheduler's core job is simple to state and hard to do well: whenever a core becomes free, choose the best thread from the ready queue. The word "best" is where all the difficulty lives, because the scheduler is judged by several goals that pull in different directions.
+
+## What makes a good scheduler
+
+Schedulers are evaluated against a handful of metrics, and no single algorithm wins on all of them.
+
+**CPU utilization** measures how much of the time the processor is doing useful work rather than sitting idle. A good scheduler keeps the CPU busy — ideally close to 100% whenever there is work to do. This matters most on servers, where idle CPU is wasted money.
+
+**Throughput** is the number of processes completed per unit of time. Batch systems that crunch through jobs care about throughput above all else.
+
+**Turnaround time** is the total time from when a process is submitted to when it finishes — including all the time it spent waiting. Short jobs suffer most when turnaround is bad.
+
+**Waiting time** is the time a process spends sitting in the ready queue, not running. Schedulers try to minimize the average, but also the worst case: a process that waits ten minutes while others jump ahead has been treated unfairly, even if the average looks fine.
+
+**Response time** is the time from when a user does something — presses a key, clicks a button — to when the system first reacts. This is the metric you feel directly. A scheduler can have excellent throughput and still feel terrible if response time is bad, because a video player that renders frames late is useless no matter how many background jobs it finishes.
+
+**Fairness** means every process gets a reasonable share of the CPU. Perfect fairness is impossible to define precisely — should a process that needs the CPU constantly get the same share as one that mostly waits for the network? — but starvation, where a process waits indefinitely, is always a failure.
+
+These goals conflict. Maximizing throughput favours short jobs and long CPU bursts. Minimizing response time favours interactive programs, even if that means switching between threads constantly. Fairness demands sharing, which costs time in switching. Every real scheduler is a compromise, and the history of scheduling is the history of finding better compromises.
+
+## First-come, first-served: simple, fair, and often terrible
+
+The simplest scheduler imaginable is **first-come, first-served (FCFS)**: threads run in the order they arrived, and each runs until it finishes or blocks. It is obviously fair — nobody jumps the queue — and it is trivially easy to implement. It is also, for interactive computing, often terrible.
+
+The problem is the **convoy effect**. Imagine three processes arrive in this order: a video encoder that needs ten seconds of CPU, a text editor, and a music player. Under FCFS, the encoder runs for ten solid seconds while the editor and the music player wait. The user types in the editor and nothing appears; the music stutters and stops. The short, interactive jobs are stuck behind the long, CPU-hungry one, like cars trapped behind a slow truck on a one-lane road.
+
+FCFS also has poor average waiting time when long jobs arrive first. If a one-second job arrives just after a ten-second job, it waits ten seconds for one second of work — an average that looks bad and feels worse. FCFS is non-preemptive, meaning the scheduler cannot interrupt a running thread to give someone else a turn. That single property is what makes it unusable for interactive systems, and it is why every modern operating system uses **preemptive** scheduling: the scheduler can take the CPU away from a running thread, usually when a timer expires, and hand it to another.
+
+## Shortest job first, and why we cannot use it directly
+
+If FCFS is too naive, the opposite extreme is **shortest job first (SJF)**: always run the ready thread with the shortest expected CPU burst. Mathematically, SJF gives the lowest possible average waiting time of any scheduling algorithm. It is provably optimal on that metric — and provably unusable in practice, for one simple reason: the scheduler cannot know how long a thread's next CPU burst will be. The future is not in the ready queue.
+
+Operating systems approximate it instead. They estimate the next burst from the past, usually with an **exponential average**: take the previous estimate, blend in the most recent actual burst length, and use the result as the prediction. A thread that has been using short bursts is expected to continue using short bursts, and the scheduler favours it. This is the idea behind **shortest remaining time first (SRTF)**, the preemptive version of SJF: whenever a new thread arrives, or a running thread's estimate changes, the scheduler checks whether some other ready thread now has a shorter remaining time, and switches if so.
+
+Approximation has a price. A long-running thread can starve if short threads keep arriving — the scheduler always finds something shorter to run first. Real systems fight this with **aging**: the longer a thread waits, the more its priority rises, until eventually even the longest job becomes the most attractive thing in the queue. Aging is a small idea with a big job — it is what guarantees that fairness is not just a hope but a property of the system.
+
+## Round robin: everyone gets a turn
+
+The scheduler most people meet first, conceptually, is **round robin**. Every ready thread gets a fixed slice of CPU time — a **time quantum**, typically a few milliseconds to a few tens of milliseconds — and then it is preempted and sent to the back of the queue. The next thread runs for its quantum, and so on, around and around.
+
+Round robin is the scheduler of fairness. No thread can monopolize the CPU, because the timer guarantees it will be interrupted. Response time is bounded: with ten ready threads and a ten-millisecond quantum, any thread waits at most about a hundred milliseconds before its next turn, which is fast enough that a human perceives the system as responsive. This is why round robin, or something built on it, sits at the heart of every interactive operating system.
+
+The quantum is the tuning knob, and it matters more than it looks. Make it too long, and round robin degenerates into FCFS — a long job hogs the CPU and interactive threads wait. Make it too short, and the system spends a large fraction of its time **context switching**: saving one thread's registers and state, loading another's, flushing caches, and updating bookkeeping. A context switch costs on the order of microseconds — small, but if you switch a thousand times a second, the overhead adds up, and worse, each switch evicts the previous thread's data from the CPU cache, so the new thread runs slower until its working set is loaded again.
+
+| Algorithm | Preemptive? | Best at | Worst at |
+|---|---|---|---|
+| First-come, first-served | No | Simplicity, fairness of order | Response time, convoy effect |
+| Shortest job first | No | Average waiting time | Needs future knowledge, can starve long jobs |
+| Shortest remaining time | Yes | Average waiting and turnaround | Starvation without aging |
+| Round robin | Yes | Response time, fairness | Throughput if quantum is too small |
+| Priority scheduling | Either | Favouring important work | Starvation of low-priority work |
+| Multilevel feedback queue | Yes | Adapting to unknown behaviour | Complexity, tuning |
+| Completely Fair Scheduler | Yes | Fairness, low latency, scalability | Slight overhead of accounting |
+
+There is no perfect quantum, only a compromise for a given workload — which is exactly why real schedulers do not use a single fixed quantum for everything.
+
+## Priority: not all work is equal
+
+Some work genuinely matters more than other work. The thread decoding your video call matters more than the thread indexing your files for search. **Priority scheduling** makes this explicit: every thread has a priority number, and the scheduler always picks the highest-priority ready thread.
+
+Priority can be **static**, assigned by the system or the user, or **dynamic**, adjusted by the scheduler as it observes behaviour. Real systems use both. A thread that blocks often — waiting for the keyboard or the network — is probably interactive, so the scheduler raises its priority. A thread that burns CPU for its whole quantum without blocking is probably a batch job, so the scheduler lowers its priority. The scheduler is, in effect, classifying threads by watching what they do, without anyone telling it.
+
+Priority scheduling has a famous failure mode: **starvation**. If high-priority threads keep arriving, a low-priority thread may never run at all. Aging fixes this, as before: a thread's effective priority creeps upward the longer it waits. There is a subtler failure called **priority inversion**, where a high-priority thread waits on a lock held by a low-priority thread, and a medium-priority thread keeps the low-priority one from running — so the high-priority thread waits on the medium one indirectly. Real-time systems solve this with **priority inheritance**: the low-priority thread temporarily inherits the priority of the thread waiting on it, so it can finish and release the lock. It is a small protocol, and without it, real systems have failed in spectacular ways — including, famously, on a Mars rover.
+
+## Multilevel feedback queues: learning from behaviour
+
+The most influential scheduling design of the last fifty years is the **multilevel feedback queue (MLFQ)**. Instead of one queue, it keeps several, each with its own priority and its own time quantum. New threads start in the top queue, with a short quantum. If a thread uses up its whole quantum, the scheduler concludes it is CPU-hungry and demotes it to a lower queue with a longer quantum. If a thread blocks before its quantum expires — the signature of an interactive program — it stays in a high queue. Over time, threads sort themselves: interactive programs float to the top, batch jobs sink to the bottom, and nobody had to be told which was which.
+
+MLFQ has rules to keep it honest. Threads are periodically **boosted** back to the top queue, so a job that was demoted long ago gets another chance and cannot starve. A thread that voluntarily gives up the CPU keeps its priority, which rewards interactive behaviour. The design is used, in various forms, in Windows, macOS, and many Unix systems, because it adapts to workloads it has never seen before. Its weakness is tuning: the number of queues, the quantum of each, and the boost interval all interact, and a bad configuration can produce strange behaviour that is hard to diagnose. But the core insight — that the scheduler should learn from a thread's behaviour rather than trusting a static label — has survived every generation of operating system design since.
+
+## The Completely Fair Scheduler: Linux's answer
+
+Linux's scheduler since 2007 is the **Completely Fair Scheduler (CFS)**, and it takes a different, elegant approach. Instead of juggling queues and priorities, CFS models an ideal: a perfectly fair processor that runs every thread simultaneously, each receiving an equal fraction of the CPU. Since a real CPU cannot do that, CFS tracks how far each thread is from its fair share using a value called **virtual runtime** — the amount of CPU time a thread has consumed, normalized by its priority weight. The scheduler always runs the thread with the smallest virtual runtime, the one that has received the least service so far.
+
+The data structure matters: CFS keeps ready threads in a **red-black tree** ordered by virtual runtime, so finding the most deserving thread is fast even with thousands of threads. When a thread runs, its virtual runtime advances; when it exceeds the thread next in line, the scheduler preempts it. Interactive threads, which sleep often and therefore accumulate little virtual runtime, naturally get picked quickly when they wake. CPU-bound threads accumulate virtual runtime fast and are scheduled less often. Priorities are expressed as weights, not hard ranks, so a high-priority thread gets a larger share rather than an absolute monopoly — and a low-priority thread still makes progress.
+
+CFS also has a **minimum granularity**: a thread is guaranteed to run for at least a small slice once chosen, to keep context-switch overhead under control. The result is a scheduler that is fair in a precise, measurable sense, responsive for interactive work, and scalable to machines with hundreds of cores.
+
+## Real-time scheduling: when late is wrong
+
+Most scheduling is about averages — average waiting time, average response time. **Real-time scheduling** is about deadlines: a task that finishes late has not just performed poorly, it has failed. An anti-lock braking system that computes a second late is useless. A pacemaker that misses its beat is dangerous. Real-time schedulers therefore think in terms of tasks with periods and deadlines, and they offer guarantees rather than best effort.
+
+Two classic algorithms dominate. **Rate monotonic scheduling** assigns fixed priorities by period: the task that must run most often gets the highest priority. It is simple and analysable — there is a famous test that tells you in advance whether a set of tasks will meet its deadlines. **Earliest deadline first (EDF)** is dynamic: at any moment, run the task whose deadline is nearest. EDF can schedule any task set that is theoretically schedulable, which makes it optimal in a strong sense, but its behaviour under overload is less graceful: when the system is overloaded, EDF can cause everything to miss its deadlines at once, whereas rate monotonic tends to let the most important tasks survive.
+
+Real systems usually separate the two worlds: a small set of real-time tasks with guaranteed deadlines, and everything else scheduled by the normal fair scheduler. Linux, for example, has real-time scheduling classes that preempt the normal CFS class entirely. The lesson for ordinary users is indirect but real: the reason your audio does not glitch when a backup starts is that the audio thread gets scheduling treatment closer to real-time than the backup does.
+
+## Scheduling on many cores: a harder problem
+
+Everything so far assumed one CPU. Modern machines have many cores, and scheduling across them adds new problems. The naive approach — one global queue, any idle core takes the next thread — is simple and balances load automatically, but it has a cost: every core contends for the same queue lock, and a thread can migrate from one core to another on every slice, losing its warm CPU cache each time. Cache migration is expensive; a thread that keeps bouncing between cores can run noticeably slower than one that stays put.
+
+Real schedulers therefore prefer **processor affinity**: a thread that ran on a core recently should run there again, so its cache is still warm. Linux keeps a separate run queue per core and **load-balances** between them periodically, moving threads from busy cores to idle ones — but it moves them in groups, and it prefers to move threads that have not run recently, whose caches are cold anyway. Windows and macOS use similar per-core queues with periodic balancing.
+
+There is a deeper problem on multicore machines: **lock contention**. If two threads on different cores both want the same lock, one must wait — and the scheduler's decision about which core runs which thread determines how long that wait is. Schedulers and lock designers work together here: spinning briefly before sleeping, waking the right waiter, and avoiding the situation where a thread is scheduled on a core while the lock it needs is held by a thread that is not running at all.
+
+```python
+# A tiny round-robin scheduler, simplified to its essence.
+# Each process is (name, remaining_time). The quantum is 10 ms.
+from collections import deque
+
+def round_robin(processes, quantum=10):
+    queue = deque(processes)
+    clock = 0
+    while queue:
+        name, remaining = queue.popleft()
+        run = min(quantum, remaining)
+        print(f"t={clock:3d}  {name} runs for {run} ms")
+        clock += run
+        remaining -= run
+        if remaining > 0:
+            queue.append((name, remaining))  # back of the queue
+        else:
+            print(f"t={clock:3d}  {name} finished")
+
+round_robin([("editor", 12), ("encoder", 35), ("player", 8)])
+```
+
+Run this and you can see the idea working: no process runs for more than one quantum at a time, the short jobs finish quickly even though they arrived behind a long one, and the encoder still makes steady progress. Real schedulers add priorities, per-core queues, and virtual runtime accounting — but the heartbeat is the same: run a little, check the queue, run the next.
+
+## The context switch: the price of sharing
+
+Every time the scheduler changes which thread runs on a core, it performs a **context switch**: it saves the outgoing thread's registers, program counter, and stack pointer into its control block, updates kernel bookkeeping, loads the incoming thread's state, and resumes it. On modern hardware this takes roughly one to ten microseconds — a tiny amount, but not free, and the hidden costs are larger than the direct ones.
+
+The biggest hidden cost is the **cache**. When a new thread starts running, the data it needs is probably not in the CPU's caches, because the previous thread's data is there instead. The first milliseconds of the new thread's slice are spent refilling caches from main memory, running slower than it would if it had stayed put. This is why schedulers try to avoid switching too often, why they prefer to keep a thread on the same core, and why the quantum is measured in milliseconds rather than microseconds: switching costs must stay a small fraction of the work done between switches.
+
+There is also the **translation lookaside buffer (TLB)**, a small cache of virtual-to-physical address translations. Switching between processes — as opposed to threads of the same process — usually requires flushing or retagging the TLB, which makes the next memory accesses slower still. This is one of the reasons threads are cheaper to switch between than processes.
+
+## Frequently asked questions
+
+**Does having more CPU cores mean the scheduler matters less?**
+No — it means the scheduler's job changes. With more cores, more threads run truly in parallel, so the ready queue is shorter and response time improves. But load balancing, cache affinity, and lock contention become the new hard problems, and a bad multicore scheduler can waste cores or slow threads down through constant migration.
+
+**Why does my computer feel fast with hundreds of processes but slow with one heavy program?**
+Because most of those hundreds of processes are blocked, waiting for input or for the network. The scheduler only has to share the CPU among the handful that are actually runnable at any moment. One heavy program that never blocks, on the other hand, can consume a whole core continuously — and if it is single-threaded, the other cores cannot help it.
+
+**What is the difference between a process and a thread for the scheduler?**
+The scheduler schedules threads. A process is a container — memory, files, and one or more threads. Threads of the same process share memory, so switching between them is cheap. Switching between processes is more expensive because the memory mappings change. That cost difference is a real factor in how programs are designed.
+
+**Can I change my operating system's scheduler?**
+On Linux, yes, to a degree: you can choose scheduling policies and priorities for individual processes, and alternative schedulers exist for special workloads. On Windows and macOS, the scheduler is fixed, but you can set process priorities. For almost everyone, the defaults are better than anything you would tune by hand — the scheduler knows more about your workload than you do.
+
+**Is the scheduler the same thing as the dispatcher?**
+Not quite. The scheduler decides *which* thread runs next; the dispatcher is the low-level mechanism that *performs* the switch — saving and restoring state. Scheduling is the policy; dispatching is the mechanism. Separating the two is what lets operating systems experiment with new policies without rewriting the switch code.
+
+## The bottom line
+
+A CPU scheduler is a decision-maker operating under impossible constraints: hundreds of threads, a handful of cores, and goals that contradict each other. The history of scheduling is a series of answers to the question of who runs next — first-come-first-served, shortest job first, round robin, priorities, feedback queues, and finally the Completely Fair Scheduler, which turned fairness into something you can measure in nanoseconds of virtual runtime.
+
+The next time your computer feels instant — a keystroke appearing the moment you type it, music playing smoothly while a download runs — remember that it is not instant because the machine is fast enough to do everything at once. It is instant because a scheduler, thousands of times a second, is quietly deciding who runs next, and getting it right.

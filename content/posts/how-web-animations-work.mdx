@@ -1,0 +1,234 @@
+import { Callout } from '@/components/Callout';
+
+A still web page is a poster. A page that moves well is a conversation. The difference between the two is not decoration — it is information. When a menu slides open instead of appearing, you learn where it came from. When a deleted item shrinks away instead of vanishing, you learn what happened to it. When a button depresses under your finger, you learn that your tap registered. Motion on the web is a language, and like any language it can be spoken fluently or badly.
+
+Web animation is the craft of changing something on screen over time: a position, a size, an opacity, a colour. Underneath every smooth slide and satisfying bounce is the same machinery — a browser that paints pictures 60 times a second, a timeline that decides what each picture should show, and a set of rules about which properties are cheap to animate and which are expensive. This post follows a single animation from the moment you write it to the moment it reaches your eyes, and explains the three ways to create motion on the web, the physics of making it feel natural, and the performance rules that keep it smooth.
+
+<Callout title="The short version" tone="green">
+Web animation is change over time: a property of an element moves from one value to another across a series of frames. The browser offers three tools for it — CSS transitions for simple A-to-B changes, CSS keyframe animations for choreographed sequences, and the Web Animations API plus requestAnimationFrame for anything driven by JavaScript. Smooth motion comes from animating only transform and opacity, which the compositor can handle without repainting, and from easing curves that mimic how things move in the real world. Good animation communicates; the best animation is the one users never notice as animation at all.
+</Callout>
+
+## Why motion is information, not decoration
+
+Before the techniques, it is worth understanding why animation matters at all. Human vision is exquisitely sensitive to motion — far more sensitive than to static detail. Our ancestors survived by noticing movement in the grass, and our brains still devote enormous processing power to tracking moving things. A sudden change on screen triggers the same machinery: the eye snaps to it, the brain asks what moved and why.
+
+That is why instant state changes feel jarring. When a dialog box appears out of nowhere, your brain has to work out what changed by comparing the before and after. When it fades and scales in over 200 milliseconds, your brain simply watches it arrive — no comparison needed. The animation does cognitive work for the user. Researchers in human-computer interaction call this **change blindness**: people routinely fail to notice changes that happen instantly, especially when their attention is elsewhere. Motion defeats change blindness by making the change itself visible.
+
+Motion also carries meaning through metaphor. Things that slide in from the side feel like they were waiting just offstage. Things that grow from a point feel like they are emerging from the thing you touched. Things that shrink and fade feel like they are being put away. These metaphors work because they match how objects behave in the physical world, and users understand them without being taught.
+
+But motion has a cost. Every animation asks the browser to do work 60 times a second, and every animation asks the user's attention. The craft of web animation is knowing when motion earns its keep and when it is just noise. A good rule: animate a change when the user needs to understand what changed, where something went, or whether their action worked. Decorative motion should be subtle enough to ignore.
+
+## The frame budget: 16.7 milliseconds to draw the world
+
+To understand how animation works, you need to understand how a browser draws. Most screens refresh 60 times per second, which gives the browser about 16.7 milliseconds to produce each frame. Inside that budget, the browser must run your JavaScript, recalculate styles, lay out the page, paint the pixels, and composite the layers together. If any of those steps takes too long, the frame is late, the animation stutters, and the user sees a judder instead of a glide.
+
+This is why some animations are smooth and others are not. Animating a property like `width` forces the browser to redo layout for the element and everything around it, then repaint, then composite — the whole expensive pipeline, 60 times a second. Animating `transform` or `opacity`, by contrast, can skip layout and paint entirely: the browser promotes the element to its own compositor layer, and the compositor — a separate, GPU-assisted part of the browser — simply moves or fades that layer. The difference between the two is the difference between redrawing a whole painting and sliding a photograph across a table.
+
+The table below summarises what happens when you animate each kind of property.
+
+| Property | Layout | Paint | Composite | Cost |
+|---|---|---|---|---|
+| `transform` (translate, scale, rotate) | No | No | Yes | Cheap |
+| `opacity` | No | No | Yes | Cheap |
+| `width`, `height`, `top`, `left` | Yes | Yes | Yes | Expensive |
+| `color`, `background-color` | No | Yes | Yes | Medium |
+| `box-shadow`, `border-radius` | No | Yes | Yes | Medium |
+
+The practical rule that falls out of this table is simple and worth memorising: **animate transform and opacity whenever you can**. A slide-in should be a `translateX`, not a change of `left`. A grow effect should be a `scale`, not a change of `width`. If you need an element to look bigger, scale it; if you need it to actually take up more space in the layout, accept the cost or find another way.
+
+## CSS transitions: the simple A-to-B
+
+The simplest animation on the web is a CSS transition. You define two states — the normal state and the changed state — and the browser interpolates between them automatically whenever the state changes. A button that darkens on hover, a card that lifts when you focus it, a menu that slides open when you click: all of these are transitions.
+
+```css
+.card {
+  transform: translateY(0);
+  opacity: 1;
+  transition: transform 300ms ease-out, opacity 300ms ease-out;
+}
+
+.card.is-hidden {
+  transform: translateY(12px);
+  opacity: 0;
+}
+```
+
+When the `is-hidden` class is added, the browser does not jump to the new values. It animates them over 300 milliseconds, following the `ease-out` curve — fast at the start, slowing gently into the destination. When the class is removed, it animates back. You never wrote a timeline, never managed a frame, never tracked state. The browser did all of it.
+
+Transitions have a deliberate limitation: they only know two states, and they only run when a property changes. You cannot describe a sequence — go right, then up, then fade — with a transition alone. You also cannot easily run code when a transition finishes, though the `transitionend` event exists for that. For simple state changes, though, transitions are the right tool precisely because they are so limited: less code, fewer bugs, and the browser handles the hard parts.
+
+A few details matter in practice. The `transition` property lists which properties animate, how long each takes, and which easing curve it follows. Animating `all` is tempting but wasteful — it tells the browser to interpolate every property that changes, including expensive ones. List the properties explicitly. And remember that transitions only animate properties with numeric values; you cannot transition between `display: none` and `display: block`, which is why showing and hiding elements with animation usually involves opacity and visibility, or the newer `interpolate-size` and `@starting-style` features.
+
+## CSS keyframe animations: choreography
+
+When you need more than A-to-B, CSS offers keyframe animations. Instead of two states, you describe a whole sequence: at 0% the element is here, at 50% it is there, at 100% it is somewhere else entirely. The browser plays the sequence like a film.
+
+```css
+@keyframes float-up {
+  0%   { transform: translateY(0); opacity: 0; }
+  15%  { opacity: 1; }
+  70%  { transform: translateY(-8px); }
+  100% { transform: translateY(-16px); opacity: 0; }
+}
+
+.toast {
+  animation: float-up 2.5s ease-in-out forwards;
+}
+```
+
+Keyframes unlock several things transitions cannot do. An animation can loop forever, which is how loading spinners spin and pulsing dots pulse. It can run in reverse, alternate direction, or repeat a set number of times. It can start with a delay, so that a row of cards can stagger in one after another — each card's animation delayed by 50 milliseconds more than the last, creating a wave. And the `animation-fill-mode` property controls what happens before and after: `forwards` keeps the element in its final keyframe state instead of snapping back to its original position, which is the behaviour you usually want for one-shot animations.
+
+The most common mistake with keyframe animations is animating too much at once. A page where everything slides, fades, and bounces on load feels like a theme park: impressive for three seconds, exhausting after ten. Stagger entrances, keep durations short (150–400 milliseconds for most UI motion), and reserve the longer, showier animations for moments that deserve them — a successful payment, a completed onboarding step, a celebration.
+
+## The Web Animations API: JavaScript takes the wheel
+
+CSS handles most animation, but sometimes the motion depends on something only JavaScript knows: the position of the user's pointer, the result of a calculation, the state of a drag. For that, the browser exposes the Web Animations API, which lets JavaScript create and control the same animations CSS does, with full programmatic power.
+
+```javascript
+const card = document.querySelector('.card');
+
+const spin = card.animate(
+  [
+    { transform: 'rotate(0deg) scale(1)' },
+    { transform: 'rotate(180deg) scale(1.1)' },
+    { transform: 'rotate(360deg) scale(1)' },
+  ],
+  { duration: 900, easing: 'ease-in-out', fill: 'forwards' }
+);
+
+spin.onfinish = () => console.log('Done spinning');
+spin.pause();   // freeze mid-flight
+spin.reverse(); // play it backwards
+```
+
+The `animate()` method returns an Animation object you can pause, reverse, speed up, or cancel — control that CSS alone cannot offer. You can chain animations, synchronise several elements, or drive an animation from a scroll position. And because the Web Animations API runs on the browser's own animation engine, it gets the same compositor fast path as CSS animations, so it stays smooth.
+
+Underneath the API sits the lowest-level tool of all: `requestAnimationFrame`. This is a function that asks the browser to call your code once before the next repaint, giving you the exact moment to update a value for the coming frame. It is the right way to write any animation that JavaScript must compute frame by frame — a drag, a physics simulation, a canvas game.
+
+```javascript
+let start = null;
+
+function step(timestamp) {
+  if (start === null) start = timestamp;
+  const progress = Math.min((timestamp - start) / 1000, 1);
+  box.style.transform = `translateX(${progress * 300}px)`;
+  if (progress < 1) requestAnimationFrame(step);
+}
+
+requestAnimationFrame(step);
+```
+
+The crucial advantage of `requestAnimationFrame` over `setInterval` is that it is synchronised with the display: the browser calls your function right before painting, so you never waste work on a frame that will never be shown, and the browser can pause your animation entirely when the tab is hidden, saving battery. If you ever find yourself animating with a timer, stop — `requestAnimationFrame` is almost always the answer.
+
+## Easing: the physics of feeling natural
+
+An animation that moves at a constant speed feels wrong. Real objects do not move at constant speed: they accelerate from rest, they decelerate as they arrive, they overshoot and settle. The mathematical curve that maps time to progress is called an **easing function**, and choosing the right one is the difference between motion that feels alive and motion that feels robotic.
+
+The built-in curves cover most cases. `linear` moves at a constant rate — useful for a spinner or a progress bar, lifeless for almost anything else. `ease-out` starts fast and decelerates, which suits things entering the screen: they arrive quickly, then settle gently into place. `ease-in` starts slow and accelerates, which suits things leaving: they gather speed as they depart, like a car pulling away. `ease-in-out` does both, and suits movement between two places on screen. The standard `ease` is a gentle compromise that works almost anywhere.
+
+For finer control, CSS offers the cubic-bezier function, which describes a curve with two control points. Design systems often define a small set of named curves — a standard curve for most motion, a decelerating curve for entrances, an accelerating curve for exits — and use them consistently, so that every animation in a product feels like it belongs to the same world.
+
+| Easing curve | Behaviour | Best for |
+|---|---|---|
+| `linear` | Constant speed | Spinners, progress bars, marquees |
+| `ease-out` | Fast start, gentle stop | Elements entering the screen |
+| `ease-in` | Slow start, fast finish | Elements leaving the screen |
+| `ease-in-out` | Slow, fast, slow | Moving between two visible positions |
+| `spring` (spring physics) | Overshoot and settle | Playful, physical motion |
+
+Beyond curves, the most natural-feeling motion comes from **spring physics**. Instead of a fixed duration and curve, a spring animation is driven by stiffness and damping: a stiff spring snaps quickly to its target and may overshoot slightly, a loose spring wobbles before settling. Springs feel alive because they respond to interruption — if you drag an element and release it mid-flight, a spring picks up from wherever it is, while a timed animation would have to restart. Libraries that animate with springs make drag-to-dismiss, pull-to-refresh, and playful toggles feel physical in a way fixed-duration curves rarely achieve.
+
+## FLIP: animating the impossible
+
+Some animations seem impossible with CSS alone. A grid of cards re-sorts when you filter it — how do you animate each card gliding to its new position when the layout change is instant? A thumbnail expands into a full-screen view — how do you animate that when the two elements are completely different DOM nodes? The answer is a technique called **FLIP**, short for First, Last, Invert, Play.
+
+FLIP works like a magic trick. First, record the element's position before the change. Last, record its position after the change. Invert: apply a transform that moves the element back to where it started, so visually nothing has moved. Play: animate that transform away to zero, so the element glides from its old position to its new one. Because the animation only touches `transform`, it runs on the compositor and stays smooth.
+
+```javascript
+// FLIP: animate a card gliding to its new spot after a re-sort
+const first = card.getBoundingClientRect();
+reSortGrid(); // the layout change happens instantly
+const last = card.getBoundingClientRect();
+
+const dx = first.left - last.left;
+const dy = first.top - last.top;
+
+card.animate(
+  [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+  { duration: 350, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+);
+```
+
+FLIP is the technique behind the most impressive list animations on the web: drag-and-drop reordering, filtering grids, expanding images, shared-element transitions between pages. It turns an instant layout jump into a graceful glide, and it does it with a few lines of code and no layout thrashing — because the expensive layout work happens once, before the animation starts, and the animation itself is pure transform.
+
+## Scroll-driven motion and choreography
+
+Animation does not have to start when a page loads. Increasingly, it starts when the user scrolls. Scroll-driven animations tie motion to the scroll position: a hero image that parallaxes gently as you scroll, a progress bar that fills as you read, a section that fades in exactly when it enters the viewport. CSS now supports this natively with scroll timelines, and the `IntersectionObserver` API has long let JavaScript trigger animations the moment an element becomes visible.
+
+Choreography is the art of sequencing these motions so they feel like one performance rather than a crowd shouting at once. A few principles help. **Stagger** entrances: when several elements appear together, delay each one slightly so the eye can follow the wave. **Follow the reading order**: animate from top to bottom, left to right, matching how the eye scans. **Keep durations proportional to distance**: a small nudge takes 150 milliseconds, a full-screen transition takes 400, and anything longer than 500 milliseconds starts to feel like waiting rather than moving.
+
+The timing of motion also communicates hierarchy. Important things move first and fastest; secondary things follow. A dialog appears, then its title, then its buttons — a cascade that tells the user where to look first. This is the same principle a film director uses: the camera shows you what matters, in the order it matters.
+
+## Performance rules that keep motion smooth
+
+Smooth animation is mostly a matter of avoiding the expensive work. The rules are few, but they matter enormously.
+
+**Animate transform and opacity only.** This is the golden rule, worth repeating: layout and paint are expensive, compositing is cheap. A `translateX` slide is smooth; a `left` slide janks. A `scale` grow is smooth; a `width` grow janks.
+
+**Promote animated elements to their own layer — sparingly.** The browser can promote an element to a compositor layer with `will-change: transform`, which tells it to prepare for animation. But layers consume memory, and promoting everything is worse than promoting nothing. Add `will-change` just before an animation starts and remove it when the animation ends.
+
+**Avoid animating many elements at once.** Each compositor layer costs memory and GPU time. A hundred simultaneously animating cards will stutter on a mid-range phone no matter how cheap each one is individually. Stagger, or animate a container instead of its children.
+
+**Mind the paint.** Even transform animations can jank if the element is expensive to paint — a huge blurred shadow, for example, forces the browser to repaint a large area every frame. Keep animated elements visually simple, and test on a real phone, not just a fast desktop.
+
+**Test with the performance tools.** The browser's developer tools can show you exactly what happens each frame: which properties triggered layout, how long paint took, whether frames were dropped. A quick profile of your animation on a throttled device will tell you more than any amount of theory.
+
+<Callout title="The golden rule, one more time" tone="orange">
+If you remember one thing from this post, make it this: animate transform and opacity, and nothing else, whenever you possibly can. Layout and paint are the expensive parts of the browser's rendering pipeline, and every property other than transform and opacity forces the browser through them 60 times a second. A translate is a slide of a photograph; a change of width is a repaint of the whole canvas. The smoothest animations on the web are the ones that do the least work.
+</Callout>
+
+## Motion and accessibility: respecting the user
+
+Not everyone experiences motion the same way. For people with vestibular disorders — conditions affecting balance and spatial orientation — animation can cause dizziness, nausea, and headaches. Parallax effects, spinning elements, and large-scale motion are the worst offenders. This is not a rare edge case: a meaningful share of users experiences some form of motion sensitivity, and the web has a built-in way to respect it.
+
+The `prefers-reduced-motion` media query lets a website detect when a user has asked their operating system to reduce motion, and respond by toning animations down or removing them entirely.
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+```
+
+The right approach is not to strip all motion — that can make a site feel broken, because the animation was carrying information — but to replace motion with instant state changes. The menu still opens; it just appears instead of sliding. The dialog still shows; it just fades in over a few milliseconds or appears immediately. The information the animation carried is preserved; only the movement is removed.
+
+Good animation practice also means keeping motion purposeful and brief. Autoplaying carousels, endlessly bouncing badges, and parallax backgrounds are the web equivalent of shouting. They cost attention, they cost battery, and they cost goodwill. Motion should be a quiet servant of the interface, not its loudest feature.
+
+## Frequently asked questions
+
+**Should I use CSS or JavaScript for animation?**
+Use CSS when the motion is triggered by a state change and follows a fixed path: hover effects, entrances, toggles, spinners. Use JavaScript — the Web Animations API or requestAnimationFrame — when the motion depends on runtime values: pointer position, scroll, drag, physics, or anything computed on the fly. Many real animations use both: CSS for the simple parts, JavaScript for the interactive parts.
+
+**Why does my animation look choppy on a phone but smooth on my laptop?**
+Phones have less powerful GPUs and often run at higher pixel densities, which means more pixels to paint per frame. The most common cause is animating a property that forces layout or paint — `width`, `top`, `left`, or a heavy `box-shadow`. Switch to transform and opacity, reduce the number of simultaneously animated elements, and test with the phone's developer tools or a throttled profile.
+
+**What is the ideal duration for a UI animation?**
+Most interface motion feels best between 150 and 400 milliseconds. Small changes — a hover lift, a checkbox tick — take 100–200 milliseconds. Medium changes — a menu opening, a card flipping — take 200–350 milliseconds. Large changes — a full-screen transition, a modal appearing — take 300–500 milliseconds. Anything longer than 500 milliseconds starts to feel like waiting. When in doubt, go shorter: a fast animation that is slightly abrupt beats a slow one that feels laggy.
+
+**What is the difference between a transition and an animation in CSS?**
+A transition animates between two states when a property changes — it needs a trigger. A keyframe animation describes a whole sequence and can run on its own, loop, reverse, or delay. Transitions are simpler and cover most UI motion; animations are for sequences, loops, and choreography.
+
+**Do animations hurt SEO or page speed?**
+Animations themselves do not hurt search rankings, but heavy animation can hurt the metrics search engines care about: a page that spends its first seconds running entrance animations may score worse on interaction and layout-shift measures, and animation that blocks the main thread delays interactivity. Keep entrance animations short, avoid animating on load for above-the-fold content that the user needs immediately, and never let animation delay the page becoming usable.
+
+**How do I animate something that changes size in the layout?**
+This is genuinely hard, because changing size forces layout. The FLIP technique handles many cases: measure before and after, then animate a transform between them. For expand/collapse, the modern approach is to animate `grid-template-rows` from `0fr` to `1fr`, which the browser can interpolate smoothly, or to measure the height in JavaScript and animate an explicit pixel value with the Web Animations API. Avoid animating `height` directly with a transition if you can — it is one of the most expensive properties to animate.
+
+## The bottom line
+
+Web animation is change made visible. The browser gives you three tools — transitions for simple state changes, keyframe animations for choreography, and the Web Animations API with requestAnimationFrame for anything interactive — and all three share the same rendering pipeline, where 16.7 milliseconds per frame is the budget and transform and opacity are the cheap seats.
+
+The craft is not in knowing the APIs; it is in knowing when motion earns its place. Animate to explain a change, to show where something went, to confirm an action worked. Choose easing that mimics the physical world, keep durations short, stagger entrances, and respect users who ask for reduced motion. Do that, and your pages will not just look alive — they will feel alive, in the way that a well-designed door feels alive when it swings shut with exactly the right weight. The best animation is the one that makes the interface feel obvious, and then gets out of the way.
