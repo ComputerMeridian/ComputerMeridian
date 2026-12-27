@@ -46,6 +46,12 @@ import HowTypescriptWorks from './posts/how-typescript-works.mdx';
 import HowMlModelsAreDeployed from './posts/how-ml-models-are-deployed.mdx';
 import HowFileSystemsWork from './posts/how-file-systems-work.mdx';
 import HowResponsiveDesignWorks from './posts/how-responsive-design-works.mdx';
+import HowWifiSecurityWorks from './posts/how-wifi-security-works.mdx';
+import WhatIsKubernetes from './posts/what-is-kubernetes.mdx';
+import HowVoiceAssistantsWork from './posts/how-voice-assistants-work.mdx';
+import WhatIsEdgeComputing from './posts/what-is-edge-computing.mdx';
+import HowJavascriptFrameworksWork from './posts/how-javascript-frameworks-work.mdx';
+import WhatIsBigData from './posts/what-is-big-data.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -842,6 +848,102 @@ export const posts: Post[] = [
       { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
     ],
     Content: HowResponsiveDesignWorks,
+  },
+  {
+    slug: 'how-wifi-security-works',
+    tags: ['wifi security', 'wpa3', 'encryption', 'public wifi', 'network'],
+    title: 'How Wi-Fi security works: WPA2, WPA3, and public networks',
+    description: 'How the invisible radio waves carrying your data stay private — the four-way handshake and WPA3\'s SAE, why your Wi-Fi password is the raw material of your encryption, the attacks each generation defends against, and how to stay safe on public networks you do not trust.',
+    category: 'Cybersecurity', date: '2026-11-09', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-wifi-security-works.webp', popular: 12,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowWifiSecurityWorks,
+  },
+  {
+    slug: 'what-is-kubernetes',
+    tags: ['kubernetes', 'containers', 'orchestration', 'devops', 'scaling'],
+    title: 'What is Kubernetes: orchestrating containers at scale',
+    description: 'The captain of the container fleet — how Kubernetes turns "three copies of this service" into a self-healing, auto-scaling system, from pods and Deployments to the control plane, declarative design, rolling updates, and when it is (and is not) worth the complexity.',
+    category: 'Programming', date: '2026-11-08', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-kubernetes.webp', popular: 10,
+    tools: [
+      { name: 'JSON to YAML', url: 'https://meridianparagon.com/json-to-yaml' },
+      { name: 'YAML to JSON', url: 'https://meridianparagon.com/yaml-to-json' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+    ],
+    Content: WhatIsKubernetes,
+  },
+  {
+    slug: 'how-voice-assistants-work',
+    tags: ['voice assistants', 'speech recognition', 'nlp', 'alexa', 'siri'],
+    title: 'How voice assistants work: Alexa, Siri, and speech recognition',
+    description: 'How a spoken request travels from your throat to an answer — wake-word detection, neural speech recognition, language understanding, skills and actions, and synthetic voices — plus the privacy question worth asking.',
+    category: 'Artificial Intelligence', date: '2026-11-07', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-voice-assistants-work.webp', popular: 8,
+    tools: [
+      { name: 'Voice Changer', url: 'https://meridianparagon.com/voice-changer' },
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+      { name: 'Audio Converter', url: 'https://meridianparagon.com/audio-converter' },
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+    ],
+    Content: HowVoiceAssistantsWork,
+  },
+  {
+    slug: 'what-is-edge-computing',
+    tags: ['edge computing', 'iot', 'latency', 'cloud', 'devices'],
+    title: 'What is edge computing: processing where data is born',
+    description: 'Why some decisions are too urgent, too data-heavy, or too private for a distant cloud — the device, edge, and cloud layers, where the edge already runs the world, and the hard parts nobody tells you about.',
+    category: 'Computer Science', date: '2026-11-06', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-edge-computing.webp', popular: 6,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: WhatIsEdgeComputing,
+  },
+  {
+    slug: 'how-javascript-frameworks-work',
+    tags: ['frameworks', 'react', 'vue', 'angular', 'frontend'],
+    title: 'How JavaScript frameworks work: React, Vue, and Angular',
+    description: 'What a JavaScript framework actually is and how it turns code into a living interface — declarative rendering, components, reactivity in React/Vue/Angular, the virtual DOM, routing, state management, the component lifecycle, forms, testing, and performance — plus how to choose between the three.',
+    category: 'Web Development', date: '2026-11-05', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-javascript-frameworks-work.webp', popular: 4,
+    tools: [
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+    ],
+    Content: HowJavascriptFrameworksWork,
+  },
+  {
+    slug: 'what-is-big-data',
+    tags: ['big data', 'analytics', 'hadoop', 'spark', 'datasets'],
+    title: 'What is big data: volume, velocity, and variety',
+    description: 'What "big data" really means beyond the hype — the five Vs, why one computer is not enough, distributed storage and data lakes, MapReduce and Apache Spark, batch vs streaming, NoSQL databases, data pipelines, real-world uses, the people behind it, and where the field is heading.',
+    category: 'Data Science', date: '2026-11-04', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-big-data.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: WhatIsBigData,
   },
 ];
 
