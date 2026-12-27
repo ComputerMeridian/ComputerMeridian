@@ -1,0 +1,145 @@
+import { Callout } from '@/components/Callout';
+
+Every running program has a story to tell, and logging is how it tells it. A log is a timestamped record of something that happened inside a system: a user signed in, a payment failed, a database query took too long, a background job finished. One log line on its own is trivia. Millions of them, collected and organized, become the memory of a system — the evidence you reach for at 3 a.m. when something is broken and everyone is asking what went wrong.
+
+Logging is one of the oldest ideas in computing, and also one of the most underestimated. Beginners treat it as a debugging convenience, something you sprinkle around with print statements and delete when the bug is fixed. Experienced engineers treat it as infrastructure, as essential as the database or the network. The difference between those two views is the difference between a system you can understand and a system you can only guess about. This post traces that journey: from a humble print statement to structured logs, log levels, aggregation pipelines, and finally observability — the practice of understanding a system from the outside by reading what it emits from the inside.
+
+The first log was probably a print statement. Early programs printed their progress on paper because there was no screen to watch, and that printout was the only record of what the program had done. Print-based debugging — printf debugging — survives today because it works: it is immediate, needs no setup, and shows the actual behavior of the running program. But a print statement has no sense of importance, no destination control, no structure a machine can parse, and no timing information unless you add it by hand. It is usually deleted once the bug is fixed, so the knowledge it produced vanishes with it.
+
+The step from printing to logging is the step from ad hoc narration to a deliberate system. A logging framework replaces the print statement with a log call that carries metadata: when it happened, how serious it is, which part of the system produced it, and often a unique identifier for the request it belongs to. That metadata is what turns text into evidence.
+
+## Log levels: a language for importance
+
+Not every event deserves the same attention. A server starting up is worth noting. A user typing the wrong password is worth noting differently. A database connection failing is worth waking someone up for. Log levels are the vocabulary for that distinction, and nearly every logging framework in every language uses the same family of levels, inherited from the syslog standard that Unix systems have used since the 1980s.
+
+| Level | Meaning | When to use it |
+| --- | --- | --- |
+| TRACE | Extremely fine-grained detail | Tracing the flow of a single request through internal steps |
+| DEBUG | Detailed information for diagnosing problems | Variable values, branch decisions, and internal state during development |
+| INFO | Normal, expected events | Service started, user signed in, job completed, request handled |
+| WARN | Something unexpected, but the system recovered | Retrying a failed request, deprecated feature used, high memory usage |
+| ERROR | Something failed and needs attention | Request failed, database write failed, external service returned an error |
+| FATAL | The system cannot continue | Unrecoverable failure, process about to exit |
+
+The levels form a hierarchy, and the most important property of that hierarchy is that it is a filter, not just a label. In production you typically set the threshold to INFO or WARN, which means DEBUG and TRACE messages are silently discarded — they cost nothing at runtime because they are never written. During an incident you can lower the threshold for one service, or even one component, and suddenly the detailed picture appears. This is why disciplined use of levels matters more than the volume of logs: a system that logs everything at INFO is as useless as one that logs nothing, because the signal drowns in noise.
+
+There are two classic mistakes with levels. The first is logging errors that are not errors. A user entering the wrong password is not a system error; it is an expected event, and logging it as an ERROR will train your on-call engineers to ignore the ERROR level entirely, which is exactly the habit that lets a real failure slip past. The second is logging at DEBUG in production code paths that run millions of times a second. Even if those messages are filtered out, evaluating their arguments can cost real performance, which is why logging frameworks offer cheap guards — checking whether a level is enabled before building an expensive message — and lazy evaluation of log arguments.
+
+<Callout title='Levels are a contract, not a decoration' tone='green'>
+A log level is a promise to the person reading the logs at 3 a.m. ERROR means wake someone up. WARN means look at this tomorrow. INFO means this is normal. Every time you log a routine event as an error, or an error as information, you break that promise a little, and the team slowly learns to distrust the whole system. Choose the level as carefully as you choose the message.
+</Callout>
+
+## From text to structured logs
+
+Traditional logs are lines of human-readable text, and humans are good at reading them. Machines are not. Consider a typical log line:
+
+```text
+2026-09-21T14:32:07Z INFO [payment-service] order 48291 charged $49.99 for user 8831 in 214ms
+```
+
+A person reads that effortlessly. A program trying to answer a question like "what was the average charge time for orders over the last hour?" has to parse that line with a regular expression, hope the format never changes, and pray that nobody ever puts a space inside a field. Change the wording — "charged" becomes "billed" — and every parser breaks silently. This is the central problem of unstructured logs: they are written for the reader of the moment, and they decay the moment anyone changes the wording.
+
+Structured logging solves this by making the log event a data record first and a human-readable line second. Instead of formatting values into a sentence, you log key-value pairs, usually serialized as JSON:
+
+```json
+{
+  "timestamp": "2026-09-21T14:32:07.123Z",
+  "level": "info",
+  "service": "payment-service",
+  "event": "order_charged",
+  "order_id": "48291",
+  "user_id": "8831",
+  "amount_cents": 4999,
+  "duration_ms": 214
+}
+```
+
+Nothing is lost for the human reader — a log viewer renders this just as readably as the text version — but everything is gained for the machine. Now the question "average charge time for the last hour" is a query, not a parsing project. You can filter by service, group by event, sort by duration, and aggregate over any field, because the fields exist as data rather than as substrings of a sentence.
+
+Structured logging also changes how you think about what to log. In the text world, you log sentences, and every sentence is a small piece of prose you have to compose. In the structured world, you log events with attributes, and the discipline shifts to choosing good attribute names and keeping them consistent. The event name becomes a stable identifier — `order_charged` rather than a dozen different phrasings of the same idea — and consistency becomes a feature of the system rather than a hope. Teams that adopt structured logging usually write down a small set of conventions: field names use snake_case, timestamps are always UTC in ISO 8601 format, durations are always in milliseconds, identifiers always end in `_id`. These conventions look trivial, and they are the difference between logs you can query and logs you can only grep.
+
+There is a cost, of course. JSON logs are bulkier than text logs, and they are slightly harder to read in a raw terminal without a viewer. Both costs are real and both are worth paying in any system with more than one service, because the alternative — trying to correlate free-form text across services during an outage — is far more expensive. A practical compromise is to keep human-friendly formatting for local development, where a developer is watching a single service, and switch to structured JSON in every deployed environment, where machines do the reading.
+
+## What makes a good log event
+
+Good logging is a design skill, and it has a few principles that hold across languages and frameworks.
+
+First, log events, not feelings. "Something went wrong" is a feeling; "payment authorization failed for order 48291 with error code card_declined" is an event. A useful log event answers three questions on its own: what happened, what it happened to, and what the system did about it. If a reader needs to open the source code to understand a log line, the log line has failed.
+
+Second, include identifiers. A log event without a request ID, a user ID, or an order ID is an orphan — you cannot connect it to anything else that happened. Correlation identifiers are what let you follow a single request across services: the request arrives at the gateway, which generates an ID and passes it along in a header, and every service that handles the request includes that ID in its logs. Later, one search by that ID reconstructs the whole journey. Without correlation IDs, debugging a distributed system is like trying to follow one conversation in a crowded room by listening to fragments.
+
+Third, log at boundaries. The most valuable log events happen where control crosses a boundary: an HTTP request arrives, a database query is issued, a message is published to a queue, an external API is called, a file is written. Boundaries are where systems fail and where time is spent, so they are where evidence is most valuable — and where the decision your code just made is worth recording, because the next person debugging will ask why the system behaved the way it did, and the log is the only witness.
+
+Fifth, never log secrets. Passwords, tokens, API keys, credit card numbers, and personal data do not belong in logs. This is easy to say and surprisingly easy to violate, because the most convenient thing to log during debugging is the entire request object or the entire response, and request objects contain credentials. Secrets in logs have a way of spreading: logs are copied to central systems, shipped to vendors, stored for months, and read by people who should never see those values. Scrub sensitive fields at the point of logging, and treat any log line containing a secret as an incident in itself.
+
+Finally, mind the volume. Logging is not free. Every log event costs disk, network bandwidth, and indexing capacity, and high-volume logging can become one of the largest line items in an infrastructure budget. Log enough to reconstruct what happened and no more: sample routine events, aggregate repetitive ones, and remember that a log event you never read is pure cost.
+
+## The logging pipeline: from process to searchable history
+
+A log event written by a program is only the beginning. In a production system, the event must travel from the process that created it to a place where it can be stored, searched, and kept for as long as it is useful. That journey is the logging pipeline, and it has four stages: collection, transport, storage, and querying.
+
+Collection starts with where the log goes. The simplest and most widely recommended destination is standard output — the program writes its logs to stdout and stderr and does not worry about files at all. This follows the twelve-factor app idea that a process should treat logs as an event stream and let the environment decide what to do with it. Writing directly to files inside a container is fragile: containers are ephemeral, disks fill up, and a crashed container takes its files with it. Writing to stdout hands the problem to the platform, which can route the stream wherever it needs to go.
+
+Transport is the job of a log shipper or agent running alongside the application — a small program whose only job is to read the log stream and forward it reliably to a central system. The shipper handles the unglamorous details: buffering events when the network is down, retrying failed sends, and applying backpressure so a burst of logging cannot overwhelm the destination. A well-known pattern is to send logs over a protocol that tolerates loss for routine events but guarantees delivery for errors, because losing a DEBUG event is harmless while losing the ERROR event that explains an outage is not.
+
+Storage is where the central log system lives. It indexes incoming events by their fields — timestamp, service, level, event name — and stores them so searching is fast. Retention is a deliberate policy: recent logs stay instantly searchable, and older logs move to cheaper storage or are deleted after a fixed period, often thirty or ninety days, depending on compliance needs. A team that never sets a retention policy eventually discovers its log system through its bill.
+
+Querying is the payoff. A central log system turns the question "what happened?" into a search: show me all ERROR events from the payment service in the last hour, grouped by event name. Show me every event with this request ID. Show me the slowest database queries today. The best debugging sessions are conversations with the log system — a query suggests a hypothesis, the results refine it, and the next query narrows it further — and that conversation is only possible because the logs were structured, collected, and indexed in the first place.
+
+## When logs are not enough: metrics, traces, and observability
+
+Logs tell you what happened, one event at a time. But some questions are hard to answer from events alone. How many requests per second is this service handling right now? What is the 99th percentile latency of the checkout flow? Which of the twelve services in a request's path is the slow one? These are questions about the behavior of the system as a whole, and they belong to the broader practice called observability.
+
+Observability has three pillars, and logs are only one of them. The second is metrics: numbers measured over time, like request counts, error rates, and latencies. A metric answers "how much" and "how fast" at a glance, which makes it ideal for dashboards and alerts. You do not alert on a log line; you alert on a metric, because a metric can be evaluated every minute without a human reading anything. The third pillar is traces: records of a single request's journey through a distributed system, showing each service it visited and how long each step took. Where a log shows one event in one service, a trace shows the whole story across all of them.
+
+The three pillars complement each other. A metric tells you something is wrong — error rates spiked at 14:32. A trace tells you where — the spike is concentrated in calls to the inventory service. The logs tell you why — the inventory service is logging connection timeouts to its database. This is the debugging workflow observability enables: start wide with metrics, narrow with traces, and confirm with logs.
+
+<Callout title='The 3 a.m. test' tone='orange'>
+Here is a practical test for any logging setup: imagine you are woken at 3 a.m. by an alert you have never seen before, for a service you did not write, and you have ten minutes to decide whether to roll back a deployment. Can you find the relevant logs without knowing the exact wording of any message? Can you trace one failing request end to end? Can you tell what changed in the last hour? If the answer to any of those is no, your logging is a diary, not an observability system — and 3 a.m. is a bad time to find that out.
+</Callout>
+
+## Logging in practice: a checklist for real systems
+
+Theory is easy; the habits that make logging work in production are specific. Here is a practical checklist distilled from the patterns that experienced teams actually follow.
+
+- **Use a real logging framework, not print.** Every mainstream language has one — Python has the standard `logging` module, Java has SLF4J and Logback, Go has `slog`, JavaScript has Pino and Winston. A framework gives you levels, formatting, and output control for free.
+- **Configure levels per environment.** DEBUG locally, INFO in production, and the ability to raise one service to DEBUG during an incident without redeploying.
+- **Standardize the fields.** Timestamp in UTC, service name, level, event name, correlation ID. Write the conventions down and enforce them in code review.
+- **Prefer structured JSON in production.** Human-readable logs belong on a developer's screen; machine-readable logs belong in a central system.
+- **Log at boundaries, not in loops.** Requests, queries, queue messages, external calls — and the decisions made at each of them.
+- **Include a correlation ID in every event.** One identifier that follows a request across every service it touches.
+- **Never log secrets or personal data.** Scrub credentials, tokens, and payment details before they reach the log stream.
+- **Sample and aggregate high-volume events.** Log one in a hundred routine events, or count them and log a summary every minute.
+- **Set a retention policy and enforce it.** Decide how long logs live, and make the decision before the storage bill makes it for you.
+- **Test your logging.** Write a test that triggers an error path and asserts that the expected log event is emitted. Logs are behavior, and behavior deserves tests.
+- **Alert on metrics, investigate with logs.** A log line is evidence; a metric is a signal. Use each for what it is good at.
+
+## Frequently asked questions
+
+### Should I use print statements or a logging framework?
+
+Use a logging framework for anything that will run outside your own machine. Print statements are fine for a quick experiment, but a framework gives you levels, timestamps, structured output, and control over where logs go — all the things you will need the first time something goes wrong in production.
+
+### How much should I log?
+
+Enough to reconstruct what happened, and no more. Log events that change the state of the world or cross a boundary, and sample or aggregate events that repeat thousands of times a second. If you can answer "what did this request do?" from the logs, you have logged enough.
+
+### Are structured logs really worth it?
+
+In a single-service application read by one developer, plain text is fine. In anything with more than one service, more than one reader, or any need to search and aggregate, structured logs pay for themselves quickly. The tipping point usually arrives during the first serious incident, when someone needs to find every event for one request ID across five services — a query that is trivial with structured logs and painful without them.
+
+### Can logging slow down my application?
+
+Yes, if done carelessly. Writing logs to disk synchronously on every request, formatting expensive messages that are then filtered out, or logging inside a hot loop can all cost measurable performance. The fixes are well established: log asynchronously where the framework supports it, guard expensive messages behind a level check, and keep high-frequency paths quiet. In most systems, thoughtful logging costs far less than the outages it helps resolve.
+
+### Should logs be kept forever?
+
+Almost never. Logs are bulky, they accumulate quickly, and keeping them forever is expensive and often a liability, since old logs can contain personal data or credentials that should have been scrubbed. Most teams keep recent logs instantly searchable for a month or three, archive older logs cheaply if regulations require it, and delete the rest on a schedule.
+
+## The bottom line
+
+Logging began as a program talking to itself on paper, and it has grown into the nervous system of modern software. The journey from print statements to observability is a journey from narration to evidence: from text only a human could read, to structured events machines can search and alert on; from one process writing to a console, to a pipeline carrying events from every service into one searchable history; from logs alone, to logs joined with metrics and traces into a complete picture of a system.
+
+The craft of logging is not about volume. It is about choosing the right events, naming them consistently, attaching the identifiers that connect them, and respecting the person who will read them under pressure. A system that logs well can be understood, debugged, and trusted. A system that logs poorly can only be guessed at.
+
+So the next time you write a log line, pause for a second and imagine the reader: a tired engineer, an unfamiliar service, an alert they have never seen, ten minutes to make a decision. Write the line for them. Give them the event, the identifiers, and the level they can trust.

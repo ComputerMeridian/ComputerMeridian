@@ -1,0 +1,159 @@
+import { Callout } from '@/components/Callout';
+
+For decades, computer security was built like a medieval castle. A thick wall surrounded everything valuable, a moat kept strangers out, and a single guarded gate decided who could enter. Once you were inside the walls, you were trusted — free to wander the courtyard, the kitchens, and the treasury, because the wall had already done its job. That model made sense when the castle was a real place: one office building, one network, one set of computers that never left the building.
+
+Then the walls dissolved. Employees started working from home, from coffee shops, from airports. Company data moved into cloud services that live in someone else's data centers. Contractors, partners, and software-as-a-service apps all needed access — from everywhere, at all hours. The treasure was no longer inside one castle; it was scattered across dozens of kingdoms, and the gate was everywhere and nowhere at once. Attackers noticed. They stopped battering the front gate and started looking for a single stolen password, a single unpatched laptop, a single trusted insider — because once they were inside, the old model trusted them completely.
+
+Zero trust is the answer to that collapse. Its founding idea is blunt and deliberately uncomfortable: **never trust, always verify**. No user, no device, and no piece of software is trusted simply because of where it is or who it claims to be. Every request for access is checked, every time, against who is asking, what device they are on, what they are asking for, and whether the request makes sense right now. Trust is not a status you earn once; it is a decision made fresh for every single request.
+
+This post explains what zero trust actually is, where the idea came from, the seven pillars it rests on, how the pieces fit together in practice, and the mistakes that turn a good idea into an expensive disappointment.
+
+## The castle-and-moat model, and why it failed
+
+The old model had a name in the industry: the perimeter model, or castle-and-moat security. The idea was simple and, for a while, effective. Build a strong boundary around the corporate network — firewalls at the edge, intrusion detection watching the gate — and treat everything inside the boundary as safe. Security teams spent most of their budget making the wall taller and the gate narrower, and comparatively little on what happened after someone got through.
+
+The model rested on two assumptions that are no longer true. The first was that the network boundary was clear and stable. In the 1990s, it mostly was: the company's computers sat in its offices, connected to its own network, and the internet was a single pipe in and out. Today, a typical employee's working day crosses that boundary dozens of times — checking email on a phone, opening a document in a cloud drive, joining a video call hosted on someone else's infrastructure, logging into a customer database through a browser. There is no single wall to defend, because the work itself happens outside it.
+
+The second assumption was that insiders could be trusted. The model treated employees, contractors, and their devices as inherently safe once they were inside. But the majority of serious security incidents involve credentials that were stolen, misused, or simply over-privileged — a phished password, a shared admin account, a laptop left logged in. A wall cannot protect you from someone who walks through the front gate with a borrowed key. And once an attacker has valid credentials, the old model gives them the run of the castle: every server, every database, every shared folder that the account can reach.
+
+The shift began in earnest in 2010, when John Kindervag, an analyst at Forrester Research, published the first formal description of zero trust. His argument was that the perimeter had already failed — not because firewalls were bad, but because the world they were designed for no longer existed. The model he proposed treated every network as hostile by default, including the internal one. A decade later, the idea moved from theory to policy: the United States federal government adopted zero trust as a formal strategy, and the model became the default architecture for cloud-first organizations. It is not a product you buy. It is a way of designing systems.
+
+## The three principles of zero trust
+
+Strip away the marketing and the vendor diagrams, and zero trust comes down to three principles that guide every decision.
+
+**1. Never trust, always verify.** Access is never granted because of a network location, a device type, or a past login. Every request is authenticated and authorized before it is allowed, and the checks are repeated as the session continues. A user who logged in an hour ago from the office is not automatically trusted when they suddenly request the finance database from a new device in another country at 3 a.m.
+
+**2. Assume breach.** The design assumes an attacker is already inside the network somewhere. That changes the goal from "keep everyone out" to "limit what anyone can do once they are in." The practical consequence is segmentation: the network is divided into small zones, each with its own rules, so a compromised laptop can reach its own small slice of the system and nothing else. A burglar inside one locked room should not find the doors to every other room standing open.
+
+**3. Verify explicitly, with as much context as possible.** An access decision should use every signal available: who the user is, whether their account is in good standing, whether the device is managed and patched, where the request is coming from, what time it is, and whether the request is unusual for that person. A password alone is one thin signal. A password plus a healthy device, a familiar location, and a normal pattern of behaviour is a much stronger one.
+
+<Callout title="The short version" tone="green">
+Zero trust is not a firewall or a piece of software. It is the rule that nobody — not an employee, not a contractor, not a server — gets access to anything just because they are inside the network. Every request is checked against identity, device health, and context, every time. Trust is earned per request, and it expires quickly.
+</Callout>
+
+## The seven pillars
+
+Security architects often describe zero trust as resting on seven pillars. Different frameworks use slightly different lists, but the core set is consistent, and it is worth knowing each one, because a deployment that ignores one of them has a hole an attacker will eventually find.
+
+| Pillar | What it means | What it looks like in practice |
+| --- | --- | --- |
+| Identity | Every person and service has a verified identity | Single sign-on, multi-factor authentication, strong password policies |
+| Devices | Every device must prove it is healthy before it connects | Managed devices, disk encryption, up-to-date patches, endpoint detection |
+| Networks | The network is segmented into small, controlled zones | Microsegmentation, encrypted traffic, no flat internal networks |
+| Applications | Access is granted per application, not per network | Application-level gateways, per-app authentication and authorization |
+| Data | Data is classified, encrypted, and tracked | Data labelling, encryption at rest and in transit, access logging |
+| Infrastructure | Servers and cloud resources are hardened and monitored | Automated patching, configuration baselines, vulnerability scanning |
+| Visibility and analytics | Everything is logged and analysed for anomalies | Central logging, behavioural analytics, automated alerting |
+
+The pillars are not a shopping list. They are a system: identity checks are useless if the data is unencrypted, and microsegmentation is useless if nobody watches the logs for the one user who suddenly starts downloading the entire customer database.
+
+## Identity: the new perimeter
+
+If the network boundary is gone, something has to replace it, and that something is identity. In a zero trust architecture, identity is the perimeter. The question is no longer "are you inside the building?" but "who are you, and can you prove it?"
+
+In practice, this means every person and every automated service gets a single, strongly verified identity, usually managed through a central identity provider. Users sign in once through single sign-on, and multi-factor authentication is required — a password plus a second factor such as an authenticator app code, a hardware security key, or a fingerprint. The second factor matters because passwords alone are the weakest link in the chain: they are reused, phished, and leaked in breaches by the billions.
+
+But identity in zero trust goes further than a login screen. It includes the idea of *conditional access*: rules that adjust the required proof based on context. A login from the office on a known device might need just a password and a second factor. The same login from a new device in a different country might be blocked outright, or challenged with an extra step. And identity is not only for people. Servers, applications, and automated jobs also get identities — service accounts with their own credentials — so that a compromised script cannot quietly inherit the privileges of whatever user happened to run it.
+
+Least privilege belongs here too. An identity should have exactly the permissions it needs to do its job, and nothing more. The marketing intern does not need access to the payroll system; the backup service does not need permission to delete production databases. This is the single most effective zero trust control, and also the hardest to maintain, because permissions grow quietly over time as people change roles. Regular access reviews — checking who has what and removing what is no longer needed — are the unglamorous maintenance that keeps the model honest.
+
+## Device health: trust the machine, not just the person
+
+A valid password on a compromised laptop is a disaster. That is why zero trust treats the device as a separate question from the user. Before a device is allowed to reach company resources, it must prove it is healthy: it is a managed device the company knows about, its disk is encrypted, its operating system and software are patched, its firewall and antivirus are running, and it shows no signs of compromise.
+
+This is where endpoint management earns its keep. Modern device management can check dozens of signals in seconds and feed the result into the access decision. A laptop that missed its last three security updates might be allowed to read email but blocked from the finance system until it is patched. A phone that has been jailbroken — its security restrictions deliberately removed — might be blocked entirely. The device is not trusted because it belongs to an employee; it is trusted because it can demonstrate, right now, that it is in a good state.
+
+The hardest part of this pillar is the personal device. In a world of bring-your-own-device policies, the company does not own the laptop or the phone, and it cannot manage it as aggressively. The usual compromise is a graded approach: company-owned devices get full access, personal devices get access to a limited set of applications through a browser or a managed container, and unknown devices get nothing at all. The principle stays the same — the device's health is part of the decision — even when the device is not yours.
+
+## Microsegmentation: small rooms, locked doors
+
+If identity is the new perimeter, microsegmentation is the new floor plan. In the old model, the internal network was often flat: any machine could talk to any other machine, so an attacker who compromised one workstation could scan the entire network, find the database server, and walk over to it. Microsegmentation breaks the network into many small zones, each with explicit rules about what can enter and leave.
+
+Think of a hospital. In a flat network, the receptionist's computer, the MRI machine, the pharmacy system, and the billing database all sit on the same open floor. In a segmented network, each is in its own locked room, and the doors only open for the specific traffic each system needs. The MRI machine can send images to the radiology server and nothing else. The receptionist's computer can reach the scheduling system but not the billing database. An attacker who compromises the receptionist's computer finds themselves in one small room with one locked door, not in a building with every door open.
+
+The rules are enforced at several layers. Network firewalls and software-defined networking control traffic between zones. Application-level gateways check individual requests. And in cloud environments, security groups and network policies do the same job for virtual machines and containers. The goal is always the same: make lateral movement — the attacker's journey from one compromised machine to the next — as difficult as possible, and make every step visible in the logs.
+
+## A policy, written down
+
+Access decisions in zero trust are not made by gut feeling; they are written as policies, and the policies are enforced automatically. Here is a simplified example of what a conditional access policy looks like when written as a rule:
+
+```json
+{
+  "policy": "finance-database-access",
+  "requires": {
+    "user": "authenticated with multi-factor authentication",
+    "device": "managed, encrypted, patched within 30 days",
+    "network": "any, but block known malicious addresses",
+    "risk": "no active threat signals for this account"
+  },
+  "grants": {
+    "resource": "finance database",
+    "session_length": "4 hours",
+    "conditions": "read-only outside business hours"
+  },
+  "denies": {
+    "if": "device is unmanaged or jailbroken",
+    "then": "block access and alert the security team"
+  }
+}
+```
+
+That structure — who, what device, what conditions, for how long — is the heart of the model. The policy engine evaluates it for every request, and the decision is logged. When an incident happens, those logs are the first thing investigators read, because they show exactly who asked for what, from where, and whether the request was allowed.
+
+## Continuous verification, not one-time login
+
+Traditional security checked you once, at the door, and then left you alone. Zero trust checks you continuously. A session that starts out legitimate can become dangerous: a laptop can be stolen while it is unlocked, a user's account can be hijacked mid-session, a device can be infected by a download. Continuous verification watches for the signs — a sudden change of location, an unusual volume of data being downloaded, a request for a resource the user has never touched — and responds by asking for proof again, or by cutting the session off.
+
+This is where visibility and analytics, the seventh pillar, do their work. Modern systems collect signals from identity providers, endpoints, networks, and applications, and use behavioural analytics to learn what "normal" looks like for each user. A developer who normally reads code repositories at 9 a.m. and suddenly starts bulk-downloading the customer database at 2 a.m. is an anomaly worth investigating, even if the credentials are valid. The system does not have to be certain; it only has to be suspicious enough to ask for another factor or to slow the session down.
+
+The other half of continuous verification is short session lifetimes. Instead of a login that lasts all week, zero trust sessions expire after hours, and sensitive resources may require re-authentication after minutes. It is a small inconvenience that buys a large reduction in damage when credentials are stolen, because a stolen session token that expires in an hour is far less useful than one that lasts a month.
+
+## What zero trust looks like in practice
+
+Imagine a typical employee, Maya, a product designer. She starts her day at home, opens her laptop, and signs in with her password and an authenticator app. The system checks her identity, confirms the laptop is managed and patched, and notes that she is at her usual home location. She gets access to email, the design tools, and the project files she normally uses. The checks take seconds and she barely notices them.
+
+At lunch she switches to her personal tablet to check a document. The tablet is not a managed device, so the system allows her to view the document in the browser but blocks the download, and it will not open the finance system at all. Nothing is broken; the access simply matches the trust the device can demonstrate.
+
+Later, she travels to a conference and logs in from the hotel Wi-Fi in another country. The location is new, the network is untrusted, and the request triggers a step-up: the system asks for her hardware security key before granting access, and limits the session to two hours. Meanwhile, an attacker who phished her password a week ago tries to use it from a different country on an unknown device. The policy engine sees a password without the second factor, an unmanaged device, and a location that does not match her history — and blocks the login before a single file is touched.
+
+None of this required Maya to become a security expert. The friction is concentrated where the risk is highest, and invisible where the risk is low. That is the design goal: security that adapts to context instead of treating every request the same.
+
+## The common mistakes
+
+Zero trust fails more often from implementation mistakes than from flaws in the idea. The most common ones are worth knowing, because they are the difference between a model that works and one that only looks like it does.
+
+**Buying a product and calling it zero trust.** There is no single product that delivers zero trust. It is an architecture — a set of policies, controls, and habits across identity, devices, networks, and data. A vendor that sells a "zero trust solution" in a box is selling a piece of the puzzle, not the whole picture.
+
+**Trying to do everything at once.** Organizations that attempt a big-bang migration usually stall. The approach that works is incremental: start with identity and multi-factor authentication, then device health, then the most sensitive data and the most valuable systems, and expand from there. Each step should make the next one easier.
+
+**Forgetting the data.** Teams often secure the network and the devices and forget to classify the data itself. If nobody knows which files contain customer records and which contain lunch menus, the policies cannot protect the right things. Data classification — labelling what is sensitive and where it lives — is unglamorous work, and it is essential.
+
+**Ignoring the user experience.** Security that makes ordinary work painful gets bypassed. Employees will find workarounds — personal email, shadow cloud storage, shared passwords — and each workaround is a new hole. The goal is to make the secure path the easy path, with friction applied only where the risk justifies it.
+
+**Treating it as a project with an end date.** Zero trust is not something you finish. New devices, new applications, and new threats arrive constantly, and the policies have to keep up. It is an ongoing practice, like exercise, not a one-time renovation.
+
+## Frequently asked questions
+
+**Is zero trust only for large companies?**
+No. The principles scale down well. A small business can adopt the essentials — multi-factor authentication everywhere, a password manager, device encryption, and least-privilege access to its cloud services — without buying enterprise software. The expensive parts are the automation and analytics; the cheap parts, which are also the most effective, are mostly discipline.
+
+**Does zero trust mean I can never trust my employees?**
+It means you do not *assume* trust from a network location or a job title. Trust is earned through verification, and it is granted narrowly and temporarily. Most employees experience this as a few extra prompts and tighter permissions, not as suspicion. The model protects employees too: when a credential is stolen, the blast radius is small, and the innocent employee is not blamed for a breach they could not have prevented.
+
+**Does zero trust replace firewalls and VPNs?**
+Not entirely. Firewalls still have a job, and VPNs still have uses — but their role shrinks. In a mature zero trust setup, the VPN is no longer the front door to the whole network; instead, each application checks the user and device directly. Many organizations keep a VPN for legacy systems while moving the rest to per-application access.
+
+**How long does it take to implement?**
+For a small organization, the core controls — identity, multi-factor authentication, device management, and data classification — can take weeks to months. A full enterprise migration is a multi-year programme. The useful way to think about it is as a direction, not a deadline: every step in the direction reduces risk.
+
+**What is the difference between zero trust and least privilege?**
+Least privilege is one principle inside zero trust: give each identity only the permissions it needs. Zero trust is the broader architecture that includes least privilege, continuous verification, device health, segmentation, and analytics. Least privilege without the rest is still a big improvement — but it is not zero trust.
+
+## The bottom line
+
+Zero trust starts from an honest observation: the castle is gone. Work happens everywhere, on devices you do not own, over networks you do not control, in services that live in someone else's data centers. A security model built around a wall cannot protect a world without walls.
+
+The replacement is a model built around verification. Every request is checked against identity, device health, and context. Access is narrow, temporary, and continuously re-evaluated. The network is divided into small rooms with locked doors, so a single compromise stays a single compromise. And everything is logged, so that when something goes wrong — and eventually something will — you can see what happened and stop it quickly.
+
+It is not a product, and it is not a project with a finish line. It is a way of thinking about access that matches the way work actually happens now: from anywhere, on anything, by anyone who can prove — right now, for this request — that they should be allowed in.

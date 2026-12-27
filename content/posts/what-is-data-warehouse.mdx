@@ -1,0 +1,140 @@
+import { Callout } from '@/components/Callout';
+
+Every business runs on questions. How much did we sell last quarter, and in which regions? Which customers are drifting away? Which product line is quietly losing money? The answers live in the company's data — but that data is scattered across a dozen systems: the online store, the payment processor, the customer support tool, the inventory spreadsheet, the marketing platform. Each one speaks a different language, stores dates in a different format, and disagrees with the others about what a "customer" even is.
+
+A data warehouse is the answer to that mess. It is a central store where data from all those systems is collected, cleaned, reconciled, and organized into a form designed for one purpose: answering questions. Not processing transactions, not serving a website — answering questions, quickly and consistently, so that everyone in the company is working from the same numbers.
+
+This guide explains what a data warehouse actually is, how it differs from the databases that run your apps, how data gets in through ETL pipelines, how it is organized into facts and dimensions, and how modern cloud warehouses changed the economics of the whole idea.
+
+<Callout title="The short version" tone="green">
+A data warehouse is a central, read-optimized database that collects data from many source systems, cleans and reconciles it into one consistent version of the truth, and stores it in a shape designed for analysis — not for running transactions. Data arrives through ETL or ELT pipelines, lands in fact tables (the numbers) joined to dimension tables (the context), and is queried with SQL, usually through a business intelligence tool. Modern cloud warehouses separate storage from compute, so you pay for what you store and what you actually run.
+</Callout>
+
+## Why operational databases are bad at questions
+
+The databases that run applications — the ones behind your online store, your bank, your ride-hailing app — are called operational or transactional databases, often abbreviated OLTP (online transaction processing). They are optimized for one thing: handling many small, fast operations reliably. When you buy a book, the system inserts an order row, decrements the stock count, records the payment, and updates your account — all in a fraction of a second, with guarantees that either everything happens or nothing does.
+
+That design is brilliant for transactions and terrible for analysis. Consider the question "how did sales of each product category change month by month over the last three years?" Answering it from the operational database means scanning millions of order rows, joining them to products, customers, and payments, and aggregating the results — while the live system is trying to process new orders at the same time. The analytical query competes with the transactions for the same resources, slows the store down, and returns numbers that may be inconsistent, because the data is changing underneath it while the query runs.
+
+There are deeper problems too. The operational database stores data in the shape the application needs, which is rarely the shape an analyst needs. Dates might be stored as timestamps in one system and as text in another. The same customer might appear as "J. Smith" in the store and "John Smith" in the support tool. A product's price changes over time, and the operational database usually only keeps the current price — yesterday's price, which is what you need for a historical report, is gone.
+
+A data warehouse solves these problems by separating the two jobs. The operational systems keep doing what they are good at — processing transactions. The warehouse takes a copy of their data, cleans it up, organizes it for analysis, and serves the questions. The two never compete for resources, and the warehouse's copy is a stable snapshot that does not change while you are querying it.
+
+## The core idea: one version of the truth
+
+The phrase you will hear most often in data warehousing is "a single version of the truth." It sounds like marketing, but it describes a real and painful problem. Without a warehouse, the sales team reports revenue from the store's database, the finance team reports it from the accounting system, and the marketing team reports it from their analytics platform — and the three numbers disagree. Each team is right according to its own source, and the company spends its meetings arguing about whose number is correct instead of deciding what to do.
+
+A warehouse ends that argument by design. Data from every source flows into one place, where it is reconciled: duplicate customers are merged, currencies are converted to one standard, product codes are mapped to one catalogue, and business rules are applied once, in one place, by everyone. When the sales team and the finance team both ask the warehouse for last quarter's revenue, they get the same answer — because they are asking the same system, which applied the same rules to the same data.
+
+This is also why building a warehouse is as much an organizational project as a technical one. The hard part is rarely the software. It is getting the sales team, the finance team, and the marketing team to agree on what "revenue" means, what counts as an "active customer", and which system's product list is the authoritative one. The warehouse forces those conversations — and that is a feature, not a bug.
+
+## ETL: how data gets in
+
+Data does not arrive in a warehouse by accident. It is brought in by a pipeline, traditionally described in three stages: extract, transform, load — ETL.
+
+**Extract** means pulling data out of the source systems. That might be a nightly dump of the orders table, a stream of events from the website, an API call to the payment processor, or a file dropped by a partner. Extraction has to be careful not to disturb the source system — nobody wants the nightly report to slow down the live store — so it is usually scheduled for quiet hours or done incrementally, taking only the rows that changed since the last run.
+
+**Transform** is where the real work happens. This is the cleaning and reconciling stage: standardizing date formats, converting currencies, merging duplicate customers, splitting a full name into first and last, mapping product codes, applying business rules, and discarding records that are corrupt beyond repair. Transformation is also where history is preserved. If a customer moves from one city to another, the warehouse records that as a change over time rather than overwriting the old address — because last year's regional sales report should still reflect where the customer lived last year.
+
+**Load** means writing the cleaned data into the warehouse's tables, in the shape the warehouse expects. Loading is usually done in batches — nightly, hourly, or every few minutes — though some modern systems stream data in continuously.
+
+In recent years a variation has become common: **ELT**, where the order of the last two steps is swapped. Data is extracted and loaded into the warehouse first, in its raw form, and then transformed inside the warehouse itself, using the warehouse's own computing power. ELT became practical because cloud warehouses are cheap and powerful enough to do the transformation work themselves, and because keeping the raw data around makes it possible to re-run transformations when the business rules change. The distinction matters less than it used to; what matters is that extraction, transformation, and loading all happen, in some order, reliably and repeatedly.
+
+| Stage | What happens | Typical tools and techniques |
+|---|---|---|
+| Extract | Pull data from source systems without disturbing them | Database replication, APIs, file drops, event streams |
+| Transform | Clean, standardize, merge, and apply business rules | SQL transformations, data quality checks, deduplication |
+| Load | Write cleaned data into warehouse tables | Batch loads, micro-batches, streaming inserts |
+| (ELT variant) | Load raw data first, transform inside the warehouse | Cloud warehouse compute, dbt-style SQL models |
+
+## Facts and dimensions: how a warehouse is organized
+
+The most common way to organize a warehouse is called a **star schema**, and it is worth understanding because almost every warehouse you encounter uses it, or a variation of it.
+
+At the center of the star is a **fact table**. A fact table stores the measurements — the numbers the business cares about. Each row is one event: one sale, one click, one payment, one support ticket. The columns are the measurements themselves (amount, quantity, duration) plus foreign keys pointing outward to the context.
+
+Around the fact table are **dimension tables**. A dimension table stores the context that describes an event: who, what, where, when. There is a date dimension (day, month, quarter, year, holiday flags), a product dimension (name, category, brand, supplier), a customer dimension (name, segment, region), a store dimension (location, size, manager). Dimensions are wide and descriptive; fact tables are long and narrow.
+
+The beauty of this shape is how naturally it maps to questions. "Sales by product category per month" becomes: take the sales fact table, join it to the product dimension, group by category, join it to the date dimension, group by month, and sum the amounts. The query is simple to write, easy to understand, and fast to run — because the warehouse's storage engine is designed exactly for this pattern of large scans and aggregations.
+
+```sql
+SELECT
+  p.category,
+  d.month,
+  SUM(f.amount) AS total_sales
+FROM fact_sales f
+JOIN dim_product p ON f.product_id = p.product_id
+JOIN dim_date d ON f.date_id = d.date_id
+WHERE d.year = 2026
+GROUP BY p.category, d.month
+ORDER BY p.category, d.month;
+```
+
+Dimensions also handle history gracefully. When a product changes category, or a customer moves city, the warehouse does not overwrite the old value. The standard technique is called a **slowly changing dimension**, and the most common variant — Type 2 — keeps a new row for the new value with a start and end date, so that history is preserved. Old facts still point at the old row; new facts point at the new one. The report for last year uses last year's values automatically.
+
+A **snowflake schema** is a variation where dimension tables are themselves normalized into sub-dimensions — the product dimension points to a separate category table, which points to a department table. It saves a little storage at the cost of more joins, and most practitioners prefer the simpler star.
+
+## OLAP: slicing, dicing, and drilling down
+
+The style of analysis a warehouse supports has a name: OLAP, online analytical processing. It is the counterpart to OLTP, and the two are designed for opposite workloads.
+
+OLAP queries are the questions managers actually ask, and they have a characteristic shape. **Slice and dice** means filtering the data to one part of it — sales in Europe, in the second quarter, for one product line — and looking at it from different angles. **Drill down** means moving from a summary to the detail behind it: from yearly sales to monthly, to daily, to the individual transactions. **Roll up** is the reverse: from daily to monthly to yearly. **Pivot** means swapping the axes — sales by region across the top and by product down the side, then the other way around.
+
+Business intelligence tools — the dashboards and report builders that sit on top of warehouses — are essentially friendly interfaces for these operations. When a manager drags "region" onto the rows and "month" onto the columns of a dashboard, the tool generates a SQL query against the star schema, and the warehouse answers it in seconds. The warehouse does the heavy lifting; the tool does the translation.
+
+| | OLTP (operational database) | OLAP (data warehouse) |
+|---|---|---|
+| Purpose | Run the business day to day | Answer questions about the business |
+| Typical operation | Insert, update, delete one row | Scan and aggregate millions of rows |
+| Data | Current state only | Years of history |
+| Users | Applications, thousands of transactions per second | Analysts and managers, dozens of queries at a time |
+| Design | Normalized, many small tables | Star schema, wide denormalized dimensions |
+| Consistency | Must be up to the second | Hours old is usually fine |
+
+## The modern cloud warehouse
+
+For most of their history, data warehouses were expensive, on-premises appliances — specialized hardware and software that only large companies could afford, with months of planning before the first query ran. The cloud changed that completely.
+
+The key innovation of the modern cloud warehouse is the **separation of storage and compute**. In a traditional warehouse, storage and processing power were bundled together: to store more data you bought a bigger machine, and to run more queries you bought a bigger machine. In a cloud warehouse, data sits in cheap object storage, and compute is spun up on demand, independently. You can store terabytes of data for a modest monthly bill, and you pay for computing power only while queries are actually running.
+
+This separation enables something that was impossible before: **elastic scaling**. A retailer can run a small warehouse all year and scale up to many times the computing power for the few weeks around a holiday sale, then scale back down. Different teams can run separate compute clusters against the same stored data, so the finance team's month-end reporting never slows down the marketing team's dashboard. And because the warehouse is a managed service, there is no hardware to buy, no software to patch, no database administrator tuning indexes at midnight.
+
+The major cloud warehouses — Snowflake, Google BigQuery, Amazon Redshift, Databricks, and others — differ in details, but they share this architecture and the same basic idea: storage is cheap and durable, compute is elastic and billed by use, and the whole thing is accessed with SQL.
+
+There is also a newer pattern worth knowing about: the **lakehouse**. A data lake is a cheap store for raw data in its original form — files, logs, images, anything — with no schema imposed up front. A warehouse is structured and queryable but expensive to load. A lakehouse tries to combine the two: raw data lands in the lake, and a warehouse-like engine queries it directly, with just enough structure to make SQL fast. The line between lakes and warehouses is blurring, and many organizations now run both, with the warehouse holding the curated, trusted data and the lake holding everything else.
+
+## Data quality: the warehouse is only as good as its inputs
+
+A warehouse does not fix bad data — it concentrates it. If the source systems record the same customer three different ways, the warehouse will faithfully store all three unless the transformation step merges them. If a sales system occasionally records a refund as a negative sale and occasionally as a separate transaction, the warehouse will report both unless someone defines the rule. The old saying applies with full force: garbage in, garbage out.
+
+Serious warehouse projects therefore spend as much effort on data quality as on the warehouse itself. That means automated checks: does every order have a valid customer? Are there duplicate rows? Do the totals in the warehouse match the totals in the source system? Are there values that fall outside the plausible range — a customer's age of 240, an order total of negative a million? Failed checks raise alerts, and some pipelines refuse to load data that fails badly enough.
+
+It also means **data governance**: knowing where each number came from, who is allowed to see it, and how long it should be kept. A warehouse full of customer data is a privacy responsibility as well as an asset. Access controls, audit logs, and rules about personal data are part of the job, not an afterthought.
+
+## The bottom line
+
+A data warehouse is not a piece of software. It is an agreement — that the company will collect its data in one place, clean it once, define its terms once, and let everyone ask questions against the same numbers. The software matters: the star schema, the ETL pipelines, the cloud architecture that made warehouses affordable. But the value is organizational. It is the end of the meeting where three teams argue about whose revenue number is right, and the beginning of the meeting where they argue about what to do with it.
+
+If you remember one thing, make it this: operational databases answer "what is happening right now." A data warehouse answers "what happened, why did it happen, and what should we do next." Every company that grows past a certain size needs both — and the warehouse is what turns data from a byproduct of running the business into the thing that guides it.
+
+## Frequently asked questions
+
+**What is the difference between a data warehouse and a database?**
+
+A database is a general term for any organized store of data. A data warehouse is a specific kind of database, designed for analysis rather than transactions. The operational database behind an app stores the current state and handles many small writes; a warehouse stores years of history, is optimized for large read-and-aggregate queries, and is loaded from many source systems rather than written to directly by an application.
+
+**What is the difference between a data warehouse and a data lake?**
+
+A lake stores raw data in its original form — files, logs, images — cheaply and with no schema imposed up front. A warehouse stores cleaned, structured data in tables, ready to query with SQL. Lakes are flexible and cheap; warehouses are fast and trustworthy for reporting. Many organizations use both, and newer lakehouse architectures try to combine them.
+
+**How long does it take to build a data warehouse?**
+
+It depends enormously on scope. A focused warehouse for one department, built on a cloud platform with a few source systems, can deliver its first dashboards in weeks. An enterprise-wide warehouse covering every system in a large company is a multi-year program. The pragmatic approach is to start small, deliver value early, and expand one subject area at a time.
+
+**Do small companies need a data warehouse?**
+
+Not always. A small business with one or two systems can often answer its questions directly from its operational data or from a simple reporting tool. A warehouse earns its keep when data lives in several systems, when different teams disagree about the numbers, or when analytical queries start slowing down the live application. Cloud warehouses have lowered the cost enough that even modest companies now build them.
+
+**What is ETL vs ELT?**
+
+In ETL, data is extracted from sources, transformed (cleaned and reconciled) outside the warehouse, and then loaded in. In ELT, raw data is loaded into the warehouse first and transformed inside it, using the warehouse's own compute. ELT has become popular with cloud warehouses because they are powerful enough to do the transformation work, and keeping raw data makes it easier to fix and re-run transformations later.

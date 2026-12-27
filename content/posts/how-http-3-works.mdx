@@ -1,0 +1,146 @@
+import { Callout } from '@/components/Callout';
+
+Every time you open a web page, your browser and the server have a short conversation before a single pixel appears. That conversation has been getting faster for thirty years — and yet, for most of that history, it had an embarrassing weakness: one slow packet could hold up everything behind it. Imagine a highway where a single stalled car blocks every lane. That was HTTP over TCP. HTTP/3 is the rebuild of that highway, and it starts with a radical decision: throw away TCP entirely.
+
+HTTP/3 is the third major version of the Hypertext Transfer Protocol, the language browsers and servers use to exchange web pages, images, and data. The first two versions — HTTP/1.1 and HTTP/2 — both ran on top of TCP, the reliable transport protocol that has carried the internet since the 1970s. HTTP/3 runs on top of QUIC, a brand-new transport protocol that runs over UDP instead. QUIC was designed by Google, standardized by the IETF in 2021, and it bakes in everything the web learned the hard way: fast handshakes, encryption by default, and independent streams that never block each other.
+
+This guide explains how HTTP/3 actually works: what was wrong with HTTP/2 over TCP, how QUIC rebuilds the transport layer from scratch, what 0-RTT connection setup really means, how streams and connection migration work, and where HTTP/3 helps — and where it does not.
+
+<Callout title="The short version" tone="green">
+HTTP/3 replaces TCP with QUIC, a transport protocol built on UDP with encryption and multiplexing designed in from the start. The headline wins are a faster first connection (often one round trip instead of three or four), no head-of-line blocking between streams (one lost packet no longer stalls every other download on the page), and connection migration (your session survives switching from Wi-Fi to mobile data). It does not make your internet faster — it removes delays the old stack added on top of it.
+</Callout>
+
+## The problem HTTP/3 was built to solve
+
+To understand HTTP/3, start with what it replaced. HTTP/1.1, the workhorse of the web since 1997, allowed only one request at a time per connection. Browsers worked around this by opening six or more parallel connections per site — wasteful, but it worked. HTTP/2, standardized in 2015, fixed this properly: it multiplexed many requests over a single TCP connection, splitting each request and response into small frames tagged with a stream identifier, so dozens of files could travel down one pipe at the same time.
+
+That was a genuine improvement. But HTTP/2 had a flaw it could not fix, because the flaw lived one layer below it, in TCP.
+
+TCP guarantees that bytes arrive in order. If packet number 5 is lost, TCP holds packets 6, 7, and 8 in a buffer until packet 5 is retransmitted and arrives. That is the correct behaviour for a single stream of bytes — but HTTP/2 is not a single stream. It is dozens of independent streams sharing one connection. A lost packet belonging to a large image would freeze every other stream on the connection: the CSS file, the JavaScript, the small API response — all of them waiting behind a packet they had nothing to do with. This is called **TCP head-of-line blocking**, and on a lossy network — a crowded café Wi-Fi, a moving train, a congested mobile link — it could make HTTP/2 slower than the old HTTP/1.1 with its six parallel connections.
+
+Engineers tried to fix it. TCP Fast Open reduced handshake latency. Better congestion control helped a little. But the in-order guarantee is fundamental to TCP; you cannot remove it without breaking the protocol. The only real fix was to build a new transport protocol that understood streams natively — one where each stream is independent, so a lost packet stalls only its own stream.
+
+That protocol is QUIC.
+
+## What QUIC actually is
+
+QUIC started life at Google in 2012 as an experiment, originally standing for "Quick UDP Internet Connections". The name stuck even after the IETF took over standardization and dropped the expansion. QUIC runs on top of UDP, the internet's simple, unreliable datagram protocol — the same one used by DNS lookups and online games.
+
+Choosing UDP was the key design decision, and it was controversial. UDP does not guarantee delivery, ordering, or congestion control. Everything TCP provides, QUIC has to implement itself in user space — in the application, not the operating system kernel. That sounds like a drawback, and in some ways it is: QUIC implementations are more complex than using the kernel's TCP. But it buys three enormous advantages.
+
+First, **deployment speed**. TCP lives in the operating system kernel. Changing TCP means updating every operating system in the world — a process that takes a decade or more. QUIC lives in user space, inside the browser and the server software. Google could ship a new version of QUIC to Chrome users in weeks. That agility is what let QUIC evolve from experiment to standard in under a decade.
+
+Second, **encryption is mandatory**. In TCP, encryption (TLS) is a separate layer bolted on top, and parts of the handshake — like the server name — are visible to anyone watching. In QUIC, the handshake and the transport are one integrated, encrypted protocol. Almost everything is encrypted, including most of the handshake itself. There is no plain-text version of QUIC at all.
+
+Third, **streams are native**. QUIC was designed from the beginning to carry many independent streams over one connection, each with its own flow control and its own ordering. A lost packet in stream A delays only stream A. Stream B, C, and D keep flowing. Head-of-line blocking is gone — not patched, but designed out of existence.
+
+| Feature | TCP + TLS (HTTP/2) | QUIC (HTTP/3) |
+|---|---|---|
+| Runs on | TCP, in the OS kernel | UDP, in user space |
+| Handshake to first data | 2–3 round trips | 1 round trip (0 on repeat visits) |
+| Encryption | TLS layered on top | Built in, mandatory |
+| Multiplexing | Streams share one ordered byte flow | Independent streams, no cross-blocking |
+| Lost packet effect | Blocks all streams | Blocks only its own stream |
+| Connection migration | New connection on network change | Same connection, new network |
+| Updating the protocol | OS update, years | App update, weeks |
+
+## The handshake: from three round trips to one
+
+One of QUIC's most visible wins is how fast a connection starts. To understand it, count the round trips — each one a journey from your device to the server and back, which on a typical connection takes tens of milliseconds.
+
+With HTTP/2 over TCP and TLS, the sequence goes like this. First, the TCP handshake: SYN, SYN-ACK, ACK — one round trip. Then the TLS handshake: the client and server negotiate encryption keys, which takes another one or two round trips depending on the TLS version. Only then can the first HTTP request be sent. Total: two to three round trips before any real data moves. On a connection with 100 milliseconds of latency, that is 200–300 milliseconds of pure waiting — before the page even starts loading.
+
+QUIC collapses all of this into a single handshake. The client sends its first packet — which already contains the cryptographic handshake and, in many cases, the first HTTP request data — and the server replies with its own handshake and the first response data. One round trip, and data is flowing.
+
+And on repeat visits, QUIC can do even better: **0-RTT**. The client remembers the server's cryptographic parameters from a previous visit and sends encrypted application data in its very first packet, without waiting for any reply at all. The request reaches the server in half a round trip — the time it takes one packet to travel there. For a returning visitor, the connection setup delay effectively disappears.
+
+0-RTT is not free of trade-offs. Data sent in the first packet can, in theory, be captured and replayed by an attacker — the same request sent twice. Browsers and servers handle this by restricting 0-RTT to safe, idempotent requests (like fetching a page, never like submitting a payment) and by using anti-replay tokens. It is a calculated risk, and the protocol is designed around it.
+
+## Streams, frames, and flow control
+
+Inside a QUIC connection, everything travels as frames inside UDP packets. There are many frame types, but the most important are STREAM frames, which carry the bytes of a particular stream, and ACK frames, which confirm receipt.
+
+Each stream is independent. A stream has its own identifier, its own ordering, and its own flow-control window — a limit on how much unacknowledged data the sender may have in flight for that stream. If a packet carrying bytes for stream 7 is lost, the receiver simply notes the gap in stream 7 and keeps delivering streams 3, 5, and 9. When the retransmission arrives, stream 7 resumes. Nothing else ever noticed.
+
+HTTP/3 maps its concepts onto QUIC streams in a clean way. Each HTTP request and response gets its own bidirectional QUIC stream. Control messages — like the settings the server sends when the connection opens — travel on dedicated unidirectional streams. Server push, the HTTP/2 feature that let servers send resources before the browser asked, is gone in HTTP/3; it was rarely used and often wasted bandwidth, so the designers dropped it.
+
+Flow control works at two levels. Each stream has its own limit, and the connection as a whole has a limit. This matters because a single greedy download — say, a huge video file — should not starve the small, urgent responses the page needs to render. The receiver advertises how much data it is willing to accept, and the sender respects it.
+
+Congestion control — deciding how fast to send without overwhelming the network — is also built into QUIC, but unlike TCP, it is pluggable. TCP's congestion control lives in the kernel, so experimenting with a new algorithm means shipping a new operating system. QUIC's lives in the application, so a browser can try a new algorithm, measure it, and roll it back, all in a software update. QUIC implementations typically start with algorithms descended from TCP's, like CUBIC, but newer ones like BBR are gaining ground.
+
+## Connection migration: the Wi-Fi to 5G handoff
+
+One of QUIC's most elegant features is almost invisible to users — until it saves them. It is called **connection migration**, and it solves a problem every phone user knows: you walk out of your house, your phone switches from Wi-Fi to mobile data, and every connection you had open dies. The video buffers. The download restarts. The video call drops.
+
+TCP identifies a connection by four numbers: source IP, source port, destination IP, destination port. Change any one of them — and switching networks changes your IP address — and the connection is dead. There is no way to tell the server "it is still me, I just moved."
+
+QUIC identifies a connection by a **connection ID**, a random number chosen when the connection starts. The IP address and port are just where packets happen to be going right now. When your phone switches networks, it keeps the same connection ID and simply sends the next packet from its new address. The server sees a packet with a familiar connection ID arriving from an unfamiliar address, verifies it with a quick challenge, and carries on as if nothing happened. The download continues. The video call keeps going.
+
+There are limits. The server will not blindly accept packets from any address claiming a connection ID — that would invite hijacking. It sends a path validation challenge, a small puzzle the client must answer from the new address, before trusting it. And some middleboxes and firewalls still treat UDP suspiciously, which can block migration in practice. But when it works, it is the kind of invisible magic that makes the internet feel less fragile.
+
+## What HTTP/3 does not do
+
+For all its improvements, HTTP/3 is not a cure for slow internet. It is worth being precise about what it changes and what it does not.
+
+It does not increase your bandwidth. If your connection is 50 megabits per second, HTTP/3 will not make it 100. It removes delays and stalls — the dead time between starting a connection and receiving data, and the freezes caused by lost packets — but the raw speed of the pipe is unchanged.
+
+It does not help much on a perfect network. On a fast, reliable wired connection with almost no packet loss, HTTP/2 over TCP is already excellent, and HTTP/3's advantage shrinks to the handshake savings — noticeable, but small. The gains are largest on lossy, high-latency networks: mobile data, crowded Wi-Fi, long-distance links. That is exactly where most of the world's users are.
+
+It does not remove the need for good server configuration. A server that is slow to generate responses, or a page that loads hundreds of resources from dozens of domains, will still be slow. HTTP/3 fixes the transport; it cannot fix the application.
+
+And it is not free. QUIC's encryption and user-space processing cost CPU — noticeably more than TCP in early implementations, though the gap has narrowed as implementations matured and hardware offload improved. For very large servers handling millions of connections, that CPU cost was a real consideration in the early days, and it is one reason adoption took time.
+
+## Adoption: where HTTP/3 stands now
+
+QUIC and HTTP/3 moved from experiment to standard with unusual speed for internet infrastructure. The IETF published the core QUIC specification (RFC 9000) and HTTP/3 (RFC 9114) in 2021 and 2022. By then, Google, Cloudflare, Facebook, and others had already been running it in production for years.
+
+Today, HTTP/3 is enabled by default in every major browser — Chrome, Firefox, Safari, and Edge — and supported by the largest content delivery networks and cloud providers. A large share of the traffic to the biggest sites on the internet now travels over QUIC. When you load a page from a major site, there is a good chance you are already using HTTP/3 without knowing it.
+
+But adoption is not universal. Some corporate networks and firewalls block UDP traffic other than DNS, which forces a fallback to HTTP/2. Some older load balancers and middleboxes do not understand QUIC at all. And many smaller sites have not yet enabled it, because their hosting provider has not offered it or their server software is old. The protocol has a graceful fallback built in: if QUIC cannot connect, the browser silently retries over TCP with HTTP/2. You never see an error — you just get the older, slightly slower experience.
+
+The long tail of the internet always takes years to catch up. TCP took decades to reach every corner of the network. QUIC is moving faster, but the transition will still take years.
+
+## How to tell if you are using HTTP/3
+
+Curiosity is easy to satisfy. In Chrome or Edge, open the developer tools (F12), go to the Network tab, reload the page, and look at the Protocol column — `h3` means HTTP/3, `h2` means HTTP/2. In Firefox, the same column appears in the Network tab after enabling it in the column options. You can also use online tools that report the protocol version of a connection.
+
+Try it on a few sites you visit daily. You will likely find that the biggest sites — search engines, video platforms, social networks — already serve you over HTTP/3, while smaller sites still use HTTP/2. That split is the transition in progress.
+
+```text
+# A QUIC connection, in outline
+Client                                   Server
+  |  --- Initial (crypto + request) --->  |
+  |  <--- Handshake + first response ---  |
+  |  --- STREAM frames (many streams) -> |
+  |  <--- ACK frames + STREAM frames --- |
+  |  --- packet lost? only its own ------>|
+  |      stream waits; others continue    |
+```
+
+## The bottom line
+
+HTTP/3 is not a new feature for users to learn. It is infrastructure — the kind of change that is invisible when it works and obvious only in its absence. It exists because the internet's transport layer, designed in the 1970s for a world of wired terminals, could not keep up with a world of phones on moving trains. TCP's in-order guarantee, once a virtue, became a bottleneck. QUIC fixes it by rebuilding the transport layer around the way the web actually works: many independent streams, encryption by default, and connections that survive a change of network.
+
+If you remember one thing, make it this: HTTP/3 does not make the internet faster. It makes the internet less fragile — fewer stalls, fewer restarts, less waiting before the first byte arrives. On a good network you will barely notice it. On a bad one, you will feel the difference every time a packet is lost and the page keeps loading anyway.
+
+## Frequently asked questions
+
+**Is HTTP/3 faster than HTTP/2?**
+
+Usually a little, sometimes a lot, and occasionally not at all. On lossy or high-latency networks the difference can be dramatic, because HTTP/3 eliminates head-of-line blocking and starts faster. On a clean, fast wired connection the difference is small — a few tens of milliseconds on the handshake. It is best thought of as a reliability and latency improvement, not a bandwidth improvement.
+
+**Do I need to do anything to use HTTP/3?**
+
+No. Modern browsers enable it by default and fall back to HTTP/2 automatically when a server or network does not support it. There is nothing to install or configure. If you are a website owner, enabling it usually means turning it on in your hosting provider or CDN settings.
+
+**Does HTTP/3 work on all networks?**
+
+Almost all, but not quite. Some firewalls and corporate networks block UDP traffic, which forces a fallback to HTTP/2. This is becoming rarer as QUIC adoption grows, but it still happens — which is why the automatic fallback matters.
+
+**What happened to server push?**
+
+It was removed. HTTP/2's server push let servers send resources before the browser asked, but in practice it was hard to use well and often wasted bandwidth by pushing resources the browser already had cached. HTTP/3 dropped it; modern techniques like resource hints and early hints serve the same purpose more simply.
+
+**Will HTTP/3 replace TCP entirely?**
+
+No — and it was never meant to. TCP remains the right choice for many things: email, file transfer, database connections, and anything that benefits from a single ordered byte stream. QUIC is optimized for the web's pattern of many short, independent exchanges. The two will coexist for a long time.

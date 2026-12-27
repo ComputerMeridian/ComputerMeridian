@@ -1,0 +1,163 @@
+import { Callout } from '@/components/Callout';
+
+Open a streaming app and you will see a row titled something like "Because you watched..." — and, more often than you might expect, the suggestion is good. You press play, and twenty minutes later you are wondering how a machine knew. It did not know you. It knew something more useful: it knew what millions of people like you chose, what the thing you just watched has in common with other things, and how to turn those patterns into a ranked list of guesses.
+
+A recommendation system is the machinery behind that row. It is one of the most widely deployed pieces of machine learning in the world, quietly shaping what we watch, listen to, read, and buy. It is also one of the most misunderstood. It is not magic, it is not mind-reading, and it is not a single algorithm. It is a pipeline of several techniques working together, each solving a different part of one hard problem: given more options than any person could ever examine, which few are worth showing?
+
+This post explains how that pipeline works, from the earliest ideas to the deep learning systems running today — and the trade-offs that come with them.
+
+## The problem: too much choice
+
+The problem recommendation systems solve is older than the internet. A video store with ten thousand tapes is useless if you cannot find the one you want; a shop with a million products is a warehouse, not a store. Psychologists call the paralysis that follows "choice overload": past a certain point, more options make people less happy with whatever they choose, and more likely to choose nothing at all.
+
+The internet made the problem extreme. A streaming service holds tens of thousands of titles. An online store holds hundreds of millions of products. A music service holds a hundred million songs. No human can browse that, and no simple search box can fix it, because search requires you to know what you are looking for. The most valuable moments — discovering a film you did not know existed, a song by an artist you had never heard of — happen precisely when you do not know what to search for.
+
+Early websites solved this with popularity: show everyone the bestsellers. That works, but it is the same list for everyone, and it ignores the obvious fact that people differ. A recommendation system is the attempt to make the list personal — to use what is known about you, and about people like you, to predict what you will like next. The quality of that prediction is the whole business: on the largest platforms, recommendations drive a large share of everything people watch, listen to, and buy.
+
+## The three kinds of signal
+
+Every recommendation system, from the simplest to the most sophisticated, is built from three kinds of signal. Understanding them is the key to understanding the whole field.
+
+**Explicit feedback** is what users deliberately tell the system: star ratings, thumbs up and down, written reviews, a song added to a playlist. It is the most honest signal and also the rarest. Most people never rate anything. A platform with a hundred million users might have explicit ratings for a tiny fraction of its catalogue, and those ratings are skewed — people mostly rate things they loved or hated, not the ordinary middle.
+
+**Implicit feedback** is what users do without meaning to say anything: what they clicked, how long they watched, whether they finished, whether they skipped after ten seconds, whether they came back the next day. It is abundant — every interaction is a data point — but it is ambiguous. A click can mean interest, or it can mean a misleading thumbnail. A video watched to the end can mean enjoyment, or it can mean the viewer fell asleep with autoplay on. The art of building these systems is largely the art of deciding which implicit signals to trust, and how much.
+
+**Content features** are facts about the items themselves: a film's genre, director, and cast; a song's tempo, key, and instruments; a product's category, price, and description. These signals do not depend on any user's behaviour, which makes them valuable exactly where behavioural data is missing.
+
+The classic techniques in the field are different ways of combining these three signals. Each has strengths, each has blind spots, and real systems use all of them at once.
+
+## Collaborative filtering: people like you liked this
+
+The oldest and most influential idea in the field is collaborative filtering, and its logic is beautifully simple: if two people agreed about many things in the past, they will probably agree about the next thing too. Find the people most similar to you, look at what they liked that you have not seen yet, and recommend it.
+
+There are two main flavours. **User-based** collaborative filtering finds similar users. If you and another viewer both loved the same eight films and hated the same three, the system treats that person as a taste-neighbour, and the films they loved that you have not seen become your recommendations. **Item-based** collaborative filtering finds similar items instead: people who liked film A also liked film B, so if you liked A, you will probably like B. Item-based filtering is the version most large systems actually use, because items change more slowly than people — a film's neighbours are fairly stable, while a person's tastes drift from month to month.
+
+Similarity itself has to be measured, and the usual tools are borrowed from geometry. One common measure is **cosine similarity**: treat each user's ratings as a direction in space, and measure the angle between two users' directions. A small angle means similar tastes; a right angle means no relationship at all. Another is the **Pearson correlation**, which measures whether two users' ratings rise and fall together. The details matter less than the intuition: the system is drawing a map of taste, and placing you near the people whose map overlaps yours.
+
+Collaborative filtering has one great strength and one great weakness. The strength is that it needs no understanding of the items at all. It can recommend a film in a language you do not speak, from a genre you have never tried, purely because the pattern of other people's choices says you will like it. It discovers the unexpected. The weakness is the **cold start problem**: a new user has no history, so there is nobody similar to compare them with, and a new item has no ratings, so it cannot be recommended to anyone. The system is blind exactly where it is newest.
+
+## Content-based filtering: things like the things you liked
+
+Content-based filtering takes the opposite approach. Instead of looking at other people, it looks at the items. If you loved three space operas with practical effects and dry humour, the system finds other films with similar features — same genre, similar themes, similar pacing — and recommends those.
+
+The technique needs a description of every item as a set of features, which is usually a long list of numbers: how much action, how much romance, how fast the tempo, how dark the tone. A user's taste is then summarised as a profile built from the features of the things they liked, and the system recommends the items whose features are closest to that profile. In practice, the features are often extracted automatically: natural language processing reads descriptions and reviews, audio analysis measures a song's tempo and energy, and image analysis tags a film's visual style.
+
+Content-based filtering solves the cold start problem for new items — a brand-new film can be recommended the moment its features are known, because no ratings are needed. But it has a built-in blind spot of its own: it can only recommend more of what you already like. A system that only ever shows you space operas will never introduce you to a documentary, a comedy, or a film from another country, no matter how much you might have enjoyed it. The industry calls this the **filter bubble**, and it is the reason real systems never rely on content-based filtering alone.
+
+<Callout title="The short version" tone="green">
+A recommendation system predicts what you will like by combining three signals: what you explicitly rated, what you implicitly did (clicks, watch time, skips), and the features of the items themselves. Collaborative filtering finds people with similar taste and copies their choices; content-based filtering finds items similar to the ones you already liked. Real systems use both, plus ranking models that decide the final order.
+</Callout>
+
+## Matrix factorization: the hidden dimensions of taste
+
+The technique that transformed the field — and won the famous Netflix Prize in 2009 — is called **matrix factorization**, and it is worth understanding, because it is the ancestor of almost everything that followed.
+
+Imagine a giant table. Each row is a user, each column is a film, and each cell holds that user's rating of that film. The table is almost entirely empty: a typical user has rated a few dozen films out of tens of thousands. The system's job is to fill in the blanks — to guess the ratings in the empty cells.
+
+Matrix factorization does this by assuming that taste has a hidden structure. Behind every rating, it supposes, there are a small number of invisible factors — not genres, exactly, but something like them: perhaps a preference for dark humour, for slow pacing, for strong female leads, for films set in the past. Each user gets a set of numbers describing how much they care about each factor, and each film gets a set of numbers describing how much of each factor it contains. Multiply them together, and you get a predicted rating.
+
+The clever part is that nobody has to name the factors in advance. The algorithm discovers them from the pattern of ratings alone, by repeatedly adjusting its guesses until the predicted ratings match the real ones as closely as possible. The factors it finds often turn out to be interpretable — one might correspond to "serious drama vs. light comedy", another to "mainstream vs. arthouse" — but they do not have to be. What matters is that a few dozen hidden numbers can summarise a person's taste well enough to predict what they will enjoy.
+
+Here is the idea in a few lines of Python, using the standard numerical library:
+
+```python
+import numpy as np
+
+# R is the user-item rating matrix (users x items), mostly empty
+# We learn two small matrices: P (users x factors) and Q (items x factors)
+# so that R ≈ P · Q^T, using only the ratings we actually know.
+
+def factorize(R, factors=20, steps=500, lr=0.005, reg=0.02):
+    users, items = R.shape
+    P = np.random.normal(scale=0.1, size=(users, factors))
+    Q = np.random.normal(scale=0.1, size=(items, factors))
+    known = R > 0  # mask of ratings that exist
+    for _ in range(steps):
+        for u in range(users):
+            for i in range(items):
+                if known[u, i]:
+                    err = R[u, i] - P[u] @ Q[i]
+                    P[u] += lr * (err * Q[i] - reg * P[u])
+                    Q[i] += lr * (err * P[u] - reg * Q[i])
+    return P, Q
+
+# Predict how much user 0 will like item 7:
+# predicted = P[0] @ Q[7]
+```
+
+The real systems use far more efficient mathematics than this toy loop, but the shape of the idea is the same: compress millions of ratings into compact profiles of hidden taste, then multiply them to predict the unknown. That compression is also what makes the approach fast enough to serve millions of users in milliseconds.
+
+## How the approaches compare
+
+| Approach | What it uses | Strength | Weakness |
+| --- | --- | --- | --- |
+| Popularity | Overall counts | Simple, always works | Same list for everyone |
+| Collaborative filtering | Other users' behaviour | Discovers the unexpected | Cold start for new users and items |
+| Content-based filtering | Item features | Works for brand-new items | Only recommends more of the same |
+| Matrix factorization | Hidden patterns in ratings | Accurate, compact, fast | Needs lots of ratings; hard to explain |
+| Deep learning models | Everything, including sequences | Best accuracy on rich data | Expensive, opaque, data-hungry |
+
+The table makes the practical conclusion obvious: no single approach is enough. Real systems are hybrids, and the hybrid is usually built as a pipeline with two stages.
+
+## The two-stage pipeline: candidates, then ranking
+
+A modern recommendation system works in two stages, and the split exists for a simple reason: the catalogue is too big to score carefully. A platform with a hundred million items cannot run a complex model over all of them every time a user opens the app. So it does the job in two passes.
+
+**Stage one is candidate generation.** Cheap, fast techniques — collaborative filtering, content similarity, popularity, recent trends — each propose a few hundred candidates from the whole catalogue. The goal here is recall: make sure the good items are in the pile. Missing a great recommendation at this stage is unrecoverable, because the second stage can only rank what it is given.
+
+**Stage two is ranking.** A more powerful model — usually a deep neural network — scores each candidate and orders them. The ranking model can afford to be expensive, because it only looks at a few hundred items, and it can use far richer signals: the user's recent session, the time of day, the device, how long they have been browsing, what they skipped five minutes ago. The top ten or twenty results become the row you actually see.
+
+This two-stage design is why the same app can feel both fast and smart. The fast stage narrows the world to a manageable shortlist; the smart stage decides the order. And the whole pipeline is retrained constantly, because taste drifts, new items arrive every day, and a model that was accurate last month slowly goes stale.
+
+## Deep learning and sequential recommendations
+
+The newest generation of recommenders treats your history not as a bag of ratings but as a **sequence** — a story in which order matters. What you watched last night matters more than what you watched last year, and the thing you just finished is the best clue to what you want next. Models borrowed from language processing, especially the transformer architecture behind large language models, read a user's history as a sequence and predict the next item the way a language model predicts the next word.
+
+These models also learn from far richer data than ratings alone: the thumbnail you hovered over, the search terms you typed, the trailer you watched twice, the song you skipped after eight seconds. Each of those is a weak signal on its own, but together they paint a detailed picture of intent. The cost is opacity. A matrix factorization model can at least be inspected — you can look at a user's factors and a film's factors and see why the prediction came out as it did. A deep neural network with millions of parameters cannot be explained in that way, which matters when a recommendation goes wrong, or when a regulator asks why a particular piece of content was promoted.
+
+## The cold start, and how platforms cheat it
+
+The cold start problem — no history for a new user, no ratings for a new item — never goes away, and platforms have developed a whole bag of tricks for it.
+
+For a new user, the standard move is onboarding: ask a few questions, show a grid of popular genres or artists, and let the user tap the ones they like. A handful of taps gives the system enough to make its first guesses, and every interaction after that sharpens the picture. Some platforms skip the questions and start with a mix of global popularity and demographic guesses, then adapt quickly from the first few clicks.
+
+For a new item, the trick is to lean on content features and on exploration. The system shows the new film to a small, carefully chosen audience — people whose taste profiles suggest they might like it — and watches what happens. If they watch it through, it gets shown more widely; if they abandon it in the first minute, it sinks. This is the **explore-exploit trade-off**, the same dilemma a gambler faces: do you keep playing the machine that pays reliably, or try a new machine that might pay better? Good systems reserve a small slice of every recommendation list for exploration, because a system that never explores can never learn about anything new — including the next hit.
+
+## Evaluation: how do you know it works?
+
+A recommendation system is only as good as its measurement, and measuring it is harder than it looks. The offline metrics are the starting point. Engineers hold back a slice of historical data, ask the model to predict the ratings it has not seen, and measure the error — the standard measure is **root mean square error**, the average size of the prediction's mistakes. They also measure ranking quality: of the items the user actually went on to like, how many appeared in the top ten, and how high up the list were they?
+
+But offline metrics have a trap: they measure how well the model predicts the past, and the past is biased. Users only rated the things the old system showed them, so the data is a record of what was recommended, not of what people would have liked in an ideal world. A model that scores brilliantly offline can still fail in production.
+
+That is why the real test is always an **A/B test**: show the new model to a small percentage of real users, keep the old model for the rest, and compare what actually happens — clicks, watch time, purchases, and, most importantly, whether people come back the next day. A model that boosts clicks but makes people watch less, or enjoy less, is a failure dressed up as a success. The honest metric is long-term satisfaction, and it is the hardest one to measure, because it only reveals itself over weeks and months.
+
+## Feedback loops and filter bubbles
+
+Recommendation systems have a side effect that engineers did not fully anticipate: they change the behaviour they are trying to predict. When a system recommends a popular song, more people listen to it, which makes it more popular, which makes the system recommend it more. The rich get richer, and the catalogue's long tail — the obscure, the new, the unusual — gets buried. Researchers call this the **popularity bias**, and it is visible on every platform: a small number of items get an outsized share of attention, not necessarily because they are the best, but because they were recommended first.
+
+The filter bubble is the personal version of the same effect. A system that only shows you what you already like narrows your world over time. The effect is real, though it is often exaggerated: most people still encounter new things through friends, search, and the news, and most platforms deliberately inject variety. But the tension is genuine, and it is a design choice, not an accident. Every recommendation system has a dial, somewhere, that sets the balance between relevance and diversity — between showing you what you will probably like and showing you something that might surprise you. Turning that dial is one of the most consequential decisions in the product, and it is rarely discussed in public.
+
+## Frequently asked questions
+
+**Do recommendation systems read my mind?**
+No. They read your behaviour — what you clicked, watched, skipped, and finished — and compare it with the behaviour of millions of other people. The predictions feel personal because the patterns in behaviour are surprisingly predictive, not because the system understands you as a person.
+
+**Why does it sometimes recommend something terrible?**
+Usually one of three reasons: the system has too little data about you (cold start), it is exploring (deliberately showing you something uncertain to learn from your reaction), or it is optimising for a short-term signal — like clicks — that does not match what you actually enjoy. A thumbnail that earns a click and a video that earns your evening are different things, and systems sometimes confuse them.
+
+**Can I reset what a system thinks about me?**
+On most platforms, partially. Clearing your watch history, removing items from your history, and using the "not interested" button all feed back into the model, and they do have an effect — though the old signals fade gradually rather than disappearing overnight. A fresh account is the only true reset, and it comes with its own cold start.
+
+**Are recommendations bad for discovering new things?**
+They can be, if the system is tuned purely for relevance. But the same machinery is also the best discovery tool most people have ever had: a good recommender can surface a film, a song, or a book from the far end of the catalogue that you would never have found by browsing. The difference is in the tuning — how much of the list is reserved for exploration and diversity.
+
+**Will AI make recommendation systems obsolete?**
+The opposite. Large language models are becoming the newest layer of the pipeline: they can read a film's description, understand a user's request in plain language ("something funny but not silly, like the film I watched last week"), and explain a recommendation in words. The core problem — too much choice, too little attention — is not going away, and the systems that solve it will keep getting more capable.
+
+## The bottom line
+
+A recommendation system is not a crystal ball. It is a practical answer to a practical problem: there is far more worth watching, listening to, and reading than any person could ever sort through, and somebody has to do the sorting. The answer turns out to be a pipeline — cheap techniques that gather candidates, a ranking model that orders them, and a constant loop of measurement and retraining that keeps the whole thing honest.
+
+The ideas behind it are older than the platforms that use them: people with similar taste tend to like similar things, items with similar features tend to appeal to the same people, and hidden patterns in millions of ratings can predict what a stranger will enjoy. Matrix factorization made those patterns computable; deep learning made them richer; and the two-stage pipeline made them fast enough to run for a hundred million people at once.
+
+The systems are not perfect. They have blind spots at the edges, they can narrow what you see, and they sometimes optimise for the click instead of the evening well spent. But when they work — when the next film is exactly right, when a song you had never heard becomes a favourite — they are doing something remarkable: turning the behaviour of millions of strangers into a small, personal moment of discovery.

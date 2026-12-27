@@ -1,0 +1,167 @@
+import { Callout } from '@/components/Callout';
+
+Open a demanding web app — a photo editor, a 3D game, a video call with background blur — and something remarkable happens: code written in C++, Rust, or Go runs inside your browser at speeds that feel almost like a native desktop program. That is WebAssembly, usually shortened to Wasm. It is not a new programming language you have to learn from scratch, and it is not a replacement for JavaScript. It is a compact, low-level format that lets code written in other languages run safely and quickly on the web, next to JavaScript, sharing the same page and the same security sandbox.
+
+The story of WebAssembly begins with a frustration. For two decades, JavaScript was the only language browsers could run natively. That was fine for buttons and forms, but as web apps grew into full software — spreadsheets, design tools, games — JavaScript's flexibility became a cost. Browsers got very good at making JavaScript fast, yet some workloads kept hitting a ceiling: heavy number crunching, image and video processing, physics simulation, cryptography. Developers tried workarounds. Adobe Flash and Java applets ran native-style code through plugins, but plugins were a security nightmare and died. Then came asm.js in 2013, a strict subset of JavaScript that browsers could compile ahead of time. It proved the idea worked, but asm.js was still JavaScript text, parsed as JavaScript, carrying JavaScript's baggage.
+
+WebAssembly took the lesson and rebuilt it properly. Announced in 2015 by engineers from Mozilla, Google, Microsoft, and Apple, and shipped in all four major browsers by late 2017, Wasm is a binary instruction format for a stack-based virtual machine. Binary matters: a Wasm module is far smaller and faster to decode than an equivalent JavaScript file, and because it was designed from the start to be a compiler target, browsers can validate it and compile it to native machine code quickly and predictably. It became a W3C Recommendation in 2019, and today it is one of the four official languages of the web, alongside HTML, CSS, and JavaScript.
+
+## What WebAssembly actually is
+
+Strip away the hype and WebAssembly is two things at once: a binary format and a virtual machine specification. The binary format is what travels over the network — a `.wasm` file containing instructions, data, and declarations. The virtual machine is the abstract machine that executes those instructions, and every browser implements it. Wasm is not machine code for any real CPU. It is a portable, platform-independent instruction set, a little like the bytecode Java runs on the JVM, but designed with different priorities: small downloads, fast validation, and near-native execution speed.
+
+A Wasm module is built from a few simple building blocks:
+
+- **Functions** — the units of code, each with a fixed signature of typed parameters and results. There are no objects, no classes, no closures at this level; just functions operating on numbers.
+- **Memory** — a single contiguous array of bytes, called linear memory, that the module can read and write. This is where a compiled C program keeps its heap, its arrays, and its strings.
+- **Tables** — arrays of function references, used mostly for indirect calls, the mechanism behind function pointers and virtual methods.
+- **Globals** — mutable or immutable values shared across functions.
+- **Imports and exports** — the module's border crossings. A module imports functions, memory, or tables from its host (usually JavaScript), and exports functions and memory back out. Wasm cannot touch the DOM or the network directly, so it asks JavaScript to do those things on its behalf.
+
+The type system is deliberately tiny. Wasm has only four numeric types: 32-bit and 64-bit integers (`i32`, `i64`) and 32-bit and 64-bit floating-point numbers (`f32`, `f64`). There is no string type and no boolean type (booleans are just `i32` values of 0 or 1). This minimalism is a feature: fewer types means a simpler validator, a simpler compiler, and fewer surprises when a module runs. The garbage-collection proposal, now shipping in modern browsers, adds managed objects for languages like Java and Kotlin.
+
+Alongside the binary format there is a human-readable text format called WAT (WebAssembly Text Format), which uses S-expressions. Nobody writes large programs in WAT, but it is invaluable for learning, because it shows exactly what the machine does. A function that adds two numbers looks like this:
+
+```wat
+(module
+  (func (export "add") (param i32 i32) (result i32)
+    local.get 0
+    local.get 1
+    i32.add))
+```
+
+That is the whole program: take two 32-bit integers off the conceptual stack, add them, and return the result. Every Wasm program, from a toy addition to a full game engine, is built from instructions like these — small, typed, verifiable operations on a stack.
+
+## How a Wasm module runs in the browser
+
+A module's journey from the server to execution has four stages.
+
+**1. Fetching.** The browser downloads the `.wasm` file, ideally with streaming compilation: as bytes arrive, the browser starts compiling them before the whole file has finished downloading. The `WebAssembly.instantiateStreaming` API exists precisely for this, and it is the fastest path.
+
+**2. Validation.** Before running anything, the browser checks the module. This is one of Wasm's most important safety properties. The validator walks the whole module and checks that every instruction uses the right types, that every memory access is within bounds, and that control flow can never jump somewhere invalid. If the module fails any check, it is rejected entirely — it never runs.
+
+**3. Compilation.** The validated module is compiled to native machine code for the device's CPU. Browsers typically use a two-tier strategy: a fast baseline compiler produces runnable code almost immediately, and an optimizing compiler recompiles hot functions in the background for maximum speed. Because Wasm's types are explicit and its control flow is structured, this compilation is far more predictable than JavaScript's just-in-time compilation.
+
+**4. Instantiation and execution.** Compiling produces code, but a module only becomes alive when it is instantiated: the browser creates the module's memory, tables, and globals, wires up its imports to JavaScript functions, and hands back an instance with its exports. JavaScript can then call exported functions, and those functions can call back into JavaScript.
+
+<Callout title="Why Wasm is fast: the design gives the compiler a head start" tone="blue">
+JavaScript engines must guess. When a JavaScript function runs, the engine has to figure out, at runtime, whether a variable is a number or a string and whether an object has a certain property. WebAssembly removes the guessing. Its types are declared, its memory is a flat array, and its control flow cannot jump to arbitrary addresses. The compiler can skip the detective work and go straight to generating efficient machine code — that is the real source of Wasm's speed, not any magic in the format itself.
+</Callout>
+
+## The sandbox: why Wasm is safe
+
+Speed without safety would be useless on the web, where any page can load code from anywhere. Wasm's security rests on a few interlocking guarantees, each enforced by the browser.
+
+First, **memory safety by construction**. A Wasm module can only touch its own linear memory, and every access is bounds-checked. There is no way for a module to read or write memory outside that array — no buffer overflow that reaches into the browser's own data. The module's memory is also isolated from JavaScript's memory; JavaScript can read the module's memory through typed arrays, but the module cannot reach into JavaScript's heap.
+
+Second, **control-flow integrity**. Wasm has no computed jumps and no `goto` to an arbitrary address. Branches can only target structured blocks — loops, ifs, and labeled blocks — that the validator has already approved. A function can only call another function through the table, and only if the signature matches.
+
+Third, **no direct access to the outside world**. A Wasm module cannot open a file, make a network request, or touch the DOM. It has no system calls at all. Everything it needs from outside must be handed to it as an import, and the host decides what to provide. In the browser, JavaScript is the gatekeeper: it passes in functions for fetching data or drawing to a canvas, and it can refuse anything else.
+
+None of this makes Wasm code automatically bug-free. What the sandbox guarantees is that those bugs stay inside the module: they can corrupt the module's own state, but they cannot take over the browser or the machine.
+
+## Wasm and JavaScript: partners, not rivals
+
+The most common misunderstanding about WebAssembly is that it is here to replace JavaScript. It is not, and the designers have said so from the beginning. JavaScript owns the web platform: the DOM, events, fetch, timers, and the entire ecosystem of frameworks and libraries. Wasm cannot do any of that by itself. What it can do is the heavy computing that JavaScript finds expensive, while JavaScript handles everything around it. A typical app splits the work: JavaScript builds the interface and talks to the network; when hard computation arrives — decoding an image, running a physics step, encrypting a file — JavaScript hands the data to Wasm, Wasm crunches it, and JavaScript takes the result and updates the page. The handoff happens through exported functions and shared memory, and its cost is small, though not zero: calling tiny functions millions of times can eat into the speedup, so good designs batch work into fewer, bigger calls.
+
+Loading Wasm from JavaScript is deliberately simple:
+
+```js
+const { instance } = await WebAssembly.instantiateStreaming(
+  fetch('engine.wasm'),
+  { env: { log: (n) => console.log('from wasm:', n) } }
+);
+const result = instance.exports.add(40, 2); // 42
+```
+
+The second argument is the import object: here JavaScript gives the module a `log` function it can call. The module's exports then behave like ordinary JavaScript functions. This is the whole interop story in miniature — explicit, small, and under the developer's control.
+
+So when should you reach for Wasm, and when is plain JavaScript the right call? The answer depends on where the time goes in your app.
+
+| Workload | Best tool | Why |
+|---|---|---|
+| DOM manipulation and UI events | JavaScript | Wasm cannot touch the DOM directly; every access would go through JavaScript anyway |
+| Number-heavy computation (image, audio, video, physics, crypto) | WebAssembly | Predictable types and compiled machine code shine on tight loops over large data |
+| Reusing an existing C, C++, or Rust codebase | WebAssembly | Compile what already exists instead of rewriting it in JavaScript |
+| Small scripts and glue code | JavaScript | The download and instantiation cost of Wasm is not worth it for trivial work |
+| Code that must run identically everywhere | WebAssembly | Fully specified semantics with no engine-specific quirks |
+| Rapid iteration and a huge library ecosystem | JavaScript | npm, frameworks, and hot reloading are still unmatched for day-to-day web work |
+
+The rule of thumb is simple: if profiling shows JavaScript spending its time in a hot computational loop, Wasm is worth measuring. If the bottleneck is the DOM, the network, or waiting on the user, Wasm will not help.
+
+## How Wasm is made: compilers and toolchains
+
+Nobody writes production Wasm by hand. It is a compiler target, and the toolchain you use depends on the language you start from.
+
+**Rust** has the smoothest Wasm story today. The Rust compiler targets `wasm32-unknown-unknown` directly, and the `wasm-bindgen` tool generates the JavaScript glue that makes Rust functions feel like native JavaScript — including converting strings and arrays across the boundary. `wasm-pack` bundles the whole workflow: build, generate bindings, and publish to npm. Rust's memory safety without a garbage collector maps beautifully onto Wasm's linear memory, which is why so much Wasm infrastructure is written in Rust.
+
+**C and C++** arrive through **Emscripten**, the grandparent of the Wasm ecosystem. Emscripten compiles C and C++ to Wasm using LLVM, and it emulates the familiar environment those languages expect: a virtual filesystem, OpenGL (translated to WebGL), SDL, and even threads through web workers. This is how full desktop applications and game engines — Unity, Unreal, AutoCAD, Photoshop on the web — made the jump to the browser.
+
+**Go** ships a Wasm target in its standard toolchain, and **AssemblyScript** offers a TypeScript-like language that compiles directly to Wasm. **Kotlin, Swift, Dart, Python, and .NET** all have Wasm paths too. The practical advice for a newcomer is to start with Rust or AssemblyScript for new projects, and Emscripten when porting existing C or C++ code.
+
+Behind every toolchain sits **LLVM** or a similar compiler backend, and the compiled output is usually run through optimizers like **Binaryen** (whose `wasm-opt` tool shrinks modules and squeezes out extra speed) before it is shipped. A focused module can be tens of kilobytes, far smaller than the JavaScript library it replaces.
+
+## Beyond the browser: WASI and the component model
+
+WebAssembly was born in the browser, but its sandbox and portability turned out to be useful everywhere, and the most interesting recent work takes Wasm outside the browser entirely.
+
+**WASI, the WebAssembly System Interface**, is the key. In the browser, Wasm has no system calls, by design. On a server or an edge device, a module still needs to read files, open sockets, and tell the time. WASI defines a standard, capability-based set of those operations: a module can only touch the files and network endpoints its host explicitly grants, just as in the browser. With WASI, the same compiled module can run in a browser, on a server, or on an edge node.
+
+**The component model** is Wasm's answer to a deeper problem: how do modules written in different languages work together? Today, a Rust module and a JavaScript host communicate through raw numbers and shared memory — strings have to be manually encoded and every toolchain invents its own conventions. The component model adds a typed interface layer: modules declare their interfaces in a language called WIT (Wasm Interface Types), and the runtime handles the translation — strings, lists, records, and variants — automatically. A component written in Rust can call a component written in Go as if they were written in the same language. It is still maturing, but it is the direction the whole ecosystem is moving.
+
+This is why Wasm is showing up in surprising places: **serverless platforms** run untrusted user code as Wasm modules because startup takes milliseconds and the sandbox is strong; **plugin systems** in databases, media tools, and developer tools use Wasm so third-party extensions cannot crash or spy on the host; **edge computing** runs the same module in dozens of data centers close to users; and **blockchain** platforms use Wasm as the execution format for smart contracts. The browser was the first host. It is unlikely to remain the only one.
+
+## Where Wasm shines in the real world
+
+- **Games and 3D graphics.** Engines like Unity and Unreal export to Wasm, and games that once needed an install now run from a link. WebGL and WebGPU do the rendering; Wasm runs the game logic and physics.
+- **Creative tools.** Figma's editor, Photoshop on the web, and video editors built on FFmpeg compiled to Wasm perform real professional work in a tab — heavy, latency-sensitive computation with no install step.
+- **Media processing.** Image and video codecs, audio effects, and compression tools run in Wasm so files can be processed locally, on the user's machine, without uploading private media to a server. That is both a performance win and a privacy win.
+- **Productivity software.** Spreadsheets, CAD tools, and code editors use Wasm for their compute cores — formula engines, geometry kernels, and language servers — while JavaScript owns the interface.
+- **Machine learning in the browser.** Libraries like TensorFlow.js and ONNX Runtime Web run inference models in Wasm, letting features like background blur and translation run locally, offline, and privately.
+- **Emulation and preservation.** Emulators for classic consoles and old operating systems compile to Wasm, and projects like the Internet Archive use it to keep decades of software playable in a modern browser.
+
+## The limits: what Wasm cannot do (yet)
+
+Honest enthusiasm requires an honest list of limitations, and Wasm has real ones.
+
+The biggest is the one already mentioned: **no direct DOM access**. Every interaction with the page goes through JavaScript, and crossing that boundary has a cost. For code that manipulates the DOM constantly, Wasm is the wrong tool. Proposals to give Wasm direct DOM access exist, but they are far from settled, and JavaScript will remain the platform's interface language.
+
+**Garbage-collected languages pay a tax.** Languages like Java, Kotlin, and C# need a garbage collector, and until recently Wasm had none — those languages had to ship their own collector inside the module, adding size and complexity. The GC proposal now changes that, but the ecosystem is still catching up.
+
+**Debugging is harder than in JavaScript.** Source maps for Wasm exist and browsers keep improving their support, but stepping through compiled code and reading stack traces is still rougher than debugging JavaScript.
+
+**Modules are opaque.** A `.wasm` file is binary, and reviewing what it actually does is harder than reading JavaScript source. That is a security-review concern, which is why reproducible builds and signed modules matter for high-trust deployments.
+
+**Startup costs are real.** A large Wasm module must be downloaded, validated, and compiled before it runs. Streaming compilation and caching help a great deal — browsers cache compiled modules so repeat visits skip compilation — but for a small task, JavaScript's near-zero startup wins. Wasm earns its keep on sustained computation, not on quick one-off work.
+
+And there is a subtler limitation: **the web platform moves slowly, deliberately**. New Wasm features — threads, SIMD, garbage collection, the component model — arrive as proposals that must be implemented consistently across browsers. That caution is what keeps the web stable, but it means cutting-edge features take years to become safe to rely on.
+
+## Frequently asked questions
+
+**Is WebAssembly a programming language?**
+No. It is a compilation target and an execution format. You write code in a language like Rust, C++, or Go, and a compiler turns it into a Wasm module.
+
+**Will WebAssembly replace JavaScript?**
+No, and it was never meant to. JavaScript is the web's interface language: it owns the DOM, events, and the platform APIs. Wasm handles heavy computation alongside it. Most Wasm apps are mostly JavaScript by line count.
+
+**Is WebAssembly faster than JavaScript?**
+For compute-heavy work, usually yes, because the compiler knows the types in advance and does not have to guess. For DOM work, event handling, or short scripts, JavaScript is as fast or faster, because Wasm pays download, compile, and boundary-crossing costs. The honest answer is always to measure your own workload.
+
+**Can WebAssembly access the DOM or make network requests?**
+Not directly. A module can only do what its host allows through imports. In the browser, JavaScript provides the functions for DOM access and networking, and the module calls them.
+
+**Is WebAssembly safe to run?**
+Yes, by design. Modules are validated before they run, memory accesses are bounds-checked, control flow cannot jump to arbitrary code, and modules have no system calls of their own. A buggy module can corrupt its own state, but the sandbox keeps that damage contained.
+
+**Which languages can compile to WebAssembly?**
+Rust, C, and C++ have the most mature support. Go, AssemblyScript, Kotlin, Swift, Dart, Python, C#, and Java also target Wasm, with varying levels of maturity.
+Rust, C, and C++ have the most mature support. Go, AssemblyScript, Kotlin, Swift, Dart, Python, C#, and Java also target Wasm, with varying levels of maturity, and the list keeps growing as the component model and garbage-collection support land.
+
+**Do I need WebAssembly for my website?**
+Almost certainly not, if your site is content, forms, and modest interactivity — JavaScript handles that beautifully. Wasm earns its place when profiling shows a real computational bottleneck, when you are porting an existing native codebase, or when you need identical behavior across every platform.
+
+## The bottom line
+
+WebAssembly is the web quietly growing a second engine. JavaScript remains the language of the interface — flexible, expressive, and deeply woven into the platform — while Wasm provides a fast, safe, portable place for the hard computing to live. Its speed comes not from magic but from a careful design: explicit types, a flat memory, structured control flow, and validation before a single instruction runs. Its safety comes from the same design: a sandbox that confines even hostile code to its own little world, with every outside power granted explicitly by the host.
+
+For most websites, Wasm will remain invisible infrastructure, humming away inside a photo editor, a game, or a video call. For developers with heavy computation to do, it is the most important web technology of the last decade: write once in the language that fits the problem, compile it, and run it at near-native speed on every device with a browser — no install, no plugin, no compromise on safety. The browser is no longer just a document viewer with a scripting language. It is a real computer, and WebAssembly is its native tongue.
