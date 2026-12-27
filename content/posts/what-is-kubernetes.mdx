@@ -1,0 +1,158 @@
+import { Callout } from '@/components/Callout';
+
+Imagine you run a small website. One server, one program, a handful of visitors a day. Then the website takes off. A thousand visitors become a million. One server becomes fifty, and those fifty run in three data centres on two continents. Some servers crash. Some need updating without taking the site down. Traffic spikes at noon and collapses at midnight, and you are paying for machines that sit idle half the day. At some point the job stops being "run a program" and becomes "run a fleet" — and a fleet needs a captain.
+
+Kubernetes is that captain. It is an open-source system for running containerised applications across many machines, and it has become the standard way the world's largest services are operated. It decides where each piece of your application runs, restarts it when it fails, scales it up when traffic grows, rolls out new versions without downtime, and keeps the whole system in the state you described — even as machines come and go underneath it. This guide explains how it actually works: what containers and pods are, how the control plane thinks, why the design is declarative rather than imperative, and when you should — and should not — reach for it.
+
+<Callout title="The short version" tone="green">
+Kubernetes runs your application as containers spread across a cluster of machines. You describe the desired state — "three copies of this service, reachable on this port, with this much memory" — and Kubernetes continuously works to make reality match, restarting failed containers, scaling with demand, and rolling out updates without downtime. You stop managing servers and start managing intent.
+</Callout>
+
+## The problem: containers need a conductor
+
+Kubernetes only makes sense once containers do, so start there. A **container** is a lightweight, isolated package containing an application and everything it needs to run: its code, its libraries, its settings. Unlike a virtual machine, which carries a whole guest operating system, a container shares the host's operating system kernel and only isolates the application itself. That makes containers fast to start — milliseconds rather than minutes — and cheap to run: dozens can share a single machine.
+
+Docker made containers popular, but containers alone create a new problem. If your application is twenty containers, where does each one run? What happens when the machine running one of them dies? How do containers find each other across a network, and how do you update one without breaking the others? Running containers by hand, machine by machine, is exactly the drudgery containers were supposed to eliminate. The industry needed an orchestrator — a system that manages containers the way an operating system manages processes — and Kubernetes, born at Google in 2014 from the lessons of its internal systems Borg and Omega, became it.
+
+Google's experience is the key to Kubernetes' design. Borg ran Google's services — search, Gmail, YouTube — across hundreds of thousands of machines for over a decade before Kubernetes existed. Kubernetes is the open-source distillation of what Google learned: declare what you want, let the system figure out how to get there, and design every part to expect failure.
+
+## The cluster: nodes, pods, and the control plane
+
+A Kubernetes deployment is called a **cluster**. A cluster is a set of machines, and each machine is a **node**. There are two kinds of nodes. **Worker nodes** run your applications. **Control plane nodes** run the brains: the components that decide what should run where and keep track of the state of everything. In a managed service like Google Kubernetes Engine, Amazon EKS, or Azure AKS, the cloud provider runs the control plane for you; you only provide the worker nodes.
+
+The smallest unit Kubernetes schedules is not a container — it is a **pod**. A pod is a group of one or more containers that share the same network address and storage, and that are always placed on the same node. Most pods contain a single container; the multi-container pod exists for tightly coupled helpers, like a logging sidecar that ships a main application's logs, or a proxy that handles traffic for it. Pods are deliberately mortal: they are created, they run, and when they die they are not revived — they are replaced by a fresh pod. Nothing in Kubernetes assumes a pod will live long, and applications are expected to handle that.
+
+Above pods sit the **workload controllers**, and the most important is the **Deployment**. A Deployment says: "run three copies of this container image, and keep it that way." Kubernetes creates a ReplicaSet, which in turn creates the pods, and then watches them. If a pod dies, the ReplicaSet creates a replacement. If you change the image to a new version, the Deployment rolls it out gradually, replacing pods one at a time so the service never goes down. If the rollout breaks something, it can roll back. Other controllers handle other shapes: a **StatefulSet** for databases that need stable identities and storage, a **DaemonSet** for a process that must run on every node, a **Job** for work that runs once to completion, and a **CronJob** for work on a schedule.
+
+Services solve the problem of finding things. Pods come and go, and their IP addresses change with them, so nothing should ever talk to a pod directly. A **Service** is a stable front door: a fixed name and address that load-balances traffic across the healthy pods behind it. Inside the cluster, services discover each other by name through the cluster's DNS. Outside, an **Ingress** routes incoming web traffic to the right service, handling hostnames, paths, and TLS certificates.
+
+| Object | What it is | What it is for |
+|---|---|---|
+| Node | A machine in the cluster | Runs pods |
+| Pod | One or more containers sharing a network | The smallest schedulable unit |
+| Deployment | Declares a desired number of replicas | Keeps pods running, rolls out updates |
+| Service | A stable name and address | Load-balances traffic to pods |
+| ConfigMap / Secret | Key-value configuration | Passes settings and credentials to pods |
+| Ingress | HTTP routing rules | Exposes services to the outside world |
+| PersistentVolume | Storage independent of any pod | Keeps data alive when pods die |
+
+## The control plane: four components that think
+
+The control plane is the part of Kubernetes that does the thinking, and it is made of four main components that run as processes, usually on dedicated nodes.
+
+The **API server** is the front door to everything. Every action — creating a pod, asking what is running, changing a Deployment — goes through the API server. It validates each request, checks who is allowed to do it, and stores the result. It is the only component that talks directly to the cluster's database.
+
+That database is **etcd**, a small, strongly consistent key-value store. etcd holds the entire desired state of the cluster: every Deployment, every Service, every pod that should exist. It is the single source of truth, and its reliability matters enormously — if etcd is lost and cannot be restored, the cluster's memory is gone. Managed services back it up for you; self-managed clusters need a backup plan.
+
+The **scheduler** decides where new pods run. When a pod is created without an assigned node, the scheduler scores every node — how much CPU and memory is free, what labels the node carries, whether the pod needs a particular kind of hardware — and picks the best fit. It does not run the pod itself; it simply writes the decision to etcd, and the node does the rest.
+
+The **controller manager** runs the control loops that keep reality matching desire. Each controller watches one kind of object and acts when reality drifts: the Deployment controller creates ReplicaSets, the ReplicaSet controller creates pods, the endpoints controller updates the list of healthy pods behind a Service. This is the heart of Kubernetes' design, and it deserves a closer look.
+
+## Declarative design: describe the destination, not the journey
+
+Most software is imperative: you give it a sequence of steps — do this, then that, then the other thing. Kubernetes is **declarative**: you describe the state you want, and the system works continuously to achieve it. You do not say "start a container on node 3." You say "there should be three replicas of this image," and the controllers make it so — and keep making it so, forever.
+
+This distinction matters most when things go wrong, and in a cluster of many machines, things go wrong constantly. A node loses power. A container crashes. A network cable is unplugged. In an imperative system, each failure needs a handler: a script, an alert, a human at 3 a.m. In Kubernetes, failure is simply a difference between desired and actual state, and the control loops close the gap automatically. A dead pod is noticed by the ReplicaSet controller, which creates a replacement. A dead node is noticed by the node controller, which reschedules its pods elsewhere. The system does not need to know why something failed — only what should be true instead.
+
+This is also why Kubernetes objects are written as YAML manifests: plain-text descriptions of desired state. A manifest for a Deployment names the image, the number of replicas, the ports, and the resource limits. You apply it with `kubectl apply`, the API server stores it in etcd, and the controllers get to work. The same file can be checked into version control, reviewed like code, and reapplied to recreate the whole system — which is why the practice is called **infrastructure as code**.
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: myapp:1.4.2
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "250m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+```
+
+This manifest says: run three copies of `myapp:1.4.2`, each listening on port 8080, each guaranteed 128 MB of memory and a quarter of a CPU, and never allowed more than 256 MB or half a CPU. Nothing in it mentions machines, networks, or startup order. The cluster figures all of that out — and if you later change the image tag to `1.5.0` and reapply, the Deployment rolls the new version out pod by pod, waiting for each new pod to report healthy before replacing the next.
+
+## The kubelet and the runtime: where the work happens
+
+On every worker node runs an agent called the **kubelet**. The kubelet is the node's foreman: it watches the API server for pods assigned to its node, asks the container runtime to start them, monitors their health, and reports their status back. If a container crashes, the kubelet restarts it according to the pod's restart policy. If a container stops responding to its health checks, the kubelet kills it and starts a fresh one.
+
+Health checks come in two kinds, and the distinction is important. A **liveness probe** asks "is this container still alive?" — if it fails, the container is restarted. A **readiness probe** asks "is this container ready to receive traffic?" — if it fails, the container is temporarily removed from the Service's load balancing, but not restarted. A database that is still loading its data is alive but not ready; a web server stuck in an infinite loop is neither. Getting these two probes right is one of the most practical skills in running Kubernetes well.
+
+The container runtime is the software that actually runs containers — containerd is the common choice today, after Docker's runtime was separated from the Docker tooling. The kubelet talks to the runtime through a standard interface, which means Kubernetes does not care which runtime you use, as long as it speaks the protocol. Networking between pods is handled by a plugin, usually a CNI (Container Network Interface) implementation, which gives every pod its own IP address and routes traffic between nodes. Storage is handled by CSI (Container Storage Interface) drivers, which attach disks from the cloud provider or the data centre to pods that need them.
+
+## Scaling, updates, and self-healing
+
+Three operations show off what Kubernetes is for, and they are the reason teams adopt it despite its complexity.
+
+**Self-healing** is automatic. A failed container is restarted by the kubelet. A failed pod is replaced by its ReplicaSet. A failed node has its pods rescheduled elsewhere. You do not write monitoring scripts for these cases; the control loops handle them as a matter of routine. The system assumes failure is normal and designs around it, which is a very different philosophy from traditional servers, where a crash is an emergency.
+
+**Scaling** is declarative too. A **Horizontal Pod Autoscaler** watches a metric — usually CPU usage, but it can be memory, request rate, or a custom business metric — and adjusts the number of replicas to match. Traffic doubles, replicas double; traffic falls, replicas fall, and you stop paying for idle machines. A **Cluster Autoscaler** does the same for nodes: when pods cannot be scheduled for lack of room, it adds nodes; when nodes sit empty, it removes them. Together they let a service grow from three replicas to three hundred and back without a human touching anything.
+
+**Rolling updates** are how new versions reach production without downtime. A Deployment replaces pods gradually: it creates one new pod, waits until it is healthy, then removes one old pod, and repeats. At every moment, enough old pods remain to serve traffic, and enough new pods are coming up to replace them. If the new version fails its health checks, the rollout stalls instead of taking the service down, and a single command rolls back to the previous version. More advanced strategies exist — **blue-green** deployments, which run the old and new versions side by side and switch traffic in one step, and **canary** releases, which send a small percentage of traffic to the new version first — but the rolling update is the default, and for most teams it is enough.
+
+## Configuration, secrets, and storage
+
+Applications need more than code: they need configuration, credentials, and somewhere to keep data. Kubernetes provides separate objects for each, and the separation is deliberate.
+
+A **ConfigMap** holds non-sensitive settings as key-value pairs — feature flags, endpoint URLs, log levels. A **Secret** holds sensitive ones — passwords, API keys, TLS certificates — stored encoded and, in well-run clusters, encrypted at rest. Both are mounted into pods as files or environment variables, so the same container image can run in development, staging, and production with different settings and no code changes. Hard-coding a password into an image is a common beginner mistake; Secrets exist precisely so you do not have to.
+
+Storage is the hardest part of running stateful applications on Kubernetes, because pods are mortal and their local disks die with them. A **PersistentVolume** is a piece of storage that lives independently of any pod — a cloud disk, a network share, a local drive — and a **PersistentVolumeClaim** is a pod's request for some of it. When a database pod dies and is replaced, the new pod reattaches the same volume and the data survives. This works well, but it is also where Kubernetes shows its limits: running a database on Kubernetes means managing backups, replication, and failover yourself, and many teams decide that a managed database service is a better use of their time.
+
+## When Kubernetes helps — and when it does not
+
+Kubernetes is powerful, but it is not free. It adds real complexity: a control plane to run or pay for, manifests to write, networking and storage to understand, and a whole vocabulary of objects to learn. A team that adopts it without a reason will spend more time operating Kubernetes than building their product. The honest question is whether the problems it solves are problems you actually have.
+
+Kubernetes earns its keep when you run many services that need to scale independently, when you deploy often and want safe rollouts, when you run across multiple machines or clouds, or when different teams need isolated, self-service access to shared infrastructure. It is the right tool for a company running dozens of microservices, a platform team serving many developers, or a service whose traffic varies wildly through the day.
+
+It is the wrong tool for a single small application, a static website, or a prototype. A single container on one machine, or a managed platform that hides the infrastructure entirely, will serve those better, with a fraction of the operational cost. The industry has a name for this mistake — **premature orchestration** — and it is common enough that it is worth naming in advance. Start simple. Move to Kubernetes when the pain of not having it — manual deployments, servers that cannot scale, outages that need a human at 3 a.m. — becomes larger than the cost of running it.
+
+There is also a middle path. Managed Kubernetes services remove the hardest part, the control plane, and leave you with the concepts. And lighter orchestrators exist for simpler needs. But the concepts Kubernetes introduced — declarative state, control loops, immutable containers, self-healing — have spread far beyond Kubernetes itself, and understanding them is useful even if you never run a cluster.
+
+## The future: Kubernetes everywhere, and beyond it
+
+Kubernetes won. That is not an exaggeration: it is the standard platform for running containerised applications, supported by every major cloud, and the centre of a vast ecosystem of tools built on top of it. The Cloud Native Computing Foundation, which hosts the project, counts thousands of member projects — service meshes, observability tools, deployment systems — most of which assume Kubernetes underneath.
+
+The interesting question is what comes next. One direction is **abstraction**: platforms built on Kubernetes that hide it entirely, letting developers push code and have the platform decide the rest. Another is **edge computing**: running small Kubernetes clusters on factory floors, in shops, and on cell towers, far from any data centre. A third is **serverless on Kubernetes**: systems that scale workloads to zero when idle and to thousands when busy, combining the economics of serverless with the portability of containers.
+
+None of these replace Kubernetes; they build on it. The ideas at its core — describe what you want, let the system make it true, expect failure and design for it — have become the default way serious software is operated. Whether you run a cluster yourself or use a platform that hides it, those ideas are now part of the job.
+
+## Frequently asked questions
+
+**Do I need Docker to use Kubernetes?**
+No. Kubernetes runs containers through a standard runtime interface, and containerd is the usual choice today. Docker is one way to build container images, and you can still use it for that — but Kubernetes itself does not need the Docker daemon.
+
+**What is the difference between a pod and a container?**
+A pod is the unit Kubernetes schedules; it contains one or more containers that share a network and storage. Most pods hold a single container. Think of the pod as the wrapper and the container as the contents.
+
+**How is Kubernetes different from Docker Swarm?**
+Both orchestrate containers, but Kubernetes is far more capable: declarative state, a rich set of workload types, autoscaling, and a huge ecosystem. Swarm is simpler and easier to start, but it has been largely eclipsed.
+
+**Can Kubernetes run databases?**
+Yes, using StatefulSets and persistent volumes, and many teams do. But databases need backups, replication, and careful failover, and a managed database service often handles those better than a self-managed one on Kubernetes.
+
+**Is Kubernetes only for large companies?**
+No, but it pays off most when you have enough services or enough traffic that manual operations hurt. A small team with one application will usually be happier with a simpler platform.
+
+**What is kubectl?**
+It is the command-line tool for talking to a Kubernetes cluster — the way you apply manifests, inspect pods, read logs, and roll back deployments. Almost everything in Kubernetes goes through the API server, and kubectl is the usual way to reach it.
+
+## The bottom line
+
+Kubernetes exists because running software at scale is a different job from writing it. A single program on a single machine can be managed by hand; a hundred programs on a hundred machines cannot, and the machines will fail, the traffic will spike, and the code will need updating while users are still using it. Kubernetes answers with a simple bargain: you describe the state you want, in plain text, and the system takes responsibility for making it true and keeping it true — restarting what dies, scaling what grows, and rolling out what changes, one healthy pod at a time.
+
+The bargain costs complexity, and it is not worth paying for every project. But for the services that need it, the ideas behind Kubernetes — declarative intent, control loops that close the gap between desire and reality, and the assumption that failure is normal — have quietly become the standard way the internet is run. The captain does not write the code. It makes sure the code keeps sailing.

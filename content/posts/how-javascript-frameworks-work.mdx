@@ -1,0 +1,260 @@
+import { Callout } from '@/components/Callout';
+
+Every modern website you love — the feed that updates as you scroll, the dashboard that refreshes without a reload, the form that validates as you type — is almost certainly built on a JavaScript framework. React, Vue, and Angular are the three names that dominate the conversation, and together they power a huge share of the interactive web. But what actually is a framework, how does it turn your code into a living interface, and why do three tools that solve the same problem look so different from one another?
+
+This post explains how JavaScript frameworks work from the ground up: the problems they solve, the machinery inside them, and how React, Vue, and Angular each answer the same questions in their own way.
+
+<Callout title="The one-sentence version" tone="green">
+A JavaScript framework is a ready-made structure for building user interfaces: it watches your data, figures out what changed, and updates only the parts of the page that need it — so you describe what the interface should look like, and the framework handles the how.
+</Callout>
+
+## The problem frameworks solve
+
+In the early web, JavaScript was mostly sprinkled on top of pages. A button click ran a small function, a form was validated, a menu opened. The page itself was rendered by the server, and JavaScript was the garnish.
+
+Then web applications happened. Gmail, Google Maps, and later Facebook showed that a browser could host a real application — one with state, navigation, and data that changed constantly. Developers suddenly had to answer hard questions by hand:
+
+- When the data changes, which parts of the page need to update?
+- How do you keep the visible interface in sync with the data behind it?
+- How do you organize thousands of lines of interface code so a team can work on it?
+- How do you make the same interface fast on a phone and a desktop?
+
+Writing that logic by hand for every project meant reinventing the same machinery again and again — and getting it slightly wrong each time. Frameworks are the shared answer: they provide the machinery once, and let developers focus on what makes their application unique.
+
+## Frameworks vs libraries
+
+People often use the words framework and library interchangeably, but the difference matters. A library is a toolbox: you call it when you need it, and your code stays in charge. A framework is a house with the walls already up: it calls your code, and it decides the overall structure.
+
+The classic line is "inversion of control" — with a library, you are in control; with a framework, the framework is in control. React sits in an interesting middle ground and is technically a library, but in practice, combined with its ecosystem of routers and state tools, it behaves like a framework. Vue and Angular are frameworks in the full sense.
+
+| | React | Vue | Angular |
+| --- | --- | --- | --- |
+| Type | Library (framework-like ecosystem) | Progressive framework | Full framework |
+| Created by | Meta (Facebook) | Evan You | Google |
+| First released | 2013 | 2014 | 2016 (Angular 2) |
+| Language | JavaScript / TypeScript | JavaScript / TypeScript | TypeScript |
+| Rendering model | Virtual DOM + reconciliation | Virtual DOM + reactivity | Real DOM + change detection |
+| Learning curve | Moderate | Gentle | Steep |
+| Best for | Large apps, huge ecosystem | Fast onboarding, flexible size | Enterprise apps, strict structure |
+
+## The core idea: declarative user interfaces
+
+The single most important idea in all three frameworks is the declarative user interface. Before frameworks, developers wrote imperative code: "find this element, change its text, add this class, remove that node." The code described the steps to change the page.
+
+Frameworks flipped this around. You describe what the interface should look like for a given state, and the framework takes care of making the page match:
+
+```jsx
+function Greeting({ user, unreadCount }) {
+  return (
+    <div>
+      <h2>Welcome back, {user.name}</h2>
+      {unreadCount > 0 ? (
+        <p>You have {unreadCount} unread messages.</p>
+      ) : (
+        <p>Your inbox is clear.</p>
+      )}
+    </div>
+  );
+}
+```
+
+When `unreadCount` changes from 3 to 0, you do not write code to swap the paragraph. You change the data, and the framework re-renders the component with the new state. The interface is a function of state — change the input, and the output follows. This sounds simple, but it eliminates an entire class of bugs: the interface can never drift out of sync with the data, because the framework rebuilds it from the data every time.
+
+## Components: the building blocks
+
+All three frameworks organize interfaces into components — small, reusable pieces that combine into pages. A button, a search bar, a user card, a comment thread: each is a component with its own logic, its own markup, and its own state.
+
+Components nest inside each other like a tree. A page component contains a header component and a feed component; the feed contains post components; each post contains a like button. Data flows down the tree through properties (called props in React, props in Vue, and inputs in Angular), and events flow back up when something happens.
+
+This nesting is powerful for three reasons:
+
+- **Reuse.** Write a button once, use it everywhere.
+- **Isolation.** A bug in the comment component does not break the header.
+- **Reasoning.** You can understand one component at a time instead of holding the whole page in your head.
+
+A component typically has three parts: its template (what it looks like), its logic (what it does), and its styles (how it looks). React keeps logic and template together in JavaScript with JSX. Vue separates them into a single file with template, script, and style blocks. Angular uses separate files for the template, the class, and the styles, with TypeScript decorators tying them together.
+
+## Reactivity: how frameworks know something changed
+
+The heart of every framework is reactivity — the mechanism that notices data has changed and triggers a re-render. The three frameworks do this differently, and the differences shape everything else about them.
+
+### React: re-render and compare
+
+React's approach is deliberately simple. When state changes, React re-renders the component and its children, producing a new virtual DOM — a lightweight JavaScript representation of the page. It then compares the new virtual DOM with the previous one, a process called reconciliation, and updates only the real DOM nodes that actually differ.
+
+React does not track which specific piece of data a component uses. It simply re-renders and lets the comparison sort it out. This makes the mental model easy — state changes, the interface updates — but it means developers sometimes need to help React avoid unnecessary work with tools like memoization.
+
+### Vue: precise reactivity
+
+Vue takes the opposite approach. It wraps your data in a reactive system that tracks exactly which component depends on which piece of data. When a value changes, Vue knows precisely which components to update, and it updates only those.
+
+Vue's reactivity system uses JavaScript proxies to intercept reads and writes. When a component renders, Vue records which data it touched; when that data changes later, only that component re-renders. The result is efficient updates with very little developer effort.
+
+### Angular: change detection
+
+Angular uses a mechanism called change detection. It keeps a tree of bindings — expressions in templates that depend on component data — and after any event (a click, a timer, a network response), it walks the tree and checks whether any bound value has changed. If it has, Angular updates the corresponding part of the DOM.
+
+Angular's approach is deterministic and deeply integrated with TypeScript, which is one reason large enterprise teams like it: the framework enforces structure, and the compiler catches mistakes early.
+
+## The virtual DOM explained
+
+Two of the three frameworks use a virtual DOM, so it is worth understanding what that is. The real DOM — the browser's live representation of the page — is powerful but expensive to change. Every modification can trigger layout calculations, repainting, and style recalculation.
+
+The virtual DOM is a plain JavaScript object tree that mirrors the real DOM. Updating it is cheap because it is just data. The framework's job is to:
+
+1. Build a new virtual DOM tree when state changes.
+2. Compare it with the old tree (this comparison is called diffing).
+3. Calculate the smallest set of real DOM changes needed.
+4. Apply those changes in one batch.
+
+This batching matters. If ten pieces of state change at once, the framework can still update the real DOM once, avoiding the flicker and jank of ten separate updates. Modern frameworks have refined this further — Vue compiles templates into optimized update functions, and React's newer compiler can skip re-rendering work automatically — but the core idea remains the same.
+
+## Templates, JSX, and data binding
+
+Each framework gives you a way to write markup that reacts to data:
+
+- **React uses JSX**, which looks like HTML inside JavaScript. You write `{user.name}` to insert a value and `{items.map(item => <li>{item}</li>)}` to render a list. Because it is just JavaScript, you can use any language feature — variables, functions, conditionals — directly in your markup.
+- **Vue uses templates** with directives like `v-if` for conditionals and `v-for` for lists, plus double curly braces for interpolation. Vue also offers two-way binding with `v-model`, so a form input and the data behind it stay in sync automatically.
+- **Angular uses templates** with its own binding syntax: `[property]` for one-way binding into the template, `(event)` for events flowing out, and `[(ngModel)]` for two-way binding. Angular templates are HTML with extra syntax, and the framework's compiler turns them into efficient update code.
+
+Here is the same idea in all three:
+
+```jsx
+// React (JSX)
+function Counter() {
+  const [count, setCount] = useState(0);
+  return <button onClick={() => setCount(count + 1)}>Clicked {count} times</button>;
+}
+```
+
+```html
+<!-- Vue (template) -->
+<template>
+  <button @click="count++">Clicked {{ count }} times</button>
+</template>
+```
+
+```html
+<!-- Angular (template) -->
+<button (click)="count = count + 1">Clicked {{ count }} times</button>
+```
+
+Same button, same behavior, three dialects. The choice between them is mostly about taste, team, and ecosystem — not about what is possible.
+
+## Routing: pages without page loads
+
+A framework application usually behaves like a single page: clicking a link does not reload the whole page. Instead, a router swaps the visible component while the browser URL changes, using the History API.
+
+React Router, Vue Router, and Angular's built-in router all work this way. They map URLs to components, guard routes that need a login, and support lazy loading — fetching a page's code only when the user visits it, so the first load stays fast. This is how a framework app can feel instant: most of the work happens in the browser, and the network is only used for data.
+
+## State management: when props are not enough
+
+Passing data down through props works well until an application grows. When a piece of data — the logged-in user, the contents of a shopping cart, the theme — is needed by many distant components, threading it through every layer becomes painful. Developers call this prop drilling.
+
+That is where state management comes in:
+
+- **React** has Context for simple shared state, and libraries like Redux, Zustand, or Jotai for more complex needs. The pattern is a central store that any component can read from and update.
+- **Vue** has Pinia (and its predecessor Vuex), a store system designed around Vue's reactivity so components update automatically when store data changes.
+- **Angular** has services — plain classes that hold shared data and can be injected anywhere — plus libraries like NgRx for Redux-style state management.
+
+The shared idea is the same in all three: lift shared state out of individual components into a single, predictable place.
+
+## How frameworks are compiled and shipped
+
+Writing a framework application is not the same as shipping one. Before the code reaches a browser, a build step transforms it:
+
+- **Transpiling** converts modern JavaScript and TypeScript into versions older browsers understand.
+- **Bundling** combines many files into a few, so the browser makes fewer requests.
+- **Minification** strips whitespace and shortens names to shrink the download.
+- **Tree shaking** removes code you imported but never used.
+- **Code splitting** breaks the bundle into chunks loaded on demand.
+
+Tools like Vite, webpack, and the Angular CLI handle all of this. And the newest trend is server-side rendering and static generation: frameworks like Next.js (React), Nuxt (Vue), and Angular Universal render the first page on the server so it appears instantly and search engines can read it, then "hydrate" it in the browser so it becomes interactive. This is the architecture behind many of the fastest sites on the web.
+
+## The component lifecycle
+
+Components are not static — they are born, they update, and they die. Each framework gives you hooks into that lifecycle, moments where you can run code at exactly the right time.
+
+When a component first appears, it mounts: it fetches data, sets up subscriptions, starts timers. When its data changes, it updates: it re-renders and adjusts. When it leaves the page, it unmounts: it should clean up after itself — cancel network requests, clear timers, remove event listeners. Forgetting cleanup is one of the most common sources of memory leaks in framework applications, where a removed component keeps running in the background.
+
+React expresses this with the `useEffect` hook, Vue with `onMounted` and `onUnmounted`, Angular with `ngOnInit` and `ngOnDestroy`. Different names, same idea: your code gets a chance to act at each stage of a component's life, and to tidy up when it ends.
+
+```jsx
+// React: fetch data on mount, clean up on unmount
+import { useEffect, useState } from 'react';
+
+function UserProfile({ userId }) {
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/users/${userId}`)
+      .then((res) => res.json())
+      .then((data) => { if (!cancelled) setUser(data); });
+    return () => { cancelled = true; }; // cleanup
+  }, [userId]);
+
+  if (!user) return <p>Loading…</p>;
+  return <h2>{user.name}</h2>;
+}
+```
+
+## Forms and validation
+
+Forms are where frameworks earn their keep in a very visible way. A plain HTML form gives you raw values; a framework form gives you validation, error messages, disabled states, and submission handling as a coherent system.
+
+Angular ships the most complete form machinery out of the box: reactive forms with validators, nested form groups, and async validation that can check a username against the server while the user types. React and Vue rely on the ecosystem — libraries like React Hook Form, Formik, or VeeValidate — which offer the same power with a lighter footprint.
+
+The shared principle is that form state is just state. The input's value, whether it has been touched, whether it is valid, what the error is — all of it lives in data the framework tracks, and the interface reflects it automatically. A submit button that disables itself until the form is valid is a few lines of declarative code instead of a tangle of event handlers.
+
+## Testing framework applications
+
+One of the quiet advantages of components is that they are testable in isolation. You can render a single component with fake data, simulate a click, and assert that the output changed — without starting a browser or a server.
+
+All three frameworks have mature testing stories. Unit tests check individual components and functions with tools like Vitest and Jest. Component tests mount a component and interact with it. End-to-end tests drive the whole application in a real browser with tools like Playwright and Cypress, clicking through the flows a user would actually take.
+
+The testing pyramid still applies: many small, fast unit tests at the bottom, fewer integration tests in the middle, and a small number of slow end-to-end tests at the top. Frameworks make the bottom of the pyramid easy, because components are small and their inputs and outputs are explicit.
+
+## Performance: where frameworks spend their time
+
+Framework applications can be fast, but they are not fast by accident. The main costs are well understood:
+
+- **Bundle size.** Every framework and library you ship must be downloaded and parsed. Keeping bundles small — through code splitting, lazy loading, and tree shaking — is the single biggest performance win for most applications.
+- **Re-rendering.** Updating too much, too often, makes interfaces feel sluggish. React developers memoize expensive components, Vue's compiler generates targeted updates, and Angular offers an OnPush strategy that skips checking components whose inputs have not changed.
+- **First paint.** A blank page while JavaScript loads feels slow even if everything after it is instant. Server-side rendering, static generation, and streaming solve this by sending real HTML first.
+- **Images and assets.** Frameworks cannot fix an unoptimized image. Responsive images, modern formats, and lazy loading still matter as much as any framework choice.
+
+Modern frameworks increasingly do this work for you. React's compiler can automatically skip unnecessary re-renders. Vue's compiler turns templates into optimized update functions at build time. Angular's new control flow and signals give the framework finer-grained information about what changed. The direction of travel is clear: less manual performance work, more compiler intelligence.
+
+## How to choose
+
+There is no universally best framework — there is a best fit for a team and a project:
+
+- **Choose React** if you want the largest ecosystem, the most job listings, and maximum flexibility. You will assemble your own stack, which is powerful but means more decisions.
+- **Choose Vue** if you want the gentlest learning curve, a framework that scales from a small widget to a large application, and excellent documentation. It is a favorite for teams that want to move fast without fighting the tool.
+- **Choose Angular** if you are building a large enterprise application where strict structure, TypeScript everywhere, and batteries-included tooling (routing, forms, HTTP, testing) matter more than a quick start.
+
+Many developers learn one deeply and pick up the others quickly, because the underlying ideas — components, reactivity, declarative rendering — transfer almost entirely.
+
+## Frequently asked questions
+
+**Do I need a framework to build a website?**
+No. A simple site with a few pages works fine with plain HTML, CSS, and a little JavaScript. Frameworks earn their keep when the interface is interactive, the state is complex, or a team needs shared structure.
+
+**Is React a framework or a library?**
+Technically a library: it only handles the view layer. But with its ecosystem of routers, state tools, and meta-frameworks like Next.js, it functions as a framework in practice.
+
+**Are frameworks slower than plain JavaScript?**
+A hand-tuned vanilla application can be faster, but for most real applications the difference is negligible — and frameworks prevent the performance mistakes that hand-written code often makes, like updating the DOM too often.
+
+**Can I use more than one framework on the same site?**
+Yes, though it is rarely a good idea. Micro-frontend architectures make it possible, but the added complexity and bundle size usually outweigh the benefits.
+
+**Will learning a framework make me a worse JavaScript developer?**
+The opposite, if you learn the fundamentals first. Frameworks are written in JavaScript; understanding closures, promises, and the event loop makes you better at all three frameworks.
+
+## The bottom line
+
+JavaScript frameworks exist because building interactive applications by hand is repetitive and error-prone. They give you components to organize your interface, reactivity to keep it in sync with your data, and a build pipeline to ship it fast. React re-renders and compares, Vue tracks dependencies precisely, and Angular checks bindings systematically — three different engines for the same destination.
+
+Learn the ideas — declarative rendering, components, state, and reactivity — and the framework itself becomes a detail. That is the real skill, and it transfers to whatever the web invents next.

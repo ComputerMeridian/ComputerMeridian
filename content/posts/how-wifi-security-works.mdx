@@ -1,0 +1,140 @@
+import { Callout } from '@/components/Callout';
+
+You walk into a coffee shop, open your laptop, and join the free Wi-Fi. No password, no warning, no visible wire. Within seconds you are reading email, checking your bank balance, and sending messages to friends. It feels completely private — but it is not. Every packet of data leaving your laptop is travelling through the air as a radio wave, and radio waves do not respect walls, tables, or the boundary of the coffee shop. Anyone sitting nearby with a laptop and free software can capture those waves, and on an unprotected network they can read what is not encrypted, see which sites you visit, and in some cases pretend to be the network itself.
+
+Wi-Fi security is the set of rules and cryptography that stops that from happening. It decides who may join a network, scrambles the traffic so outsiders cannot read it, and — in its newest form — protects each user from the other people on the same network. This guide explains how it actually works: what the letters WPA2 and WPA3 mean, how your device and the router agree on a secret key without anyone overhearing, why the password on your home router matters so much, and how to stay safe on public networks that offer no protection at all.
+
+<Callout title="The short version" tone="green">
+Wi-Fi security is encryption between your device and the access point. WPA2, the standard since 2004, encrypts traffic with a shared password, but everyone on the network shares the same key material, so one person can spy on another. WPA3, the current standard, gives every user their own encryption, uses a stronger handshake that resists password guessing, and protects even open networks. On a public network with no password, assume the airwaves are public — use HTTPS, keep your software updated, and use a VPN for anything sensitive.
+</Callout>
+
+## The problem: radio waves are a broadcast
+
+To understand Wi-Fi security, start with the physics. An Ethernet cable carries your data along a wire to one destination. Wi-Fi carries it as radio waves in all directions, and any antenna in range can receive them. That is the convenience of wireless — you can walk around the house and stay connected — and it is also the vulnerability. There is no physical boundary to cross; the "wire" is the air in the room, and everyone in the room shares it.
+
+Early Wi-Fi barely tried to fix this. The first security standard, WEP (Wired Equivalent Privacy, 1999), was meant to give wireless the same privacy as a cable. It failed badly. Its encryption reused key material in predictable ways, and by the early 2000s researchers showed that an attacker could recover a WEP key in minutes just by listening to enough traffic. WEP is now completely broken and should never be used — but it still appears on old routers and old devices, and if you ever see it as an option, treat it as no security at all.
+
+The industry replaced WEP with WPA (Wi-Fi Protected Access) in 2003, then WPA2 in 2004, and finally WPA3 in 2018. Each generation kept the same basic job — authenticate the user and encrypt the traffic — but fixed the weaknesses of the one before. WPA2 has been the workhorse for two decades, and most networks still run it. WPA3 is the future, and it is slowly taking over as new devices ship.
+
+## The handshake: how two strangers agree on a secret
+
+The heart of Wi-Fi security is a problem that sounds impossible: your laptop and the router must agree on a secret encryption key, but they have to negotiate it over the open air, where anyone could be listening. If they simply shouted the key across the room, the eavesdropper would hear it too. The solution is a handshake — a short, carefully choreographed exchange of messages that lets both sides compute the same key without ever sending it in the clear.
+
+In WPA2, the handshake is called the **four-way handshake**, and it runs like this. First, the router sends your device a random number, a nonce. Your device replies with its own nonce, plus a proof that it knows the network password — without actually sending the password. The router then sends a third message containing the group key used for broadcast traffic, and your device confirms with a fourth. From the two nonces and the password, both sides independently derive the same session key, called the Pairwise Transient Key. An eavesdropper who recorded all four messages still cannot compute the key, because they do not know the password — and the password itself never travels across the air.
+
+There is a catch, and it is a big one. If an attacker captures the four-way handshake and later guesses the password, they can test each guess offline, at enormous speed, against the captured handshake — no need to talk to the router at all. This is an **offline dictionary attack**. A weak password like a pet's name or a simple word falls quickly to a computer trying billions of guesses. A long, random passphrase does not. This is why the password on your Wi-Fi network matters far more than most people realise: it is not just a gate that keeps neighbours out, it is the raw material from which all of your encryption is derived.
+
+WPA3 fixes this weakness with a new handshake called **Simultaneous Authentication of Equals**, or SAE. Instead of deriving the key directly from the password in a way that can be tested offline, SAE uses a mathematical exchange — a variant of the Diffie-Hellman key exchange — in which each guess at the password requires a fresh interaction with the router. An attacker can no longer download the handshake and crack it at leisure on powerful hardware; they must guess online, one attempt at a time, and the router can slow them down or lock them out. This property is called **forward secrecy** in a related sense: even if someone records your traffic today and later learns your password, they cannot go back and decrypt what they recorded, because the session keys were unique to that session and are gone.
+
+## WPA2 vs WPA3: what actually changed
+
+The table below compares the three generations that matter today.
+
+| Feature | WPA2 (2004) | WPA3 (2018) |
+|---|---|---|
+| Handshake | Four-way handshake, PSK | SAE (Dragonfly) |
+| Offline password guessing | Possible — handshake can be captured and cracked | Resisted — each guess needs live interaction |
+| Encryption | AES-CCMP, 128-bit | AES-GCMP, 128-bit (192-bit in enterprise mode) |
+| Users on one network | Share key material; can spy on each other | Individualised encryption per user |
+| Open networks | No encryption at all | Opportunistic Wireless Encryption (OWE) |
+| Password rules | Minimum 8 characters | Minimum 8 characters, but stronger by design |
+| Brute-force protection | Weak | Built-in rate limiting and lockout |
+
+The most important difference for everyday users is the third row of the table. On a WPA2 network with a shared password — your home, a small office, a coffee shop that prints the password on the menu — every device derives its session key from the same password. A person on the same network who knows the password can, with the right tools, decrypt other users' traffic. This is not theoretical; tools that do it are freely available, and the attack is well documented. WPA3 gives every device its own encryption, so even people on the same network cannot read each other's traffic.
+
+The second important difference is **OWE**, Opportunistic Wireless Encryption. On an open network — one with no password at all — WPA2 offers no encryption whatsoever; anyone can read everything. WPA3 with OWE encrypts the traffic between each device and the access point even though there is no password, so a passive eavesdropper sees only noise. It does not authenticate the network, so it cannot stop someone from setting up a fake hotspot with the same name — but it does close the simplest and most common form of snooping, which is listening in on an open network.
+
+WPA3 also adds stronger cryptography in its enterprise mode: 192-bit encryption, a stronger handshake for government and corporate use, and a requirement for more robust authentication servers. For homes and small offices, the personal mode is what matters, and it is the one shipping in new routers and phones.
+
+## What happens after you connect: the encryption itself
+
+Once the handshake is done, every frame of data between your device and the access point is encrypted with a fast symmetric cipher. WPA2 uses **AES-CCMP**; WPA3 uses **AES-GCMP**, a slightly more efficient variant. Symmetric means the same key encrypts and decrypts, and that key is the session key derived during the handshake. It is unique to your device and your session — when you disconnect and reconnect, a fresh key is derived.
+
+This encryption protects your traffic only as far as the access point. Once your data reaches the router and travels onward across the internet, Wi-Fi encryption no longer applies — that is the job of HTTPS, the encryption between your browser and the website, and of VPNs. Think of it as two locks on two different doors: Wi-Fi encryption locks the airwaves between you and the router; HTTPS locks the journey from the router to the website. You need both, because an attacker could be sitting on either side.
+
+There is one more detail worth knowing. Wi-Fi also encrypts broadcast and multicast traffic — the messages the router sends to every device at once, such as announcements that a printer is available. In WPA2 these are protected by a single group key shared by all devices. In WPA3, management frames — the control messages that set up and tear down connections — are protected by default, which closes a class of attacks where an attacker sends forged "disconnect" messages to kick people off a network.
+
+## The attacks: what Wi-Fi security is defending against
+
+Knowing the attacks makes the defences concrete. Here are the main ones, in roughly increasing order of sophistication.
+
+**Eavesdropping** is the simplest: listening to the radio waves and reading what is not encrypted. On an open WPA2 network, everything unencrypted is visible. On a WPA2 network with a known password, an attacker on the same network can decrypt other users' traffic. WPA3's per-user encryption and OWE both address this directly.
+
+**The evil twin** is a fake access point with the same name as a real one — "CoffeeShop_WiFi" in the coffee shop, or "Free_Airport_WiFi" at the gate. Your device connects to the attacker's hotspot instead of the real one, and the attacker can watch your traffic, redirect you to fake login pages, and steal credentials. No version of WPA can fully prevent this on an open network, because an open network does not prove its identity. The defence is to verify the network name with staff, to prefer networks that require a password, and to rely on HTTPS, which warns you when a site's certificate does not match.
+
+**Deauthentication attacks** exploit the fact that, in WPA2, the control messages that disconnect a device are not protected. An attacker sends forged "disconnect" frames pretending to be the router, your device drops off the network, and when it reconnects it may join the attacker's evil twin instead — or the attacker simply captures the fresh handshake and tries to crack the password offline. WPA3 protects management frames by default, which closes this hole.
+
+**KRACK**, discovered in 2017, was a flaw in the WPA2 handshake itself. By replaying one of the handshake messages, an attacker could trick a device into reinstalling a key that was already in use — in some cases, a key of all zeros — effectively removing the encryption. It affected nearly every Wi-Fi device on the planet, and it was fixed with software updates. The lesson was not that Wi-Fi security is hopeless, but that it depends on updates: a router or phone that never receives patches stays vulnerable to flaws that the rest of the world has already fixed.
+
+**Rogue access points** are a related threat in offices: an employee plugs in a cheap home router or a phone hotspot, and it starts broadcasting inside the corporate network, bypassing the company's security controls. Enterprise Wi-Fi systems watch for these and raise alarms, but in a home or small office there is no such watchdog — which is one more reason to know what is plugged into your network.
+
+## Your home network: the settings that matter
+
+Most people set up their home Wi-Fi once and never touch it again. A few minutes of attention makes a large difference. Here is what matters, in order of impact.
+
+First, **use a long, random password**. The Wi-Fi password is the foundation of your encryption, and it should be a passphrase of four or five random words, or a random string of at least twenty characters. Never reuse a password from another account, and never use the default password printed on the router — those are often derived from the router's serial number and can be guessed.
+
+Second, **use WPA3 if your router and devices support it, otherwise WPA2-AES**. In the router settings, look for "WPA3-Personal" or "WPA2/WPA3 transitional" mode, which lets newer devices use WPA3 and older ones fall back to WPA2. Avoid "WPA/WPA2 mixed" modes that allow the original WPA, and never select WEP or TKIP — the older encryption that WPA2 originally shipped with — unless an ancient device forces you to, and in that case it is time to replace the device.
+
+Third, **update the router's firmware**. Routers are computers, and like all computers they have bugs. Manufacturers release patches for flaws like KRACK, and a router that has not been updated in years is running known-vulnerable software. Check for updates every few months, or enable automatic updates if your router offers them.
+
+Fourth, **change the admin password**. The password that protects the router's settings page is often "admin" by default, and anyone on your network — or, if remote administration is enabled, anyone on the internet — can try it. Set a strong, unique admin password and disable remote administration unless you genuinely need it.
+
+Fifth, **consider a separate network for guests and smart devices**. Most modern routers can broadcast a guest network with its own password, isolated from your main network. Put visitors, smart TVs, cameras, and internet-connected appliances on it. If one of those devices is compromised, the attacker cannot reach your laptop or your files. This is network segmentation at home, and it is one of the most effective defences available.
+
+There are also settings that sound important but matter less than people think. Hiding your network name (disabling SSID broadcast) does not hide it — the name is still visible in the radio traffic, and any scanner can find it. MAC address filtering, which allows only listed devices to connect, is easily bypassed because MAC addresses are broadcast in the clear and can be spoofed. Neither is useless, but neither should be relied on; the password and the encryption standard are what actually protect you.
+
+You can check what security your own network is using right now. On a Mac, hold the Option key and click the Wi-Fi icon in the menu bar; on Windows, look at the network's properties; on Linux, the command below shows the security type of the connection you are on:
+
+```bash
+nmcli -f NAME,SECURITY dev wifi list --rescan yes
+```
+
+If the output says WEP, or shows nothing at all next to your network's name, your traffic is travelling in the clear and the router settings need attention today. WPA2 or WPA3 in that column means the encryption described in this guide is doing its job.
+
+## Public networks: how to use Wi-Fi you do not trust
+
+Public Wi-Fi — in cafes, hotels, airports, and trains — is the riskiest kind, because you have no control over it and no way to know who else is on it. The rules are simple, and they are worth following every time.
+
+- **Prefer networks that require a password, and confirm the name with staff.** A password does not guarantee the network is genuine, but it raises the bar, and confirming the name defeats the simplest evil-twin attacks.
+- **Check that websites use HTTPS.** Look for the padlock in the address bar, and do not enter a password or a card number on a page without it. Modern browsers warn you loudly about insecure pages; take those warnings seriously.
+- **Use a VPN for anything sensitive.** A VPN encrypts your traffic before it leaves your device, so even an attacker who controls the network sees only an encrypted stream. It is the single most effective defence on a network you do not trust.
+- **Turn off automatic connection.** Phones and laptops that automatically join any network they have seen before can be tricked into joining an attacker's hotspot with a familiar name. Forget networks you no longer use, and disable auto-join for public ones.
+- **Keep your software updated.** Operating system and browser updates patch the flaws that attackers exploit, including the ones in Wi-Fi itself. The KRACK fix arrived as an ordinary update; devices that installed it were protected, and devices that did not were not.
+- **Turn off file sharing and AirDrop-style features on public networks.** Your laptop should not be offering its files to strangers. Most operating systems have a "public network" profile that disables sharing automatically — use it.
+
+One more habit is worth building: **use your phone's hotspot instead of public Wi-Fi when you can**. A mobile hotspot is a private network with a password you control, and the connection between your phone and the mobile network is encrypted by the carrier. It costs data, but for banking or work, it is often the safer choice.
+
+## The future: where Wi-Fi security is heading
+
+Wi-Fi security is still evolving. WPA3 adoption is growing as old devices are replaced, and the Wi-Fi Alliance has made WPA3 mandatory for new certified devices. The next generation of Wi-Fi, Wi-Fi 7, brings faster speeds and lower latency, but its security story is the same WPA3 foundation, refined rather than replaced.
+
+Two trends are worth watching. The first is **passkeys and passwordless authentication** moving into network access: enterprise networks are beginning to use certificates and device identity instead of shared passwords, which removes the weakest link entirely. The second is **better roaming security**: as you walk through a large building, your device hops between access points, and each hop is a fresh handshake — new standards are making those handoffs faster and harder to attack.
+
+None of this changes the fundamentals. Wi-Fi security is about three things: proving who you are, encrypting what you send, and making sure the network you joined is the one you think it is. WPA3 does all three better than WPA2 did, and WPA2 did them far better than WEP ever did. The technology will keep improving — but the biggest factor will remain the one you control: a strong password, updated devices, and a healthy suspicion of any network you do not own.
+
+## Frequently asked questions
+
+**Is WPA3 much better than WPA2?**
+Yes, in three concrete ways: the SAE handshake resists offline password cracking, every user gets their own encryption instead of sharing key material, and open networks gain encryption through OWE. If your devices support it, use it.
+
+**Can someone on my home Wi-Fi see what I am doing?**
+On WPA2, someone who knows the password can potentially decrypt other users' traffic, though HTTPS still protects the content of your browsing. On WPA3, per-user encryption makes this much harder. Either way, a strong password and WPA3 are the right defences.
+
+**Is public Wi-Fi safe if I only visit HTTPS sites?**
+Mostly. HTTPS encrypts the content of your browsing, so an eavesdropper sees which sites you visit but not what you do on them. A VPN adds a second layer and hides even the site names from the local network.
+
+**Should I hide my Wi-Fi network name?**
+It does not add real security — the name is still broadcast in the radio traffic and any scanner can find it. It can also cause connection problems. Focus on a strong password and WPA3 instead.
+
+**How long should my Wi-Fi password be?**
+At least twenty characters, ideally a passphrase of four or five random words. Short passwords can be cracked offline from a captured WPA2 handshake; long random ones cannot be cracked in any practical time.
+
+**Does a VPN replace Wi-Fi security?**
+No — they protect different things. Wi-Fi security encrypts the airwaves between you and the router. A VPN encrypts everything from your device to the VPN server. Use both, especially on networks you do not trust.
+
+## The bottom line
+
+Wi-Fi is invisible, and that is exactly what makes its security easy to ignore. The radio waves carrying your email, your banking, and your messages pass through the air for anyone nearby to catch — and the only thing standing between them and an eavesdropper is the encryption negotiated in a handshake that takes a fraction of a second. WPA2 built that protection on a shared password and a handshake that could be captured and cracked offline. WPA3 rebuilt it with a handshake that resists guessing, encryption that is unique to every user, and protection even for networks with no password at all.
+
+The practical advice is short: use WPA3 if you can, WPA2-AES if you cannot, and never WEP. Choose a long, random password. Keep your router and your devices updated. Put guests and gadgets on their own network. And on public Wi-Fi, treat the network as hostile — use HTTPS, use a VPN, and confirm the network name before you join. The airwaves are public; your data does not have to be.
