@@ -1,0 +1,135 @@
+import { Callout } from '@/components/Callout';
+
+There is a sentence every developer has said at some point, usually late at night, usually while staring at a server that has stopped doing its job: "I just want to run this code. I do not want to run a computer." The code itself is small — a function that resizes an image, checks a password, sends a welcome email. The computer around it is not small at all. It needs an operating system, security patches, a way to scale when traffic spikes, a way to recover when the disk fills up, and someone awake at 3 a.m. when it all goes wrong. Serverless computing is the industry's answer to that complaint. It lets you deploy a function and forget the machine entirely, because the machine is the cloud provider's problem now.
+
+The name is the first thing people get wrong. Serverless does not mean there are no servers. It means you never see them, never choose them, never patch them, and — most importantly — never pay for them when they are idle. The servers are still there, humming away in a data center somewhere. They have simply been pushed behind an abstraction so complete that, from your side, they might as well not exist. You write a function, you give it a trigger, and the platform runs it when the trigger fires. That is the whole deal, and it changes more than it first appears to.
+
+To understand why serverless matters, it helps to remember what came before it. In the beginning there were physical servers: metal boxes you bought, racked, and maintained yourself. Then came virtual machines, which let one physical server pretend to be many. Then came containers, which packaged an application with everything it needed to run. Each step removed a layer of work. Serverless removes the last layer that developers could see — the runtime environment itself. It is the logical end of a thirty-year trend: less and less of the machine, more and more of the code.
+
+<Callout title="Servers still exist — you just stopped renting them by the hour" tone="green">
+Serverless is not magic and it is not a trick. The servers are real, and someone is paying for them. The difference is the billing model: instead of renting a machine by the hour whether it does anything or not, you pay per invocation — per request, per millisecond of compute. When nothing happens, the bill is zero. That single change in how the meter runs is what makes the whole model work.
+</Callout>
+
+## What a serverless function actually is
+
+At its heart, a serverless platform runs small, stateless functions in response to events. You write a function in a supported language — JavaScript, Python, Go, Java, and several others — and you tell the platform when it should run. The trigger can be an HTTP request arriving at an API endpoint, a file being uploaded to storage, a row being added to a database, a message arriving in a queue, or a timer going off on a schedule. The platform takes care of everything between the trigger and your code: provisioning a runtime, loading your function, running it, collecting the result, and shutting it all down again.
+
+Statelessness is the key property, and it is worth understanding properly. A serverless function does not remember anything between invocations. It cannot keep data in memory and expect it to be there next time, because the next invocation may run on a completely different machine. Any state the function needs — user sessions, shopping carts, counters — must live somewhere else, usually a database or a cache. This sounds like a limitation, and it is, but it is also the reason serverless can scale so aggressively. Because functions carry no memory of the past, the platform can run a thousand copies of them in parallel without worrying about which copy saw which request. Statelessness is what makes the whole system simple enough to automate.
+
+A typical function is small. It does one thing: validate a form submission, generate a thumbnail, send a notification, transform a record. It runs for seconds at most, often for a few hundred milliseconds. The platform sets limits — maximum execution time, maximum memory, maximum package size — and these limits shape how you design. A function that tries to do everything will hit the limits; a function that does one thing well will not. This is why serverless pushes developers toward small, focused units of code, and why it pairs so naturally with microservice-style architectures.
+
+The request flow is worth tracing once, because it explains both the power and the quirks of the model. Imagine a user uploads a profile photo to your app. The upload lands in object storage, and that event triggers your function. The platform receives the event, finds a warm execution environment or creates a fresh one, injects your code, and runs it. Your function downloads the photo, creates three smaller versions, stores them back in storage, and writes a record to the database. The platform returns a success, tears the environment down, and bills you for the few hundred milliseconds the function ran. You never chose a server, never configured a runtime, never worried about how many photos might arrive at once. If ten thousand users upload photos in the same minute, the platform simply runs ten thousand copies of your function.
+
+## The billing model that changes everything
+
+Traditional hosting charges for capacity. You rent a server, and the meter runs whether the server is busy or idle. A small blog that gets ten visitors a day pays the same as a blog that gets ten thousand, because both rented the same machine for the same month. Serverless charges for consumption instead: a small fee per invocation, plus a fee for the compute time and memory the invocation actually used. An application that does nothing costs nothing. An application that suddenly goes viral costs more, but only in proportion to the traffic it received — and that traffic is usually the thing generating the revenue that pays for it.
+
+| Hosting model | What you pay for | Idle cost | Scaling |
+| --- | --- | --- | --- |
+| Physical server | The machine, bought outright | Full cost, always | Buy another machine |
+| Virtual machine | Rented capacity by the hour | Full cost, always | Resize or add instances |
+| Containers | Rented capacity by the hour | Full cost, always | Add containers, still needs orchestration |
+| Serverless functions | Invocations + milliseconds used | Zero | Automatic, per request |
+
+This table hides an important subtlety: serverless is not always cheaper. At very high, steady traffic, a rented server running at full utilization can cost less per request than paying per invocation, because the per-invocation price includes the platform's margin and the overhead of starting environments. The cost advantage of serverless is largest for spiky, unpredictable, or low-traffic workloads — the long tail of applications that spend most of their time doing nothing. A nightly report that runs for two minutes, a webhook that fires a few hundred times a day, an API for a new product with unknown traffic: these are where serverless shines. A service handling a constant ten thousand requests a second, twenty-four hours a day, may be cheaper on rented machines.
+
+The other half of the economics is the cost you do not see on the invoice: operations. A team running its own servers pays salaries for the people who patch, monitor, scale, and wake up at night. Serverless moves that work to the provider, and for small teams that saving dwarfs the compute bill. This is why startups love serverless and why large companies use it for everything except their hottest, most predictable paths.
+
+## Cold starts: the famous catch
+
+If serverless has a famous weakness, it is the cold start. When a function has not run recently, the platform has no ready environment waiting for it. The first request must wait while the platform provisions a runtime, loads your code, and initializes it — a delay that can range from tens of milliseconds to several seconds, depending on the language and the size of your deployment package. JavaScript and Python functions with small packages start fast; Java functions with large frameworks can take seconds. For a background job, nobody notices. For a user waiting on an API response, a two-second delay is very noticeable.
+
+Providers have spent years shrinking this problem. They keep environments warm for a while after use, so a function that runs regularly rarely goes cold. They offer provisioned concurrency — a minimum number of pre-warmed environments you pay to keep ready — for latency-sensitive paths. And runtimes keep getting faster to initialize. But the cold start never fully disappears, because it is inherent to the model: you cannot have both zero cost when idle and instant response at all times. The practical answer is to design around it. Keep functions small and dependencies lean, so they start fast. Keep the latency-sensitive paths warm, or put them on a different hosting model. Use serverless where a little latency is acceptable, and something else where it is not.
+
+```javascript
+// A serverless function: one job, no server in sight
+// This is the shape of an AWS Lambda handler in Node.js
+
+export const handler = async (event) => {
+  // event holds the trigger: an HTTP request, a file upload, a queue message
+  const { userId, photoKey } = JSON.parse(event.body);
+
+  // The function does one thing and returns
+  const thumbnails = await createThumbnails(photoKey);
+
+  return {
+    statusCode: 200,
+    body: JSON.stringify({ userId, thumbnails }),
+  };
+  // No server to start, no port to listen on, no process to keep alive.
+  // The platform invoked this function; it will dispose of it when done.
+};
+```
+
+The handler above looks like ordinary code, and that is the point. The function itself is boring. All the interesting machinery — the scaling, the isolation, the billing — lives outside it, in the platform. A developer writes a function the way they would write any other function. The platform does the rest.
+
+## What serverless is good at — and what it is not
+
+The best serverless workloads share a shape: event-driven, short-lived, and bursty. An API backend for a mobile app, where traffic follows the rhythms of the day. A file-processing pipeline, where uploads arrive unpredictably. A webhook receiver, where third-party services call you when something happens. Scheduled jobs — daily reports, cleanup tasks, reminders — where the code runs for a minute and then stops. Chatbots and form handlers, where each interaction is independent. These are the natural home of serverless, and they are a large fraction of what the web actually does.
+
+The model strains in a few places. Long-running work is the obvious one: functions have maximum execution times, typically measured in minutes, so a video render or a large data migration does not fit. Workloads that need persistent connections — a chat server holding ten thousand open websockets, a game server tracking live state — fight against statelessness, though managed services exist to absorb that state. Extremely latency-sensitive paths suffer from cold starts. And applications with heavy, steady traffic can cost more than rented capacity, as the billing comparison showed.
+
+There is also a subtler cost: vendor lock-in. A function written for one provider's event format, storage service, and database does not move cleanly to another provider. The code itself is portable — it is just a function — but the triggers, the services it calls, and the deployment tooling are all provider-specific. Teams manage this by keeping business logic separate from provider glue, and by accepting that migration is possible but never free. For most teams, the lock-in is a fair trade for the operational freedom. For some, it is a reason to stay with containers, where the abstraction is thinner and more portable.
+
+## Deployment, tooling, and the developer experience
+
+Writing the function is the easy part. Shipping it is where the ecosystem matters, and serverless has grown a rich one. The major providers each offer their own functions service — AWS Lambda, Google Cloud Functions, Azure Functions — and each is tightly integrated with that provider's storage, databases, queues, and identity services. Around them sits a layer of tooling that makes deployment manageable: infrastructure-as-code frameworks like the Serverless Framework, AWS SAM, and Terraform, which describe your functions, triggers, and permissions in a file and create them reproducibly.
+
+The development loop is different from traditional servers, and it takes some getting used to. There is no local server to restart; you deploy a function and test it in the cloud, or you emulate the platform locally with tools that simulate the event flow. Testing is trickier too, because the function depends on cloud services — storage, queues, databases — that do not exist on your laptop. The standard answer is to test the function's logic in isolation, with mocked events and services, and to test the integration in a real cloud environment. It works, but it is less comfortable than running a whole application locally, and it is one of the reasons serverless development feels different rather than simply easier.
+
+Permissions deserve a mention, because they are the sharpest edge of the model. A function needs access to the services it uses — read this storage bucket, write to that database, send messages to this queue — and the platform enforces that access through identity and access management. The principle is least privilege: give each function only the permissions it needs and nothing more. In practice, teams often start by giving functions broad permissions to get things working, and then narrow them down. The risk is real: a function with broad permissions that processes untrusted input — an uploaded file, a webhook payload — can become a path to data it should never have touched. Serverless does not remove security work; it moves it from patching servers to scoping permissions.
+
+Observability is the other discipline that serverless forces you to take seriously. When a request fails, there is no server log file to open. The function ran somewhere, briefly, and then vanished. The platform collects logs and metrics centrally, and distributed tracing — following a single request through the chain of functions and services it touched — becomes essential rather than optional. A request that passes through an API gateway, a function, a queue, another function, and a database leaves its trace in five places, and only tracing stitches them together. Teams that adopt serverless learn to instrument everything, because the alternative is debugging blind.
+
+## Serverless beyond functions: the bigger pattern
+
+Functions are the most visible part of serverless, but the idea has spread far beyond them. Managed databases that scale to zero when unused, storage services that charge per gigabyte and per request, authentication services that handle sign-up and login, queues and event buses that route messages without any server to manage — these are all serverless in the same sense: you consume a capability, not a machine. A modern application can be built almost entirely from managed services, with functions as the glue between them. This style has a name in some circles — the "serverless-first" architecture — and it represents a genuine shift in how applications are assembled.
+
+The pattern is worth naming because it clarifies what changed. In the old model, you built an application and then found machines to run it on. In the serverless model, you compose an application from services that already exist, and you write functions only for the logic that is unique to you. The undifferentiated work — storing files, sending emails, authenticating users, routing events — is someone else's product, and you rent it by the request. The application becomes smaller, because most of it was already written by someone else.
+
+This is also why serverless pairs so well with the idea of the backend as a set of small services. A traditional monolith runs everything in one process on one machine; a serverless application is a constellation of functions and managed services, each scaling independently, each billed independently, each deployable independently. The trade-off is complexity in the connections between the pieces — more moving parts, more places for a request to fail, more need for tracing — in exchange for simplicity inside each piece.
+
+## How to decide: a practical checklist
+
+The decision to go serverless is rarely all-or-nothing, and the best teams mix models. Use this checklist when weighing it for a particular workload:
+
+- **Traffic shape:** Is the workload spiky, unpredictable, or mostly idle? Serverless wins. Is it a flat, heavy, constant load? Rented capacity may be cheaper.
+- **Latency budget:** Can the user tolerate an occasional cold start of a few hundred milliseconds? If yes, serverless is fine. If the path must respond in tens of milliseconds every time, keep it warm or host it elsewhere.
+- **Execution time:** Does the work finish in seconds or a few minutes? Serverless fits. Does it run for hours? It does not.
+- **State:** Can the work be done statelessly, with all state in a database or cache? Serverless fits. Does it need long-lived in-memory state or persistent connections? Look elsewhere.
+- **Team size:** Is the team small, with no one whose job is operations? Serverless removes a whole category of work. Is there a dedicated platform team? The advantage shrinks.
+- **Portability:** Does the workload need to run identically on multiple clouds or on-premises? Containers are more portable. Is one cloud acceptable? Serverless is simpler.
+
+A common pattern is to start serverless and move the hot paths later. A new product launches on functions, because the traffic is unknown and the team is small. As it grows, the team measures which paths are hot and steady, and moves those to containers or dedicated capacity, leaving the spiky and occasional work on functions. The architecture evolves with the evidence, and the serverless start was cheap because there was no infrastructure to dismantle.
+
+## Frequently asked questions
+
+**Is serverless really cheaper?**
+
+Sometimes, and sometimes not. It is cheaper for spiky, low, or unpredictable traffic, because idle time costs nothing. It can be more expensive for heavy, constant traffic, because you pay per request at a premium over raw capacity. The honest answer is to model your actual traffic pattern and compare, and to remember that the operations cost you avoid is part of the price too.
+
+**What happens when my function gets a million requests at once?**
+
+The platform scales by running more copies of your function in parallel, usually up to a concurrency limit you can raise. The scaling is fast and automatic — that is the core promise. The real risk is downstream: your database may not accept a million simultaneous connections, and the function will happily pass the flood along. Rate limits and connection pooling at the database are part of a real serverless design.
+
+**Can I run a whole application serverless?**
+
+Yes, and many teams do. An API backend, file processing, scheduled jobs, authentication, and storage can all be serverless. The result is an application with no servers to manage anywhere. The caveat is that the application becomes a distributed system, with all the debugging and design discipline that implies.
+
+**What is a cold start, really?**
+
+It is the time the platform needs to prepare a fresh execution environment for your function: start a runtime, load your code, and run any initialization. It only happens when no warm environment is available — after a period of inactivity, or when traffic suddenly spikes beyond the warm pool. Small packages and fast languages keep it short.
+
+**Does serverless mean I never think about infrastructure?**
+
+No — it means you think about a different layer of it. You stop thinking about operating systems and capacity planning, and you start thinking about permissions, event design, observability, and the limits of each service. The work does not disappear; it moves up the stack, closer to your application.
+
+**What about vendor lock-in?**
+
+It is real. The function code is portable, but the triggers, services, and deployment tooling are provider-specific. Mitigate it by keeping business logic separate from provider-specific code, and by choosing portability only where it matters — most applications never actually migrate clouds, and the cost of designing for a migration that never happens is also real.
+
+## The bottom line
+
+Serverless computing is the end of a long road: from physical servers to virtual machines to containers to functions, each step hiding more of the machine and leaving more of the code. The deal is simple and genuinely good for a large class of work — write a function, give it a trigger, pay only when it runs, and let the platform handle scaling, patching, and recovery. The catches are real but manageable: cold starts, execution limits, statelessness, vendor lock-in, and a different kind of operational discipline around permissions and observability.
+
+The deeper lesson is about what infrastructure is for. For most of computing's history, running code meant running a computer, and a large share of engineering effort went into the computer rather than the code. Serverless is the first mainstream model that breaks that link completely for ordinary applications. You still need to understand how the pieces fit together — events, state, scaling, cost — but the machine itself is finally someone else's problem. And for the developer who just wants to run a small function at 3 a.m. without babysitting a server, that is the whole point.

@@ -1,0 +1,134 @@
+import { Callout } from '@/components/Callout';
+
+Open a popular website from your phone and the page appears in less than a second. Open the same site from the other side of the planet and it is nearly as fast. That should be surprising. Light itself needs roughly a tenth of a second to cross the world and back through fibre, and a web page is not one trip — it is dozens of requests, each waiting on the one before it. If every byte of every page had to travel from a single server in a single building, the web would feel sluggish everywhere except next door to that building. It does not, because almost nothing you read online comes from the original server at all. It comes from a copy, stored on a machine much closer to you.
+
+That copy is kept by a content delivery network, or CDN. A CDN is a geographically distributed network of servers that store copies of websites' content and serve them to nearby visitors. When you load a page, a video, or an app, a CDN decides which of its servers is closest to you — in network terms, not just in kilometres — and hands you the content from there. The result is faster pages, lower bills for website owners, and a web that keeps working even when a single server, or a whole data centre, fails. This guide explains how CDNs actually work, from the first DNS lookup to the last cached byte, and what happens when the copy goes stale.
+
+<Callout title="The short version" tone="green">
+A CDN keeps copies of a website's files on servers around the world, called edge servers or points of presence. When you request a page, DNS routing sends you to the nearest healthy edge server instead of the origin server. If that edge server already has a fresh copy, it answers immediately (a cache hit). If not, it fetches the file from the origin once, stores a copy, and serves it to you and to everyone nearby after that (a cache miss). Static files are cached for hours or days; dynamic, personalised content is accelerated in other ways, such as keeping connections warm and routing around congestion.
+</Callout>
+
+## The problem: distance is slow
+
+The first thing to understand is why distance matters so much on the internet. Data travels through fibre-optic cables at roughly two-thirds the speed of light in a vacuum, which sounds fast until you count the hops. A request from Dhaka to a server in Virginia crosses oceans, passes through a dozen or more routers, and each router adds a small delay while it reads the packet and decides where to send it next. The round-trip time — the time for a small packet to go there and come back — is typically 150 to 250 milliseconds for that distance. That is a quarter of a second for a single round trip, and loading a web page takes many.
+
+A typical page needs its HTML document first, and only then does the browser discover the images, stylesheets, and scripts it also needs. Each of those is another request, and many of them depend on each other: a script must load before it can ask for more data, a stylesheet must arrive before the page can be drawn. Browsers open several connections in parallel, which helps, but the critical path of a page still contains several sequential round trips. Multiply a handful of round trips by 200 milliseconds and the page takes well over a second. People notice: every extra hundred milliseconds of delay measurably reduces engagement.
+
+Distance is not the only cost. The origin server itself has limits. A single server can only answer so many requests per second, and a popular article, a product launch, or a viral video can overwhelm it in minutes. When that happens the site slows down for everyone or falls over entirely. The classic answer to both problems is the same: do not make everyone come to one place. Put copies of the content in many places, and let each visitor use the nearest copy.
+
+## What a CDN actually is
+
+A CDN is a network of servers operated by a company — Cloudflare, Akamai, Fastly, Amazon CloudFront, and others — placed in data centres and internet exchange points all over the world. Each location is called a point of presence, or PoP, and each PoP holds edge servers: ordinary, powerful computers whose job is to store copies of content and hand them out quickly.
+
+A CDN does not host your website. The original server, called the origin, still holds the master copy of everything. The CDN sits in front of it: visitors talk to the CDN, and the CDN talks to the origin only when it has to — like borrowing from a local library branch instead of the publisher's warehouse.
+
+How many PoPs a CDN has varies enormously. The largest networks operate hundreds of locations in more than a hundred countries, including inside the networks of large internet providers themselves. That last point matters: an edge server sitting inside your own internet provider's network is only a few network hops away, which is why a video can start instantly even on a modest connection.
+
+## Step one: sending you to the right edge server
+
+The first problem a CDN must solve is routing: when you type a website's address, how does your request reach the nearest edge server instead of the origin? The answer lives in the Domain Name System, DNS, the internet's phone book.
+
+When a website uses a CDN, its DNS records point to the CDN rather than directly to the origin. Your computer asks its DNS resolver for the site's address, and the CDN's authoritative DNS server answers with the IP address of an edge server it has chosen for you. The choice is made using the IP address of your resolver, which reveals your approximate location and your network, plus live information about which edge servers are healthy and how busy they are.
+
+This technique is called DNS-based routing, and the most common variant uses anycast. With anycast, many edge servers around the world announce the same IP address, and the internet's own routing system — the Border Gateway Protocol, or BGP — delivers your packets to the nearest one automatically, the same way a letter addressed to a chain store goes to the closest branch. If one edge server fails, BGP simply routes your packets to the next nearest one, with no change needed on your side.
+
+There is a subtlety here: the CDN chooses based on your DNS resolver's location, not yours. If your resolver is far away, the CDN may send you to a suboptimal edge server. Modern resolvers mitigate this with a DNS extension called EDNS Client Subnet, which passes part of your IP address along so the CDN can make a better guess.
+
+## Step two: cache hit or cache miss
+
+Once your request reaches an edge server, the CDN checks whether it already holds a fresh copy of the file you asked for. This is the heart of the whole system, and there are only two outcomes.
+
+A **cache hit** means the edge server has the file and it is still fresh. It sends the file to you immediately, without contacting the origin at all. This is the fast path: a few milliseconds of work on a nearby machine, and the file is on its way. Most requests to a well-run CDN are cache hits, often well above ninety percent for static content.
+
+A **cache miss** means the edge server does not have the file, or its copy has expired. The edge server then fetches the file from the origin — or from another, closer cache, as we will see — stores a copy, and sends it to you. The first visitor to ask for a file pays the cost of the trip to the origin; every visitor after that gets the fast path. This is called the thundering herd problem in reverse: instead of a thousand visitors overwhelming the origin, one request goes to the origin and a thousand visitors are served from the cache.
+
+Whether a file can be cached, and for how long, is decided by HTTP headers. The most important is `Cache-Control`, sent by the origin with each response. A header like `Cache-Control: public, max-age=3600` says: this response may be stored by shared caches, and it is fresh for 3,600 seconds (one hour). After that hour, the edge server must check with the origin before serving it again. Other headers refine the rules: `no-store` forbids caching entirely, `private` means only the visitor's own browser may cache it, and `s-maxage` sets a separate lifetime for shared caches like CDNs. The `ETag` and `Last-Modified` headers let the edge server ask the origin a cheap question — "has this changed?" — instead of downloading the whole file again; if the answer is no, the origin replies with a tiny `304 Not Modified` and the edge server keeps serving its copy.
+
+| Content type | Typical cache lifetime | Why |
+|---|---|---|
+| Images, fonts, CSS, JavaScript | Days to a year | Files change rarely; versioned filenames make updates safe |
+| HTML pages | Seconds to minutes | Pages change often and may be personalised |
+| API responses | Seconds, or not cached | Data changes constantly; often unique per user |
+| Video segments | Hours to days | Segments are immutable once encoded |
+| Personal data, checkout pages | Never cached | Private and unique to one person |
+
+The long lifetimes for images and scripts work because of a trick called cache busting. When a website updates its stylesheet, it does not overwrite `style.css`; it ships `style.a1b2c3.css`, a new filename containing a fingerprint of the file's contents. Browsers and CDNs treat it as a completely new file, so the old cached copy is never mistaken for the new one, and the new file can be cached for a year without fear.
+
+## What gets cached, and what does not
+
+Not everything can sit in a cache. A CDN is brilliant at serving the same file to many people, and useless at serving a file that is different for every person. The line between the two is the line between static and dynamic content.
+
+Static content is the same for everyone: images, videos, fonts, stylesheets, JavaScript files, and downloadable documents. This is the bulk of the bytes on most websites, and it is what CDNs were built for. A news site's photographs, a store's product images, a video's segments — all of these can be copied to edge servers and served a million times without ever troubling the origin again.
+
+Dynamic content is generated per visitor: your account page, your shopping cart, search results, a live sports score. Caching someone else's account page and serving it to you would be a disaster, so CDNs do not cache it. But they still help, in subtler ways. The CDN terminates your TLS connection at the edge, so the expensive encryption handshake happens with a nearby server. It keeps connections to the origin open and warm, so a new request does not pay the cost of establishing a fresh one across the world. And it routes your request over the CDN's own private backbone, which is often less congested than the public internet. The content still comes from the origin, but the journey is shorter and smoother.
+
+There is also a middle ground: content that is the same for everyone but changes often, like a news homepage. CDNs handle this with short cache lifetimes — a minute, or even a few seconds — and a technique called stale-while-revalidate. With this, the edge server serves its slightly old copy immediately, then quietly fetches a fresh one in the background. Visitors always get a fast answer, and the copy is never more than a few seconds out of date. It is a deliberate trade: a tiny bit of staleness in exchange for a large amount of speed.
+
+## Cache invalidation: when the copy goes stale
+
+Caching creates a problem: what happens when the content changes before the cache expires? A news site corrects a headline, a store fixes a wrong price, a company removes an embarrassing photograph — and the old copy is still sitting on edge servers around the world, being served to visitors. Fixing this is called cache invalidation, and it is famously one of the hardest problems in computer science.
+
+The simplest answer is to wait. If the cache lifetime is short, the stale copy disappears on its own within minutes. That is why HTML pages get short lifetimes. The second answer is versioning, as described above: never change a file, only publish a new one under a new name. The third answer is purging: the website tells the CDN, through an API call or a dashboard button, to delete specific files from every edge server immediately. Modern CDNs can purge a file globally in seconds, and some can purge by tag — delete every file tagged "product-12345" — or purge everything at once in an emergency.
+
+Purging sounds simple, but it has a cost. The moment a file is purged, the next visitor to ask for it triggers a cache miss, and a flood of purges during a busy period can send a surge of requests back to the origin. CDNs handle this with request collapsing: if a hundred visitors ask for the same missing file at the same moment, the edge server sends one request to the origin and shares the answer with all of them. It also uses tiered caching, or origin shield: instead of every edge server fetching from the origin independently, they fetch from a regional parent cache, so the origin sees one request per region instead of one per edge server.
+
+## Beyond caching: what else a CDN does
+
+A modern CDN is much more than a network of file copies. Because every request passes through it, the CDN is in a perfect position to add services that would be expensive or difficult to build into the origin itself.
+
+The most important is protection against distributed denial of service, or DDoS, attacks. In a DDoS attack, thousands of compromised devices flood a website with junk traffic, trying to overwhelm it. A CDN absorbs this attack across its whole network: the junk is spread over hundreds of edge servers, each of which can drop it, and the origin never sees it. The attacker would have to overwhelm the entire CDN, which is vastly larger than any single website, to succeed. CDNs also run web application firewalls that inspect requests for known attack patterns — SQL injection attempts, cross-site scripting payloads, automated bots scraping content — and block them at the edge.
+
+CDNs also handle TLS, the encryption that puts the padlock in your browser. Terminating TLS at the edge means the origin never has to do the expensive cryptographic work for every visitor, and the CDN can manage certificates for thousands of websites automatically, renewing them before they expire. Some CDNs even optimise the content itself: compressing images into modern formats, shrinking files, and converting images to the best format for each visitor's browser, all at the edge, without the origin changing anything.
+
+Video is a special case worth understanding, because it is where CDNs earn their keep most visibly. A video is not delivered as one file; it is split into short segments, typically a few seconds each, encoded at several quality levels. Your player downloads segments one at a time and switches quality up or down depending on your connection — adaptive bitrate streaming. Each segment is an immutable file, ideal for caching, and the CDN's job is to have the segment you need already sitting on a nearby edge server before you ask for it.
+
+## How CDNs and DNS work together, in one request
+
+It helps to see the whole journey in order. Here is what happens, step by step, when you open a news article on a site behind a CDN:
+
+```text
+1. You type the address. Your browser asks DNS for the site's IP.
+   The CDN's DNS answers with the IP of a nearby edge server (anycast).
+2. Your browser opens a TLS connection to that edge server.
+   The handshake happens locally, in a few milliseconds.
+3. The browser requests the HTML page. The edge server checks its cache.
+   - Cache HIT: the page is served immediately from the edge.
+   - Cache MISS: the edge server fetches it from the origin (or a parent
+     cache), stores a copy, and serves it to you.
+4. The browser reads the HTML and discovers the images, CSS, and scripts.
+   Each is requested from the edge server, and almost all are cache hits.
+5. Your browser renders the page — usually in well under a second.
+```
+
+Notice how little the origin is involved. For a popular article, the origin may have served the page exactly once, and the CDN served it a million times. That is the entire economic argument for CDNs: the origin's costs stay flat while its audience grows, because the CDN absorbs the traffic.
+
+## One more consideration: privacy
+
+Because a CDN terminates your encrypted connection, it can see your traffic in plain text — the URLs you visit, the pages you read. Reputable CDNs promise not to look, and their business depends on that promise, but the architecture means the trust is placed in the CDN rather than in mathematics alone. For the most sensitive services, some organisations run their own edge networks instead.
+
+## Choosing and using a CDN
+
+If you run a website, using a CDN is usually a matter of changing your DNS records to point at the provider, and then deciding what to cache. Set long cache lifetimes on versioned static files, short lifetimes on HTML, never cache personal data, purge deliberately when content changes, and measure the result. The two numbers that matter most are the cache hit ratio — the percentage of requests served from the cache without touching the origin — and the time to first byte as seen by real visitors in different countries.
+
+For everyone else, the CDN is invisible infrastructure, and that is the point. The web feels instant not because the internet got faster in any fundamental way, but because the content moved closer to you. The next time a page loads before you have finished blinking, remember that it probably never travelled across the world at all. It was already waiting, a few streets away, on an edge server that fetched it once and has been handing it out ever since.
+
+## Frequently asked questions
+
+**Is a CDN the same as web hosting?**
+No. Your host — the origin server — stores the master copy of your website and runs its application logic. A CDN sits in front of the host and serves copies. You still need hosting; the CDN makes it faster and more resilient, but it does not replace it.
+
+**Does a CDN make my website faster for everyone?**
+For visitors far from your origin, dramatically. For visitors in the same city as your origin, the difference is small, because the origin was already close. The biggest wins come from static files and from audiences spread across many countries.
+
+**Can a CDN cache my logged-in pages?**
+It should not, and a correctly configured CDN will not. Responses marked `private` or `no-store`, and any page containing personal data, bypass the cache. The CDN can still accelerate the connection itself, but the content always comes fresh from the origin.
+
+**How much does a CDN cost?**
+Most providers charge for the data served from their edge servers, with generous free tiers for small sites. For a popular site, CDN bandwidth is usually far cheaper than serving the same traffic from the origin, because the CDN buys bandwidth in enormous quantities and its edge servers are optimised for exactly this job.
+
+**Do I need a CDN for a small personal blog?**
+Probably not for performance, unless your readers are spread across the world. But many small sites use a CDN anyway for its free tier benefits: automatic TLS certificates, basic DDoS protection, and a web application firewall.
+
+## The bottom line
+
+A CDN works by moving copies of content closer to the people who want it. DNS routing sends you to a nearby edge server; cache hits serve files instantly; cache misses fetch from the origin once and share the copy with everyone nearby. Headers like `Cache-Control` decide how long each copy stays fresh, and purging, versioning, and short lifetimes keep stale content under control. Around that simple idea, modern CDNs have built a layer of security, encryption, and optimisation that now carries most of the web's traffic. Distance will always be slow — so the web learned to stop travelling it.
