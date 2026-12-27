@@ -1,0 +1,197 @@
+import { Callout } from '@/components/Callout';
+
+Every price comparison site, every search engine, and every research project that tracks the web has the same problem: the information they need is spread across millions of pages designed for human eyes, not for programs. Web scraping is the answer. It is the practice of fetching web pages automatically, pulling the useful data out of the HTML, and turning it into something structured — a table, a database, a report. Done well, it is one of the most useful skills in programming. Done carelessly, it is a fast way to get banned, sued, or both.
+
+This post explains how web scraping actually works, from the first HTTP request to a finished dataset: how a scraper pretends to be a browser, how HTML is parsed into something a program can navigate, how to handle JavaScript-heavy pages, and how to scrape responsibly — respecting robots.txt, rate limits, and the law.
+
+<Callout title="The short version" tone="green">
+  Web scraping is automated reading: fetch a page over HTTP, parse its HTML into a tree, pick out the pieces you need with selectors, and save them in a structured form. The hard parts are not the fetching — they are handling JavaScript, avoiding blocks, and scraping politely enough that nobody has to stop you.
+</Callout>
+
+## The web is built for browsers, not programs
+
+To understand scraping, start with what happens when you open a web page. Your browser sends an HTTP request to a server: a short message that says which page it wants, what kind of browser it is, and what formats it accepts. The server replies with an HTTP response, usually containing HTML — a text document full of tags that describe the page's structure — plus a status code. A 200 means success; a 404 means the page does not exist; a 403 means you are not allowed in; a 429 means you are asking too fast.
+
+A scraper does exactly the same thing, minus the screen. It sends HTTP requests, receives HTML, and reads the tags instead of rendering them. The first scrapers were simple scripts built on this idea, and for many sites, the simple approach still works perfectly. The modern web adds complications — JavaScript that builds the page after it loads, defences that try to tell bots from humans, and pages that change their layout without warning — but the core loop never changes: request, receive, parse, extract, store.
+
+The reason scraping exists at all is that most of the web's data has no official API. An API is a door a site builds on purpose for programs: structured data, documented endpoints, predictable formats. But the vast majority of websites never built one, and many that have one charge for it or limit what it returns. Scraping is the unofficial door — messier, more fragile, but available everywhere. It is how price trackers follow thousands of products, how researchers gather data for studies, and how search engines discovered the web in the first place.
+
+## Step one: fetching the page
+
+Fetching sounds trivial — you ask for a URL and get a page back — but in practice it is where most scrapers live or die. Servers can tell a lot about who is asking, and many will treat a bare script very differently from a real browser.
+
+Every HTTP request carries headers, and the most important one for a scraper is the User-Agent: a string that identifies the client. A request from Python's default HTTP library announces itself as something like `python-requests/2.31.0`, which is a flashing sign that says "I am a bot." Many servers will serve such requests happily, but some will refuse them outright or serve a stripped-down page. Setting a realistic User-Agent — the string a current browser would send — is the first and easiest fix, and it is also honest: you are identifying your tool as a browser-like client, not disguising it as a person.
+
+Beyond headers, a scraper needs to behave like a browser in other ways. It should accept and store cookies, because many sites set a session cookie on the first visit and expect it back on the next. It should follow redirects, because pages move. It should handle HTTPS properly, verifying certificates instead of ignoring them. And it should respect the response codes it gets: a 429 or a 503 is the server asking for a break, not an invitation to try again immediately, harder.
+
+Here is the fetch step in its simplest honest form:
+
+```python
+import requests
+import time
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                  "AppleWebKit/537.36 (KHTML, like Gecko) "
+                  "Chrome/120.0 Safari/537.36",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+def fetch(url, session):
+    response = session.get(url, headers=HEADERS, timeout=15)
+    if response.status_code == 429:
+        # The server is asking us to slow down. Listen.
+        retry_after = int(response.headers.get("Retry-After", "10"))
+        time.sleep(retry_after)
+        return fetch(url, session)
+    response.raise_for_status()
+    return response.text
+
+session = requests.Session()
+html = fetch("https://example.com/products", session)
+```
+
+A session object keeps cookies between requests, which matters more than it sounds. Many sites behave differently on the first request than on the second, and a session makes your scraper look like a visitor who stays a while rather than a stranger knocking once and vanishing.
+
+## Step two: parsing HTML into a tree
+
+Raw HTML is a wall of text. To extract data from it, a scraper first parses it into a tree — a nested structure where every element is a node with a tag name, attributes, and children. This is called the Document Object Model, or DOM, and it is the same structure a browser builds before rendering a page. Once the HTML is a tree, you can ask questions like "give me every link inside the table with the class `prices`" and get precise answers.
+
+Most scrapers use a parsing library rather than writing their own. In Python, the standard choice is BeautifulSoup; in JavaScript, it is Cheerio; in Go, goquery. These libraries turn messy real-world HTML — unclosed tags, nested tables, stray attributes — into a clean tree, and they offer two ways to navigate it.
+
+The first way is CSS selectors, the same language used to style web pages. A selector like `div.product h2.title` means "an `h2` with class `title` inside a `div` with class `product`." If you can read CSS, you can write selectors, and selectors are usually the fastest way to target the data you want.
+
+The second way is XPath, a query language for XML and HTML trees. XPath can express things CSS cannot — selecting a parent element, or an element based on the text it contains — but it is more verbose and harder to read. Most scraping jobs are done entirely with CSS selectors, and that is fine.
+
+```python
+from bs4 import BeautifulSoup
+
+soup = BeautifulSoup(html, "html.parser")
+
+for card in soup.select("div.product"):
+    name = card.select_one("h2.title").get_text(strip=True)
+    price = card.select_one("span.price").get_text(strip=True)
+    link = card.select_one("a")["href"]
+    print(name, price, link)
+```
+
+A few habits make parsing far more reliable. Prefer classes and structure over exact text, because text changes more often than layout. Prefer the most specific selector that still works, because a broad selector will one day match something you did not intend. And never assume an element exists: pages are inconsistent, and a missing element should produce a skipped record, not a crashed scraper. A scraper that stops on the first surprise is a scraper that finishes nothing.
+
+## When the page is built by JavaScript
+
+The simple fetch-and-parse approach has a blind spot: it only sees the HTML the server sends. On many modern sites, that HTML is nearly empty — a shell with a script tag — and the real content is built in the browser by JavaScript after the page loads. Your scraper receives the shell, finds nothing to parse, and concludes the page is empty. The data is there; it just arrives later, through a path your scraper did not follow.
+
+There are two ways to deal with this. The first is to find the data's real source. Open the page in a browser, watch the network requests, and you will often see the JavaScript calling an API endpoint that returns clean JSON — the very data you wanted, in structured form, without any HTML at all. Calling that endpoint directly is faster, more reliable, and easier to parse than scraping the rendered page. It is the single best trick in modern scraping, and it works more often than beginners expect.
+
+The second way is to run the JavaScript yourself, using a headless browser: a real browser engine, like Chromium, controlled by code instead of a human. Tools like Playwright and Puppeteer launch a browser, load the page, wait for the JavaScript to finish, and then hand you the final DOM. This handles anything — infinite scroll, login flows, interactive widgets — but it is heavy. A headless browser uses far more memory and time than a simple HTTP request, so it is the tool you reach for when the API approach fails, not the default.
+
+| Approach | Speed | Handles JavaScript? | When to use it |
+|---|---|---|---|
+| Plain HTTP + HTML parsing | Very fast, light | No | Static pages, server-rendered sites |
+| Calling the site's own API endpoint | Very fast, clean JSON | Yes, indirectly | When the page loads data from an API |
+| Headless browser (Playwright, Puppeteer) | Slow, heavy | Yes, fully | JavaScript-heavy pages, logins, infinite scroll |
+
+A practical rule of thumb: always check whether the data comes from an API before reaching for a headless browser. The API route is ten times faster and breaks ten times less often, because JSON structure changes far less than page layout.
+
+## Turning scraped fragments into data
+
+Extraction is only half the job. A price of `$1,299.00` is a string, not a number; a date of `Jan 5` is not a date a database understands; a product name with extra whitespace and a trailing `NEW!` badge is not the product name. Cleaning is the unglamorous step that decides whether your dataset is useful or garbage.
+
+Good scrapers clean as they go. Strip whitespace. Remove currency symbols and thousands separators before converting to numbers. Parse dates into a standard format, and keep the original string alongside the parsed value so you can check your work later. Normalize the same concept to one spelling — if one page says `in stock` and another says `In Stock`, your dataset should say one of them. And store the raw HTML of each page you scrape, at least for a while. When a selector breaks or a number looks wrong, the raw page is the evidence that lets you find out what happened.
+
+Storage deserves a thought too. A CSV file is fine for a few hundred rows. A database — even a simple one like SQLite — is better once you are tracking the same pages over time, because it lets you ask questions like "which products changed price since yesterday" without re-reading everything. Whatever you choose, add two columns to every record: the URL it came from, and the time it was fetched. Provenance turns a pile of data into something you can trust and debug.
+
+## The polite scraper: robots.txt, rate limits, and the law
+
+Scraping lives in a grey area, and the difference between a welcome visitor and a nuisance is mostly manners. The first thing a polite scraper does is read `robots.txt`, a file every site can publish at the root of its domain — `example.com/robots.txt` — that says which parts of the site automated visitors may fetch and which are off-limits. It is a voluntary standard, not a law, but ignoring it is the fastest way to be treated as hostile. A scraper that respects robots.txt is a scraper that gets to keep scraping.
+
+The second rule is pace. A human reads a page every few seconds at fastest; a scraper can request a hundred pages a second without trying. That is a denial-of-service attack by accident. Space your requests out — a second or two between them, more for small sites — and add a little randomness so your traffic does not look like a metronome. If the server sends a 429 status or a Retry-After header, obey it. If the site slows down under your load, slow down more. The data will still be there tomorrow; the site will not be, if everyone scrapes it like you do.
+
+The third rule is identity. Your scraper should identify itself honestly in its User-Agent string, ideally with a way to contact you. Site operators who can see who you are and what you are doing are far more likely to leave you alone — or to point you at an API — than operators who see an anonymous flood of requests.
+
+The legal picture is more complicated and varies by country. In general, scraping publicly available facts is treated differently from scraping copyrighted content, personal data, or anything behind a login. Terms of service sometimes forbid scraping, and courts have disagreed about how much that matters. Scraping personal data can run into privacy law. And some data — prices, facts, public listings — is safer than other data — full article text, images, user profiles. The honest summary is this: scrape facts, not content; scrape public pages, not accounts; respect robots.txt and rate limits; and if a site tells you to stop, stop. When in doubt, ask a lawyer, not a blog post.
+
+## Defences you will meet, and what they mean
+
+Sooner or later, a scraper meets a site that fights back. The common defences are worth recognizing, because each one tells you something about how the site sees you.
+
+**Rate limiting and IP blocks.** The site counts your requests and blocks your address when you pass a threshold. The fix is to slow down — which you should have done anyway — not to rotate through dozens of addresses to dodge the limit. Dodging a limit that exists to protect the site is the point where scraping stops being polite.
+
+**CAPTCHAs.** A challenge that asks you to prove you are human is a clear message: the site does not want automated access to this page. Solving CAPTCHAs automatically, or paying a service to solve them for you, is generally against the site's terms and, in many places, against the law. The right response is to stop scraping that page, or to ask the site for API access.
+
+**JavaScript challenges and fingerprinting.** Some sites run checks in the browser — canvas rendering, font lists, mouse movement patterns — to distinguish humans from bots. A headless browser can sometimes pass these, but the arms race is endless, and each step further into evasion moves you further from a defensible position.
+
+**Honeypots and fake data.** Some sites include invisible links that humans never click but scrapers follow, or serve subtly wrong data to suspected bots. These are traps, and the only defence is to scrape like a careful human: follow only visible links, and sanity-check what you collect.
+
+The pattern is consistent: every defence is the site saying no. A scraper's job is to hear the no the first time it is said clearly, and to work within the access the site is willing to give.
+
+## A complete small scraper, end to end
+
+Here is a compact scraper that puts the pieces together — fetching politely, parsing with selectors, cleaning as it goes, and saving with provenance:
+
+```python
+import csv, time, random
+import requests
+from bs4 import BeautifulSoup
+
+BASE = "https://example.com"
+HEADERS = {"User-Agent": "MyResearchBot/1.0 (contact: me@example.com)"}
+session = requests.Session()
+
+def fetch(url):
+    response = session.get(url, headers=HEADERS, timeout=15)
+    response.raise_for_status()
+    return response.text
+
+def clean_price(text):
+    return float(text.replace("$", "").replace(",", "").strip())
+
+rows = []
+for page in range(1, 4):
+    html = fetch(f"{BASE}/products?page={page}")
+    soup = BeautifulSoup(html, "html.parser")
+    for card in soup.select("div.product"):
+        name = card.select_one("h2.title")
+        price = card.select_one("span.price")
+        if not name or not price:
+            continue  # skip incomplete cards, don't crash
+        rows.append({
+            "name": name.get_text(strip=True),
+            "price": clean_price(price.get_text()),
+            "url": BASE + card.select_one("a")["href"],
+            "scraped_at": time.strftime("%Y-%m-%d %H:%M"),
+        })
+    time.sleep(random.uniform(1.5, 3.0))  # polite pace
+
+with open("products.csv", "w", newline="") as f:
+    writer = csv.DictWriter(f, fieldnames=rows[0].keys())
+    writer.writeheader()
+    writer.writerows(rows)
+print(f"Saved {len(rows)} products.")
+```
+
+Notice what is built in: a self-identifying User-Agent, a session for cookies, a random delay between pages, a check that skips incomplete cards instead of crashing, and a timestamp on every row. None of that is glamorous. All of it is what separates a scraper that works once from a scraper that works for months.
+
+## Frequently asked questions
+
+**Is web scraping legal?**
+It depends on what you scrape, where you are, and how you do it. Scraping public facts at a polite pace is widely done and often tolerated; scraping copyrighted content, personal data, or anything behind a login carries real legal risk, and terms of service sometimes forbid it. This post is not legal advice — if the stakes are high, ask a lawyer.
+
+**Do I need permission to scrape a website?**
+There is no universal permission slip. The practical answer is layered: respect robots.txt, keep your pace human, identify yourself honestly, and stop if the site asks you to. If you need a lot of data regularly, asking the site for API access is almost always the better route, and many sites will say yes.
+
+**Why does my scraper get empty results on some pages?**
+Usually because the content is loaded by JavaScript after the initial HTML arrives. Check the page's network requests in your browser's developer tools — the data often comes from an API endpoint returning JSON, which you can call directly. If not, a headless browser can render the page for you.
+
+**How do I avoid getting blocked?**
+Slow down, respect robots.txt, identify yourself, and honour 429 responses and Retry-After headers. Most blocks happen to scrapers that hammer a site with hundreds of requests a second from an anonymous client. A polite scraper rarely gets blocked.
+
+**What is the difference between scraping and crawling?**
+Crawling is discovering pages — following links to map a site or the web. Scraping is extracting data from the pages you visit. A search engine does both: it crawls to find pages, then scrapes them to build its index. Your project may need one, the other, or both.
+
+**Can I scrape a site that requires a login?**
+Technically yes, and legally it is much riskier. Content behind a login is not public, and scraping it usually violates the site's terms and may break computer-access laws. If the data matters, ask for permission or an official export first.
+
+## The bottom line
+
+Web scraping is automated reading, and its mechanics are simple: send an HTTP request, parse the HTML into a tree, pick out the data with selectors, clean it, and store it with its provenance. The real skill is everything around the mechanics — finding the API endpoint behind a JavaScript page instead of fighting it, handling the missing element without crashing, and scraping politely enough that the site never has to notice you. Respect robots.txt, keep a human pace, identify yourself honestly, and stop when a site says no. Do that, and scraping becomes what it should be: a practical way to turn the web's scattered pages into data you can actually use.

@@ -1,0 +1,151 @@
+import { Callout } from '@/components/Callout';
+
+A fraud-detection model that was 99 percent accurate in January starts missing obvious scams by June. A recommendation engine that once understood its users begins suggesting products nobody wants. Nothing in the code changed. The model file is the same, the infrastructure is the same, the tests still pass. What changed is the world: the data flowing into the model no longer looks like the data it was trained on. This is data drift, and it is the quietest way a machine learning system fails — silently, gradually, and without ever throwing an error.
+
+Data drift is the gap between the data a model was built on and the data it meets in production. Models do not learn general truths about the world; they learn the patterns in a specific dataset, collected at a specific time, from a specific population. When that population shifts — new customers, new products, a pandemic, a regulation, a competitor's price change — the patterns shift with it, and the model's predictions quietly get worse. The model does not know it is wrong. It keeps answering with the same confidence, and the damage accumulates until someone notices the business metrics sliding.
+
+This guide explains what data drift actually is: the three kinds (input drift, label drift, and concept drift), the forces that cause them, how to detect drift before it costs money, and how to build systems that respond to it — monitoring, thresholds, retraining, and the organisational habits that keep models honest. The core lesson is simple: a model is not a finished artefact. It is a snapshot of the world at one moment, and the world does not stand still.
+
+<Callout title="The short version" tone="green">
+Data drift is what happens when the data a model sees in production stops resembling the data it was trained on. Input drift means the features changed; label drift means the outcomes changed; concept drift means the relationship between features and outcomes changed. All three make predictions worse without any code breaking. The defence is monitoring: compare live data against the training baseline with statistical tests, set thresholds that page a human, and retrain on fresh data when the gap gets too big. A model without monitoring is a model you have already stopped trusting — you just do not know it yet.
+</Callout>
+
+## The three kinds of drift
+
+Drift is usually talked about as one thing, but it comes in three distinct forms, and they need different responses.
+
+**Input drift (covariate shift)** is the most common. The features change, but the relationship between features and outcomes stays the same. A credit model trained on applicants aged 25 to 60 starts seeing applicants aged 18 to 25 as a new market opens up. The model can still score them — age is just a number — but it is extrapolating into territory it never saw during training, and its accuracy there is untested. Input drift is often harmless if the model's logic generalises, and catastrophic if it does not.
+
+**Label drift (prior probability shift)** is a change in the outcomes themselves. A fraud model trained when 0.1 percent of transactions were fraudulent now sees 0.5 percent, because a new scam is spreading. The features look the same, but the base rate has moved, and every threshold the model was tuned for — the trade-off between false positives and false negatives — is now wrong. The model starts declining too many legitimate customers, or letting too much fraud through, depending on which way the rate moved.
+
+**Concept drift** is the most dangerous, because the rules themselves change. The features and the outcomes look familiar, but the relationship between them has shifted. A model that learned "customers who buy product X also buy product Y" stops working when product Y is discontinued and replaced. A churn model built before a competitor's price cut learns that price-sensitive customers behave one way; after the cut, they behave another. Concept drift means the model is not just stale — it is actively wrong, and retraining on recent data is the only fix.
+
+| Kind of drift | What changed | Example | Detection |
+| --- | --- | --- | --- |
+| Input drift | The features | New age group of applicants appears | Compare feature distributions |
+| Label drift | The outcomes | Fraud rate rises from 0.1% to 0.5% | Compare outcome rates |
+| Concept drift | The relationship | A competitor's price cut changes buying behaviour | Track accuracy on labelled data |
+
+The three kinds often arrive together. A new product launch changes the features, changes the outcome rates, and changes the rules, all at once. That is why drift monitoring looks at the whole picture — features, predictions, and outcomes — rather than a single metric.
+
+## What causes drift
+
+Drift has many parents, and they fall into a few recurring families.
+
+**The world moves.** Economies change, seasons turn, fashions shift, pandemics happen. A demand-forecasting model trained on 2019 data met 2020 and fell apart, because the patterns of what people buy and when are not laws of nature — they are habits, and habits break. Any model whose inputs are tied to human behaviour is exposed to this, which is most models.
+
+**The product moves.** New features, new markets, new pricing, new onboarding flows. A recommendation model trained on one catalogue behaves differently when the catalogue doubles. A churn model trained before a free tier existed cannot reason about free users, because it has never seen one.
+
+**The data pipeline moves.** An upstream system changes a field's meaning, a sensor is recalibrated, a currency is converted differently, a logging bug truncates a column. This is the most embarrassing cause and one of the most common: the model is fine, the world is fine, but the data feeding the model quietly changed shape. Pipeline drift is also the easiest to catch, because it usually shows up as a sudden, sharp change rather than a gradual slope.
+
+**The users move.** Adversaries adapt — fraudsters learn what the model flags and change their behaviour, which is concept drift driven by an opponent. Honest users adapt too: once a model starts recommending a certain kind of content, users click it more, the model sees more clicks, and it recommends it even more. The model's own outputs feed back into its inputs, and the loop drifts the system away from where it started.
+
+**The model itself moves.** A retrained model behaves differently from the one it replaced, and the downstream systems that consume its scores may not be ready. Drift is not only a property of data; it is a property of the whole system, and a model update is itself a drift event.
+
+## Detecting drift: comparing distributions
+
+Detection starts with a simple idea: keep a reference — the training data, or a recent window of healthy production data — and compare what arrives now against it. If the two look different enough, something has drifted.
+
+The comparison is done feature by feature, with statistical tests chosen for the type of data:
+
+| Test | Data type | What it measures | Good for |
+| --- | --- | --- | --- |
+| Population Stability Index (PSI) | Binned numeric or categorical | How much a distribution shifted | Credit scoring, regulated industries |
+| Kolmogorov–Smirnov (KS) test | Continuous numeric | The largest gap between two cumulative distributions | General-purpose drift detection |
+| Chi-squared test | Categorical | Whether category proportions changed | Labels, segments, device types |
+| Jensen–Shannon divergence | Any distribution | A symmetric distance between two distributions | Comparing prediction distributions |
+| Wasserstein distance | Continuous numeric | How much "work" it takes to turn one distribution into another | Sensitive to small shifts in shape |
+
+The Population Stability Index deserves a closer look, because it is the workhorse of the field. It bins a feature — say, ten buckets of income — and compares the share of records in each bucket between the reference and the current data. The formula sums, over every bucket, the difference in shares multiplied by the log of their ratio. The result is a single number, and the industry convention is simple: below 0.1, no meaningful change; 0.1 to 0.25, moderate drift worth watching; above 0.25, significant drift that needs action. It is not a law of nature — just a rule of thumb that has survived decades of use — but it gives teams a shared language for "how bad is it?"
+
+A short Python sketch shows the shape of a drift check:
+
+```python
+import numpy as np
+from scipy import stats
+
+def psi(expected, actual, buckets=10):
+    """Population Stability Index between two samples of one feature."""
+    breakpoints = np.percentile(expected, np.linspace(0, 100, buckets + 1))
+    breakpoints[0], breakpoints[-1] = -np.inf, np.inf
+    e_perc = np.histogram(expected, breakpoints)[0] / len(expected)
+    a_perc = np.histogram(actual, breakpoints)[0] / len(actual)
+    # Smoothing avoids log(0) when a bucket is empty in one sample
+    e_perc = np.where(e_perc == 0, 0.0001, e_perc)
+    a_perc = np.where(a_perc == 0, 0.0001, a_perc)
+    return np.sum((a_perc - e_perc) * np.log(a_perc / e_perc))
+
+# Example: has the age distribution of applicants drifted?
+reference_ages = np.load('training_ages.npy')
+current_ages = np.load('this_week_ages.npy')
+score = psi(reference_ages, current_ages)
+ks = stats.ks_2samp(reference_ages, current_ages)
+print(f'PSI: {score:.3f}  KS statistic: {ks.statistic:.3f}  p-value: {ks.pvalue:.4f}')
+```
+
+Two warnings apply to every statistical test. First, with enough data, every test becomes significant: a million records will flag a 0.1 percent shift as statistically real, even when it is meaningless in practice. That is why teams pair tests with effect-size thresholds like the PSI bands, rather than relying on p-values alone. Second, a test can only see what it is pointed at. Drift in a feature nobody monitors is drift nobody detects, so the monitoring list should cover every feature the model uses, plus the prediction distribution itself.
+
+## Monitoring predictions when labels are slow
+
+The hardest drift to detect is concept drift, because the features can look perfectly normal while the relationship quietly breaks. The only direct evidence is accuracy — and accuracy needs ground truth, which often arrives late. A fraud label might take weeks to confirm. A churn label takes months: you only know a customer churned after they are gone.
+
+Teams handle this with a ladder of proxies, from fastest to slowest:
+
+- **Prediction distribution.** If the model suddenly starts predicting "fraud" twice as often, something changed — either the world or the model. This is available instantly, with no labels at all.
+- **Feature distributions.** PSI and KS tests on every input, run daily or hourly. This catches input drift and pipeline breakage early.
+- **Business metrics.** Conversion rates, chargeback rates, complaint volumes. These are noisy, but they are the numbers the business actually cares about, and a drift that does not move them may not matter.
+- **Delayed labels.** When ground truth finally arrives, compare the model's accuracy on recent data against its accuracy on training data. This is the definitive check, and the one that justifies retraining.
+
+The practical art is deciding what to do when a proxy fires but the labels have not arrived yet. The cautious answer is to investigate first and retrain second: check the pipeline, check for a product change, check whether a single feature is responsible. Many drift alerts turn out to be a broken upstream feed or a marketing campaign, not a dying model — and retraining on polluted data makes things worse, not better.
+
+## Responding to drift: retrain, adapt, or rebuild
+
+Once drift is confirmed, there are three broad responses, in increasing order of cost.
+
+**Retrain on fresh data.** The default answer, and usually the right one. Take the recent labelled data, combine it with the old data (or weight recent data more heavily), and retrain the same model architecture. This works for input drift and label drift, and for slow concept drift. The trap is retraining on too little data, or on data collected during a transient event — a holiday spike, a one-off campaign — that will not repeat.
+
+**Adapt online.** Some models learn continuously, updating a little with every new example. Online learning handles gradual drift elegantly, because the model never falls far behind. The risk is that it also learns from bad data quickly: a burst of mislabelled examples or an attack can poison the model in hours. Online systems need guardrails — rate limits on updates, anomaly checks on incoming labels, and the ability to roll back to the last known-good version.
+
+**Rebuild.** When the world has changed fundamentally — a new product, a new market, a new regulation — no amount of retraining the old features will help, because the old features no longer describe the problem. Rebuilding means rethinking the feature set, the target variable, and sometimes the whole approach. It is expensive, but it is cheaper than running a model that is confidently wrong.
+
+Whatever the response, the discipline is the same: version everything. The model, the training data, the feature code, and the thresholds, all tagged together, so that when accuracy drops you can say exactly which version of what was running, and roll back to the last one that worked. A model without versioning is a model you cannot debug.
+
+## A short history: from static models to living systems
+
+For most of the history of machine learning, models were built once and deployed as finished artefacts. The training set was a snapshot, the model was a file, and nobody watched it after deployment. That worked when models were small, data changed slowly, and the stakes were low.
+
+The change came from scale. As models moved into credit, fraud, recommendations, and advertising — systems where the data changes daily and the cost of a wrong prediction is real money — teams discovered that accuracy decays. The field that grew up around this is called MLOps, and drift monitoring is one of its central practices. The tools have names now — Evidently, WhyLabs, Fiddler, and the monitoring built into cloud platforms — but the idea predates them all: a model is a living system, and living systems need check-ups.
+
+The same lesson is visible in the research literature. The concept of concept drift was formalised in the 1990s and 2000s, when researchers noticed that streaming data — sensor readings, network traffic, stock prices — changed its patterns over time. The early work was about algorithms that could adapt; the modern work is about the engineering around them: monitoring, alerting, retraining pipelines, and the organisational question of who is responsible when a model's accuracy quietly halves.
+
+## A worked example: the streaming service that lost its audience
+
+Consider a video streaming service whose recommendation model was trained in 2022. Its top features were viewing history, time of day, and device type. For two years it performed well. Then, in 2024, the company launched a short-form video feed alongside its long-form catalogue. The change looked small from the outside, but it rewrote the data in three ways at once. Input drift arrived first: the average session length collapsed, because short clips produce many brief sessions instead of a few long ones. Label drift followed: the click-through rate on recommendations rose sharply, because short videos are easier to start — but the completion rate, the outcome the model was really optimised for, fell. And concept drift finished the job: the relationship between "watched the first ten seconds" and "will finish this video" changed completely, because ten seconds means something different for a thirty-second clip than for a two-hour film.
+
+The team caught it through the prediction distribution: the model suddenly recommended short clips for almost everyone, including users who had never watched one. A PSI check on session length crossed 0.25 within a week. The fix was a rebuild, not a retrain — the feature set had to change (session length was replaced with completion ratio, and a "content length" feature was added), the target was redefined, and the model was retrained on data collected after the launch. The lesson the team took away was that product launches are drift events, and the launch checklist now includes a drift review alongside the usual performance tests.
+
+## Frequently asked questions
+
+**Is drift the same as a data quality problem?**
+No, though they overlap. A data quality problem is a bug: missing values, wrong types, broken joins. Drift is a change in the world: the data is correct, it just describes a different reality than the training data did. A pipeline bug can look like drift, which is why the first step in any drift investigation is checking the pipeline.
+
+**How often should I check for drift?**
+It depends on the stakes and the speed of change. High-stakes models with fast-moving data — fraud, recommendations — are often checked hourly or daily. Slower systems — credit scoring, demand forecasting — may be checked weekly. The rule is: check often enough that the cost of a missed drift is smaller than the cost of the checking.
+
+**Can I prevent drift entirely?**
+No. Drift is a property of a changing world, not a defect in your system. What you can do is detect it early, respond quickly, and design models that degrade gracefully — for example, by falling back to a simpler rule-based system when confidence is low.
+
+**Does more training data fix drift?**
+Only if the new data reflects the new reality. Adding more of the old data makes the problem worse, because it anchors the model even harder to a world that no longer exists. The fix is fresh data, not more data.
+
+**What is the difference between drift and overfitting?**
+Overfitting is a training problem: the model memorised the training data and fails on new data from the same distribution. Drift is a deployment problem: the model was fine on new data from the training distribution, but the distribution itself moved. A model can be perfectly fitted and still fall victim to drift.
+
+**Should small teams bother with drift monitoring?**
+Yes, but keep it simple. A weekly script that computes PSI for your top ten features and emails you when one crosses 0.25 is enough to catch most problems. The expensive part is not the monitoring — it is discovering, six months too late, that your model has been wrong.
+
+## The bottom line
+
+Data drift is the slow, silent failure mode of machine learning. The code never breaks, the tests never fail, and the model keeps answering with a straight face while the world it was trained on slips away. Input drift changes the features, label drift changes the outcomes, and concept drift changes the rules — and all three are inevitable in any system that touches real life.
+
+The defence is not cleverer modelling. It is boring, disciplined operations: keep a reference distribution, compare live data against it with real statistics, watch the prediction distribution and the business metrics, version everything so you can roll back, and retrain on fresh data when the gap gets too big. A model is not a monument. It is a snapshot, and snapshots go stale. The teams whose models last are the ones who check them — not once, but every day.

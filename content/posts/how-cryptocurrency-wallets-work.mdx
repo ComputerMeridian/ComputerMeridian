@@ -1,0 +1,156 @@
+import { Callout } from '@/components/Callout';
+
+A cryptocurrency wallet does not hold any coins. That sounds wrong, but it is the single most important thing to understand about how wallets work. The coins live on the blockchain — a public ledger that every node in the network keeps a copy of. Your wallet holds something else entirely: the keys that prove you are allowed to move those coins. Lose the keys and the coins are still sitting there on the ledger, perfectly visible, and permanently out of your reach. Understand the keys, and you understand the wallet.
+
+This post explains how cryptocurrency wallets actually work: what a private key is and why it must stay secret, how a twelve-word seed phrase can rebuild an entire wallet, how a digital signature proves ownership without revealing the secret, and how the different kinds of wallets — software, hardware, custodial, and paper — trade convenience against safety. Along the way, we will look at real mistakes people make, like the man who threw away a hard drive, and the design choices that keep the whole system working.
+
+<Callout title="The short version" tone="green">
+  A crypto wallet is a key manager, not a purse. It stores your private keys, derives your public addresses from them, and signs transactions that move coins on the blockchain. Your coins never leave the ledger; only the right to move them changes hands, and that right is proved with cryptography.
+</Callout>
+
+## Coins on a ledger, keys in your pocket
+
+To see why a wallet is a key manager, picture how a bank account works. The bank keeps a ledger of balances, and your debit card plus PIN prove you are the account holder. If you lose the card, the bank can issue a new one, because the bank is the authority. Cryptocurrency removes the bank. The ledger is public and shared across thousands of computers, and there is no customer service desk to reset your access. The only thing that proves ownership is a cryptographic key.
+
+Every wallet starts with a private key: a very large random number, usually 256 bits long. From that private key, mathematics derives a public key, and from the public key, an address. The relationship is one-way. Anyone can go from a private key to its address, but nobody can work backwards from an address to the private key — not with any computer that exists today. That one-way street is the whole foundation of wallet security.
+
+When someone sends you coins, they are not sending anything to your device. They are publishing a transaction to the blockchain that says, in effect, "these coins now belong to the address derived from this public key." Your wallet watches the blockchain, sees transactions addressed to your addresses, and adds up the amounts to show your balance. The wallet is a window onto the ledger plus a safe for the keys.
+
+This is why losing a wallet's keys is so final. In 2013, a man in Wales threw away a hard drive containing the private keys to thousands of bitcoins, and spent years trying to search the landfill where it ended up. The coins are still on the ledger, still visible to anyone who looks. But without the private key, no transaction can be signed to move them, so for all practical purposes they are gone. There is no password reset, because there is no authority with the power to reset it. That is both the point of the system and its harshest edge.
+
+## Private keys, public keys, and addresses
+
+The three pieces of the identity puzzle look similar but do very different jobs. The private key is the secret. It is a 256-bit number, which means there are roughly 2^256 possible private keys — a number so large that guessing one at random is effectively impossible. If every computer on Earth generated keys non-stop for the age of the universe, the chance of stumbling on yours would still be negligible. Your security rests on that arithmetic, plus on keeping the number secret.
+
+The public key is derived from the private key using elliptic curve cryptography. For Bitcoin and Ethereum, the curve is called secp256k1. The important property is that the derivation is easy in one direction and practically impossible in the other. You can share your public key freely; it cannot be used to recover the private key, and it cannot be used to spend your coins on its own.
+
+The address is a shorter, friendlier form of the public key, usually with a checksum built in so that a typo is caught instead of sending coins into the void. Bitcoin addresses start with `1`, `3`, or `bc1`; Ethereum addresses start with `0x` and are 40 hexadecimal characters long. The address is what you give to someone who wants to pay you. It is safe to share, and it reveals nothing about your private key.
+
+Here is how the three relate:
+
+| Piece | Secret? | What it does | What happens if it leaks |
+|---|---|---|---|
+| Private key | Yes — never share | Signs transactions, proves ownership | Anyone with it can spend your coins |
+| Public key | No — safe to share | Derived from the private key, used to verify signatures | Nothing by itself; it is not enough to spend |
+| Address | No — safe to share | A short, checksummed form of the public key for receiving | Nothing; it only lets people send you coins |
+
+One subtlety worth knowing: many wallets generate a fresh address for every transaction you receive. This is not paranoia for its own sake. Reusing one address for everything lets anyone who knows it see your entire transaction history on the public ledger. Fresh addresses make it harder to link your payments together, which is a meaningful privacy improvement on a ledger that everyone can read.
+
+## How a signature proves ownership without revealing the secret
+
+The cleverest part of the whole system is the digital signature. When you send coins, your wallet creates a transaction — a message saying which coins to move, where to send them, and how much fee to pay — and then signs it with your private key. The signature is a piece of data that anyone can verify against your public key, and it proves two things: that the transaction was authorized by the holder of the private key, and that the transaction has not been altered since it was signed.
+
+The trick is that verification does not require the private key. This is the magic of public-key cryptography: the private key creates the signature, and the public key checks it. It is a bit like a wax seal. Anyone can recognize the seal and confirm it is genuine, but only the owner of the signet ring can stamp it. And unlike a wax seal, a digital signature is bound to the exact contents of the transaction. Change a single character — the amount, the destination, anything — and the signature no longer matches. The network will reject the altered transaction.
+
+The signing process has a few steps worth understanding:
+
+- **Hash the transaction.** The wallet runs the transaction data through a hash function, producing a short fixed-size fingerprint of the exact message being signed.
+- **Sign the hash with the private key.** Using elliptic curve math, the wallet combines the private key with the hash and a random number to produce the signature — a pair of numbers usually called `r` and `s`.
+- **Attach the signature and public key.** The signed transaction goes to the network, where every node can verify it: run the same hash, check the signature against the public key, and confirm the coins really belong to that address.
+- **Never reuse the random number.** The random value used in signing must be fresh every time. Reusing it across two signatures can leak the private key — a bug that has cost real people real money in the past. Modern wallets use deterministic signing, which derives the random value from the private key and the message itself, so the same message always produces the same signature and different messages always produce different ones.
+
+One more detail matters for everyday use. The fee you pay is not set by the wallet's generosity; it is a bid for space in the next block. When the network is busy, wallets raise the suggested fee so your transaction is picked up sooner. When it is quiet, you can pay less. A good wallet explains this plainly instead of hiding it behind a single "send" button.
+
+## The seed phrase: twelve words that rebuild everything
+
+A modern wallet does not manage one key. It manages many — one for each address it generates. Keeping track of dozens of random 256-bit numbers would be a nightmare, so wallets use a system called hierarchical deterministic key derivation, defined in a standard known as BIP-32. From one master secret, the wallet derives a tree of keys in a predictable way: the same master secret always produces the same tree.
+
+And the master secret itself comes from something a human can write down: a seed phrase, usually twelve or twenty-four words chosen from a fixed list of 2,048 English words. This is defined by another standard, BIP-39. The words encode the entropy — the randomness — from which every key in the wallet is derived. Write down the twelve words in the right order, and you can rebuild the entire wallet on any device, in any compatible wallet app, years later.
+
+This is both the genius and the danger of the seed phrase. It is a complete backup in twelve words. It is also a complete master key. Anyone who sees your seed phrase can take everything, on every address the wallet ever generated, with no further password needed. That is why the standard advice is so strict:
+
+- **Write it on paper, by hand.** Screenshots, notes apps, cloud backups, and email drafts are all places where the phrase can be stolen by malware or a data breach. Paper in a safe place is boring and safe.
+- **Never type it into a website.** No legitimate service will ever ask for your seed phrase. Any website, message, or support agent that asks for it is a scam, full stop.
+- **Never share it, even with someone claiming to help.** There is no support team that needs your seed phrase to fix a problem. The moment you share it, the wallet is no longer yours alone.
+- **Check the order.** The words only work in the exact order they were given. A single swapped pair produces a different wallet — empty, and useless for recovery.
+- **Consider a second copy in a separate location.** A fire or flood that destroys your only copy destroys your access. A second copy, stored somewhere else, protects against that — as long as both copies are equally well protected.
+
+Some wallets add an extra word, called a passphrase, on top of the seed phrase. The passphrase acts as a twenty-fifth word: the same twelve words with a different passphrase produce a completely different wallet. This is a powerful feature and a dangerous one. It gives you a decoy wallet — hand over the seed phrase without the passphrase and the thief finds an empty wallet — but if you forget the passphrase, there is no recovery. Only use it if you understand it fully and have it written down with the same care as the seed itself.
+
+## Hot wallets, cold wallets, and custodial wallets
+
+Not all wallets are the same, and the differences are about where the private keys live and who controls them. The three broad families are hot wallets, cold wallets, and custodial wallets, and each makes a different trade between convenience and safety.
+
+A **hot wallet** is connected to the internet. That includes the wallet app on your phone, a browser extension, and a desktop app. Hot wallets are convenient: you can send and receive in seconds, scan a QR code at a shop, or connect to a decentralized app with a click. The cost is exposure. Because the keys live on a device that is online, malware, a malicious browser extension, or a compromised app can potentially reach them. For everyday spending money, that trade is usually acceptable. For life savings, it is not.
+
+A **cold wallet** keeps the keys offline. The most common form is a hardware wallet: a small device, a bit like a USB stick with a screen, that stores the keys in a secure chip and signs transactions internally. The private key never leaves the device. When you want to send coins, your computer prepares the unsigned transaction and hands it to the device; the device shows the details on its own screen, you confirm with a physical button, and the device returns only the signature. Even if your computer is crawling with malware, the keys stay put — the malware can only see the signed transaction, not the key that made it.
+
+Other cold storage methods exist too. A paper wallet is simply a private key or seed phrase printed on paper and kept in a safe — the ultimate offline storage, as long as the paper survives and nobody photographs it. Some people use an air-gapped computer: a machine that has never touched a network, used only to sign transactions. The principle is always the same: the less the keys touch the internet, the safer they are.
+
+A **custodial wallet** is different in kind: someone else holds the keys for you. When you keep coins on a cryptocurrency exchange, the exchange controls the private keys, and your account balance is a promise in their database. This is convenient — you can trade instantly, and if you forget your password, the exchange can reset it — but it reintroduces the very middleman cryptocurrency was designed to remove. If the exchange is hacked, goes bankrupt, or freezes withdrawals, your coins are at risk. The saying in the community is blunt: not your keys, not your coins. It is worth taking seriously.
+
+| Wallet type | Where keys live | Convenience | Main risk |
+|---|---|---|---|
+| Hot wallet (phone, browser, desktop) | On an internet-connected device | High — send in seconds | Malware, phishing, compromised apps |
+| Hardware wallet | In a secure chip, offline | Medium — needs the device and a button press | Physical loss without a seed backup, supply-chain tampering |
+| Paper wallet | Printed on paper | Low — manual and slow | Fire, water, theft, fading ink |
+| Custodial (exchange) | Held by the company | High — trading and password resets | Exchange hack, bankruptcy, frozen withdrawals |
+
+A sensible setup uses more than one type. Keep a small amount in a hot wallet for daily use, the bulk in a hardware wallet whose seed phrase is backed up on paper, and only as much on an exchange as you are actively trading. That way no single failure — a stolen phone, a house fire, a hacked exchange — costs you everything.
+
+## What happens when you send coins, step by step
+
+Putting the pieces together, here is what actually happens when you send cryptocurrency from your wallet to a friend:
+
+1. **You enter the destination and amount.** You paste your friend's address or scan their QR code, type the amount, and choose a fee. A good wallet shows you the address in full and warns you if the checksum fails — a sign you pasted a corrupted address.
+2. **The wallet builds the transaction.** It selects which of your past received payments to spend — these are called unspent transaction outputs, or UTXOs, in Bitcoin-like systems — and assembles them into a transaction that covers the amount plus the fee. Any leftover change comes back to a fresh address of yours.
+3. **The wallet signs.** The private key signs the transaction hash, producing the signature. In a hardware wallet, this happens on the device; in a hot wallet, in the app. The private key itself never leaves its home.
+4. **The transaction is broadcast.** Your wallet sends the signed transaction to the network, where nodes check the signature, confirm the coins exist and have not already been spent, and pass it along.
+5. **A miner or validator includes it in a block.** Once included, the transaction is part of the ledger. Each additional block built on top of it makes it harder to reverse. Most wallets consider a handful of confirmations enough for everyday payments.
+
+Notice what the wallet never does: it never "sends" coins from one device to another. It publishes a signed instruction to a public ledger, and the ledger updates. The wallet is the pen, the key is the signature, and the blockchain is the record book.
+
+```python
+# A simplified illustration of the key hierarchy (not real crypto code)
+# Master secret -> seed phrase -> derived keys -> addresses
+seed_words = ["abandon", "ability", "able", "about", "above", "absent",
+              "absorb", "abstract", "absurd", "abuse", "access", "accident"]
+
+# From the seed, a wallet derives a tree of keys deterministically.
+# Same seed words, same order -> same keys, on any compatible wallet.
+def derive_key(seed_words, account, index):
+    # In reality: PBKDF2 + HMAC-SHA512 key derivation (BIP-32/39/44)
+    return f"key(account={account}, index={index})"
+
+print(derive_key(seed_words, 0, 0))  # first receiving address
+print(derive_key(seed_words, 0, 1))  # second receiving address
+print(derive_key(seed_words, 1, 0))  # first change address
+```
+
+## Common mistakes and how to avoid them
+
+Most crypto losses are not caused by broken cryptography. They are caused by ordinary human mistakes, and nearly all of them are avoidable once you know what to watch for.
+
+**Sending to the wrong network.** Many coins exist on several networks at once, and the same address format can appear on more than one. Sending coins on the wrong network can strand them in a place your wallet cannot reach. Always check that the network selected in your wallet matches the network the recipient expects, and send a tiny test amount first when the stakes are high.
+
+**Copy-paste malware.** Some malware watches your clipboard and silently swaps a copied address for the attacker's address. You paste, glance at the first few characters, and send your coins to a stranger. The defence is simple: check the full address, character by character, before confirming — or better, verify it on your hardware wallet's screen, which shows the real destination independently of your computer.
+
+**Fake wallet apps and phishing sites.** Search results and app stores sometimes surface convincing fakes. A fake wallet steals your seed phrase the moment you type it in. Only download wallet software from the official website or the developer's verified listing, and never type your seed phrase into anything except the wallet itself during recovery.
+
+**Storing the seed phrase digitally.** A photo of your seed phrase in your camera roll is one cloud sync away from being in someone else's hands. A text file on your desktop is one piece of malware away from being uploaded. Paper is the right medium for something this important.
+
+**Forgetting the wallet exists.** People lose access not only by losing keys but by forgetting they have them — an old phone in a drawer, a wallet app deleted years ago, a seed phrase written in a notebook that was thrown out. If you own cryptocurrency, treat the backup like a document that matters: labelled, stored deliberately, and known to someone you trust in case something happens to you.
+
+## Frequently asked questions
+
+**If my wallet app is deleted, are my coins gone?**
+No. The coins are on the blockchain, not in the app. As long as you have the seed phrase, you can install any compatible wallet, enter the twelve or twenty-four words, and your balances and history will reappear. The app is replaceable; the seed phrase is not.
+
+**Can someone steal my coins if they know my address?**
+No. An address is public information, like an email address. It lets people send you coins and lets anyone see your balance on the public ledger, but it cannot be used to spend. Spending requires the private key, which the address does not reveal.
+
+**What is the difference between a wallet and an exchange account?**
+A wallet is software that holds your keys; you control it, and nobody can freeze it. An exchange account is a balance held by a company on your behalf; the company holds the keys and can restrict withdrawals. Many people use both: an exchange for buying and trading, and their own wallet for long-term holding.
+
+**Do I need a hardware wallet?**
+It depends on how much you hold and how often you transact. For small amounts you spend regularly, a reputable hot wallet is fine. For savings you do not plan to touch for months or years, a hardware wallet is the standard recommendation, because it keeps the keys offline while still letting you sign transactions easily.
+
+**Can a wallet be hacked if the keys never leave the device?**
+The keys themselves are well protected in a good hardware wallet, but the user can still be tricked. A common attack shows one address on the computer screen and a different one on the device; if you confirm without reading the device screen, you send coins to the attacker. Always verify the destination on the device's own display.
+
+**What happens to my coins if the wallet company goes out of business?**
+If it is a non-custodial wallet — one where you hold the seed phrase — nothing happens. The wallet software is just an interface to the blockchain, and any other compatible wallet can rebuild your accounts from the seed phrase. If it is a custodial service, your coins are at the company's mercy, which is why long-term holdings belong in your own wallet.
+
+## The bottom line
+
+A cryptocurrency wallet is a key manager and a signing device, not a purse. The coins live on the public blockchain; the wallet holds the private keys that prove you may move them, derives the addresses you share with the world, and signs the transactions that update the ledger. The seed phrase is the master backup for every key the wallet will ever generate, which makes it both your safety net and your single greatest vulnerability. Hot wallets are convenient, hardware wallets are safer, and custodial accounts are convenient right up until they are not. Understand those trade-offs, back up your seed phrase on paper, verify every address before you confirm, and the machinery that looks mysterious at first becomes something you can use with confidence.

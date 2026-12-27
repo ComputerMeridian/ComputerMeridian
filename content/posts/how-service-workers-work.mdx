@@ -1,0 +1,242 @@
+import { Callout } from '@/components/Callout';
+
+Open a news site on a train, lose signal in a tunnel, and the page usually dies with a dinosaur or a blank screen. But some web apps keep working: you can still read articles, tick off tasks, even send a message that quietly delivers itself once the connection returns. The trick is not magic and not a native app. It is a small script that lives between the browser and the network, intercepting requests and deciding what to do with them. That script is a service worker, and it is what turns an ordinary website into something that behaves like an app — offline-capable, fast, and resilient.
+
+A service worker is a JavaScript file that the browser runs in the background, on a thread separate from the page. It has no access to the DOM, no window object, and no direct way to touch what the user sees. What it does have is a superpower: it can intercept every network request the page makes — for HTML, images, scripts, API calls — and decide whether to answer from the network, from a local cache, or with something it invents on the spot. That single ability is the foundation of offline web apps, push notifications, and background sync.
+
+This guide explains how service workers actually work: how they are registered and updated, the lifecycle that confuses almost everyone the first time, the caching strategies that decide whether your app is fast or stale, and the patterns — background sync, push, precaching — that make the offline web feel alive. Along the way, we will look at the failure modes, because a badly written service worker is worse than none at all: it can serve a broken page forever, long after you have fixed the server.
+
+<Callout title="The short version" tone="green">
+A service worker is a background script that acts as a programmable proxy between a web page and the network. Once registered, it intercepts the page's requests and can answer them from a local cache, the network, or a mix of both. It runs on its own thread, has no DOM access, and only works over HTTPS (or localhost). Its three lifecycle phases are install, activate, and fetch handling. Get the lifecycle and the caching strategy right, and your site works offline; get them wrong, and your users are stuck with a stale page you cannot easily take back.
+</Callout>
+
+## What a service worker actually is
+
+The best mental model is a proxy server that lives inside the browser. When a page makes a request, the browser first asks the service worker: do you want to handle this? If the worker calls `respondWith()`, the browser uses whatever the worker returns — a cached response, a network response, or a synthetic one built from scratch. If the worker does nothing, the request goes to the network as usual.
+
+A few facts define everything else about service workers:
+
+- **They run on a separate thread.** A service worker cannot block the page, and the page cannot block it. It also cannot read or change the DOM directly; it talks to the page through the `postMessage` API.
+- **They are event-driven and short-lived.** The browser starts a service worker when an event arrives — a fetch, a push message, a sync — and kills it when the work is done, often within seconds. You cannot rely on global variables surviving between events. Anything that must persist goes in the Cache Storage API or IndexedDB.
+- **They only work on secure origins.** Service workers require HTTPS (localhost is exempt for development). This is deliberate: a script with this much power over network traffic must not be injectable by a man-in-the-middle.
+- **Their scope is a directory.** A service worker registered at `/sw.js` controls every page under `/`. One registered at `/app/sw.js` controls only `/app/` and below. The worker can only intercept requests within its scope, and it can only be registered from a page inside that scope.
+
+One more property matters more than the rest: a service worker, once installed, keeps running for every visit until it is replaced or unregistered. That persistence is the whole point — and the source of the most painful bugs. A service worker that caches aggressively and never updates will serve the same stale shell to your users for weeks. The lifecycle exists to manage exactly that risk.
+
+## Registration: one line, many consequences
+
+Registration happens from the page, not from the worker itself. The standard pattern is short:
+
+```javascript
+// Register the service worker from the main page
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then((registration) => {
+        console.log('Service worker registered with scope:', registration.scope);
+      })
+      .catch((error) => {
+        console.error('Service worker registration failed:', error);
+      });
+  });
+}
+```
+
+A few details in this snippet are load-bearing. Registering after the `load` event keeps the worker from competing with the page's first render for bandwidth. The `register()` call returns a promise that resolves to a registration object, whose `scope` tells you exactly which pages the worker will control. And the feature check — `'serviceWorker' in navigator` — matters because older browsers and some privacy modes do not support service workers at all; your site must still work without one.
+
+Registration does not mean the worker takes over immediately. A freshly registered worker goes through the lifecycle first, and the page that registered it is usually still controlled by the old worker — or by no worker at all — until the next navigation. That delay surprises developers who expect the first load to be cached. It is by design, and understanding why is the key to the whole lifecycle.
+
+## The lifecycle: install, activate, fetch
+
+The lifecycle has three phases, and each one has a job:
+
+| Phase | What happens | What you should do |
+| --- | --- | --- |
+| Install | The browser downloads the worker script and runs its `install` event | Cache the app shell — the HTML, CSS, and JavaScript the app needs to render |
+| Activate | The new worker takes over from the old one | Delete old caches, clean up outdated data |
+| Fetch | The worker intercepts requests | Decide per request: cache, network, or a mix |
+
+The install event is where you precache. The classic pattern opens a named cache and adds the files the app cannot live without:
+
+```javascript
+// sw.js — precache the app shell during install
+const CACHE_NAME = 'my-app-v1';
+const APP_SHELL = ['/', '/index.html', '/styles.css', '/app.js', '/logo.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
+  );
+});
+```
+
+The `event.waitUntil()` call is the worker's way of saying "do not consider this phase finished until this promise resolves." If any file in `addAll` fails to download — one 404 is enough — the entire install fails, the worker is discarded, and the old worker (if any) keeps running. That all-or-nothing behaviour is intentional: a half-cached app shell is worse than no cache at all.
+
+Activation is where the new worker replaces the old one. By default, a new worker does not activate until every page controlled by the old worker is closed — all tabs, all windows. This is the rule that produces the classic confusion: you deploy a fix, reload the page, and nothing changes, because the old worker is still in charge. There are two escape hatches, and both are used constantly in real apps:
+
+- `self.skipWaiting()` in the install handler tells the new worker to activate immediately, without waiting for old tabs to close.
+- `clients.claim()` in the activate handler tells the newly activated worker to take control of all open pages right away.
+
+Used together, they give you instant updates. Used carelessly, they can swap the worker underneath a running app mid-session, which can break in-flight requests. Most apps accept that trade-off and use both, because a stale worker is usually the bigger risk.
+
+Activation is also the right place to delete old caches. Every time you bump the cache name from `my-app-v1` to `my-app-v2`, the old cache stays on the user's disk until something removes it:
+
+```javascript
+// sw.js — delete caches from older versions during activation
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((cacheNames) =>
+      Promise.all(
+        cacheNames
+          .filter((name) => name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+```
+
+The Cache Storage API deserves a note of its own. It is a key-value store where the keys are request objects and the values are response objects, and it is separate from the browser's HTTP cache. Entries do not expire automatically, they are not shared between origins, and they survive until your code deletes them or the browser evicts them under storage pressure. That permanence is what makes offline work possible — and what makes cache hygiene a real responsibility.
+
+## The fetch handler: where the strategy lives
+
+Once active, the worker's real job begins. Every request from a controlled page fires a `fetch` event, and the worker decides what to do. The decision is the caching strategy, and choosing the right one per resource is the difference between a fast app and a stale one.
+
+```javascript
+// sw.js — a simple cache-first fetch handler
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      return cached || fetch(event.request);
+    })
+  );
+});
+```
+
+There are five strategies that cover almost every real-world case:
+
+| Strategy | How it works | Best for | Risk |
+| --- | --- | --- | --- |
+| Cache first | Serve from cache; only fetch if missing | Static assets: images, fonts, CSS, JS bundles | Stale content if the cache is never updated |
+| Network first | Try the network; fall back to cache on failure | Frequently changing data: API responses, news feeds | Slower when online; fails if neither works |
+| Stale-while-revalidate | Serve the cache immediately, then refresh it in the background | Content where freshness matters but speed matters more | The user sees the old version once |
+| Network only | Always fetch, never cache | Payments, authentication, anything that must never be stale | No offline support at all |
+| Cache only | Always serve from cache | Precached app shell files that never change | Breaks if the file was never cached |
+
+In practice, a good service worker mixes them. The app shell — HTML, CSS, JavaScript — is usually cache-first, because those files are versioned and the new worker brings a new cache. API calls are usually network-first with a cache fallback, so the app works offline but never shows last week's data while online. Images often get stale-while-revalidate: the user sees something instantly, and the next visit gets the fresh version.
+
+The stale-while-revalidate pattern is worth seeing in code, because it is the most useful and the least obvious:
+
+```javascript
+// sw.js — stale-while-revalidate: fast now, fresh next time
+self.addEventListener('fetch', (event) => {
+  event.respondWith(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.match(event.request).then((cached) => {
+        const networkFetch = fetch(event.request).then((response) => {
+          cache.put(event.request, response.clone());
+          return response;
+        });
+        return cached || networkFetch;
+      })
+    )
+  );
+});
+```
+
+Notice the `response.clone()` call. A response body is a stream that can only be read once, so if you want to both return it to the page and store it in the cache, you must clone it first. Forgetting this is one of the most common service worker bugs: the page gets the response, the cache gets an empty body, and the next offline visit finds nothing.
+
+Another subtlety: `fetch()` inside a service worker bypasses the service worker itself. A worker cannot intercept its own network requests, so there is no infinite loop. But the response still goes through the browser's HTTP cache, which means cache headers like `Cache-Control: max-age` still apply unless the worker deliberately ignores them.
+
+## What else a service worker can do
+
+Caching is the headline feature, but the worker's background life makes two other capabilities possible.
+
+**Background sync** lets the app defer work until connectivity returns. A user writes a message offline; the page registers a sync event; the browser fires it when the network comes back, and the worker sends the message. The user never has to remember to retry.
+
+```javascript
+// In the page: register a sync when the user acts offline
+navigator.serviceWorker.ready.then((registration) => {
+  return registration.sync.register('send-outbox');
+});
+
+// In sw.js: the browser fires this when connectivity returns
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'send-outbox') {
+    event.waitUntil(sendQueuedMessages());
+  }
+});
+```
+
+**Push notifications** work the same way: a server sends a message to the browser's push service, the browser wakes the service worker, and the worker shows a notification — even when the site is not open. Push requires the user's permission and a subscription managed through the Push API, and it is the feature most often abused, which is why browsers gate it behind explicit consent and why users can revoke it at any time.
+
+**Periodic background sync** extends the idea further, letting a worker wake up on a schedule to refresh content — a news app fetching the morning headlines before the user opens it. It is restricted to installed web apps and requires the user to have engaged with the site, because a background script that phones home on a schedule is exactly the kind of thing that needs trust.
+
+## Progressive web apps: the worker plus a manifest
+
+A service worker alone does not make a progressive web app. The other half is the web app manifest — a JSON file that tells the browser the app's name, icons, colours, and how it should open. Together, they unlock the install prompt: the browser offers to add the site to the home screen, and it opens in its own window, without the browser chrome, like a native app.
+
+The manifest is simple:
+
+```json
+{
+  "name": "Offline Notes",
+  "short_name": "Notes",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
+```
+
+The worker does the heavy lifting — offline support, fast loads, push — and the manifest does the packaging. Neither is useful without the other for the full app experience, but a service worker is valuable on its own even on a site that will never be installed.
+
+## A short history: from AppCache to workers
+
+Service workers exist because the previous attempt at offline web apps, AppCache, failed badly. AppCache let developers list files in a manifest, and the browser cached them. It sounded simple, and it was — too simple. AppCache gave developers almost no control: the cache updated only when the manifest file itself changed, the update rules were confusing, and a single mistake could leave users stuck on an ancient version with no way to force an update. It was so error-prone that the standard was eventually removed from browsers.
+
+Service workers were designed as the answer to every AppCache complaint. Instead of a declarative manifest, developers get code: a real script that can decide, per request, what to cache, when to update, and what to do when the network fails. The design came out of work at Google and Mozilla in the early 2010s, and the first browsers shipped it in 2015 and 2016. The API has been stable since, with the main additions being background sync, periodic sync, and push — all built on the same event-driven model.
+
+## Debugging and the failure modes that matter
+
+Service workers are hard to debug precisely because they persist. The browser's developer tools have a dedicated Application panel for them: you can see which worker is active, force an update, unregister it, and simulate offline mode with one checkbox. The two buttons every developer learns are "Update on reload" (which forces the browser to fetch a fresh worker script on every reload) and "Bypass for network" (which temporarily disables the worker entirely). When something behaves strangely, bypass first — if the bug disappears, the worker is the cause.
+
+The failure modes worth knowing:
+
+- **The stale worker.** The old worker keeps serving old content because the new one cannot activate while tabs are open. Fix: `skipWaiting()` plus `clients.claim()`, and a versioned cache name.
+- **The cache that never dies.** Old caches accumulate on the user's disk because activation never cleans them. Fix: delete every cache whose name is not the current one, on every activation.
+- **The infinite precache.** `cache.addAll()` fails if a single file 404s, and the whole install fails with it. Fix: cache only files you are sure exist, and keep the precache list short.
+- **The opaque response.** Responses from cross-origin requests without CORS headers are "opaque": the worker can cache them but cannot read their status or body. A failed cross-origin fetch can be cached as a successful-looking entry. Fix: check `response.type` and only cache responses you trust.
+- **The worker that caches its own updates.** If the server sends long cache headers for the worker script itself, the browser may not check for a new version for hours or days. Fix: serve the worker script with `Cache-Control: no-cache`, or at least a short max-age. Browsers also ignore the HTTP cache for worker updates after 24 hours, but a day is still a long time to wait for a fix.
+
+One more practical rule: never cache a response with a `Set-Cookie` header, and never cache anything that depends on the user's identity — personalised pages, account data, search results. The Cache Storage API is shared across all pages of the origin, so a cached personal page can leak to the next person who uses the same device.
+
+## Frequently asked questions
+
+**Do service workers work on iOS?**
+Yes, since iOS 11.3, with some limits that have eased over the years: cache storage quotas are smaller, background sync is limited, and push notifications for web apps arrived later than on Android. The core fetch and caching behaviour works the same.
+
+**Can a service worker see what the user types?**
+No. It cannot read the DOM or intercept keystrokes. It sees network requests, including their URLs and bodies, which is why HTTPS is mandatory and why you should never send sensitive data in a URL.
+
+**Does every page need its own service worker?**
+No — one worker controls every page in its scope. Most sites register a single worker at the root. Large apps sometimes use several workers for different sections, but that adds complexity and is rarely needed.
+
+**What happens if the service worker script has a syntax error?**
+Registration fails, the old worker (if any) keeps running, and the page works exactly as it would with no worker at all. A broken worker never breaks the site — it just silently does nothing, which is why you should log registration failures.
+
+**Can a service worker make the site slower?**
+Yes, if it is written badly. A worker that does expensive work on every fetch, or one that caches huge files the user never needs, will hurt. But a well-written worker almost always makes repeat visits faster, because cached responses arrive in milliseconds instead of over the network.
+
+**Do I need a service worker for a simple blog?**
+Not necessarily. But even a blog benefits: the app shell and recent articles can load instantly on repeat visits, and readers on flaky connections can keep reading. The cost is one small script and a cache strategy — a reasonable trade for most sites.
+
+## The bottom line
+
+A service worker is a small script with an outsized job: it stands between your page and the network and decides what happens when the network is slow, flaky, or gone. Its lifecycle — install, activate, fetch — exists to make updates safe, and its caching strategies exist to trade freshness against speed in exactly the proportions your app needs. Background sync and push turn it from a cache into a platform, and the manifest turns the whole thing into an installable app.
+
+The technology rewards care and punishes carelessness in equal measure. Version your caches, clean up old ones, serve the worker script without long cache headers, and never cache anything personal. Do that, and your site keeps working in tunnels, on aeroplanes, and on the worst hotel Wi-Fi — the places where users remember which apps let them down and which ones did not.

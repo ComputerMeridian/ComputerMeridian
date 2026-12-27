@@ -1,0 +1,177 @@
+import { Callout } from '@/components/Callout';
+
+Every time you visit a website, your computer asks a question first: what is the address of this name? That question is DNS, the Domain Name System, and for most of the internet's history it was asked in plain text, out loud, for anyone on the network to hear. Your internet provider could see every site you looked up. So could anyone sharing your Wi-Fi, or sitting on the network between you and the resolver. The answer came back in plain text too, and anyone in the middle could change it.
+
+DNS over HTTPS — usually shortened to DoH — fixes that one specific problem. It wraps the same DNS question inside an encrypted HTTPS connection, the same kind your browser uses to load a bank's website. The question becomes unreadable to eavesdroppers, and the answer becomes tamper-proof in transit. It is a small change with large consequences, and it has also started one of the liveliest arguments in internet governance.
+
+This guide explains how DNS over HTTPS actually works: what problem it solves, how a lookup travels through the protocol, how it differs from its rivals, what it does and does not protect, and the trade-offs that have made it controversial.
+
+<Callout title="The short version" tone="green">
+DNS over HTTPS (DoH) sends DNS queries inside an encrypted HTTPS connection, usually to port 443, instead of as plain-text UDP packets on port 53. That hides which domains you look up from your internet provider and anyone else watching the network, and it prevents anyone in the middle from forging answers. It does not hide your browsing from the DNS resolver itself, it does not hide the IP addresses you then connect to, and it shifts trust — and control — from your local network to the resolver you choose.
+</Callout>
+
+## A quick refresher: how plain DNS works
+
+To understand what DoH changes, you need the baseline. When you type `example.com` into a browser, your computer needs an IP address. It sends a DNS query — a small UDP packet, usually to port 53 — to a resolver, typically run by your internet provider or your network administrator. The resolver walks the DNS hierarchy (root servers, then the servers for `.com`, then the servers for `example.com`), gets the answer, and sends it back. Your browser then connects to the IP address and loads the page.
+
+Three properties of this classic design matter for everything that follows.
+
+First, **the query is in plain text**. Anyone who can observe the traffic — your ISP, the operator of a public Wi-Fi network, a government monitoring a backbone link — can read the domain names you look up. DNS queries are, in effect, a diary of your browsing, and they leak even when the websites themselves are encrypted with HTTPS. Encrypting the website protects the contents of the page, but the DNS lookup that preceded it was still visible.
+
+Second, **the answer is unauthenticated**. Plain DNS has no built-in way to prove that an answer really came from the resolver you asked, or that it was not modified on the way. An attacker on the network can forge a reply — a technique called DNS spoofing or cache poisoning — and send your browser to a malicious server that looks exactly like the real one. DNSSEC exists to solve this, but adoption has been slow and uneven, and it authenticates the answer without encrypting the query.
+
+Third, **the query goes to whoever your network says it should**. On most home networks, the resolver is your ISP's. On a corporate network, it is the company's. That gives the network operator both visibility and control: visibility into what you look up, and control to block or redirect lookups it dislikes. That control is sometimes used for good (blocking malware domains) and sometimes for censorship.
+
+DoH changes the first two properties directly, and it changes the third one as a side effect — which is where the controversy begins.
+
+## What DNS over HTTPS actually does
+
+The idea is disarmingly simple: take the DNS query, encode it, and send it as the body of an HTTPS request. The resolver answers with an HTTPS response containing the DNS answer. Everything else — the hierarchy of DNS servers, the record types, the caching — stays the same. Only the transport changes.
+
+A DoH exchange looks like this in outline:
+
+```text
+1. Your browser opens a TLS-encrypted HTTPS connection to a DoH resolver,
+   e.g. https://dns.example-resolver.com/dns-query  (port 443)
+2. It sends a POST request whose body is the DNS query, encoded in binary,
+   with Content-Type: application/dns-message
+3. The resolver unwraps the query, resolves it through the normal DNS hierarchy,
+   and returns the DNS answer in the body of the HTTPS response
+4. Your browser reads the IP address from the answer and connects to the website
+```
+
+Because the connection is ordinary HTTPS on port 443, it is indistinguishable from any other encrypted web traffic. A network observer sees that you connected to the resolver's IP address, but not which domains you asked about. An attacker in the middle cannot read the queries, and cannot forge answers without breaking the TLS encryption — which would require a valid certificate for the resolver's domain, something an attacker does not have.
+
+There is also a GET variant, where the query is encoded in base64url and placed in the URL (for example `?dns=AAAB...`). POST is preferred for larger queries, but both forms exist in the standard, RFC 8484, published in 2018.
+
+### The wire format
+
+DoH does not invent a new DNS message format. The query and the answer use the exact same binary format that plain DNS has used since the 1980s — the same header, the same question section, the same resource records. The only difference is the envelope: instead of a UDP packet on port 53, the message rides inside an HTTP request. That design choice matters, because it means a DoH resolver can be built by putting a small HTTPS front-end in front of an ordinary DNS resolver, and it means existing DNS tooling — caching, logging, filtering — keeps working behind the front-end.
+
+The response is also a normal DNS message, which means the browser's DNS cache works exactly as before. A cached answer is still an answer; it simply arrived over an encrypted channel.
+
+## DoH vs. its rivals
+
+DoH is not the only encrypted DNS transport. Two others matter, and the differences between them explain much of the debate.
+
+**DNS over TLS (DoT)**, standardised in RFC 7858, wraps DNS queries in a TLS connection on a dedicated port, 853. It encrypts the query and authenticates the answer, just like DoH. The difference is visibility: because DoT uses its own port, a network operator can see that you are doing encrypted DNS, and can block port 853 if it wants to. DoH, riding on port 443 alongside all other web traffic, cannot be blocked without blocking the web itself. Supporters call that resilience; critics call it evasion.
+
+**DNSCrypt** is an older protocol that also encrypts DNS, using its own cryptographic construction rather than TLS. It predates both DoH and DoT, and it still has users, but it never became a standard and has largely been overtaken by the two standardised options.
+
+| | Plain DNS | DNS over TLS (DoT) | DNS over HTTPS (DoH) | DNSCrypt |
+|---|---|---|---|---|
+| Transport | UDP/TCP, port 53 | TLS, port 853 | HTTPS, port 443 | UDP/TCP, port 443 |
+| Query encrypted | No | Yes | Yes | Yes |
+| Answer authenticated | No (without DNSSEC) | Yes, via TLS | Yes, via TLS | Yes, via signatures |
+| Visible as DNS to the network | Yes | Yes | No — looks like web traffic | Partly |
+| Easy for a network to block | Trivially | By blocking port 853 | Only by blocking the resolver | By blocking the resolver |
+| Standard | RFC 1035 | RFC 7858 | RFC 8484 | No IETF standard |
+| Typical use | Everything, historically | Android, routers, system resolvers | Browsers (Firefox, Chrome) | Enthusiast setups |
+
+The choice between DoH and DoT is less about cryptography — both encrypt well — and more about policy. DoT is easy to identify and therefore easy to manage: a network administrator can see it, allow it, or block it deliberately. DoH is deliberately hard to distinguish from ordinary browsing, which makes it hard to block but also hard to manage. That single design difference drives most of the argument.
+
+## A lookup, step by step
+
+Here is what happens when a browser with DoH enabled looks up a domain, with the details that matter for understanding the privacy properties.
+
+**Step 1: choosing a resolver.** The browser has a DoH resolver configured — either one the user chose, or a default supplied by the browser vendor. This choice matters enormously, because the resolver sees every domain you look up. DoH moves the visibility from your ISP to the resolver; it does not eliminate it.
+
+**Step 2: the TLS handshake.** The browser opens a TLS connection to the resolver's domain, for example `dns.google` or `cloudflare-dns.com`, and verifies the certificate. This is the same handshake your browser performs for any HTTPS site, and it is what guarantees that the resolver is who it claims to be.
+
+**Step 3: the query.** The browser encodes the DNS question — "what is the A record for example.com?" — into the standard binary format and sends it as an HTTPS POST. If the browser already has an open connection to the resolver, it reuses it, which keeps lookups fast.
+
+**Step 4: resolution.** The resolver answers from its cache if it can. If not, it performs the normal recursive lookup through the DNS hierarchy — root, top-level domain, authoritative server — exactly as a plain resolver would. The answers it gets from authoritative servers are still plain DNS, unless the resolver also uses encryption upstream. DoH encrypts only the leg between you and the resolver.
+
+**Step 5: the response.** The resolver sends the DNS answer back inside the HTTPS response. The browser caches it and connects to the website's IP address.
+
+One subtlety worth noting: the browser still has to resolve the resolver's own domain name to reach it in the first place. Browsers handle this bootstrapping problem in various ways — using a built-in IP address, or doing one plain DNS lookup for the resolver's name. That first lookup is a small leak, but it reveals only that you use that resolver, not which sites you visit.
+
+## What DoH protects — and what it does not
+
+DoH's privacy guarantee is specific, and it is easy to overstate it.
+
+**It protects the query in transit.** Your ISP, the café Wi-Fi operator, and anyone tapping the network between you and the resolver can no longer read your DNS queries or forge answers. For people on hostile or untrusted networks, this is a real improvement.
+
+**It does not hide your browsing from the resolver.** Whoever runs the resolver sees every domain you look up, just as your ISP used to. Choosing a resolver is choosing whom to trust with that diary. A resolver run by a company with a strong privacy policy and a published data-retention policy is a different proposition from one run by an unknown operator — and DoH itself cannot tell you which is which.
+
+**It does not hide the IP addresses you connect to.** After the lookup, your browser connects to the website's server, and that connection reveals the server's IP address to your ISP. For a small site on a dedicated IP, that reveals the site. For a large site behind a shared cloud IP, it reveals less — but the Server Name Indication (SNI) field in the TLS handshake historically leaked the domain name too. Encrypted Client Hello (ECH) is designed to close that leak, but it is not yet universal. DoH alone does not make your browsing invisible.
+
+**It does not protect against a malicious resolver.** If the resolver itself is compromised or dishonest, it can log your queries or return false answers, and DoH will happily deliver those false answers over an encrypted channel. Encryption protects the pipe, not the endpoint.
+
+**It does not stop tracking.** Advertisers and websites track you with cookies, fingerprinting, and account logins — none of which DNS encryption touches. DoH is a network-privacy tool, not a general invisibility cloak.
+
+## The controversy: control moves with the queries
+
+If DoH only encrypted queries, everyone would love it. The argument is about the side effect: **DoH changes who controls DNS.**
+
+On a traditional network, DNS is controlled by the network operator. A school blocks inappropriate sites by filtering DNS. A company blocks malware domains the same way. A government blocks banned sites the same way. Parents use DNS filtering to protect children. All of these rely on the fact that DNS queries pass through infrastructure the operator controls.
+
+DoH, as implemented in browsers, bypasses that infrastructure by default. The browser sends its queries directly to a resolver chosen by the browser vendor, over an encrypted channel the network cannot inspect or filter. The school's block list stops working. The company's malware filter stops working. The parental controls stop working. From the network operator's point of view, the browser has unilaterally moved DNS control off the network and into the application.
+
+Browser vendors argue that this is the point. Network-level DNS filtering is a blunt instrument that is also used for censorship, and users should be able to choose a resolver they trust rather than having one imposed by their network. They also point out that DoH can be disabled, and that enterprise policies exist to keep DoH off on managed networks.
+
+Critics argue that the default matters more than the setting. Most users never change a default, so a browser that enables DoH with a vendor-chosen resolver has effectively centralised the DNS queries of hundreds of millions of people into a handful of large resolvers. The privacy gain — your ISP can no longer see your queries — is real, but it is partly offset by a concentration risk: a few companies now see vastly more of the internet's DNS traffic than any single ISP ever did.
+
+There is also a practical concern for security teams. DNS logs are one of the most useful sources of evidence in incident response: they show which machines contacted a malicious domain, and when. When queries move to an external resolver over an encrypted channel, the organisation loses that visibility unless it runs its own DoH resolver or configures its systems to use one it controls.
+
+None of these arguments has a clean resolution, because they are about values, not technology. How much do you trust your network operator versus a large resolver company? Is the ability to filter DNS a legitimate safety tool or a censorship mechanism? Reasonable people, and reasonable organisations, answer differently — which is why DoH remains configurable rather than mandatory.
+
+## How DoH is used in practice
+
+You do not need to set up anything to use DoH: the major browsers ship it, and enabling it is a settings change.
+
+- **Firefox** was the first browser to enable DoH by default, in the United States in 2020, using Cloudflare as the default resolver. Users can choose another resolver or turn DoH off entirely.
+- **Chrome** enables DoH opportunistically: if your configured resolver supports DoH, Chrome upgrades the connection automatically; otherwise it falls back to plain DNS. This preserves the network operator's resolver choice while encrypting the transport.
+- **Edge and Safari** follow a similar opportunistic model, upgrading to DoH when the resolver supports it.
+- **Android** uses DNS over TLS by default for system-wide DNS, with a "Private DNS" setting that lets users specify a resolver hostname.
+- **Operating systems** are gradually adding system-wide DoH support, so that every application — not just the browser — benefits.
+
+For a home user, the simplest setup is to enable DoH in the browser and choose a resolver with a clear privacy policy. For an organisation, the usual approach is to run a DoH resolver internally, or to configure managed devices to use a resolver the organisation controls, so that filtering and logging keep working.
+
+You can test whether DoH is working with a simple query against a public resolver's JSON API:
+
+```bash
+# A DNS-over-HTTPS query using curl, asking for the A record of example.com
+curl -s "https://dns.google/resolve?name=example.com&type=A" \
+  -H "Accept: application/dns-json" | python3 -m json.tool
+
+# The same idea, but as a raw DNS message over HTTPS (POST)
+curl -s -X POST "https://cloudflare-dns.com/dns-query" \
+  -H "Content-Type: application/dns-message" \
+  --data-binary "$(printf '\x00\x00\x01\x00\x00\x01\x00\x00\x00\x00\x00\x00\x07example\x03com\x00\x00\x01\x00\x01')" \
+  --output - | xxd | head -5
+```
+
+The first command is the friendly way: the resolver's JSON API returns the answer as readable JSON. The second is closer to what a browser does — a raw binary DNS message, wrapped in HTTPS. Either way, the query travels encrypted, and the answer comes back the same way.
+
+## Performance: is it slower?
+
+Encryption is not free, but in practice DoH is often as fast as plain DNS, and sometimes faster. The reasons are mundane: DoH reuses a single TLS connection for many queries, so the handshake cost is paid once; resolvers that support DoH tend to be large, well-provisioned services with anycast networks that put a server close to you; and HTTP/2 multiplexing lets many queries share one connection. Plain DNS, by contrast, pays a round trip for every query, and a slow or distant resolver can add noticeable delay to every page load.
+
+The exception is the first connection: establishing a TLS session takes longer than sending a single UDP packet, so the very first lookup in a fresh browser session is slower with DoH. After that, connection reuse makes the difference negligible for most users.
+
+## Frequently asked questions
+
+**Does DoH make me anonymous?**
+No. It hides your DNS queries from observers on the network, but your resolver sees them, your ISP sees the IP addresses you connect to, and websites can still track you with cookies and fingerprinting. For anonymity, you need a VPN or Tor — different tools for a different job.
+
+**Does DoH replace a VPN?**
+No, and they solve different problems. A VPN encrypts all of your traffic and hides your IP address from the sites you visit; DoH encrypts only your DNS queries and does not hide your IP address. They can be used together, and a VPN's encrypted tunnel already hides your DNS queries from your ISP.
+
+**Can my ISP still see which sites I visit?**
+Partly. It can see the IP addresses you connect to, which identifies small sites directly. For large sites behind shared cloud addresses, the IP alone is ambiguous — but other signals, such as the SNI field in the TLS handshake, may still leak the domain name unless Encrypted Client Hello is in use.
+
+**Why do some networks block DoH?**
+Usually for control: schools, companies, and parents use DNS filtering to block harmful or unwanted domains, and DoH bypasses those filters by default. Some networks block it for security monitoring, since DNS logs are a key source of evidence during incident response.
+
+**Is DoH the same as DNSSEC?**
+No. DNSSEC authenticates DNS answers using digital signatures, proving they came from the authoritative server and were not modified — but it does not encrypt the query, so anyone watching can still see what you looked up. DoH encrypts the query but does not authenticate the answer at the DNS level; it relies on TLS for that. The two are complementary, and the ideal setup uses both.
+
+**Should I turn DoH on?**
+For most home users, yes — it is a straightforward privacy improvement with little downside. If you are on a managed network, use parental controls that rely on DNS filtering, or need your organisation's DNS logging for security, check with the network administrator first, or configure DoH to use a resolver your organisation controls.
+
+## The bottom line
+
+DNS over HTTPS takes one of the internet's oldest and most exposed protocols and gives it the same encryption the rest of the web already uses. The queries you used to shout across the network are now whispered inside a TLS connection, and the answers can no longer be forged by anyone sitting in the middle. That is a genuine improvement, and for people on untrusted networks it matters a lot.
+
+But DoH is not a magic shield. It moves trust from your internet provider to your resolver, it does not hide the IP addresses you connect to, and it takes DNS control away from the network that used to hold it — which is exactly why it is both praised and resisted. Like most privacy tools, its value depends on what you are protecting and from whom. Understand the trade-off, choose a resolver you trust, and DoH does its job quietly and well.
