@@ -1,0 +1,165 @@
+import { Callout } from '@/components/Callout';
+
+Picture a developer on a Friday afternoon, staring at a bug report that says the checkout page crashes whenever a customer leaves the discount field empty. The code looks fine. The tests pass. But somewhere in a hundred thousand lines of JavaScript, a function expected a number and received `undefined`, and nobody found out until a real customer hit it. This is the exact moment TypeScript was built for. TypeScript is JavaScript with a safety net: a language that lets you describe the shape of your data, checks those descriptions before your code ever runs, and then politely steps out of the way, leaving behind plain JavaScript that any browser or server can execute. It does not change what JavaScript can do. It changes how early you find out when you have done something wrong.
+
+TypeScript was created at Microsoft and first released in 2012, led by Anders Hejlsberg, the engineer who had earlier designed C# and Turbo Pascal. Microsoft's own teams were building enormous JavaScript applications — Office Online, Visual Studio Code — and they kept hitting the same wall: JavaScript is wonderfully flexible, but that flexibility becomes a liability when a codebase grows past a few thousand lines. There were no contracts between one part of the program and another. A function could be called with the wrong kind of argument, and nothing would complain until the program was already running in front of a user. Hejlsberg's team asked a different question: what if the editor and the compiler could catch those mistakes while you were still typing? TypeScript was the answer, and it has since become the default way serious JavaScript is written — the language of Angular, of VS Code itself, and of a large and growing share of the world's web applications.
+
+<Callout title="TypeScript is not a new runtime" tone="green">
+TypeScript code never runs directly. The TypeScript compiler, `tsc`, reads your `.ts` files, checks them for type errors, and then strips all the type annotations away, producing ordinary JavaScript. Browsers and Node.js never see a single type. This is why TypeScript is often described as a "compile-time" tool: every benefit it gives you happens before the program runs, and it costs nothing at runtime.
+</Callout>
+
+## The problem JavaScript leaves open
+
+JavaScript is dynamically typed. A variable can hold a number one moment and a string the next, and the language will not stop you. That freedom is part of why JavaScript is so easy to start with, but it creates a whole family of bugs that only appear at runtime. Consider a function that adds a discount to a price:
+
+```ts
+function applyDiscount(price, discount) {
+  return price - discount;
+}
+```
+
+Call it with `applyDiscount(100, 20)` and you get 80. Call it with `applyDiscount(100, "20")` and JavaScript silently converts the string, giving you 80 as well — lucky. Call it with `applyDiscount(100, "twenty")` and you get `NaN`, a value that will quietly poison every calculation downstream until something visible finally breaks, far from the original mistake. Call it with `applyDiscount(100)` and the missing argument becomes `undefined`, so the result is again `NaN`. In a small script these mistakes are easy to spot. In a large application, where `applyDiscount` might be called from forty different places by developers who did not write it, they are not.
+
+The deeper problem is that JavaScript gives the reader of the code no promises. When you open a function in a large codebase, you cannot tell what shape its arguments are supposed to have. Is `user` an object with a `name` field, or a string, or an ID number? Does `getOrder` return the order itself, or a promise of the order, or `null` when there is no order? The only way to know is to read the implementation, or to run the code and watch what happens. Documentation helps, but documentation drifts out of date the moment someone changes the code and forgets to update the comment. Types solve this by making the promise part of the code itself — a promise the compiler actually enforces.
+
+## Types: promises the compiler can check
+
+TypeScript's central idea is the type annotation: a short label that says what kind of value something is. The syntax is deliberately light:
+
+```ts
+function applyDiscount(price: number, discount: number): number {
+  return price - discount;
+}
+
+const userName: string = "Ada";
+const isLoggedIn: boolean = true;
+const scores: number[] = [98, 87, 92];
+```
+
+Now the compiler knows the contract. Call `applyDiscount(100, "twenty")` and the compiler refuses: the second argument must be a number, and a string is not a number. Forget an argument and the compiler refuses again. The error appears in your editor within a second of typing it, with a red squiggle under the exact spot, instead of appearing in a customer's browser a week later. This is the core trade: you write a few extra characters, and in return you get a machine that reads every call site of every function and checks that the promises hold.
+
+But types in TypeScript go far beyond `number` and `string`. The real power shows up when you describe the shape of your own data with interfaces and type aliases:
+
+```ts
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  isAdmin?: boolean; // the question mark means this field is optional
+}
+
+function greet(user: User): string {
+  return `Welcome back, ${user.name}`;
+}
+```
+
+Once the `User` interface exists, the compiler will check every object that claims to be a user. Misspell `email` as `emial` and you get an error. Forget the `id` field and you get an error. Try to read `user.nam` and the editor will not only flag it — it will suggest `name` instead. The interface becomes a single source of truth for what a user is, shared by every part of the program. When the shape of a user changes, you change the interface in one place, and the compiler walks the entire codebase and points at every spot that needs updating. That is a refactoring superpower: in plain JavaScript, renaming a field across a large project is a search-and-pray exercise; in TypeScript, it is a guided tour.
+
+## Type inference: most types write themselves
+
+A common fear about TypeScript is that it will drown you in annotations — that every variable will need a label, turning JavaScript's light syntax into something that reads like Java. In practice, that fear is mostly unfounded, because TypeScript is very good at figuring out types on its own. This is called type inference, and it means you usually only annotate the boundaries of your code: function parameters and return types. Everything inside is inferred:
+
+```ts
+const price = 100;              // TypeScript knows this is a number
+const label = "Total: " + price; // and this is a string
+const doubled = [1, 2, 3].map((n) => n * 2); // n is inferred as number
+```
+
+Hover over `doubled` in an editor and it will tell you the type is `number[]`, even though you never wrote it down. The compiler is doing the bookkeeping for you. This matters because it keeps the annotation burden low while keeping the safety high: you describe the shape of things at the edges, and inference carries the guarantees through the middle.
+
+## The compiler pipeline: from types to plain JavaScript
+
+Understanding what the compiler does with your code clears up most confusion about TypeScript. The process has two jobs, and it is important to know they are separate. The first job is type checking: reading your code and your type annotations, and reporting errors where the code contradicts the types. The second job is transpilation, also called emitting: converting TypeScript syntax into JavaScript that a runtime can execute. The crucial detail is that the second job does not depend on the first. Even if your code has type errors, the compiler can still produce JavaScript, because types are erased during emission — they simply do not exist in the output.
+
+That separation has practical consequences. You can run `tsc --noEmit` to check types without producing any files, which is how most continuous integration pipelines use it: the build fails if the types do not check out. You can also set `noEmitOnError: true` in your configuration if you want the compiler to refuse to emit JavaScript when there are errors. And it explains a common beginner surprise: TypeScript will happily compile code with type errors if you let it, because the types were never part of the program that runs. Types are a development-time tool, not a runtime feature. There is no type checking in the browser, no performance cost from types, and no way for a type error to crash a running program — because by the time the program runs, the types are already gone.
+
+| Feature | JavaScript | TypeScript |
+| --- | --- | --- |
+| Type checking | None — errors surface at runtime | Static — errors surface while you type |
+| What runs in the browser | The code itself | JavaScript emitted by the compiler |
+| Editor help | Basic, guessed from usage | Precise, driven by real types |
+| Refactoring safety | Search and hope | Compiler lists every affected spot |
+| Learning curve | Low | Moderate — mostly learning the type system |
+| Runtime cost | Zero | Zero — types are erased |
+
+## Structural typing: shape over name
+
+One of TypeScript's most distinctive design choices is structural typing. Most typed languages are nominal: a value is a `User` only if it was created as a `User`. TypeScript is different — a value is a `User` if it has the right shape, regardless of where it came from. If an object has an `id` that is a number, a `name` that is a string, and an `email` that is a string, then it is a `User`, whether it was built by your code, parsed from a JSON response, or passed in from a library. This fits JavaScript's duck-typing culture — "if it walks like a duck and quacks like a duck, it is a duck" — and it makes TypeScript unusually good at describing the messy, shape-based reality of JavaScript programs and APIs.
+
+Structural typing also makes TypeScript flexible in a way that surprises people coming from other typed languages. Two interfaces with identical fields are interchangeable. An object with extra fields can usually be used where fewer fields are expected. This is deliberate: it means you can gradually add types to an existing JavaScript codebase without rewriting it, and you can describe the data that actually flows through your program instead of forcing it into a rigid class hierarchy.
+
+## Generics: types that take parameters
+
+Sooner or later, every TypeScript developer meets the problem that one function needs to work with many kinds of data. A function that returns the first element of an array should work for an array of numbers, an array of strings, or an array of users — and it should remember which one it was given. If you type it as returning `any`, you lose all safety. If you write a separate version for every type, you drown in duplication. Generics solve this by letting a type take a parameter, like a function takes an argument:
+
+```ts
+function first<T>(items: T[]): T | undefined {
+  return items[0];
+}
+
+const firstScore = first([98, 87, 92]); // T is number, result is number | undefined
+const firstName = first(["Ada", "Grace"]); // T is string
+```
+
+The `T` is a placeholder that the compiler fills in at each call site. Call `first` with numbers and the result is a number; call it with strings and the result is a string. The function is written once and stays fully type-safe. Generics power most of the standard library — `Array<T>`, `Promise<T>`, `Record<K, V>` — and once you are comfortable with them, they become the tool you reach for whenever a pattern repeats across types. They are also the gateway to TypeScript's more advanced features: utility types like `Partial<T>`, `Pick<T, K>`, and `Readonly<T>`, which transform existing types into new ones, letting you say things like "a user with every field optional" or "only the name and email of a user" without defining new interfaces by hand.
+
+## Strict mode and the billion-dollar mistake
+
+TypeScript has a set of compiler options, and the most important is `strict`. Strict mode turns on a family of checks, the most consequential being `strictNullChecks`: the rule that `null` and `undefined` are not valid values for a variable unless you explicitly allow them. In plain JavaScript, `null` and `undefined` are the source of the most common runtime error in the history of the web — trying to read a property of something that is not there. Tony Hoare, the computer scientist who invented the null reference in 1965, later called it his "billion-dollar mistake." Strict mode makes the compiler track nullability for you:
+
+```ts
+function getName(user: User | null): string {
+  return user.name; // Error: user might be null
+}
+
+function getName(user: User | null): string {
+  if (user === null) {
+    return "Guest";
+  }
+  return user.name; // Fine — the compiler knows user exists here
+}
+```
+
+The compiler follows the flow of your code. After the `if` check, it narrows the type: inside the second branch, `user` cannot be null, so the access is allowed. This flow-based narrowing is one of TypeScript's most elegant features — the compiler understands `if` statements, `typeof` checks, and even the `?.` optional chaining operator, and it refines what it knows about a value as your code progresses. New projects should always start with strict mode on. Turning it on later in an existing project can surface hundreds of errors at once, which is exactly why starting strict is the kinder path: the errors are small when the code is young, and the habits you build around them keep the codebase healthy as it grows.
+
+## Declaration files: typing the untyped world
+
+TypeScript's success depends on a quiet piece of infrastructure: declaration files, ending in `.d.ts`. These files describe the types of JavaScript code that was not written in TypeScript — libraries, browser APIs, Node.js built-ins. When you install a popular library, you usually get its types automatically, either bundled with the package or from the community-maintained DefinitelyTyped project, which ships types for thousands of libraries under the `@types` scope. A declaration file says, in TypeScript's language, "this library has a function called `fetch` that takes a string and returns a promise of a response" — and from then on, your editor can autocomplete it and your compiler can check it.
+
+This is also how TypeScript handles the messy boundary where typed code meets untyped data, such as a JSON response from an API. The compiler cannot verify what a server sends at runtime, so the standard approach is to validate the response at the boundary — with a small runtime check or a validation library — and then treat the result as typed from that point on. TypeScript is honest about this boundary: types describe what you claim to be true, and the compiler checks the consequences of those claims. It cannot check the claims themselves against the outside world. Knowing where the boundary lies is part of using the language well.
+
+## The tooling dividend
+
+TypeScript's most underrated benefit is not the error messages — it is the editor experience. Because the compiler knows the exact type of everything, your editor can offer autocompletion that is genuinely accurate, not guessed from text matching. Type a dot after a value and you see exactly the properties that exist, with their types and documentation. Rename a variable and every usage is updated. Jump to a definition and you land on the real one. Hover over an expression and you see its type. These features exist in JavaScript editors too, but they are built on inference and heuristics, so they are often wrong in exactly the large, complicated codebases where you need them most. In TypeScript they are built on facts, so they are right.
+
+That tooling dividend is why TypeScript adoption tends to be one-way. Teams that adopt it rarely go back, not because they love writing types, but because the daily experience of working in a typed codebase — fewer surprises, faster navigation, safer changes — compounds over time. The compiler becomes a colleague that reviews every line you write, instantly, before you even save the file.
+
+## Migrating: the gradual path
+
+One of TypeScript's smartest design decisions is that migration can be gradual. The compiler accepts plain JavaScript files alongside TypeScript files, and a project can be converted one file at a time. The usual path is to rename files from `.js` to `.ts` in small batches, fix the errors the compiler finds — each one is a genuine bug or a missing promise — and tighten the configuration as the team gains confidence. The `any` type is the escape hatch that makes this possible: annotating something as `any` tells the compiler to stop checking it, which is useful during migration but should be treated as a temporary measure, because every `any` is a hole in the safety net. A codebase full of `any` is JavaScript with extra steps. The goal of migration is not to reach zero errors as fast as possible; it is to steadily shrink the untyped surface until the compiler's guarantees cover the code that matters.
+
+Common mistakes are worth naming. The first is reaching for `any` whenever a type feels hard to express — usually the right move is a narrower type, or a union like `string | number`, or a quick interface. The second is over-typing: annotating every local variable when inference would have done the same job, which adds noise without safety. The third is treating types as a runtime feature — writing code that expects the compiler to validate data at runtime, which it cannot do. And the fourth is the opposite error: assuming that because the types check, the code is correct. Types catch a large and valuable class of mistakes, but they cannot catch logic errors, wrong algorithms, or bad requirements. TypeScript makes your program's promises explicit; it cannot tell you whether the promises are the right ones.
+
+## Frequently asked questions
+
+**Does TypeScript make my code slower?**
+No. Types are erased during compilation, so the JavaScript that runs is essentially the same code you would have written by hand. There is no runtime type checking and no performance cost.
+
+**Is TypeScript a separate language I have to learn from scratch?**
+No — TypeScript is a superset of JavaScript. Every valid JavaScript program is a valid TypeScript program. You learn the type system on top of the JavaScript you already know, and you can adopt it gradually.
+
+**Do I need TypeScript for a small project?**
+Not necessarily. For a small script or a prototype, plain JavaScript is often faster to write. TypeScript's value grows with the size of the codebase, the number of people working on it, and how long it needs to be maintained. A good rule of thumb: if the code will still exist in a year, types will pay for themselves.
+
+**What is the difference between `interface` and `type`?**
+Both describe shapes, and for most purposes they are interchangeable. Interfaces can be extended and merged — you can declare the same interface twice and TypeScript combines them — while type aliases can describe unions, primitives, and other things interfaces cannot. Most teams use interfaces for object shapes and type aliases for everything else.
+
+**Can I use TypeScript with React, Node.js, and other frameworks?**
+Yes. TypeScript works with all of them. React has first-class TypeScript support, Node.js has shipped experimental type stripping, and frameworks like Angular, NestJS, and Next.js are built around TypeScript. The ecosystem is the reason the language keeps growing: the types are where the developers are.
+
+**What happens if a library has no types?**
+You can write a small declaration file yourself, use the community `@types` package if one exists, or — as a last resort — declare the module as `any`. The ecosystem is now large enough that untyped popular libraries are rare.
+
+## The bottom line
+
+TypeScript is JavaScript that keeps its promises. It takes the language you already know, adds a way to describe the shape of your data, and gives you a compiler that checks those descriptions before your users do. The cost is a modest amount of annotation and a new step in your build; the return is fewer runtime crashes, an editor that actually understands your code, and the freedom to refactor a large codebase without fear. It does not make JavaScript a different language — it makes the JavaScript you already write safer to grow. And in a world where applications only get bigger, that safety net is not a luxury. It is the difference between finding a bug on a Friday afternoon and finding it in a customer's browser on a Monday morning.

@@ -1,0 +1,111 @@
+import { Callout } from '@/components/Callout';
+
+There is a moment every machine learning team knows well. A data scientist has a model that works beautifully in a notebook: the accuracy is high, the demo is impressive, the charts are convincing. Then someone asks the question that changes everything: "Great — can we put it in the product?" And the room goes quiet, because the gap between a model that works in a notebook and a model that serves millions of real requests is where most machine learning projects live or die. Deploying a model is not a single step. It is a discipline — part software engineering, part operations, part statistics — and it has a name: MLOps. This is the story of how a model travels from a notebook to production, and what has to be true for it to survive the trip.
+
+The notebook is a wonderful place to explore. You can load data, try an idea, look at the result, and change your mind in seconds. But a notebook is also a dangerous place to build a product, because it hides almost everything that matters in production. In a notebook, the data is already sitting on your disk. In production, data arrives over a network, in formats you did not choose, at volumes you did not predict, sometimes malformed. In a notebook, you run the model once and look at the answer. In production, the model must answer thousands of times a second, never crash, never leak memory, and keep working when the machine it runs on disappears. In a notebook, you are the only user. In production, the users are strangers, and they will send your model inputs you never imagined. Deployment is the work of closing all those gaps, one by one.
+
+<Callout title="Training and serving are different jobs" tone="green">
+Training a model is an experiment: you iterate, you try things, you optimize for accuracy. Serving a model is a product: you optimize for reliability, latency, cost, and correctness under real conditions. The skills overlap, but the priorities are different, and the teams that treat serving as an afterthought are the ones whose demos never become products.
+</Callout>
+
+## What a model actually is, once it leaves the notebook
+
+The first step of deployment is understanding what you are actually shipping. A trained model is not just a file of numbers. It is a bundle of things that must travel together: the model weights, the code that transforms raw inputs into the features the model expects, the exact versions of the libraries that produced those features, and the configuration that says how the model should behave. Change any one of them and the model can silently produce different answers. A team that ships only the weights file is shipping a puzzle with missing pieces.
+
+This is why packaging matters so much. The most common packaging format is a container — usually Docker — because a container captures the entire environment: the operating system libraries, the Python version, the framework version, the model file, and the serving code, all frozen into a single image that runs the same way on a laptop, a test server, and a production cluster. The container becomes the unit of deployment: you test the image, you ship the image, you roll back to the previous image when something goes wrong. Without containers, the classic failure is "it worked on my machine" — a model that behaves differently in production because the production machine has a different library version. Containers make that class of failure nearly impossible, which is why they are the default packaging for serious deployments.
+
+The model itself needs a home too. Model registries — tools like MLflow, or the artifact stores built into cloud platforms — keep a versioned record of every model a team has trained: which data it was trained on, which code produced it, which metrics it achieved, and who approved it for production. When a model misbehaves in production, the first question is always "which model is actually running?" and a registry is what makes that question answerable. Versioning is not bureaucracy; it is the difference between debugging and guessing.
+
+## How models serve predictions
+
+Once packaged, a model needs a way to receive inputs and return predictions. There are several patterns, and choosing between them is one of the first architectural decisions.
+
+The most common pattern is online serving: the model runs behind an API endpoint, and every request gets a prediction in real time. A user uploads a photo, the API sends it to the model, the model returns a label, and the response goes back within a few hundred milliseconds. Online serving is what powers recommendation widgets, fraud checks, chatbots, and image recognition in apps. It demands low latency, so the model is usually loaded into memory once and kept warm, and the serving code is optimized for the predictable path: receive, preprocess, predict, return.
+
+Batch serving is the opposite approach: instead of answering one request at a time, the model processes a large pile of inputs on a schedule — every night, every hour — and writes the predictions to a database. This is how email spam scoring, nightly credit risk updates, and bulk content moderation usually work. Batch serving is cheaper and simpler, because you can use powerful machines for a short time and then shut them down, and latency does not matter when nobody is waiting. The trade-off is freshness: a batch prediction can be hours old, which is fine for a nightly report and useless for a fraud check that must decide in a second.
+
+A third pattern is edge deployment: running the model on the device itself — a phone, a camera, a car. Edge deployment gives instant responses and works without an internet connection, but it demands small, efficient models and careful optimization, because a phone has a fraction of a server's power. Techniques like quantization — shrinking the model's numbers from 32-bit to 8-bit — and distillation — training a small model to imitate a large one — exist largely to make edge deployment possible. The choice between online, batch, and edge is not a matter of taste; it follows from what the product needs: how fast, how fresh, and where the data lives.
+
+```python
+# A minimal serving endpoint: the shape of almost every deployment
+from fastapi import FastAPI
+
+app = FastAPI()
+model = load_model("models/churn-v3.pkl")  # loaded once, kept in memory
+
+@app.post("/predict")
+def predict(payload: dict):
+    features = preprocess(payload)   # the same code used in training
+    score = model.predict(features)  # the model itself
+    return {"churn_score": float(score)}
+```
+
+That short snippet hides the hard parts. The `preprocess` function must be identical to the one used during training — if training scaled a feature and serving does not, the predictions are wrong even though the model is right. This training-serving skew is one of the most common deployment bugs in the world, and the standard defense is to keep preprocessing code in one place, shared by training and serving, so the two can never drift apart.
+
+## The deployment pipeline: from approval to production
+
+A model does not go from a notebook to production in one jump. It travels through a pipeline, and each stage exists to catch a different kind of failure.
+
+It starts with validation: before a model can be deployed, it must pass checks that go beyond accuracy on a test set. Does it behave reasonably on edge cases — empty inputs, extreme values, inputs from a different population than the training data? Does it meet fairness requirements, performing acceptably across different groups of users? Does it respect the product's constraints on latency and cost? These checks are written down as tests, and they run automatically every time a new model is proposed. A model that fails a test does not deploy, no matter how good its headline accuracy is.
+
+Then comes the staging environment: a copy of production where the new model serves real-shaped traffic without affecting real users. The team can send it requests, measure its latency, watch its memory usage, and compare its predictions against the current production model on the same inputs. This comparison — called shadow mode when the new model runs silently alongside the old one — is one of the most powerful tools in deployment, because it tests the model against reality without risking any user.
+
+Finally, the rollout itself is usually gradual. A canary deployment sends a small fraction of traffic — one percent, then five, then twenty — to the new model, watching the metrics at each step. If something is wrong, the rollout stops and traffic returns to the old model in seconds. The alternative, sending all traffic to the new model at once, is how outages happen. Gradual rollouts feel slow, but they are the reason large systems can change constantly without breaking: the blast radius of any single mistake is small by design.
+
+| Deployment pattern | Latency | Best for | Main risk |
+| --- | --- | --- | --- |
+| Online serving (API) | Milliseconds | Real-time products: fraud, recommendations, chat | Latency spikes, overload |
+| Batch serving | Hours | Nightly scoring, bulk jobs | Stale predictions |
+| Edge (on-device) | Instant | Phones, cameras, offline use | Limited compute, model size |
+| Shadow mode | None (silent) | Testing a new model safely | Extra cost, complexity |
+| Canary rollout | Milliseconds | Safe production releases | Slow rollout, partial bugs |
+
+## Monitoring: models rot in ways software does not
+
+Here is the fact that surprises newcomers most: a deployed model can get worse without any code changing. Software does not do that — a function that worked yesterday works today unless someone edits it. A model is different, because its correctness depends on the world staying similar to the world it was trained on, and the world does not stay still. This is called drift, and monitoring for it is the heart of keeping a model healthy in production.
+
+Data drift happens when the inputs change. A fraud model trained on last year's transactions meets this year's spending patterns. A recommendation model meets a new product category. The inputs are still valid — nothing crashes — but they are different in ways that quietly degrade the model's predictions. Concept drift is subtler: the relationship between inputs and outputs changes. During a holiday season, the same browsing behavior might signal a different purchase intent. During a recession, the same financial profile might mean a different credit risk. The model is answering the question it was trained to answer, but the question itself has changed.
+
+Good monitoring watches for both. It tracks the distribution of incoming features and alerts when they shift. It tracks prediction distributions — if a model that used to say yes ten percent of the time suddenly says yes forty percent of the time, something has changed. And wherever ground truth is available — whether a user clicked, whether a transaction was actually fraud — it tracks real accuracy over time, so the team can see the model's quality decaying and know when to retrain. The goal is never to prevent drift; drift is inevitable. The goal is to notice it quickly, before users do.
+
+Monitoring also covers the things software engineers already know: latency, error rates, memory usage, cost per prediction. A model that answers correctly but takes ten seconds is broken for a real-time product. A model that leaks memory will crash at the worst possible moment. The difference is that in machine learning, the operational metrics and the statistical metrics live in the same dashboard, because either one can make the deployment fail.
+
+## Retraining and the model lifecycle
+
+When monitoring says a model is degrading, the answer is usually retraining: feeding the model fresh data and producing a new version. But retraining is not a button you press blindly. The team needs fresh labeled data, and labeling takes time — sometimes weeks — which means the model's performance can decay long before a retrained replacement is ready. This is why retraining pipelines are built in advance, not improvised in a crisis: the data collection, the labeling process, the training job, the validation tests, and the deployment pipeline should all be automated, so that producing a new model version is routine rather than heroic.
+
+The lifecycle looks like this: monitor, detect decay, retrain on fresh data, validate the new model against the old one, deploy gradually, and keep monitoring. That loop is the real product of MLOps. The model is never finished; it is a living component that needs regular care, like a garden rather than a statue. Teams that build the loop well can ship new model versions weekly or even daily. Teams that do not build it end up with a model that slowly goes stale while nobody notices, until a user complains or a metric collapses.
+
+There is also a hard question that retraining cannot answer: whether the model should exist at all in its current form. Sometimes the world changes so much that the original problem is different, or a simpler approach — a rule, a lookup, a smaller model — would do the job better. Part of deployment discipline is knowing when to retire a model, not just when to retrain it. A model that is no longer serving its purpose is technical debt with a statistics degree.
+
+## Security, cost, and the realities of scale
+
+A deployed model is a new surface for attackers. An API that returns predictions can be probed: send carefully crafted inputs, watch the outputs, and learn things about the model — or about the data it was trained on. Model extraction attacks try to steal the model itself by querying it many times. Data poisoning attacks try to corrupt future training by feeding bad data into the collection pipeline. The defenses are familiar from ordinary software security — authentication, rate limiting, input validation, logging — plus a few that are specific to machine learning, like limiting the detail of the outputs you return and watching for unusual query patterns.
+
+Cost is the other reality that surprises teams. A model that is cheap to train can be expensive to serve, because training happens once and serving happens millions of times. A large model behind a popular API can generate a serious cloud bill, and the bill scales with success — the more users you have, the more you pay. This is why serving optimizations matter: smaller models, batching requests together, caching repeated predictions, autoscaling the number of servers to match demand, and choosing the right hardware. A team that ignores cost will eventually face a meeting where someone asks whether the model is worth what it costs to run, and that is a meeting you want to walk into with numbers, not guesses.
+
+Scale brings its own engineering problems. A model that serves a hundred requests a second needs load balancing, health checks, and graceful degradation — what happens when the model service is down? The answer should never be "the whole product is down." The product should fall back to a simpler behavior: a default recommendation, a cached answer, a message that the feature is temporarily unavailable. Designing for failure is part of deployment, because failure is not a question of if but when.
+
+## Frequently asked questions
+
+**What is the difference between MLOps and DevOps?**
+DevOps is the practice of building, testing, and deploying software reliably. MLOps applies those ideas to machine learning, adding the pieces that software does not have: data versioning, model registries, experiment tracking, drift monitoring, and retraining pipelines. If DevOps is about shipping code safely, MLOps is about shipping models safely — and models bring extra problems, like data that changes and quality that decays silently.
+
+**Do I need Kubernetes to deploy a model?**
+No. Kubernetes is a popular choice for large deployments because it handles scaling, rolling updates, and self-healing, but many models deploy perfectly well on simpler platforms: a single server, a cloud function, or a managed service like a cloud provider's model endpoint. Start simple; add orchestration when the scale demands it.
+
+**How do I know if my model has drifted?**
+Watch the distributions. Compare the features arriving in production with the features the model was trained on, and alert when they diverge. Track the model's prediction distribution, and track real accuracy wherever ground truth becomes available. If you cannot see drift, you cannot respond to it — so monitoring is the first investment, not an afterthought.
+
+**What is training-serving skew?**
+It is the mismatch between the data pipeline used during training and the one used during serving. The classic example is a feature that is scaled during training but not during serving, or a category that is encoded differently. The fix is to share one preprocessing codebase between training and serving, so the two can never disagree.
+
+**Should every model be deployed as a real-time API?**
+No. Batch serving is cheaper and simpler for anything that does not need an instant answer, and edge deployment is better when latency or privacy demands on-device inference. The right pattern follows from the product's needs, not from fashion.
+
+**How often should a model be retrained?**
+As often as the data changes. Some models need weekly retraining, some need it daily, some are stable for months. Monitoring tells you: when the metrics decay past a threshold you set in advance, it is time to retrain. Retraining on a fixed schedule without monitoring is guesswork in either direction.
+
+## The bottom line
+
+Deploying a machine learning model is the work of turning an experiment into a product. It means packaging the model with everything it needs, serving it through an interface that fits the product, rolling it out gradually, watching it for drift and decay, and retraining it before the world changes out from under it. None of this is as glamorous as training a model that beats a benchmark, but it is the work that decides whether a model ever matters to a real user. The notebook is where models are born. Production is where they prove themselves — and the teams that take deployment seriously are the ones whose models survive long enough to do so.

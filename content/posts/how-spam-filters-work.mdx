@@ -1,0 +1,170 @@
+import { Callout } from '@/components/Callout';
+
+Every morning, your inbox performs a small miracle. Among the newsletters you actually signed up for, the receipts, the messages from friends and colleagues, there is a whole second river of mail you never see: fake invoices, lottery winnings you never entered, urgent warnings from banks you do not use, and links that lead nowhere good. That river is enormous, and almost none of it reaches you — because between the sender and your inbox stands a spam filter, a piece of software that reads every message and decides, in a fraction of a second, whether it deserves your attention.
+
+Spam filters are one of the oldest and most successful applications of machine learning in everyday life, and also one of the most invisible. When they work, you notice nothing at all. When they fail, you notice immediately — either a scam lands in your inbox, or a job offer quietly rots in the spam folder. This guide explains how they work, from the first check a mail server performs to the statistical models that learn what junk looks like, and what you can do to help them.
+
+<Callout title="The short version" tone="green">
+A spam filter is a layered system that inspects every incoming email before it reaches your inbox. It checks whether the sender is who they claim to be (SPF, DKIM, DMARC), whether the sending server has a good reputation, and whether the message's content looks like known spam — using rule lists, Bayesian word statistics, and machine-learning models trained on millions of labelled messages. Each layer adds evidence, and the combined score decides whether the message is delivered, quarantined, or rejected.
+</Callout>
+
+## Why spam exists at all
+
+To understand the filter, you first have to understand the economics of the attacker. Sending an email costs essentially nothing. A spammer can send millions of messages for the price of a single server and a list of addresses, so even a tiny success rate pays. If one person in a hundred thousand clicks a link and hands over a credit card number, the campaign is profitable. That is why spam is a volume business, and why the defence has to be automated: no human could read millions of messages a day and sort them by hand.
+
+The word "spam" itself comes from a 1970 sketch by the comedy group Monty Python, in which a cafe menu consists almost entirely of the canned meat Spam, and the word is repeated until it drowns out everything else. Early internet users borrowed the term for unwanted messages that drowned out real conversation, and the name stuck.
+
+The first spam filters were simple: blocklists of known bad senders, and keyword lists. If a message contained certain words, it was junk. Spammers adapted within weeks — misspelling words, hiding text in images, rotating sender addresses — and the arms race has been running ever since. Every layer of the modern filter exists because a simpler version was defeated.
+
+## The journey of an email
+
+Before a filter can judge a message, it has to receive it. Email travels using a protocol called SMTP, the Simple Mail Transfer Protocol, which dates back to the early 1980s. When someone sends you a message, their mail server connects to your provider's mail server and the two servers have a short conversation:
+
+```text
+S: 220 mail.example.com ESMTP ready
+C:  HELO sender.example.net
+S:  250 Hello sender.example.net
+C:  MAIL FROM:<newsletter@sender.example.net>
+S:  250 OK
+C:  RCPT TO:<you@yourprovider.com>
+S:  250 OK
+C:  DATA
+S:  354 Start mail input
+C:  Subject: Your monthly statement
+C:  ...message body...
+C:  .
+S:  250 OK: message accepted
+```
+
+At every step of this conversation, the receiving server can say no. It can refuse the connection, refuse the sender, or refuse the recipient. And after the message arrives, the filter can still hold it, scan it, and decide what to do with it. The key point is that filtering is not one check — it is a pipeline, and a message passes through several gates before it reaches your inbox.
+
+Each gate looks at a different part of the message. Some gates look at the envelope — who sent it, from which server, using which address. Others look at the headers — the routing information stamped onto the message as it travels. And others look at the body — the words, links, and attachments. A message that fails badly at any gate can be rejected outright; a message that looks slightly suspicious at several gates accumulates a score until it crosses a threshold.
+
+## Gate one: authentication — SPF, DKIM, and DMARC
+
+The oldest trick in spam is forgery. A message can claim to come from your bank, your boss, or your own address, because the original email protocols never verified the sender. Anyone could write any name in the "From" field. Three technologies, built on top of the Domain Name System (DNS), now let a receiving server check whether the sender is telling the truth.
+
+| Technology | What it checks | How it works |
+|---|---|---|
+| SPF (Sender Policy Framework) | Is this server allowed to send mail for this domain? | The domain publishes a DNS record listing its authorised mail servers. The receiver compares the sending server's address against the list. |
+| DKIM (DomainKeys Identified Mail) | Has the message been altered since it was sent? | The sender signs the message with a private cryptographic key. The receiver checks the signature against a public key published in DNS. |
+| DMARC (Domain-based Message Authentication) | What should happen when SPF or DKIM fails? | The domain publishes a policy: reject the message, quarantine it, or let it through but report the failure. |
+
+Think of it like a letter arriving at your door. SPF checks whether the courier works for the company printed on the envelope. DKIM checks whether the wax seal on the envelope is unbroken. DMARC is the instruction the company left with the doorman: "If the courier is not ours or the seal is broken, do not let the letter in."
+
+Authentication alone does not prove a message is wanted — a spammer can register a domain, set up SPF and DKIM correctly, and send authenticated spam. But it makes forgery much harder, and it gives the filter a solid foundation: when a message claims to be from a well-known bank and fails authentication, the filter can be confident it is a fake. Major providers now reject or quarantine unauthenticated mail from domains that publish strict DMARC policies, which is why so much modern phishing relies on lookalike domains instead of outright forgery.
+
+## Gate two: reputation
+
+Even before reading a single word, the filter asks: do we know this sender? Every mail server on the internet has a reputation, built up over time from the behaviour of the mail it sends. Servers that send mail people open, reply to, and mark as "not spam" build a good reputation. Servers that send mail people report as spam, or that suddenly start sending huge volumes from a new address, earn a bad one.
+
+Reputation data comes from several sources:
+
+- **IP blocklists.** Organisations maintain lists of addresses known to send spam. If a sending server appears on one, its mail is rejected or heavily penalised. The best-known lists are maintained by volunteers and security companies, and they update constantly.
+- **Domain reputation.** Similar to IP reputation, but tracked per domain. A brand-new domain sending thousands of messages in its first hour is suspicious, because legitimate senders usually warm up slowly.
+- **Behavioural history.** Your provider remembers which senders you personally interact with. Mail from someone you have emailed before, or whose messages you open, gets a trust bonus. Mail from a stranger you have never heard of starts with a trust deficit.
+- **Volume and velocity.** A server that normally sends a hundred messages a day and suddenly sends a hundred thousand is behaving like a compromised machine or a spam operation. Filters notice the spike.
+
+Reputation is why legitimate senders care so much about their email practices. A company that buys a mailing list and blasts out unsolicited mail will see its reputation fall, and its messages will start landing in spam folders — even the ones people actually wanted. Reputation is also why moving to a new mail server is painful for legitimate senders: they start with no reputation at all, and have to earn trust gradually.
+
+## Gate three: content analysis
+
+If a message passes the envelope checks, the filter opens it up and reads it. Content analysis looks for the fingerprints of spam: the words, phrases, links, and structures that appear far more often in junk than in real mail.
+
+The earliest content filters used hand-written rules. A rule might say: "If the subject is in all capitals and contains the word FREE, add three points." Hundreds of such rules, each worth a few points, added up to a score. A message that crossed a threshold was spam. This approach, used by the open-source filter SpamAssassin and many commercial systems, is still part of modern filters — but it is only the beginning.
+
+Modern content analysis looks at far more than keywords:
+
+- **Links and URLs.** Spam usually wants you to click something. The filter checks every link: does it point to a newly registered domain? Does the visible text say one address while the real destination is another? Is the link hidden behind a URL shortener? Does the domain appear on a blocklist?
+- **Attachments.** Certain file types are classic malware carriers. The filter scans attachments, checks them against databases of known malicious files, and may block executable files outright.
+- **Images.** Spammers once hid their text inside images so keyword filters could not read it. Modern filters use optical character recognition (OCR) to read the text inside images, and check whether an image is mostly text — a strong spam signal.
+- **HTML structure.** Real newsletters and real spam both use HTML, but they use it differently. Spam often hides invisible text (white text on a white background, or text sized to zero) to fool keyword filters, or uses excessive formatting to grab attention. The filter can see all of it.
+- **Language patterns.** Spam is often written in a hurry, translated badly, or generated by software. Odd grammar, mismatched tenses, and generic greetings ("Dear valued customer") are all weak signals that add up.
+
+No single signal is decisive. A legitimate marketing email might contain the word "free" and a link to a new domain. A spam message might be perfectly grammatical. The filter's job is to weigh dozens or hundreds of small signals together — which is exactly what statistical methods are good at.
+
+## Bayesian filtering: learning from examples
+
+The most famous spam-fighting idea is Bayesian filtering, named after the 18th-century mathematician Thomas Bayes. The insight is simple: instead of a human writing rules about which words mean spam, let the filter learn from examples. Show it a large collection of spam and a large collection of legitimate mail, and it will work out for itself which words are suspicious.
+
+Here is the intuition. Suppose the word "lottery" appears in 900 out of 1,000 spam messages, but only in 5 out of 1,000 legitimate messages. If a new message contains "lottery", the odds are overwhelmingly that it is spam. The word "meeting", on the other hand, might appear in 400 legitimate messages and 10 spam messages — so it points the other way. The filter does this calculation for every word in the message and combines the results into a single probability.
+
+A simplified version of the calculation looks like this:
+
+```python
+# Illustrative example — not real filter code
+def spam_probability(word, spam_count, ham_count):
+    # How often the word appears in spam vs legitimate mail
+    p_word_given_spam = spam_count / total_spam_messages
+    p_word_given_ham = ham_count / total_ham_messages
+    # Bayes' rule: combine the two rates into one probability
+    return p_word_given_spam / (p_word_given_spam + p_word_given_ham)
+
+# "lottery" appears in 900 of 1000 spam, 5 of 1000 legitimate
+spam_probability("lottery", 900, 5)   # about 0.99 — almost certainly spam
+# "meeting" appears in 10 of 1000 spam, 400 of 1000 legitimate
+spam_probability("meeting", 10, 400)  # about 0.02 — almost certainly fine
+```
+
+Real filters are more sophisticated — they use pairs of words, handle words they have never seen before, and correct for the fact that some words are rare — but the principle is the same. And crucially, the filter keeps learning. When you mark a message as spam, or rescue one from the spam folder, you are training the filter. Your corrections feed back into the model, so it gets better at matching your particular inbox.
+
+Bayesian filtering was a breakthrough because it adapted. When spammers started writing "fr33" instead of "free", the filter simply learned that "fr33" was also a spam word. When they moved their pitch into images, the filter learned from the image text. The filter did not need a human to write a new rule for every trick — it learned from the mail itself.
+
+## Machine learning: the modern filter
+
+Today's spam filters go far beyond counting words. They use machine-learning models trained on enormous datasets — billions of messages, labelled by users and by automated systems — and they consider features a human would never think to list.
+
+A modern filter might consider, among hundreds of other signals:
+
+- How long the sender's domain has existed, and how it was registered.
+- Whether the message's structure resembles known spam templates, even if the words are different.
+- Whether the sender's server behaves like a normal mail server or like a botnet node.
+- Whether the same message, or a near-identical one, is being sent to thousands of recipients at once.
+- Whether the links in the message were created minutes ago.
+- How the message's language compares to the language of the recipient's normal mail.
+
+These models are usually ensembles — several different models voting together — and they are retrained continuously as new spam appears. When a new phishing campaign starts, the first few messages may slip through, but as users report them, the model updates within hours or even minutes, and the rest of the campaign is blocked.
+
+Some providers also use collaborative filtering: if a message is reported as spam by many users in a short time, it can be blocked for everyone else before they even see it. This is why a spam wave often seems to vanish suddenly — the first victims train the filter for everyone.
+
+## What happens to flagged mail
+
+A filter rarely has just two options. Most systems sort flagged mail into tiers:
+
+- **Rejected outright.** The message is refused during the SMTP conversation, and the sender gets a bounce. This is reserved for the worst offenders — known spam servers, failed authentication on a strict DMARC domain, or messages containing known malware.
+- **Quarantined.** The message is held in a separate area where an administrator or the user can review it. Corporate filters often work this way, so that a false positive can be rescued.
+- **Spam folder.** The message is delivered, but to the spam folder instead of the inbox. This is the most common outcome for consumer email, because it is reversible — you can rescue a message, and the filter learns from the rescue.
+- **Delivered with a warning.** Some systems deliver a suspicious message but add a banner: "This message looks like spam" or "Be careful with links in this message." The user gets the mail but is warned.
+
+The choice depends on confidence. A message the filter is 99 percent sure is spam can be rejected. A message it is 60 percent sure about goes to the spam folder, where a human can overrule it. This trade-off — between blocking spam and losing real mail — is the central tension of spam filtering, and every provider tunes it differently.
+
+## False positives: when good mail goes missing
+
+The worst failure of a spam filter is not the spam that gets through. It is the real mail that gets blocked. A missed invoice, a job offer, a password reset, a message from a new client — these can have real consequences, and they are the reason filters are deliberately cautious.
+
+False positives happen for understandable reasons. A new business sending its first newsletter looks a lot like a spammer: new domain, sudden volume, marketing language, lots of links. A password-reset email from a service you just signed up for arrives from a server you have never interacted with, with a link to a login page — exactly the shape of a phishing message. And a friend's email might trigger the filter because they forwarded a message that itself contained spammy content.
+
+Providers fight false positives in several ways. They whitelist senders you have in your contacts. They give extra weight to messages you have replied to before. They let senders authenticate properly and build reputation gradually. And they give you the spam folder itself as a safety net, with a search box, so a missing message can usually be found.
+
+You can help too. Adding important senders to your contacts, marking wanted mail as "not spam" when it lands in the wrong folder, and unsubscribing from lists you no longer read all train the filter to match your inbox. The filter is, in the end, a personalised system — it learns what you consider spam, not just what the world considers spam.
+
+## Frequently asked questions
+
+**Why do I still get spam if filters are so good?**
+Because the filter has to balance two risks. Blocking a real message is worse than letting a spam message through, so filters are tuned to be cautious. Spammers also constantly invent new tricks — new domains, new templates, new ways to hide their intent — and there is always a gap between a new trick appearing and the filter learning to catch it.
+
+**Does marking a message as spam actually help?**
+Yes, and more than most people realise. Your report feeds the filter's training data, and if many users report the same campaign, it can be blocked for everyone. It also trains your personal filter, so similar messages are more likely to be caught in future.
+
+**Why does spam sometimes come from my own address?**
+Spammers forge the "From" field, and sometimes they forge it to match the recipient's own address, because people are less likely to suspect mail from themselves. Authentication (SPF, DKIM, DMARC) is the defence: if your provider enforces it, forged mail from your own domain is rejected.
+
+**Can a spam filter read my email?**
+The filter has to scan your mail to sort it — that is its job. Reputable providers do this automatically, with machines, and do not use the content of your mail for advertising. If you are concerned, look for providers that publish clear privacy policies and offer end-to-end encryption for sensitive mail.
+
+**What is greylisting?**
+Greylisting is a simple trick: when a server receives mail from an unknown sender, it temporarily rejects it with a "try again later" error. Legitimate mail servers retry after a few minutes, and the message is then accepted. Many spam operations do not bother retrying — they move on to the next victim — so greylisting quietly discards a large share of spam at almost no cost.
+
+## The bottom line
+
+A spam filter is not a single clever trick. It is a pipeline of defences — authentication, reputation, content analysis, Bayesian statistics, and machine learning — each catching what the previous one missed, and each learning from the mail it sees. The spammer's advantage is volume and speed; the filter's advantage is memory and scale. Every message you report, every message you rescue, makes the system slightly smarter, and the filter that guards your inbox today is the product of billions of those small corrections. The junk you never see is the proof it works.

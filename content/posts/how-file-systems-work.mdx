@@ -1,0 +1,183 @@
+import { Callout } from '@/components/Callout';
+
+You save a photo, unplug the drive, plug it into a different computer, and the photo is still there — in the same folder, with the same name, exactly where you left it. That feels ordinary, but it rests on an elaborate agreement between your operating system and a slab of storage. The agreement is called a file system, and it answers questions that are far harder than they look: where does each file live on the disk, how do you find it again, how do you know which parts of the disk are free, and what happens when the power dies halfway through saving?
+
+## What a file system actually does
+
+A storage device, whether it is a spinning hard drive or a solid-state drive, understands only one thing: numbered blocks. A typical drive is divided into blocks of 512 bytes or 4,096 bytes, each with a number. The drive can read or write a block by its number, and that is the whole of its vocabulary. It has no idea what a file is, what a folder is, or what a name means.
+
+A file system is the layer that translates between human ideas — files, folders, names, permissions — and that numbered grid of blocks. It keeps a map of the disk, and that map has to solve several jobs at once:
+
+1. **Naming.** It lets you refer to data by a path like `/photos/vacation/beach.jpg` instead of a block number.
+2. **Allocation.** It decides which blocks hold which files, and remembers which blocks are free.
+3. **Metadata.** It stores facts about each file: its size, its owner, when it was created and modified, and who is allowed to read it.
+4. **Organization.** It groups files into directories, which are themselves a kind of file — a list of names pointing at other files.
+5. **Safety.** It tries to keep the map consistent even when something goes wrong mid-write, so a crash does not destroy the whole disk.
+
+Every file system does these jobs, but they do them with different structures, and those structures explain nearly every difference you will ever notice between FAT32, NTFS, and ext4.
+
+## The disk underneath: sectors, blocks, and clusters
+
+A hard drive stores data on spinning magnetic platters divided into tracks and sectors; a solid-state drive stores it in flash memory cells organized into pages and erase blocks. The file system hides these details behind a uniform unit: the block.
+
+The smallest unit a file system hands out is usually called a **cluster** (or allocation unit): one or more blocks grouped together, commonly 4 KB on a modern drive. When you save a 1 KB text file, it still occupies a whole 4 KB cluster, and the remaining 3 KB are wasted. That waste has a name, **slack space**, and it is the price of simple bookkeeping: tracking millions of tiny units would cost more than the space it saves. A large cluster wastes more space on small files but makes the allocation map smaller and faster, so file systems pick a compromise — and formatting tools sometimes let you choose.
+
+<Callout title="Why deleting a file is so fast" tone="green">
+When you delete a file, the operating system almost never erases the data. Erasing every block would take time and wear out the drive. Instead, the file system simply marks the file's blocks as free in its map and removes the name from the directory. The old data sits there, invisible but intact, until new files overwrite it. That is why deleted files can sometimes be recovered — and why "delete" is not the same as "gone forever."
+</Callout>
+
+## The three structures every file system needs
+
+Strip away the differences, and every file system keeps three kinds of information:
+
+- **A directory structure** that maps names to files. A directory is a table: each row holds a name and a pointer to the file's metadata.
+- **A metadata record** for each file. This holds the size, timestamps, permissions, and the list of blocks where the file's data lives.
+- **An allocation map** that records which blocks are used and which are free, so new files can be placed without overwriting old ones.
+
+FAT32, NTFS, and ext4 differ mainly in how they implement these three things — and those implementation choices ripple into everything from maximum file size to crash recovery.
+
+## FAT32: the simple table
+
+FAT32 is the oldest of the three, and the simplest to understand. Its name comes from its central structure, the **File Allocation Table**. The disk holds one or more copies of a big table, and each entry in the table corresponds to one cluster on the disk. The entry says one of three things: the cluster is free, the cluster is the last one in a file, or the cluster is followed by another cluster, whose number is written in the entry. A file is a chain of clusters linked through the table, like a treasure hunt where each clue names the next location.
+
+Directories in FAT32 are simple too. A directory is a list of 32-byte entries, each holding a file name, its size, its timestamps, its attributes (read-only, hidden, system), and the number of its first cluster. To open a file, the system reads the directory entry, finds the first cluster, then follows the chain through the allocation table until it reaches the end marker.
+
+That simplicity is FAT32's greatest strength and its greatest weakness. Almost every device on earth can read it: cameras, game consoles, car stereos, televisions, and every operating system ever made. A USB stick formatted as FAT32 works everywhere, which is why it is still the default for removable drives. But simplicity has costs:
+
+- **A 4 GB file size limit.** FAT32 stores file sizes in a 32-bit field, so no single file can exceed 4 GiB minus one byte. A modern video file or a disk image can easily be larger, and FAT32 simply refuses to save it.
+- **No journaling.** If the power fails mid-write, the allocation table and the directory can disagree with each other. The result is lost clusters, cross-linked files, or a directory entry that points at nothing. The repair tool, `chkdsk` on Windows, can fix the damage, but it cannot recover data that was never written consistently.
+- **No real permissions.** FAT32 has only basic attributes like read-only and hidden. There is no owner, no access control list, and no encryption. Anyone who can plug in the drive can read everything on it.
+- **Fragmentation.** Because files are chains of clusters scattered wherever free space exists, files tend to split into pieces spread across the disk. On a spinning hard drive, that means the read head jumps around, and reading slows down.
+
+FAT32 arrived with Windows 95 OSR2 in 1996, as a 32-bit upgrade to the original FAT format from the early 1980s. Its limits were generous then; they are not generous now — but its universality keeps it alive on removable media.
+
+## NTFS: the database approach
+
+NTFS, the New Technology File System, shipped with Windows NT in 1993 and became the default for Windows installations from Windows XP onward. Where FAT32 is a simple table, NTFS treats the disk more like a database. Its heart is the **Master File Table**, or MFT: a table where every file and directory has a record, holding the file's metadata, its permissions, and — for small files — the file's data itself.
+
+That last detail surprises people. In NTFS, a file smaller than about 700 bytes is often stored directly inside its MFT record, so opening it requires no extra disk read at all. Larger files store a list of **extents** — runs of consecutive clusters — in their record. Because NTFS prefers to allocate files in long consecutive runs, it fragments far less than FAT32, and reading a large file is mostly a smooth sequential sweep.
+
+NTFS adds several features FAT32 lacks:
+
+- **Journaling.** Before NTFS changes anything important, it writes a note about the change in a log called the `$LogFile`. If the power fails, the system replays the log on the next boot, finishing interrupted operations or rolling them back, so the file system itself stays consistent. Your document may still lose its last few seconds of edits, but the disk structure survives.
+- **Permissions and ownership.** Every file carries an access control list naming which users and groups may read, write, or execute it. This is the foundation of Windows security: the reason one user cannot open another user's private folder is NTFS permissions.
+- **Large files and volumes.** NTFS uses 64-bit fields, so its theoretical limits — files up to 16 exabytes, volumes up to 256 terabytes in practice — are far beyond any drive you can buy.
+- **Compression, encryption, and links.** NTFS can compress files transparently, its Encrypting File System can encrypt a file so only its owner's account can open it, and a single file can have several names through hard links, or point at another file through symbolic links.
+
+The trade-off is complexity. NTFS is a large, intricate design, and writing to it safely requires understanding its journaling and its MFT. That is why, for many years, macOS could read NTFS drives but not write to them without third-party software, and why Linux support took years to mature. For a Windows system drive, though, NTFS is the obvious choice — it was designed for exactly that job.
+
+## ext4: the Linux workhorse
+
+ext4 is the fourth version of the extended file system, the native file system of Linux. It became the default in most Linux distributions in 2008 and powers the majority of the world's servers. It descends from ext2, which had no journaling, and ext3, which added one; ext4 kept the journal and added the features needed for very large files and volumes.
+
+The central structure of ext4 is the **inode**. Every file and directory has an inode, a fixed-size record holding the file's metadata: its size, owner, permissions, timestamps, and pointers to its data blocks. Directories are files whose contents are lists of names mapped to inode numbers. If that sounds familiar, it is the same idea as the MFT record in NTFS — the two systems arrived at similar designs independently, because the problem demands it.
+
+ext4's most important feature is **extents**. Older Linux file systems recorded every individual block of a file, which meant a large file needed a huge list of block numbers. ext4 instead records extents: a starting block and a length. A 1 GB file stored in one unbroken run needs a single extent entry instead of a quarter of a million block numbers. The metadata shrinks, the file system gets faster, and large files are first-class citizens. A single ext4 file can be up to 16 terabytes, and a volume can reach one exabyte.
+
+Other ext4 features worth knowing:
+
+- **Journaling, with a choice of modes.** Like NTFS, ext4 writes changes to a journal first. It offers three journal modes: journaling only metadata (the default, fastest), journaling metadata and ordering data writes carefully, or journaling everything (slowest, safest). Most installations use the middle option.
+- **Delayed allocation.** When a program writes data, ext4 does not immediately decide where on disk it goes. It waits, collects a batch of writes, and places them together in the best available space, which reduces fragmentation dramatically.
+- **Huge directories and online growth.** ext4 uses a hashed index for large directories, so a folder with a hundred thousand files is still quick to search, and a volume can be enlarged while it is mounted and in use.
+
+ext4 is less visible to desktop users than NTFS or FAT32, because most people never install Linux. But if you have ever visited a website, streamed a video, or used a cloud service, your data almost certainly passed through an ext4 volume somewhere along the way.
+
+## How the three compare
+
+| Feature | FAT32 | NTFS | ext4 |
+| --- | --- | --- | --- |
+| Introduced | 1996 | 1993 | 2008 |
+| Max file size | 4 GiB | 16 EiB (theoretical) | 16 TiB |
+| Max volume size | 2 TiB | 256 TiB (practical) | 1 EiB |
+| Journaling | No | Yes | Yes |
+| File permissions | Basic attributes only | Full access control lists | Unix owner/group/other + ACLs |
+| Encryption | No | Yes (EFS) | Yes (per-directory, newer kernels) |
+| Best at | Removable media, maximum compatibility | Windows system drives | Linux servers and desktops |
+| Weakness | 4 GB file limit, no journal, no permissions | Complex, limited write support outside Windows | Not native to Windows or macOS |
+
+The table makes the pattern clear. FAT32 wins on compatibility and loses on capability. NTFS and ext4 are both full-featured journaling file systems that differ mainly in which operating system family they belong to.
+
+## Journaling: the crash diary
+
+Journaling deserves a closer look, because it is the single feature that most separates a serious file system from a simple one. Imagine the operating system is renaming a file. That is not one action — it is several: create a new directory entry, remove the old one, update the file's timestamps. If the power fails between those steps, the disk is left half-finished. Was the file renamed or not? Without a journal, the answer is "nobody knows," and the repair tool has to guess.
+
+A journal solves this by writing intentions before actions. The file system first appends a record to the journal saying "I am about to do these steps," then does them, then marks the record complete. On the next boot after a crash, the system reads the journal and finishes or rolls back any incomplete record, so the disk always ends up either fully before or fully after the interrupted operation. There is no half-finished state.
+
+Journaling does not protect your data in the way backups do. If you were typing a document when the power failed, the last few seconds of typing are still gone — the journal protects the structure of the file system, not the contents of your unsaved work. What it guarantees is that the crash does not corrupt the map itself, turning a lost paragraph into a lost disk.
+
+## Fragmentation: when files fall apart
+
+A file is rarely stored in one neat piece. As files are created, deleted, and extended, free space breaks into scattered gaps, and new files fill whatever gaps are available. A file that started as one continuous run can end up in dozens of pieces spread across the disk. That is fragmentation, and it matters most on spinning hard drives, where the read head must physically move between pieces. Each jump costs milliseconds, and a badly fragmented file can take far longer to read than a contiguous one.
+
+NTFS and ext4 fight fragmentation by design. NTFS allocates in extents and tries to keep files contiguous; ext4's delayed allocation lets it place a file's data in one go once it knows how big the file will be. FAT32, with its simple first-free-cluster approach, fragments the most.
+
+Solid-state drives change the picture. An SSD has no moving parts, so reading scattered blocks costs no more than reading contiguous ones. Defragmenting an SSD does not speed it up, and the extra writes wear the drive out faster. Modern operating systems do not defragment SSDs; instead they send a TRIM command, telling the drive which blocks are free so it can manage its own housekeeping.
+
+## Formatting, checking, and recovering
+
+Every operating system ships tools for managing file systems. On Linux, `mkfs` creates one, `fsck` checks and repairs it, and `mount` attaches it to the directory tree:
+
+```bash
+# See how full every mounted file system is
+df -h
+
+# Create an ext4 file system on a partition (erases everything on it)
+sudo mkfs.ext4 /dev/sda1
+
+# Check a file system for errors without changing anything
+sudo fsck -n /dev/sda1
+
+# Mount a USB drive formatted as FAT32
+sudo mount -t vfat /dev/sdb1 /mnt/usb
+```
+
+On Windows, the equivalents are the format dialog in File Explorer, `chkdsk` for checking, and Disk Management for partitioning:
+
+```powershell
+# Check the C: drive and fix errors on the next reboot
+chkdsk C: /f
+
+# See the file system and free space of every drive
+Get-Volume | Format-Table DriveLetter, FileSystem, SizeRemaining
+```
+
+If a drive starts reporting errors, the first rule is to stop writing to it and copy what matters elsewhere. Repair tools can fix the map, but they cannot resurrect data that was overwritten or physically damaged, and running a repair on a failing drive can make things worse. The file system is a map, not a backup — and no journal protects against a drive that is dying.
+
+## Choosing a file system
+
+The choice is usually made for you by the device or the operating system, but when you do get to choose:
+
+- **A USB stick or memory card you will plug into many different devices:** FAT32, or its modern successor exFAT if you need files larger than 4 GB. Compatibility is the whole point of removable media.
+- **A Windows system drive or internal data drive:** NTFS — the native choice, with journaling, permissions, and encryption built in.
+- **A Linux system drive or server volume:** ext4 — fast, stable, and supported by every Linux tool.
+- **A drive shared between Windows and macOS:** exFAT. Both operating systems read and write it natively, and it has no 4 GB limit.
+- **A drive that only ever touches one Mac:** APFS, Apple's own modern file system, which follows the same journaling, snapshot, and extent ideas.
+
+The point is not to memorize the table but to understand the trade-off: simple and universal versus capable and complex. FAT32 survives because every device speaks it. NTFS and ext4 survive because they do the hard jobs — crash safety, permissions, enormous files — that a universal format cannot.
+
+## FAQ
+
+**Can I convert FAT32 to NTFS without losing my files?**
+On Windows, yes — the built-in `convert` command changes a FAT32 volume to NTFS in place, keeping the files. Converting back, or converting between NTFS and ext4, requires copying the data off, reformatting, and copying it back.
+
+**Why can't I copy a 5 GB movie onto my 32 GB USB stick?**
+Almost certainly because the stick is formatted as FAT32, which refuses any file over 4 GiB. The stick has plenty of space; the file system has a limit. Reformatting the stick as exFAT or NTFS removes the limit.
+
+**Does formatting a drive erase the data?**
+A quick format only rewrites the file system's maps — the directory, the allocation table, the root records. The old file data remains until it is overwritten. A full format overwrites the data, and on modern drives it is effectively gone.
+
+**Why does Windows say my drive needs to be checked?**
+Usually because it was unplugged without ejecting, or the computer lost power. The operating system noticed the file system was not shut down cleanly, and `chkdsk` runs to verify the maps are consistent. Let it finish — interrupting a check can leave the damage in place.
+
+**What is the difference between a file system and a partition?**
+A partition is a slice of a disk — a region set aside by the partition table. A file system is the organization inside that slice: the maps, the directories, the allocation structures. One disk can hold several partitions, each with a different file system.
+
+**Is ext4 better than NTFS?**
+Neither is better in general. Both are mature, journaling, high-capacity file systems. ext4 is better on Linux, where it is native and deeply integrated with the kernel. NTFS is better on Windows, where it is native and tied into the operating system's security model. The right one is the one your operating system speaks fluently.
+
+**Why do file systems have a maximum file size at all?**
+Because the size is stored in a fixed-width number field in the file's metadata record. FAT32's field is 32 bits wide, which tops out just under 4 GiB. NTFS and ext4 use 64-bit fields, so their limits are effectively unreachable — 16 exabytes is roughly a million times larger than the biggest drive you can buy.
+
+## The bottom line
+
+A file system is the quiet agreement that turns a grid of numbered blocks into the folders and files you actually use. FAT32 keeps that agreement as simple as possible — a single allocation table chaining clusters together — which is why every device on earth can read it, and why it caps files at 4 GB and has no defence against a crash. NTFS and ext4 keep the same agreement with far more sophisticated tools: a master table of records, extents instead of single-block lists, journals that record intentions before actions, and permissions that decide who may open what. The map is the file system — and without it, the data is just noise on a disk.

@@ -1,0 +1,169 @@
+import { Callout } from '@/components/Callout';
+
+Every device on your network is, in a sense, shouting into a crowded room. Your laptop asks a server for a web page. Your phone checks for messages. Your smart TV looks for updates. And at the same time, the internet is shouting back — most of it harmless, some of it curious, and a small part of it actively hostile. Automated scanners probe millions of addresses every day, looking for an open door: a forgotten service, a weak password, a vulnerable program. The firewall is the gatekeeper that decides which of those shouts get an answer.
+
+A firewall is not a single product. It is a concept — a barrier between a trusted network and an untrusted one, with a set of rules about what may pass — and it appears in many forms: the software firewall built into your operating system, the firewall in your home router, the hardware appliance guarding a company's network, and the cloud service protecting a website. This guide explains how they all work, what they can see, what they can stop, and what they cannot.
+
+<Callout title="The short version" tone="green">
+A firewall inspects network traffic and allows or blocks it according to a set of rules. The simplest firewalls filter individual packets by address and port; stateful firewalls track whole connections; application-layer firewalls understand the protocols inside the packets, such as HTTP; and next-generation firewalls add intrusion detection and malware inspection. The default rule is almost always "deny everything, then allow only what is explicitly needed."
+</Callout>
+
+## Why networks need a gatekeeper
+
+The internet was not designed with security in mind. Its original protocols assume that every connected machine is friendly, and that every packet is welcome. A computer connected directly to the internet, with no firewall, will receive connection attempts from strangers within minutes — not because anyone is targeting you personally, but because automated scanners sweep the entire internet continuously, knocking on every door they can find.
+
+Most of those knocks are harmless: researchers mapping the internet, search engines, or misconfigured devices. But some are looking for specific weaknesses — a remote-access service with a default password, a database exposed to the world, a program with a known vulnerability. If the service answers, the attacker can try to log in, or exploit the vulnerability, or simply record that the service exists and come back later.
+
+A firewall solves this by standing between your network and the outside world and enforcing a simple principle: nobody gets in unless they are expected. Your laptop can reach out to a website, and the website's reply is allowed back in — because you asked for it. A stranger trying to connect to your laptop uninvited is turned away, because nobody inside asked for that connection. This distinction between traffic you initiated and traffic you did not is the foundation of almost all firewalling.
+
+## What a firewall actually sees: packets
+
+All internet traffic travels in packets — small chunks of data, each with a header and a payload. The header is like the address on an envelope: it says where the packet came from, where it is going, which protocol it uses, and which port it is addressed to. The payload is the letter inside: the actual data, such as part of a web page or a piece of a file.
+
+A firewall's basic job is to read the headers and decide, packet by packet, whether to let each one through. The information available in a header includes:
+
+- **Source and destination IP addresses.** The numerical addresses of the sender and the recipient.
+- **Protocol.** Usually TCP (for connections, like web browsing) or UDP (for connectionless traffic, like video calls and DNS lookups), or ICMP (for network diagnostics like ping).
+- **Source and destination ports.** Numbers that identify which service the traffic is for. Port 80 and 443 are the web (HTTP and HTTPS), port 25 is email, port 22 is SSH remote access, and so on.
+- **TCP flags.** Markers that show where a packet sits in a connection — is it starting a new connection, continuing one, or ending one?
+
+That is a lot of information, and the simplest firewalls use only that. They never look inside the payload. More advanced firewalls do look inside, and that difference is what separates the generations of firewall technology.
+
+## Packet filtering: the first generation
+
+The earliest firewalls were packet filters: simple rule lists, checked in order, applied to each packet independently. A typical rule set might look like this:
+
+```text
+# Simplified firewall rules — read top to bottom, first match wins
+ALLOW  tcp  any -> web-server:443     # anyone may reach the website (HTTPS)
+ALLOW  tcp  any -> web-server:80      # anyone may reach the website (HTTP)
+ALLOW  tcp  office-network -> any:22  # only the office may use SSH
+DENY   tcp  any -> any:23            # nobody may use Telnet — it is insecure
+DENY   tcp  any -> database:3306     # the database is never reachable directly
+DENY   all  any -> any               # default: block everything else
+```
+
+Each rule names a protocol, a source, a destination, and a port, and says ALLOW or DENY. The firewall checks the rules from top to bottom and applies the first one that matches. The last rule — deny everything — is the most important: it means that anything not explicitly allowed is blocked. This "default deny" posture is the opposite of the internet's original design, and it is what makes a firewall effective. Instead of listing everything dangerous, you list everything permitted, and the rest is refused by default.
+
+Packet filtering is fast and cheap, because it only reads headers. But it has a weakness: it has no memory. Each packet is judged alone, with no knowledge of what came before. A packet that claims to be a reply to a connection you started looks exactly like a packet that is trying to start a new connection, as long as the addresses and ports match. Attackers learned to exploit this by forging packets that looked like replies.
+
+## Stateful inspection: remembering connections
+
+The second generation of firewalls fixed the memory problem. A stateful firewall keeps a table of every active connection passing through it — a state table — and uses that table to judge new packets in context.
+
+When your laptop connects to a website, the firewall records the connection: source address, destination address, ports, and the state of the TCP handshake. When the website's reply arrives, the firewall checks the state table, sees that it belongs to a connection your laptop started, and lets it through. When a stranger's packet arrives claiming to be a reply, but there is no matching connection in the table, it is dropped.
+
+The TCP handshake itself gives the firewall a clean way to track state. A normal connection begins with three steps: the client sends a SYN packet ("I would like to connect"), the server replies with SYN-ACK ("I agree, let's connect"), and the client sends an ACK ("Confirmed"). The firewall watches this exchange and only then marks the connection as established. A packet with the ACK flag set but no prior SYN is suspicious — it is either a forgery or a mistake — and a stateful firewall drops it.
+
+State tables also let the firewall handle protocols that are awkward for simple filters. Some protocols, such as FTP in its older active mode, open a second connection back from the server to the client. A packet filter would block that return connection, breaking the protocol. A stateful firewall sees that the return connection is related to an existing one and allows it. This ability to understand the relationship between packets is what made stateful inspection the standard for firewalls, and nearly every firewall you will meet today is stateful at minimum.
+
+## Application-layer firewalls: understanding the conversation
+
+Packet headers tell you where traffic is going, but not what it is saying. A packet addressed to port 443 could be a normal web request, or it could be an attack hidden inside an encrypted connection, or a completely different protocol using the web's port to sneak past the filter. Application-layer firewalls — sometimes called proxy firewalls — look inside the payload and understand the protocol being spoken.
+
+An application-layer firewall for web traffic can:
+
+- Read HTTP requests and block ones that look like attacks — for example, requests containing SQL injection, the technique of smuggling database commands inside a web form.
+- Block requests to specific URLs, or allow only certain HTTP methods.
+- Inspect file uploads for malware before they reach the server.
+- Enforce rules about what a web application should ever do — for example, "this form should never receive more than a thousand characters."
+
+The trade-off is cost. Reading payloads takes far more processing power than reading headers, and encrypted traffic cannot be inspected at all unless the firewall terminates the encryption — acting as a middleman that decrypts, inspects, and re-encrypts, which is itself a security decision that must be made carefully.
+
+This is where the web application firewall, or WAF, fits in. A WAF is a specialised application-layer firewall that sits in front of a website and protects it from attacks aimed at the application itself: injection attacks, cross-site scripting, bots scraping content, and brute-force login attempts. If a packet filter is the wall around the castle, a WAF is the guard who checks what visitors are carrying.
+
+## Next-generation firewalls
+
+Modern "next-generation firewalls" combine all of the above and add more: intrusion detection and prevention, malware scanning, and awareness of which application is generating the traffic, not just which port it uses. A next-generation firewall can tell the difference between someone browsing the web and someone using a chat application that happens to use the same port, and it can apply different rules to each.
+
+These firewalls maintain databases of known attack signatures — patterns that match known malware and known exploits — and compare traffic against them in real time. They can also use behavioural analysis: if a machine inside the network suddenly starts scanning other machines, or sending large volumes of data to an unknown server at three in the morning, the firewall can flag it or block it, even if no known signature matches.
+
+The table below summarises how the generations compare:
+
+| Generation | What it inspects | Strengths | Weaknesses |
+|---|---|---|---|
+| Packet filtering | Packet headers only | Very fast, simple, cheap | No memory, easily fooled by forged packets |
+| Stateful inspection | Headers plus connection state | Understands conversations, standard today | Cannot see inside encrypted or application traffic |
+| Application-layer / proxy | Full payload, understands protocols | Blocks application attacks, fine-grained control | Slower, complex, cannot inspect encryption without terminating it |
+| Next-generation | Everything above, plus signatures and behaviour | Deepest protection, application-aware | Expensive, needs constant updates, can be complex to manage |
+
+In practice, most organisations use a combination: a packet filter or stateful firewall at the network edge, a WAF in front of their web applications, and host-based firewalls on individual machines.
+
+## NAT: the accidental firewall in your home
+
+If you have a home router, you already have a firewall — and part of it is almost an accident. Your router performs Network Address Translation (NAT): it gives all the devices in your home private addresses that are not reachable from the internet, and shares a single public address among them. When your laptop requests a web page, the router records the request and forwards the reply to the right device. When an unsolicited packet arrives from the internet, the router has no record of who it is for — and drops it.
+
+This is not a firewall by design, but it behaves like one for incoming connections: the outside world simply cannot reach your devices directly. That is why the first thing a home user should do is make sure their router's own administration page is not exposed to the internet, and that its password is not the factory default — because the router itself is the one device that is directly reachable.
+
+Modern routers add a real firewall on top of NAT, with a state table and configurable rules. Most home users never need to change the defaults. The defaults — allow outgoing traffic, block unsolicited incoming traffic — are exactly right for almost everyone.
+
+## Rules and policies: how a firewall is configured
+
+Configuring a firewall means writing the rules that decide what passes. Good firewall policy follows a few principles that have not changed since the first packet filters:
+
+- **Default deny.** Block everything, then allow only what is needed. A firewall with a default-allow policy is barely a firewall at all.
+- **Least privilege.** Each service should be reachable only by the people and systems that need it. A database should be reachable by the application server, not by the whole internet.
+- **Order matters.** Rules are checked top to bottom, and the first match wins. A broad allow rule placed above a specific deny rule will defeat the deny rule — a classic configuration mistake.
+- **Log and review.** A firewall that silently drops traffic is hard to manage. Good practice is to log blocked connections and review the logs, so that a rule that is blocking legitimate traffic gets noticed.
+
+Here is a small example of host-based firewall rules on a Linux server, using the nftables syntax:
+
+```text
+# Host firewall: allow only what this web server needs
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    ct state established,related accept   # replies to our own requests
+    iif lo accept                          # local traffic is fine
+    tcp dport 22 accept                    # SSH for administration
+    tcp dport 80 accept                    # HTTP
+    tcp dport 443 accept                   # HTTPS
+    # everything else is dropped by the policy
+  }
+}
+```
+
+Five lines of rules, and the server is reachable only for the services it actually provides. Everything else — every probe, every scan, every attempt to reach a forgotten service — is dropped silently, and the attacker learns nothing except that the port does not answer.
+
+## Hardware, software, and cloud firewalls
+
+Firewalls come in three broad shapes, and the right one depends on what is being protected:
+
+- **Host-based firewalls** run on the device itself — the firewall built into Windows, macOS, or Linux. They protect that one machine, and they know which application is generating each connection, which makes them good at catching malware that tries to phone home.
+- **Network firewalls** sit at the boundary of a network — in a router, or as a dedicated appliance. They protect everything behind them at once, and they see traffic between machines on the network as well as traffic to the internet.
+- **Cloud firewalls** run as a service, in front of websites and applications hosted in the cloud. They can absorb enormous attacks — the kind that would overwhelm a physical appliance — by filtering traffic across a global network before it ever reaches the target.
+
+Large organisations use all three at once, in layers. If one layer misses something, the next may catch it. This is the principle of defence in depth: no single barrier is trusted completely, so several are stacked together.
+
+## What firewalls cannot do
+
+A firewall is a gatekeeper, not a guard for everything inside the walls. There are important attacks it cannot stop:
+
+- **Phishing and social engineering.** A firewall cannot stop a user from clicking a malicious link or handing over a password. Once the user initiates the connection, the firewall sees legitimate-looking traffic.
+- **Malware the user installs.** If a user downloads and runs a malicious program, the firewall sees the program's traffic as ordinary outgoing traffic — unless a host-based firewall or an application-aware rule catches it.
+- **Attacks over allowed channels.** If a website is allowed through the firewall, an attack hidden inside a normal-looking web request can still reach the web server. That is the WAF's job, not the packet filter's.
+- **Insider threats.** A firewall controls traffic crossing a boundary. It does little against a threat that is already inside the network — a compromised laptop, or a malicious employee — which is why networks are increasingly divided into smaller segments, each with its own rules.
+- **Encrypted traffic.** A firewall that does not terminate encryption cannot inspect the contents of an encrypted connection. It can see the destination and the volume, but not the data itself.
+
+This is why security professionals say a firewall is necessary but not sufficient. It is one layer among many: strong passwords, software updates, endpoint protection, backups, and user awareness all matter just as much.
+
+## Frequently asked questions
+
+**Do I need a firewall if I have antivirus software?**
+Yes — they do different jobs. Antivirus looks for malicious programs on your machine. A firewall controls which network connections are allowed. One does not replace the other, and most systems run both.
+
+**Is the firewall in my router enough?**
+For most home users, yes, provided it is switched on and the router's password has been changed from the default. Add the operating system's built-in firewall on each device, and you have two layers of protection with no extra cost.
+
+**Should I turn off my firewall to fix a connection problem?**
+Almost never. Turning it off may fix the immediate problem, but it removes the protection entirely. The right approach is to find the specific rule that is blocking the traffic and adjust that one rule — or add a narrow exception for the one service you need.
+
+**What is a DMZ?**
+A DMZ (demilitarised zone) is a small network segment, separated from the main network by firewalls, where public-facing servers live. If a server in the DMZ is compromised, the attacker still cannot reach the internal network, because a second firewall stands in the way.
+
+**Can a firewall block a specific website?**
+Yes. A network firewall can block traffic to a specific address, and an application-layer firewall can block specific domains or URLs. This is how schools and workplaces restrict access to certain sites, and how parents filter content at home.
+
+## The bottom line
+
+A firewall is a simple idea with deep consequences: decide in advance what traffic is allowed, and refuse everything else. Packet filters made the decision from headers alone. Stateful firewalls added memory, so they could tell a reply from an intrusion. Application-layer and next-generation firewalls added understanding, so they could recognise attacks hiding inside legitimate-looking traffic. And underneath it all, the principle has not changed: the safest network is the one where nothing gets in unless someone inside asked for it. Your router, your operating system, and your cloud provider are all running firewalls on your behalf right now — quietly dropping the knocks on doors that were never meant to be opened.

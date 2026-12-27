@@ -1,0 +1,255 @@
+import { Callout } from '@/components/Callout';
+
+Open a website on your phone, and the navigation collapses into a tidy menu. The pictures shrink, the text stays readable, the columns stack into a single column, and nothing spills off the edge of the screen. Open the same address on a desktop monitor, and the same page spreads out into three columns with a wide banner and a sidebar. Nobody built two websites. One set of files rearranged itself to fit two very different screens. That rearrangement is responsive design, and it is the reason the modern web works at all: there are thousands of screen sizes in use, from a small phone to a television, and nobody can design a separate page for each one. This post explains how one page adapts to every screen — the viewport, fluid grids, media queries, flexible images, and the layout systems that make it all hold together.
+
+## The problem: one web, thousands of screens
+
+In the early web, screens were predictable. Almost everyone browsed on a desktop monitor, and designers could assume a page about 800 pixels wide. Then phones arrived, then tablets, then laptops with high-density displays, then televisions with browsers. Today a single website may be opened on a phone held in one hand, a laptop on a desk, and a living-room TV, all in the same hour.
+
+The naive answer was to build separate sites: one for desktop, one for mobile, often at a different address like `m.example.com`. That answer failed for predictable reasons. Two sites meant two codebases to maintain, two sets of content that drifted out of sync, and links that sent phone users to the wrong version. It also failed on new devices, because every new screen size needed a new version.
+
+Responsive design, named by Ethan Marcotte in a 2010 article, takes the opposite approach. One HTML document, one set of content, and a stylesheet that asks the browser questions about the screen — how wide is it, how dense is it, is it held upright or sideways — and adjusts the layout in response. The page is not a fixed picture. It is a set of rules for arranging content, and the browser applies those rules to whatever screen it finds.
+
+## The viewport: telling the phone the truth
+
+The first problem responsive design had to solve was that early mobile browsers lied. When smartphones arrived, most websites were designed for desktop monitors, so phone browsers rendered pages at desktop width — typically 980 pixels — and then shrank the whole picture to fit the small screen. The text became tiny, and users had to pinch and zoom to read anything. The browser was trying to be helpful, and it was making everything worse.
+
+The fix is a single line in the head of the document, the viewport meta tag:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1">
+```
+
+This tells the browser two things. `width=device-width` means: lay the page out at the width of the device's screen, not at an imaginary 980-pixel desktop. `initial-scale=1` means: do not zoom in or out when the page loads. With that line in place, a phone with a 390-pixel-wide screen lays the page out at 390 pixels, and the CSS can respond to that real width.
+
+There is a subtlety worth knowing. `device-width` refers to CSS pixels, not physical pixels. A modern phone might have a screen 1170 physical pixels wide but report a CSS width of 390 pixels, because it packs three physical pixels into each CSS pixel for sharpness. That ratio is the device pixel ratio, and it matters for images: a picture that looks crisp on a desktop can look soft on a phone that squeezes three hardware pixels into one CSS pixel.
+
+Without the viewport tag, media queries still work, but they respond to the imaginary 980-pixel layout width instead of the real screen. It is the single most common responsive-design bug: a page that looks perfect on desktop, is unreadable on a phone, and is fixed by one line of HTML.
+
+## Fluid grids: proportions instead of pixels
+
+The first principle of responsive layout is to stop thinking in fixed pixels and start thinking in proportions. A fixed layout says "the sidebar is 300 pixels wide." A fluid layout says "the sidebar is 25 percent of the page." When the page shrinks, the sidebar shrinks with it, because 25 percent of a small number is a small number.
+
+The classic technique uses percentages for widths and a maximum width for the page as a whole:
+
+```css
+.container {
+  width: 90%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.main-content {
+  width: 66.666%;
+  float: left;
+}
+
+.sidebar {
+  width: 33.333%;
+  float: left;
+}
+```
+
+On a wide monitor, the container stops growing at 1200 pixels and sits centered. On a tablet, it takes 90 percent of the screen. On a phone, the same 90 percent is narrow — and at that point percentages alone are not enough, because a sidebar squeezed to a third of a phone screen is unusable. That is where media queries come in: below a certain width, the rules change, and the sidebar stops being a sidebar at all.
+
+Modern CSS adds better tools for fluid sizing. The `rem` unit sizes things relative to the root font size, so changing one number scales the whole page's spacing. The `clamp()` function sets a size with a minimum, a preferred value, and a maximum in one line:
+
+```css
+h1 {
+  font-size: clamp(1.75rem, 4vw + 1rem, 3rem);
+}
+```
+
+That heading is never smaller than 1.75rem, never larger than 3rem, and grows smoothly with the viewport width in between. It is fluid typography in a single declaration — no breakpoints required.
+
+<Callout title="Percentages are relative to the parent, not the screen" tone="orange">
+A width of 50 percent means half of the element's containing block, not half of the screen. If a column is 50 percent wide inside a container that is 80 percent of the page, the column is 40 percent of the page. This nesting is what makes fluid grids powerful and what makes them confusing: to know how wide something is, you have to trace the chain of parents. When a layout behaves unexpectedly, the first thing to check is which ancestor the percentage is measured against.
+</Callout>
+
+## Media queries: asking the browser questions
+
+Fluid proportions handle smooth shrinking, but some changes are not smooth. A three-column layout cannot shrink forever; at some point the columns must become one column, the horizontal navigation must become a menu button, and the sidebar must move below the content. Media queries are how the stylesheet makes those decisions. A media query is a condition attached to a block of CSS: apply these rules only when the screen matches.
+
+```css
+/* Base styles: the single-column mobile layout */
+.nav-links {
+  display: none;
+}
+
+.menu-button {
+  display: block;
+}
+
+/* On screens 768 pixels wide and up, show the full navigation */
+@media (min-width: 768px) {
+  .nav-links {
+    display: flex;
+  }
+
+  .menu-button {
+    display: none;
+  }
+
+  .articles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* On very wide screens, go to three columns */
+@media (min-width: 1100px) {
+  .articles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+```
+
+The widths where the layout changes are called **breakpoints**. The example above has two: 768 pixels and 1100 pixels. A common mistake is to choose breakpoints from a list of device sizes — "the iPhone is 390, the iPad is 820" — and design for specific devices. That breaks the moment a new device appears with a size nobody planned for. The durable approach is the opposite: let the content choose the breakpoints. Shrink the browser window until the layout starts to look wrong — a line of text gets too long, a card gets too narrow, the navigation wraps awkwardly — and put a breakpoint there. The breakpoints follow the design, not the device catalogue.
+
+There are two philosophies for ordering media queries. **Mobile-first** writes the base styles for the smallest screen, then adds `min-width` queries that layer on complexity as the screen grows. **Desktop-first** does the reverse, starting wide and using `max-width` queries to remove things as the screen shrinks. Mobile-first is the more common modern choice, for a practical reason: the base stylesheet is the one every device downloads, and a phone on a slow connection benefits from the smallest, simplest set of rules. It also forces a useful discipline — if a feature does not fit on a phone, you have to decide whether it earns its place on the desktop, rather than assuming it does.
+
+Media queries can ask about more than width. They can test the screen's orientation, its pixel density, whether the user prefers dark mode, and whether the user has asked the system to reduce motion:
+
+```css
+/* Respect users who prefer less animation */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Dark mode, following the operating system setting */
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #121212;
+    color: #f0f0f0;
+  }
+}
+```
+
+A responsive page is not only responsive to screen size. It is responsive to the user's environment and preferences too.
+
+## Flexbox and Grid: layout systems that bend
+
+Before modern CSS layout, responsive design was built on floats — a technique borrowed from print, where text wraps around an image. Floats were never meant for page layout, and they showed it: clearing them, equal-height columns, and vertical centering were all painful. Two layout systems replaced them, and each solves a different problem.
+
+**Flexbox** arranges items along one axis — a row or a column — and distributes the free space between them. It is the right tool for components: a navigation bar, a row of buttons, a card with an icon and some text. Its responsive superpower is wrapping: with `flex-wrap: wrap`, items that do not fit simply flow onto the next line, so a row of tags becomes two rows on a narrow screen without any media query at all.
+
+```css
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tag-list .tag {
+  flex: 1 1 120px; /* grow, shrink, start at 120px */
+}
+```
+
+Each tag starts at 120 pixels wide, grows to fill spare space, shrinks when crowded, and wraps when it cannot shrink any further. That single rule handles every screen width with no breakpoints.
+
+**Grid** arranges items in two dimensions — rows and columns at once — and is the right tool for the page itself. Its responsive superpower is the `auto-fit` and `minmax` combination:
+
+```css
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+```
+
+This says: fill the row with as many columns as fit, each at least 240 pixels wide, sharing the space equally. On a wide monitor that might be five columns; on a tablet, three; on a phone, one. The browser does the arithmetic, and the layout adapts continuously as the window is resized. No media queries, no breakpoints, no JavaScript — the grid itself is responsive.
+
+The rule of thumb is simple: Flexbox for one-dimensional components, Grid for two-dimensional page structure. Together they replaced floats for nearly all layout work, and they are the reason modern responsive pages are far easier to build than the float-based pages of the early 2010s.
+
+| Feature | Flexbox | Grid |
+| --- | --- | --- |
+| Dimensions | One axis: a row or a column | Two axes: rows and columns together |
+| Best for | Components: navigation bars, button rows, cards | Page structure: headers, sidebars, article grids |
+| Responsive trick | `flex-wrap` lets items flow onto the next line | `auto-fit` with `minmax` picks the column count |
+| Alignment | Distributes space along one axis | Aligns items in both directions at once |
+| Overlap | Items cannot overlap by design | Items can be placed on top of each other |
+
+## Responsive images: the right pixels for the right screen
+
+Images are the hardest part of responsive design, because they are the heaviest part of most pages. Sending a 2400-pixel-wide banner to a phone that displays it at 390 pixels wastes bandwidth, battery, and time — the user downloads six times more data than they can see. Responsive images solve this by letting the browser choose among several versions of the same picture.
+
+The `srcset` attribute lists the available sizes, and the `sizes` attribute tells the browser how wide the image will be displayed at each screen width:
+
+```html
+<img
+  src="hero-800.jpg"
+  srcset="hero-400.jpg 400w, hero-800.jpg 800w, hero-1600.jpg 1600w"
+  sizes="(max-width: 600px) 100vw, (max-width: 1000px) 80vw, 1200px"
+  alt="A workspace with a laptop and notebook">
+```
+
+The browser reads `sizes`, works out how many CSS pixels the image will occupy, multiplies by the device pixel ratio, and picks the smallest file that is sharp enough. A phone with a high-density screen might pick the 800-pixel version for a 390-pixel slot; a desktop monitor picks the 1600-pixel version. The author provides the options; the browser, which knows the screen and the network, makes the choice.
+
+The `picture` element goes further: it lets you serve entirely different images, not just different sizes of the same one. A wide landscape photograph works as a desktop banner but is a thin sliver on a phone; with `picture`, you can serve a tightly cropped portrait version on small screens — a technique called **art direction**:
+
+```html
+<picture>
+  <source media="(max-width: 600px)" srcset="hero-portrait.jpg">
+  <source media="(max-width: 1200px)" srcset="hero-square.jpg">
+  <img src="hero-wide.jpg" alt="A workspace with a laptop and notebook">
+</picture>
+```
+
+Modern image formats help too. WebP and AVIF compress the same picture into far fewer bytes than JPEG or PNG, and the `picture` element can offer them with a JPEG fallback for older browsers. A responsive page is not only a page that fits — it is a page that loads quickly on a slow mobile connection, and images are where most of the bytes are.
+
+## Touch, navigation, and the small-screen experience
+
+Fitting the layout is only half the job. A phone is not a small desktop; it is a different way of using a website, and the details matter.
+
+Fingers are less precise than mouse pointers, so touch targets need to be generous — at least 44 by 44 pixels is the widely used minimum. Links packed tightly together in a desktop navigation bar become a source of constant mis-taps on a phone, which is one reason mobile navigation collapses into a menu: fewer, larger targets, shown on demand.
+
+Hover does not exist on a touchscreen. A menu that appears when the mouse hovers over it is invisible to a finger, so responsive navigation must work on tap as well as hover. Dropdowns, tooltips, and image zoom effects all need a tap equivalent, or they need to be redesigned for touch entirely.
+
+Text must stay readable without zooming. The common guideline is a base font size of at least 16 pixels: smaller than that, mobile browsers may zoom the page automatically when a user taps into a form field, which is a jarring experience. Line length matters too — lines of text that are comfortable at 60 to 75 characters on a desktop become a wall of words on a phone, which is why responsive layouts narrow the measure and let paragraphs flow in a single column.
+
+Forms deserve special attention. On a phone, the keyboard that appears should match the field: a numeric keypad for a phone number, an email keyboard with the `@` key for an email address. The HTML `inputmode` and `type` attributes do this with no JavaScript, and they are one of the cheapest responsive improvements available.
+
+## Testing: shrinking the window is only the start
+
+The fastest test is also the most useful: drag the browser window narrower and watch the page. Does anything overflow? Does text overlap? Does the navigation break? A page that survives being dragged from full width down to 320 pixels, the narrowest common phone width, has passed the first test.
+
+Browser developer tools add a device toolbar that simulates specific phones and tablets, including their pixel ratios and touch input. It is convenient, but it is a simulation: it cannot show how a page feels on a real device, in sunlight, on a slow connection, with one thumb. Real-device testing still catches things emulators miss — a button that is easy to tap with a mouse but hard to reach with a thumb at the top of a tall phone, or a page that loads fine on office Wi-Fi but crawls on a mobile network.
+
+Common pitfalls to check for:
+
+- **Fixed-width elements** — an element with `width: 600px` inside a 390-pixel layout forces horizontal scrolling for the whole page. The usual culprits are embedded videos, tables, and images without `max-width: 100%`.
+- **Horizontal overflow from long words** — a long URL or a file name with no spaces can blow out a narrow column. The `overflow-wrap: break-word` property tames it.
+- **Content hidden by the menu** — a fixed header that covers the top of the page on a phone, hiding headings behind it when a user follows an anchor link.
+- **Desktop-only features** — a carousel that works with a mouse but has no swipe support, or a hover tooltip with no tap alternative.
+- **The missing viewport tag** — the original sin, still common, still fixed by one line.
+
+Performance is part of responsiveness too. A page that fits the screen but takes ten seconds to load on a mobile connection has failed its mobile users. Responsive images, compressed assets, and a stylesheet that does not block rendering are the difference between a page that adapts and a page that merely shrinks.
+
+## FAQ
+
+**Is responsive design the same as mobile-first design?**
+No, though they are related. Responsive design is the technique: one page that adapts to any screen. Mobile-first is a workflow within it: design for the smallest screen first, then add complexity as the screen grows. You can build a responsive site desktop-first too, but mobile-first is the more common approach today.
+
+**What is the difference between responsive and adaptive design?**
+Responsive design uses one fluid layout that adjusts continuously to any width. Adaptive design serves several fixed layouts — one for phones, one for tablets, one for desktops — and picks one based on the screen. Responsive is more flexible and easier to maintain; adaptive gives the designer exact control at each size, at the cost of maintaining multiple layouts.
+
+**Do I need JavaScript for responsive design?**
+Almost never. The viewport tag, fluid grids, media queries, Flexbox, Grid, and responsive images are all HTML and CSS. JavaScript enters only for interactive pieces, like opening a mobile menu or a carousel — the layout itself is pure CSS.
+
+**What breakpoints should I use?**
+The ones your content needs. Shrink the page until the layout breaks, and put a breakpoint there. Common starting points are around 640, 768, 1024, and 1280 pixels, but those are starting points, not rules. A design with no natural breaking points can often be built with fluid grids and auto-fit layouts that need no breakpoints at all.
+
+**Why does my site look fine in the desktop browser but broken on my phone?**
+The most common cause is the missing viewport meta tag — without it, the phone lays the page out at desktop width and shrinks it. Next check for fixed-width elements forcing horizontal scroll, and for images or videos without a maximum width.
+
+**Should images be hidden on mobile to save data?**
+Hiding an image with CSS does not stop the browser downloading it, so it saves no data — it only hides the pixels. If an image truly is not needed on mobile, the `picture` element with a media query can prevent the download, or the image can be omitted from the HTML entirely at small sizes.
+
+**Does responsive design help search rankings?**
+Yes. Search engines index the mobile version of a page first, and they treat a single responsive URL as one page rather than splitting ranking signals between a desktop and a mobile version. A responsive site also avoids the duplicate-content problems that separate mobile sites used to cause.
+
+## The bottom line
+
+Responsive design is a simple idea carried out with a handful of tools: a viewport tag that tells the phone the truth about its own width, fluid grids that think in proportions instead of pixels, media queries that change the rules when the screen demands it, Flexbox and Grid layouts that bend instead of breaking, and images that arrive in the size the screen actually needs. None of these tools is complicated on its own. Together they answer a question that has no fixed answer — how wide is the screen? — by refusing to assume. The page does not know what device will open it, and it does not need to. It carries a set of rules, the browser applies them, and the same content fits a phone, a laptop, and a television. That is the whole trick, and it is why the web still works on screens nobody had imagined when the page was written.
