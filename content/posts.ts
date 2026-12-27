@@ -1,0 +1,143 @@
+import HowLargeLanguageModelsWork from './posts/how-large-language-models-work.mdx';
+import HowTheInternetWorks from './posts/how-the-internet-works.mdx';
+import HowOperatingSystemsWork from './posts/how-operating-systems-work.mdx';
+import HowEncryptionWorks from './posts/how-encryption-works.mdx';
+import HowDatabasesWork from './posts/how-databases-work.mdx';
+import HowWebBrowsersRenderPages from './posts/how-web-browsers-render-pages.mdx';
+
+export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
+
+export type ToolLink = { name: string; url: string };
+
+export type Post = {
+  slug: string;
+  title: string;
+  description: string;
+  category: Category;
+  date: string;
+  /** Set when an article is meaningfully edited (YYYY-MM-DD). */
+  updated?: string;
+  tags: string[];
+  readTime: number;
+  author: string;
+  authorInitials: string;
+  image: string;
+  featured?: boolean;
+  popular: number;
+  /** Five related free tools from MeridianParagon, shown at the end of every post. */
+  tools: ToolLink[];
+  Content: React.ComponentType;
+};
+
+const AUTHOR = 'ComputerMeridian Team';
+const INITIALS = 'CT';
+
+export const posts: Post[] = [
+  {
+    slug: 'how-large-language-models-work',
+    tags: ['large language models', 'transformers', 'artificial intelligence', 'machine learning'],
+    title: 'How large language models actually work: tokens, transformers, and training',
+    description: 'Behind every chatbot answer is a machine predicting the next word — trained on trillions of them. Here is what is really happening inside, from tokens and attention to fine-tuning and hallucinations.',
+    category: 'Artificial Intelligence', date: '2026-12-27', readTime: 15, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-large-language-models-work.webp', featured: true, popular: 100,
+    tools: [
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+      { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
+      { name: 'Regex Generator', url: 'https://meridianparagon.com/regex-generator' },
+    ],
+    Content: HowLargeLanguageModelsWork,
+  },
+  {
+    slug: 'how-the-internet-works',
+    tags: ['internet', 'dns', 'tcp', 'tls', 'networking'],
+    title: 'How the internet really works: packets, DNS, and the TLS handshake',
+    description: 'Type a URL, press Enter, and a page appears in a fraction of a second. Follow the journey: from your keyboard through DNS, TCP, and the TLS handshake to the server and back.',
+    category: 'Computer Science', date: '2026-12-26', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-the-internet-works.webp', popular: 96,
+    tools: [
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'HTTP Status Code Reference', url: 'https://meridianparagon.com/http-status-code-reference' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+    ],
+    Content: HowTheInternetWorks,
+  },
+  {
+    slug: 'how-operating-systems-work',
+    tags: ['operating systems', 'kernel', 'processes', 'memory'],
+    title: 'How operating systems work: kernels, processes, and memory',
+    description: 'Your computer runs dozens of programs at once on one processor without falling apart. That is the operating system — the kernel, the scheduler, and virtual memory, explained from the ground up.',
+    category: 'Computer Science', date: '2026-12-25', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-operating-systems-work.webp', popular: 92,
+    tools: [
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+    ],
+    Content: HowOperatingSystemsWork,
+  },
+  {
+    slug: 'how-encryption-works',
+    tags: ['encryption', 'cryptography', 'security', 'passwords'],
+    title: 'How encryption works: symmetric keys, public keys, and hashing',
+    description: 'Every lock icon in your browser hides a remarkable piece of mathematics. Learn how symmetric and asymmetric encryption, hashing, and digital signatures keep your messages private.',
+    category: 'Cybersecurity', date: '2026-12-24', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-encryption-works.webp', popular: 90,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Basic Auth Header Generator', url: 'https://meridianparagon.com/basic-auth-header-generator' },
+    ],
+    Content: HowEncryptionWorks,
+  },
+  {
+    slug: 'how-databases-work',
+    tags: ['databases', 'sql', 'indexes', 'transactions'],
+    title: 'How databases work: tables, indexes, and transactions',
+    description: 'A database can find one row among billions in milliseconds. The secret is indexes, query planning, and transactions — plus knowing when a document database fits better than a table.',
+    category: 'Data Science', date: '2026-12-23', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-databases-work.webp', popular: 88,
+    tools: [
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+    ],
+    Content: HowDatabasesWork,
+  },
+  {
+    slug: 'how-web-browsers-render-pages',
+    tags: ['browsers', 'html', 'css', 'javascript', 'rendering'],
+    title: 'How web browsers render a page: parsing, layout, and paint',
+    description: 'A browser turns raw HTML, CSS, and JavaScript into the page you see — in milliseconds. Follow the rendering pipeline from parsing to pixels, and learn what actually makes pages slow.',
+    category: 'Web Development', date: '2026-12-22', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-browsers-render-pages.webp', popular: 86,
+    tools: [
+      { name: 'HTML Markdown Converter', url: 'https://meridianparagon.com/html-markdown-converter' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: HowWebBrowsersRenderPages,
+  },
+];
+
+export function getPost(slug: string) {
+  return posts.find((post) => post.slug === slug);
+}
+
+export function getRelatedPosts(current: Post, limit = 3) {
+  return posts
+    .filter((post) => post.slug !== current.slug)
+    .sort((a, b) => Number(b.category === current.category) - Number(a.category === current.category) || b.popular - a.popular)
+    .slice(0, limit);
+}
