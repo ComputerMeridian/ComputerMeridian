@@ -1,0 +1,175 @@
+import { Callout } from '@/components/Callout';
+
+You type a website address, press Enter, and a page appears in less than a second. It feels like magic, but behind that second is a small chain of machines and agreements, each doing one simple job. Your browser asks a question, a directory answers it, a computer somewhere in a warehouse serves files, and the page you see is assembled on your screen. The computer that serves the files is called a web host, and the business of keeping it running is called web hosting. This post follows the whole journey — from a domain name to a server rack — and explains the different kinds of hosting, what actually happens when a page is requested, and how to choose hosting without overpaying or underbuying.
+
+## What hosting actually is
+
+A website is a collection of files: HTML documents, stylesheets, images, scripts, and usually a database full of content. Those files have to live somewhere a computer can reach them at any hour, on a fast connection, with power that never goes out. Your laptop could do the job in theory, but it sleeps, it moves, its connection is slow, and nobody can reach it when the lid is closed.
+
+Web hosting is the answer: you rent space on a computer that is always on, always connected, and managed by someone else. That computer is the server. When someone visits your site, their browser connects to the server, the server sends back the files, and the browser renders them. The host's job is to keep that server running, patched, backed up, and fast.
+
+Think of it like a restaurant. The domain name is the address on the door. The server is the kitchen and dining room. Hosting is renting that restaurant space instead of building one yourself. You bring the recipes and the menu — the files — and the host provides the building, the power, and the plumbing.
+
+<Callout title="A website needs two separate things" tone="orange">
+A domain name and hosting are often sold together, but they are different products. The domain is the address people type; hosting is the computer that answers at that address. You can buy the domain from one company and the hosting from another, and point the domain at the host. If a provider ever disappoints you, the domain is what lets you move.
+</Callout>
+
+## The journey of a request
+
+Every visit to a website is the same five-step dance. Understanding it makes every other hosting decision easier, because each step is a place where something can be fast or slow, secure or broken.
+
+**Step 1: the browser asks DNS.** A domain like `example.com` is a human-friendly name, and computers speak in IP addresses — numbers like `93.184.216.34`. The browser asks the Domain Name System to translate the name into an address. DNS is a hierarchy: your browser asks a resolver, the resolver asks the root servers, which point to the servers for `.com`, which point to the domain's own nameservers, which finally answer with the address. The whole lookup usually takes milliseconds, and the answer is cached at every level so the next visitor is faster.
+
+**Step 2: the browser connects.** With the address in hand, the browser opens a TCP connection to the server, usually on port 443 for HTTPS. If the site uses HTTPS — and it should — the browser and server perform a TLS handshake, exchanging certificates and agreeing on encryption keys. The padlock in the address bar is the visible result of this step.
+
+**Step 3: the browser asks for a page.** The browser sends an HTTP request: `GET /about` with headers saying what it accepts and what it is. For a static page, the server simply reads a file from disk and sends it back. For a dynamic page, the request is handed to an application — PHP, Node.js, Python, or Ruby — which builds the page on the fly, often by querying a database.
+
+**Step 4: the server responds.** The server sends back a status code and the page. `200` means success. `404` means the file does not exist. `301` means the page has moved permanently. `500` means the server itself failed. Along with the page come headers: how long the browser may cache it, what content type it is, and security instructions.
+
+**Step 5: the browser renders.** The browser parses the HTML, fetches the stylesheets, scripts, and images it references, and paints the page. Many of those extra files come from the same server, and each one is another request. A page that feels slow is often slow because of this step, not because the server is slow.
+
+You can watch this journey yourself with two commands:
+
+```bash
+# See the DNS answer for a domain
+dig example.com +short
+
+# See the response headers a server sends
+curl -I https://example.com
+```
+
+The first command shows the IP address DNS returns. The second shows the status code, the server software, and the caching headers — a quick way to tell whether a site is served directly or through a content delivery network.
+
+## The kinds of hosting
+
+Hosting comes in several shapes, and the differences are about how much of a computer you rent and how much control you get over it. The right choice depends on traffic, budget, and how much you want to manage yourself.
+
+| Type | What you get | Best for | Typical cost |
+|---|---|---|---|
+| Shared hosting | A slice of one server shared with hundreds of sites | Small sites, blogs, portfolios | A few dollars a month |
+| VPS hosting | A virtual private server with guaranteed resources | Growing sites, small apps | $5–$50 a month |
+| Dedicated hosting | An entire physical server | High-traffic sites, strict compliance | $80–$500+ a month |
+| Cloud hosting | Resources that scale across many servers | Variable traffic, startups | Pay for what you use |
+| Managed hosting | Hosting plus maintenance handled for you | WordPress sites, non-technical owners | $15–$100+ a month |
+| Static hosting | Files served directly, no server code | Documentation, landing pages, blogs | Often free |
+
+**Shared hosting** is the cheapest way in. Hundreds of websites share one server's processor, memory, and disk. It works fine for a small site, but a neighbour's traffic spike can slow you down, and a neighbour's security problem can occasionally become yours. Most hosts isolate accounts better than they used to, but sharing is sharing.
+
+**VPS hosting** — a virtual private server — is the middle ground. Software divides one physical server into several virtual machines, each with guaranteed CPU, memory, and disk. You get your own operating system and root access, so you can install whatever you like. The trade-off is responsibility: you patch the system, you configure the firewall, you fix it when it breaks. Managed VPS plans hand some of that back to the host for a higher price.
+
+**Dedicated hosting** rents you the whole machine. Nobody else's traffic touches it, and you control everything down to the hardware. It is the most powerful option and the most expensive, and it makes sense only when traffic or compliance rules justify it. Most sites never need it.
+
+**Cloud hosting** spreads your site across many servers, and you pay for the resources you actually consume. Traffic spikes are absorbed by adding capacity, and a single server failing does not take the site down. The catch is that the bill can surprise you: a sudden surge in traffic, or a misconfigured service, can produce a charge nobody budgeted for. Cloud platforms reward people who set spending alerts and understand what they are paying for.
+
+**Managed hosting** is less a type of server than a type of service. The host handles updates, backups, security, and performance tuning, and you handle the content. Managed WordPress hosting is the best-known example. You pay more than shared hosting, but you buy back your time — and for many site owners, that is the right trade.
+
+**Static hosting** is the simplest of all. If your site is a set of files with no server-side code — a blog generated by a static site generator, a documentation site, a landing page — the host just serves files. There is no database to hack, no application to keep patched, and the pages can be copied to servers all over the world. Much of the modern web, including this blog, works this way.
+
+## What the server actually runs
+
+A hosting server is an ordinary computer running a stack of software. The pieces are worth knowing, because each one is a decision the host has already made for you — or left for you to make.
+
+**The web server** is the program that listens for HTTP requests and sends responses. The two big names are Apache, the veteran that has powered the web since the 1990s, and Nginx, the newer, leaner server that handles many simultaneous connections with very little memory. Many hosts run Nginx in front of Apache, using each for what it does best. A minimal Nginx configuration shows how little is involved:
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name example.com;
+
+    root /var/www/example.com;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+```
+
+This says: listen on the secure port, serve files from this directory, and return a 404 when a file does not exist. Real configurations add caching rules, compression, and security headers, but the core idea is that simple.
+
+**The application runtime** is what runs dynamic code: PHP for WordPress, Node.js for JavaScript applications, Python for Django and Flask. On shared hosting this is pre-installed and you choose a version. On a VPS you install it yourself.
+
+**The database** stores the content: posts, users, comments, orders. MySQL and PostgreSQL are the workhorses. A database is usually the first thing to slow down under traffic, which is why caching matters so much — a page served from a cache is a file, and a file is fast; a page built from a dozen database queries is work, and work takes time.
+
+**The file system** is where the site's files live, on SSDs in any modern host. Disk speed matters more than most people expect: a slow disk makes every database query and every file read slower. This is one reason the cheapest hosts, still running old spinning disks, feel sluggish even when their processors are fast.
+
+## DNS records: the address book
+
+The domain's DNS zone is a small set of records, and each one has a job. You will meet these whenever you set up hosting, email, or verification for a service:
+
+- **A record** — maps a name to an IPv4 address. This is the record that points your domain at your server.
+- **AAAA record** — the same, for IPv6 addresses.
+- **CNAME record** — maps one name to another name, so `www.example.com` can point at `example.com` without repeating the address.
+- **MX record** — tells the world where your email goes, which is why email and hosting are separate concerns.
+- **TXT record** — holds text, used to prove you own a domain and to publish email security policies like SPF and DKIM.
+- **NS record** — names the servers authoritative for your domain.
+
+A typical zone for a small site is short:
+
+```text
+@      A      93.184.216.34
+www    CNAME  example.com.
+@      MX     10 mail.example.com.
+@      TXT    "v=spf1 include:_spf.example.com ~all"
+```
+
+Changes to DNS do not take effect instantly. Records carry a TTL — time to live — telling resolvers how long to cache them, often an hour or a day. When you move a site to a new host, the old address keeps working until the cached records expire, which is why migrations feel slow even when everything else is instant. Lowering the TTL a day before a move is the professional's trick.
+
+## Security: the padlock and beyond
+
+HTTPS is no longer optional. Browsers mark plain HTTP sites as "Not secure", search engines rank HTTPS pages higher, and any page that takes a password or a payment without encryption is negligent. The good news is that encryption is now free: the Let's Encrypt project issues certificates automatically, and most hosts install and renew them for you. A certificate used to cost money and a support ticket; today it is a checkbox.
+
+Beyond the padlock, the basics of hosting security are unglamorous and essential:
+
+- **Keep everything updated.** The application, its plugins, the server software, the operating system. Most hacked sites are not hacked through clever new attacks; they are hacked through old vulnerabilities with known fixes.
+- **Use strong, unique credentials.** The hosting control panel, the database, the FTP account, the admin account — each one its own password, stored in a password manager.
+- **Back up off the server.** A backup stored on the same server that fails is not a backup. Keep copies somewhere else, and test restoring one occasionally. A backup you have never restored is a hope, not a plan.
+- **Limit what is exposed.** Close ports you do not use, disable services you do not need, and use a firewall. A VPS with every port open is a standing invitation.
+- **Watch the logs.** Failed login attempts, strange requests, sudden traffic from unexpected countries — logs are boring until the day they are the only evidence of what happened.
+
+## Speed: why hosting matters
+
+A fast site is a hosting decision as much as a design decision. The server's location matters: a visitor in Tokyo loading a page from a server in Virginia waits for light to cross the Pacific and back, several times per page. A content delivery network — a CDN — fixes this by copying static files to servers near every visitor, so the images and stylesheets come from a nearby city while the dynamic page still comes from the origin server.
+
+Caching matters more. A page that is built fresh from a database on every visit is slow under load; the same page served from a cache is nearly instant. Good hosts offer server-side caching, and a CDN adds another layer. Compression matters too: a server that compresses text files with gzip or Brotli can shrink a page to a third of its size before it ever leaves the server.
+
+None of this requires expensive hosting. A small static site on a free static host with a CDN will outperform a large dynamic site on a slow shared server. Speed is mostly about architecture, not budget.
+
+## How to choose
+
+Choosing hosting is a trade between cost, control, and effort. A few questions narrow the field quickly:
+
+- **How much traffic do you expect?** A new blog gets a handful of visitors a day; shared or static hosting is plenty. A site that might go viral needs hosting that can scale.
+- **What does the site run on?** WordPress, a static site generator, a custom application — each has a natural home, and managed hosting exists for the popular ones.
+- **How much do you want to manage?** If the answer is "as little as possible", pay for managed hosting and spend the time on content. If you enjoy server work, a VPS gives you freedom for the price of responsibility.
+- **Where are your visitors?** Pick a server region — or a CDN — near them.
+- **What happens when something breaks?** Read the backup policy before you need it. Daily automatic backups, kept off-site, with one-click restore, are worth more than any feature list.
+
+The most common mistake is buying too much hosting too early. A small site on a big dedicated server is money spent on capacity nobody uses. Start small, measure, and scale when the numbers say so. The second most common mistake is the opposite: staying on the cheapest shared plan long after the site has outgrown it, and blaming the design for what is really a hosting problem.
+
+## FAQ
+
+**Do I need hosting if I already have a domain name?**
+Yes. The domain is only an address. Without hosting, the address points at nothing, and visitors see an error. Some domain registrars include a simple parking page, but that is not a website.
+
+**Can I host a website on my own computer?**
+Technically yes, and practically almost never a good idea. A home connection is slow, the computer is not always on, your IP address changes, and you become your own security team, backup team, and support desk. A five-dollar VPS is a better server than almost any home computer.
+
+**What is the difference between a domain registrar and a web host?**
+The registrar sells and manages domain names; the host provides the server. Many companies do both, which is convenient and also a reason to keep the two separate: if the host ever becomes a problem, an independent registrar makes moving easy.
+
+**How much does web hosting cost?**
+Anything from free for a static site to hundreds of dollars a month for a dedicated server. Most small sites live happily on shared or static hosting for a few dollars a month, and most growing sites on a VPS for $5 to $50.
+
+**What is a CDN, and do I need one?**
+A content delivery network copies your site's static files to servers around the world, so visitors download them from nearby. You need one when your audience is geographically spread out, or when your pages load slowly because of distance. For a local audience and a fast server, it is optional.
+
+**Why does my site show "Not secure" in the browser?**
+Because it is served over plain HTTP instead of HTTPS, which usually means no SSL certificate is installed. Most hosts now provide free certificates automatically; if yours does not, that is a reason to switch hosts.
+
+**Can I move my site to a different host later?**
+Yes, and it is a normal operation: copy the files and the database, point the domain's DNS at the new server, and wait for the DNS change to spread. Keeping the domain registered separately from the host makes the move much smoother.
+
+## The bottom line
+
+Web hosting is the unglamorous infrastructure that makes the web work: a computer that is always on, a domain name that points at it, and a chain of small services — DNS, TLS, the web server, the database — that turn a typed address into a page in under a second. The types of hosting are really answers to one question: how much computer do you want to rent, and how much of the work do you want to do yourself? Shared hosting is fine for starting out, a VPS is the honest middle ground, cloud hosting scales when you need it, and static hosting is the fastest and simplest option for sites that are just files. Whatever you choose, keep the domain separate from the host, turn on HTTPS, back up somewhere else, and start small. The best hosting is the kind you never have to think about — and that is a choice you make on the day you sign up, not the day something breaks.

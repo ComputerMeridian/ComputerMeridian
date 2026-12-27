@@ -1,0 +1,152 @@
+import { Callout } from '@/components/Callout';
+
+A table of a thousand numbers tells you almost nothing. A chart of the same numbers tells you the story in a second: the line is rising, the bars are uneven, one point is far from the rest. That gap between numbers and understanding is what data visualization exists to close. It is not decoration for a report, and it is not a way to make boring data look interesting. It is a way of thinking — turning abstract quantities into shapes the human visual system can read at a glance, so that patterns, outliers, and lies become visible. This post explains how visualization works, which chart to use and when, the mistakes that mislead readers, and how to build charts that tell the truth.
+
+## Why the eye beats the spreadsheet
+
+The human visual system is the highest-bandwidth channel into the brain. You can spot a single red dot in a field of blue ones instantly, without counting, because the brain processes colour, position, size, and shape in parallel, before conscious thought begins. A spreadsheet forces the opposite: serial reading, one cell at a time, with the reader holding running totals in working memory. That is why a table of monthly sales feels like work and a line chart of the same sales feels like an answer.
+
+This is not a metaphor. In the 1980s, the statistician Francis Anscombe built four datasets that are identical by every common summary — same mean, same variance, same correlation — yet look completely different when plotted. One is a tidy line, one is a curve, one is a perfect line with a single wild outlier, one is a vertical stack of points. The numbers say the datasets are the same. The charts say they are not. Anscombe's quartet is the founding argument of the field: summary statistics hide what pictures reveal.
+
+<Callout title="Plot first, summarize second" tone="green">
+Before you average, model, or report on a dataset, look at it. A single chart will show you the outliers, the gaps, the clusters, and the mistakes that a mean will happily average away. Visualization is not the last step of analysis. It is the first.
+</Callout>
+
+## The vocabulary of charts
+
+Every chart is built from a small set of visual encodings: position, length, angle, area, colour, and shape. Some encodings are read accurately, others are not, and the choice between them is the difference between a chart that informs and one that confuses.
+
+Position along a common scale is the most accurate encoding humans have — it is why bar charts and dot plots work so well. Length is nearly as good. Angle and area are worse: people judge the angle of a pie slice or the area of a bubble far less precisely than the length of a bar. Colour is excellent for categories and poor for quantities, because nobody can reliably tell whether one shade of blue is 20 percent darker than another. These facts were measured in the 1980s by Cleveland and McGill, and they still decide which charts are honest.
+
+The chart types that cover most real work are few:
+
+| Chart | What it shows | Use it when | Avoid it when |
+|---|---|---|---|
+| Bar chart | Values across categories | Comparing a few categories | Comparing many categories, or parts of a whole |
+| Line chart | Change over time | Showing a trend | Categories have no order |
+| Scatter plot | Relationship between two variables | Looking for correlation, clusters, outliers | Either variable is categorical |
+| Histogram | Distribution of one variable | Seeing shape, spread, skew | You need individual values |
+| Pie chart | Parts of a whole | Two or three parts, one message | More than a few slices, or precise comparison |
+| Heatmap | Values across two dimensions | Spotting patterns in a grid | Exact values matter |
+| Box plot | Distribution and outliers | Comparing distributions | The audience has never seen one |
+
+The bar chart deserves its reputation. Bars share a common baseline, so the eye compares lengths directly, and the chart is hard to misread. The line chart is the right tool for time, because the eye follows a continuous line naturally, and a slope reads as a rate of change. The scatter plot is the detective's tool: it shows every point, so clusters, gaps, and outliers are all visible, and a relationship — or the absence of one — is obvious at a glance.
+
+The pie chart is the most argued-over chart in the field, and the argument is worth understanding. A pie forces the reader to compare angles and areas, the two encodings humans judge worst, and it has no common baseline. A bar chart showing the same shares is read faster and more accurately. Pies survive because they look friendly, not because they work well. Use one only when there are two or three slices and the message is "this one is most of the total" — and even then, a bar would do.
+
+## Choosing the right chart
+
+The choice of chart follows from the question, not from the data. Four questions cover nearly everything:
+
+**Are you comparing things?** Use bars. A bar chart comparing sales across regions, or scores across teams, is the default, and the default is right. Sort the bars — largest to smallest, or in a meaningful order — because an unsorted bar chart makes the reader do the sorting.
+
+**Are you showing change over time?** Use a line. Time runs left to right, the line shows the trend, and the slope shows the speed of change. Start the vertical axis at zero only when the absolute level matters; for a trend, what matters is the shape, and a truncated axis is not a lie when the axis is clearly labelled.
+
+**Are you showing a distribution?** Use a histogram or a box plot. A histogram shows the shape — normal, skewed, bimodal — and a box plot shows the median, the quartiles, and the outliers in a compact form. Averages hide distributions; a dataset of incomes with a mean of $60,000 could be everyone earning $60,000, or half the people earning $20,000 and a few earning millions.
+
+**Are you showing a relationship?** Use a scatter plot. Two variables, one point per observation, and the pattern — a line, a curve, a cloud, a cluster — is visible immediately. Add a trend line only if the relationship is genuinely linear, and never let the trend line hide the points.
+
+When none of these fits, the question is probably wrong. A chart that needs a paragraph of explanation to be understood is a chart that should be rebuilt, or replaced by a sentence.
+
+## Colour: the loudest encoding
+
+Colour is the most powerful and most misused tool in visualization. Used well, it separates categories, highlights the one thing that matters, and guides the eye. Used badly, it shouts, it confuses, and it excludes.
+
+The rules are simple. Use colour to encode meaning, not to decorate. One colour per category, and no more categories than the eye can track — about seven at most, and fewer is better. Reserve the brightest colour for the thing you want the reader to notice, and mute everything else. A chart where everything is bright is a chart where nothing stands out.
+
+Colour scales for numbers need care. A sequential scale — light to dark in a single hue — suits values that run from low to high, like temperature or income. A diverging scale — two hues meeting at a neutral middle — suits values with a meaningful centre, like profit and loss, or change above and below zero. A rainbow scale, the default in many tools, is the worst choice: it has no natural order, it creates false boundaries where colours change, and it is unreadable for the roughly one in twelve men with colour vision deficiency.
+
+Test every chart in greyscale. If the message disappears when the colour goes, the colour was carrying meaning it should not have been carrying. And never encode information by colour alone — pair it with position, shape, or a label, so that a reader who cannot see the colour still gets the message.
+
+## The dashboard: many charts, one story
+
+A dashboard is not a collection of charts. It is an answer to a question, repeated every day: how is this system doing? The best dashboards are boring in the best way — the same numbers, in the same places, every time, so that a change is noticed instantly. A dashboard that rearranges itself, or that shows a different set of numbers each week, teaches its readers nothing, because they never build the habit of knowing where to look.
+
+Three principles make dashboards work. First, one screen, one question. A dashboard that tries to answer everything answers nothing; the important numbers drown in the interesting ones. Second, hierarchy: the most important number is the biggest, at the top left, where the eye lands first. Everything else is smaller, quieter, and further down. Third, context: a number without a comparison is noise. Sales of $42,000 mean nothing on their own; $42,000 against a target of $40,000, or against $35,000 last month, is information.
+
+The most common dashboard failure is the opposite of what people expect: too much data, not too little. A wall of thirty charts is not impressive; it is unreadable. If a chart has never changed a decision, remove it. The empty space is not waste. It is what makes the remaining numbers readable.
+
+## How charts lie
+
+Charts mislead more often by accident than by intent, and the accidents follow a pattern. Knowing the pattern is the best defence, whether you are making charts or reading them.
+
+**The truncated axis.** A bar chart whose vertical axis starts at 90 instead of 0 makes a 5 percent difference look like a doubling. Bar charts must start at zero, because the eye reads bar length as value. Line charts are more forgiving — they show change, not amount — but the axis must be labelled clearly, and the truncation must be visible, not hidden.
+
+**The cherry-picked range.** A line that rises steeply over three months may be flat over three years. The time window chosen for a chart is a decision, and a chart that shows only the flattering window is a lie by omission. Always ask what the chart would look like with a longer window.
+
+**The misleading average.** Averages hide distributions. "Average response time: 200 milliseconds" can mean every request took 200 milliseconds, or that most took 50 and a few took ten seconds. Show the distribution, or at least the median and the 95th percentile, alongside the average.
+
+**The dual axis.** Two lines on one chart with different scales can be made to cross, diverge, or track together at will, by choosing the scales. Dual axes are almost always a bad idea; two small charts, one above the other, say the same thing honestly.
+
+**The area trap.** A bubble twice as wide has four times the area, and the eye reads area. A pictogram where the icon is scaled in both dimensions exaggerates every change. If you must use symbols, scale only one dimension, or better, use bars.
+
+**The missing denominator.** "Crime doubled!" means nothing without knowing the population, the reporting rate, or the baseline. Counts without rates are the oldest trick in the book, and it works because a big number feels like a big story.
+
+None of these require bad faith. They require only a chart-maker who did not stop to ask what the reader would conclude. The cure is the same in every case: look at the chart as a reader would, and ask whether the impression it gives is the impression the data supports.
+
+## Making a chart, step by step
+
+A good chart is built, not found. The process is short, and skipping a step is how bad charts happen.
+
+First, **state the question in one sentence.** "Has response time improved since the migration?" is a question. "Show the server metrics" is not. A chart without a question is a decoration.
+
+Second, **look at the data before choosing a chart.** Plot it roughly, in any tool, and see its shape. The shape often chooses the chart for you.
+
+Third, **choose the simplest chart that answers the question.** If a bar chart works, do not build an interactive 3D surface. Simplicity is not a lack of ambition; it is respect for the reader's time.
+
+Fourth, **remove everything that does not carry information.** Gridlines, borders, legends, labels, background shading — each element must earn its place. The data-ink ratio, a term coined by Edward Tufte, is the share of the ink that actually shows data. A chart with a high data-ink ratio is a chart with nothing to hide behind.
+
+Fifth, **label directly.** Put the value next to the bar, the name next to the line, the unit in the axis title. Every legend is a small puzzle the reader must solve by looking back and forth; direct labels remove the puzzle.
+
+Sixth, **check it with a fresh eye.** Show it to someone who has not seen the data, and ask what they conclude. If their conclusion is not yours, the chart is wrong, not the reader.
+
+A minimal example shows how little code a good chart needs. This Python snippet draws a histogram of response times — the first chart you should make for any performance question:
+
+```python
+import matplotlib.pyplot as plt
+
+response_times = [42, 55, 61, 58, 49, 120, 63, 57, 52, 410, 59, 64]
+
+plt.hist(response_times, bins=8)
+plt.xlabel("Response time (ms)")
+plt.ylabel("Requests")
+plt.title("Response times cluster near 60 ms — with two outliers")
+plt.show()
+```
+
+The chart this produces is more informative than the average, the median, and the 95th percentile combined, because it shows the shape: a tight cluster near 60 milliseconds and two requests that took far longer. Those two outliers are the story, and no summary number would have found them.
+
+A good chart also respects the reader's time in a subtler way: it answers the question and then stops. Every extra series, every decorative element, every clever interaction is a small tax on attention, and attention is the one resource a chart can never get back. The best charts feel almost boring — a few bars, a clear title, a direct label — because the excitement is in the insight, not in the decoration. When a chart is genuinely revealing, it does not need to shout. The data does the shouting.
+
+## Tools of the trade
+
+The tools for visualization range from a spreadsheet to a programming library, and the right one depends on the job. A spreadsheet chart is fine for a quick look. A business-intelligence tool is right for a dashboard that must update itself every day. A programming library — Matplotlib, ggplot2, D3, Vega-Lite — is right when the chart must be exact, reproducible, and part of a report that is rebuilt from data on every run.
+
+Whatever the tool, the craft is the same, and the craft is not in the software. It is in the decisions: which question, which chart, which scale, which colour, what to leave out. The software draws the chart. The person decides what the chart says.
+
+## FAQ
+
+**What is the single most important rule of data visualization?**
+Show the data honestly. Every other rule — choose the right chart, start bars at zero, label directly — is a consequence of that one. A chart that misleads, even by accident, has failed at its only job.
+
+**Should I use a pie chart?**
+Almost never. A bar chart shows the same information more accurately and is read faster. Use a pie only when there are two or three slices and the message is simply which part is biggest.
+
+**How many colours should a chart have?**
+As few as possible. One colour for the data, one for the highlight, and muted greys for everything else is a good default. More than about seven colours, and the reader stops being able to match colours to categories.
+
+**What is the difference between a histogram and a bar chart?**
+A bar chart compares categories — the bars are separate, and their order can be changed. A histogram shows the distribution of one continuous variable — the bars touch, because the bins are adjacent ranges, and their order is fixed by the data.
+
+**Why do dashboards fail so often?**
+Because they try to show everything. A dashboard is an answer to one question, repeated daily. Thirty charts on one screen is not a dashboard; it is a wall. Remove every chart that has never changed a decision.
+
+**How can I tell if a chart is misleading?**
+Check the axis: does it start at zero, and is the scale labelled? Check the time window: what would a longer one show? Check the denominator: is this a count or a rate? And check the source: where did the numbers come from, and what was left out?
+
+**Do I need to learn programming to make good charts?**
+No. Good charts come from good decisions — the right question, the right chart type, honest scales, direct labels — and those decisions are the same in a spreadsheet, a dashboard tool, or a programming library. Programming helps when charts must be rebuilt from data automatically, but it is not a requirement for quality.
+
+## The bottom line
+
+Data visualization is the art of making numbers visible to a brain that reads pictures faster than it reads tables. The tools are simple: position and length for quantities, a handful of chart types for a handful of questions, colour used sparingly and with meaning, and the discipline to remove everything that does not carry information. The dangers are just as simple: a truncated axis, a cherry-picked window, an average hiding a distribution, a colour scale nobody can read. A good chart is honest before it is beautiful, and the honesty is what makes it useful — a reader who trusts a chart will act on it, and a reader who has been misled once will not trust the next one. Plot the data first, choose the simplest chart that answers the question, label it directly, and show it to someone who has not seen the numbers. If they reach the same conclusion you did, the chart has done its job.

@@ -1,0 +1,150 @@
+import { Callout } from '@/components/Callout';
+
+You open an app to check one message, and forty minutes later you are watching a video about a hobby you did not know you had, posted by a person you have never met, in a language you barely speak. Nobody forced you to stay. No one chose that video for you — at least, no human did. What kept you scrolling was an algorithm: a piece of software whose entire job is to guess, from everything it knows about you, what you will look at next, and to keep guessing until you put the phone down.
+
+Social media algorithms are among the most influential pieces of software ever built. They decide what billions of people see, read, and believe every day. They shape elections, markets, music careers, and friendships. And yet most of us treat them like weather — something that simply happens to us. This post opens the machine up: what a feed algorithm actually is, how it decides what you see, why it feels like it knows you better than your friends do, and what you can do to take some control back.
+
+## What an algorithm actually is
+
+The word "algorithm" sounds technical, but it means something simple: a set of steps for solving a problem. A recipe is an algorithm. So is the method you use to find a name in a phone book. A social media algorithm is a set of steps for solving one specific problem: *of the thousands of things we could show this person right now, which ones should we show first?*
+
+Every major platform runs the same basic pipeline, whether it is a short-video app, a photo app, or a text-based network. The pipeline has three stages, and understanding them demystifies almost everything about your feed.
+
+1. **Candidate generation.** The platform cannot rank every post on the internet for you — there are far too many. So it first gathers a few hundred candidates: posts from people you follow, posts similar to things you liked, posts that are trending in your area, and posts from accounts the system thinks you might like.
+2. **Ranking.** Each candidate is scored. The score is a prediction: how likely are you to watch it, like it, comment on it, share it, or simply stay on the app a little longer because of it? The highest-scoring posts win the top spots.
+3. **Re-ranking and rules.** Before the feed is shown, a set of rules adjusts the order: do not show the same author five times in a row, mix in a new creator occasionally, suppress content that has been flagged, and make sure ads and promoted posts appear at the right frequency.
+
+That is the whole machine. Everything else — the machine learning models, the billions of data points, the teams of engineers — exists to make the scoring in step two slightly more accurate.
+
+## The signals: what the algorithm watches
+
+A ranking model does not understand your posts the way you do. It cannot tell that a photo of your grandmother is precious and a meme is disposable. It only sees signals — measurable facts about you, the post, and the relationship between you. The signals fall into a few families:
+
+- **Your behavior.** What you tap, how long you watch, whether you finish a video, whether you rewind, whether you save it, whether you share it, whether you comment, and — most importantly — what you scroll past without stopping. A like is a weak signal; watching a three-minute video to the end is a strong one.
+- **The post itself.** How old it is, how fast it is gathering engagement, whether it has a caption, whether it is a video, photo, or text, and what topics the system thinks it covers. Fresh posts get a boost because feeds go stale quickly.
+- **Your relationship with the author.** Do you follow them? Have you messaged them? Do you like their posts often, or did you follow them three years ago and never interact since? The algorithm treats a close friend very differently from a stranger.
+- **Context.** What time it is, what device you are on, how fast your connection is, and even how long you have been scrolling in this session. A long video is a poor choice on a slow train connection; a short one is perfect.
+
+<Callout title="The strongest signal is not the like" tone="green">
+If you remember one thing about feed algorithms, make it this: the most powerful signal is *time*. A like costs you a tap and a second of thought, and the algorithm knows it. Watching something all the way through costs you real minutes of your life, and nothing says "show me more of this" more clearly. That is why short-video apps track completion rates so obsessively — and why a video you watched twice can reshape your feed for a week.
+</Callout>
+
+## How a feed is actually built
+
+Here is a simplified version of what happens in the fraction of a second between you opening an app and the first post appearing:
+
+```python
+# Simplified feed ranking — real systems are far more complex,
+# but the shape of the pipeline is the same everywhere.
+candidates = gather_candidates(user)
+# a few hundred posts from follows, interests, and trends
+
+scored = []
+for post in candidates:
+    score = model.predict(
+        watch_time=user.history,
+        likes=user.likes,
+        author_relationship=user.graph[post.author],
+        freshness=post.age_hours,
+        quality=post.spam_score,
+    )
+    scored.append((post, score))
+
+feed = sort_by_score(scored)
+feed = apply_diversity_rules(feed)   # not the same author five times
+feed = insert_ads(feed)              # the business model, on schedule
+show(feed)
+```
+
+Two details in that sketch matter more than the rest. First, the model is not one model but many: one predicts whether you will watch, another whether you will like, another whether you will comment, another whether you will share — and a final layer combines them into a single score, weighted by what the platform values most. Second, the model is retrained constantly. Every tap you make becomes training data for the next version of the model, often within hours. Your feed is not a fixed product; it is a system that learns from you while you use it.
+
+## The business model shapes the feed
+
+It is easy to forget, while scrolling, that the feed is not designed for you. It is designed for the platform's customers — advertisers — and you are the product being sold. The algorithm's job is not to make you informed, happy, or well-rounded. Its job is to keep you on the app long enough to see ads, and to know enough about you to make those ads worth buying.
+
+This explains a lot of what feels strange about feeds. Outrage spreads faster than nuance, because outrage keeps people watching and commenting. A video that makes you mildly angry is worth more to the platform than a video that makes you calmly informed, because anger is engaging. Content that confirms what you already believe keeps you scrolling; content that challenges you risks making you close the app. None of this requires a conspiracy or a malicious engineer. It falls out of the objective: maximize the time and attention a person spends here.
+
+| Platform type | What it optimizes for | Why your feed looks that way |
+|---|---|---|
+| Short-video apps | Watch time and completion rate | Endless, full-screen clips; the next video starts itself |
+| Photo apps | Saves, shares, and time in app | Polished images, aspirational content, shopping features |
+| Text networks | Replies and reposts | Arguments and hot takes rise; quiet posts sink |
+| Video platforms | Session length and subscriptions | Long videos, autoplay, and "up next" rabbit holes |
+| Professional networks | Comments and profile views | Career stories, advice posts, and debate in the comments |
+
+## Why the feed feels like it knows you
+
+People often describe an eerie moment: they think about a product, or mention it in conversation, and then an ad for it appears. The usual explanation is that the phone is listening. It almost certainly is not — it does not need to. The algorithm knows you through a far richer source: the behavior of people like you.
+
+Modern recommendation systems work largely through patterns in the crowd. If a thousand people who watched the same three videos you watched then all watched a fourth video, the system will show you that fourth video. It does not need to know *why* — it only needs the correlation. This is why the feed can surface things you never searched for and never mentioned: your taste is predictable from the tastes of people whose past behavior resembles yours.
+
+There is also the simple fact that the algorithm has far more data about you than any person does. A friend knows the version of you that you show them. The algorithm knows the version of you that exists at 2 a.m., half asleep, watching videos you would never admit to liking. It has seen thousands of your small decisions — what you lingered on, what you skipped, what you rewatched — and it remembers all of them perfectly.
+
+## The feedback loop: how feeds narrow your world
+
+A feed that only shows you what you already like creates a loop. You engage with a topic, the algorithm shows you more of it, you engage more, and the loop tightens. Over weeks and months, your feed can become a hall of mirrors: the same opinions, the same aesthetics, the same jokes, reflected back at you from different accounts.
+
+Engineers call this the problem of **exploration versus exploitation**. Exploitation means showing you more of what you already like — it is safe, and it keeps you engaged today. Exploration means showing you something new — it is risky, because you might not like it, but it is the only way the system discovers your next interest. Every platform balances the two, but the balance almost always tilts toward exploitation, because that is what the metrics reward.
+
+The result is the **filter bubble**: not a wall that blocks other views, but a gentle slope that makes them slightly harder to reach. You can still find other perspectives, but you have to go looking for them. The feed will not bring them to you, because bringing them to you is bad for engagement.
+
+## What you can actually do about it
+
+You cannot turn the algorithm off — on most platforms, the algorithmic feed is the product. But you can change what it learns from you, and that changes what it shows you.
+
+- **Use the controls the platform hides.** Every major app lets you say "not interested", hide a post, mute a word, or tell it to show you less of a topic. These controls are buried in menus, but they work: they are direct instructions to the ranking model.
+- **Follow with intent.** The accounts you follow are the raw material of candidate generation. A deliberate follow list — people whose work you genuinely want to see — is the strongest lever you have.
+- **Watch the clock, not the feed.** The algorithm's power grows with session length. The longer you scroll, the more it learns and the better it gets at keeping you there. A time limit breaks the loop.
+- **Search instead of scroll.** Searching for a topic tells the algorithm what you are interested in *right now*, on your terms, instead of letting it infer your interests from your weakest moments.
+- **Engage on purpose.** Liking, saving, and sharing are votes. Spend them on the things you want more of, not on the things that merely caught your eye for a second.
+
+None of this makes you immune. The system is designed by thousands of smart people whose job is to keep you engaged, and you are one person with a phone. But understanding the machine changes the relationship: instead of wondering why your feed looks the way it does, you can see the levers, and pull them.
+
+## The cold start problem: when the algorithm knows nothing
+
+Every recommendation system has a weakness that engineers call the **cold start problem**. When a new user joins, the algorithm knows nothing about them — no watch history, no likes, no follows. It has to guess. So it shows them the most broadly popular content: the viral video, the celebrity post, the thing everyone is watching. If the new user engages, the model starts learning; if they do not, it tries something else. This is why a brand-new account's feed looks generic, and why it takes a week or two of use before the feed starts feeling personal.
+
+New creators face the same problem from the other side. A video from an account with no followers has no history for the model to judge, so the platform gives it a small test audience — a few hundred people, often strangers — and watches what happens. If those people watch it through, the algorithm shows it to a larger group, and then a larger one. This is the famous "viral ladder": each rung is a test, and each test is bigger than the last. Most posts fail at the first rung and are never seen again. The few that pass every test can reach millions of people in a day, posted by someone nobody had heard of the day before.
+
+The cold start problem also explains why platforms push new users so hard to follow accounts, pick interests, and import their contacts during onboarding. Every answer you give is training data that shortens the cold start and makes the feed feel relevant sooner. The platform is not being nosy for fun — it is trying to solve its hardest problem with your help.
+
+## How creators learned to play the game
+
+Once creators understood that the algorithm rewards watch time, completion, and comments, they started designing their content around those signals. The results are everywhere, and you can recognize them instantly.
+
+The first three seconds of a video now carry a hook — a surprising claim, a question, or a moment of tension — because the algorithm measures whether you stay past those seconds. Videos end with a question or a cliffhanger because comments are a strong signal, and a question is the cheapest way to get one. Creators ask you to like and subscribe at the start rather than the end, because the model notices early engagement more than late engagement. Some even design "loopable" videos that end where they began, so you watch them twice without noticing — doubling the watch time from a single view.
+
+None of this is cheating; it is adaptation. Creators are responding to the incentives the ranking model creates, the same way a student studies for the test they are actually given. But it has a cost: content starts to converge. When every creator optimizes for the same signals, every video starts to look the same — same hooks, same pacing, same thumbnail style. The algorithm rewards what works, and what works gets copied until it stops working.
+
+There is also a darker side: **engagement bait**. Posts designed purely to provoke a reaction — rage-bait questions, fake controversies, misleading claims — because the model cannot tell the difference between a thoughtful comment and an angry one. Platforms have started penalizing the most obvious forms of bait, but the incentive remains: as long as outrage scores well, someone will produce it.
+
+## A brief history: from timelines to predictions
+
+It was not always like this. The first social networks showed posts in reverse chronological order — newest first, no ranking at all. Your feed was simply what your friends had posted lately, in the order they posted it. It was fair, transparent, and easy to understand. It was also, from the platform's point of view, inefficient: you might miss the best post of the day because it was published while you were asleep.
+
+The change began in the early 2010s, when the big platforms started ranking feeds by predicted engagement. The chronological timeline did not disappear overnight, but it quietly became the exception rather than the rule. By the mid-2010s, most major feeds were fully algorithmic. The shift was driven by a simple measurement: ranked feeds kept people on the app longer than chronological ones, and longer sessions meant more ads.
+
+The most recent shift is toward recommendation over connection. The newest short-video apps built their feeds around strangers' content from the start — the "For You" page — rather than around the people you follow. The social graph still matters, but it is no longer the main ingredient. The algorithm now decides what you see based on what people like you enjoyed, whether or not you know any of them. That change is the reason a creator with zero followers can reach millions overnight, and the reason your feed can feel less like a conversation with friends and more like a television channel programmed by a machine that knows your taste.
+
+## Frequently asked questions
+
+**Is my phone listening to my conversations?**
+Almost certainly not. Microphone recording would be a legal and battery nightmare, and the algorithm does not need it. Your taps, your watch time, your location, your contacts, and the behavior of people similar to you give it far more information than a microphone ever could.
+
+**Why do I see posts from people I do not follow?**
+Because candidate generation is not limited to your follows. Platforms now show a large share of "suggested" content from strangers, because it gives the algorithm more room to find things that keep you engaged — and because it helps new creators grow, which keeps the content supply fresh.
+
+**Can I reset my algorithm?**
+Most platforms offer a way to clear your watch history or reset recommendations, usually buried in settings. It works, but only temporarily: the model starts learning from your new behavior immediately, and within days it will have rebuilt a profile of you.
+
+**Why does my feed show me things that make me angry?**
+Because anger is engaging. Posts that provoke a strong reaction generate comments, shares, and long viewing sessions — exactly the signals the ranking model is trained to chase. The algorithm does not understand anger; it understands that posts like this one keep people on the app.
+
+**Do creators control the algorithm?**
+No, but they learn to work with it. Creators study what the ranking model rewards — strong openings, videos watched to the end, posts that generate comments — and shape their work around it. This is why so many videos start with a hook in the first three seconds: the first seconds decide whether you stay, and staying is the signal that matters most.
+
+## The bottom line
+
+A social media algorithm is not a mind, and it is not a mystery. It is a ranking machine: it gathers candidates, scores them by predicted engagement, applies a few rules, and shows you the winners. It feels like it knows you because it has watched thousands of your small decisions and compared them with millions of other people's. Its goal is not your happiness or your education — it is your attention, because your attention is what the platform sells.
+
+That does not make the feed evil, and it does not make it useless. The same machine that can trap you in an outrage loop can also introduce you to a hobby, a community, or an idea that changes your life. The difference between those outcomes is not the algorithm — it is whether you understand what it is doing and use the levers it gives you. Follow deliberately, vote with your attention, and remember that the feed is not a window on the world. It is a mirror of your past behavior, held up by a machine that profits when you keep looking.

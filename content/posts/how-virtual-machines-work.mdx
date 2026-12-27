@@ -1,0 +1,130 @@
+import { Callout } from '@/components/Callout';
+
+Take a computer, and run a second computer inside it. Not a simulation drawn on a screen, but a real, working machine — with its own processor, its own memory, its own disk, its own network card — that believes, completely, that it is a physical computer. You can install an operating system on it, run programs, crash it, reboot it, and the machine around it will not even notice. That is a virtual machine, and it is one of the most consequential ideas in computing. It is the technology that made cloud computing possible, that lets a single server pretend to be a hundred servers, and that allows a developer to test software on five operating systems without owning five computers.
+
+The trick is not magic. It is a carefully designed illusion, maintained by a piece of software called a hypervisor, with a great deal of help from the processor itself. This guide explains how virtual machines actually work: what the hypervisor does, how the processor's hardware support makes the illusion fast, how memory and devices are faked, and why virtual machines still matter in a world that also has containers.
+
+<Callout title="The short version" tone="green">
+A virtual machine is a complete computer implemented in software. A program called a hypervisor creates the illusion: it gives each virtual machine its own virtual processor, memory, disk, and network card, and it uses hardware features built into modern CPUs to run guest code almost directly on the real processor. The guest operating system believes it owns the hardware; in reality, the hypervisor is quietly translating, intercepting, and scheduling everything behind the scenes.
+</Callout>
+
+## The problem virtual machines solve
+
+Before virtualization, one server ran one operating system and one set of applications. That was wasteful in two directions. A server powerful enough to handle peak load spent most of its life nearly idle, because average load is far below peak. And running different applications on the same machine was fragile: one application's crash, security flaw, or library conflict could take down everything else on the box. The standard answer was to buy more servers, each lightly used, each running one thing — expensive, hot, and hard to manage.
+
+Virtual machines changed the economics completely. Instead of one operating system per physical machine, you could run ten or twenty virtual machines on a single server, each isolated from the others, each with its own operating system and applications, each getting exactly the resources it needed. Utilization went up, hardware costs went down, and a crashed virtual machine could be rebooted without touching its neighbors. A server room that once held a hundred physical machines could hold ten — and the hundred virtual machines inside them were easier to back up, move, and copy than physical hardware ever was.
+
+Isolation is the other half of the story. A virtual machine is a hard boundary: the guest operating system inside it cannot see the host, cannot see the other virtual machines, and cannot reach their memory or their disks. That makes virtual machines a security tool as well as an efficiency tool. Untrusted code can run inside a virtual machine, and if it misbehaves, the damage is contained. Malware researchers run suspicious programs in virtual machines precisely because the virtual machine is a cage: it looks like a real computer to the program inside, and it is a disposable one to the researcher outside.
+
+## The hypervisor: the software that maintains the illusion
+
+The hypervisor is the program that creates and manages virtual machines. It sits between the hardware and the guest operating systems, and it has two jobs: to present each guest with a convincing set of virtual hardware, and to share the real hardware fairly among all the guests.
+
+There are two kinds of hypervisor. A Type 1 hypervisor, also called a bare-metal hypervisor, runs directly on the hardware with no operating system underneath it. VMware ESXi, Microsoft Hyper-V, and the open-source Xen and KVM systems used by most cloud providers are Type 1. The hypervisor is the operating system of the machine; everything else runs on top of it. Type 1 hypervisors are what data centers use, because they are fast and because there is no general-purpose operating system in the way to be compromised or to waste resources.
+
+A Type 2 hypervisor runs as an application inside a normal operating system — VirtualBox and VMware Workstation on a desktop are the classic examples. You start the hypervisor like any other program, and it creates virtual machines that run alongside your regular applications. Type 2 hypervisors are slower and less efficient than Type 1, because every request from a guest has to pass through the host operating system as well, but they are far more convenient for development and testing, which is why they are the ones most people meet first.
+
+Whichever type it is, the hypervisor's core job is the same: it must make the guest believe it is alone on the hardware, while in fact sharing that hardware with other guests and with the host. Doing that well is a deep engineering problem, and most of the rest of this guide is about how it is solved.
+
+## How the processor is virtualized
+
+The hardest part of virtualization is the processor. A guest operating system expects to control the CPU completely: to run privileged instructions, to handle interrupts, to switch between processes, to manage memory. But two operating systems cannot both control the same processor at once. The hypervisor must let the guest do almost everything it wants, while secretly retaining ultimate control.
+
+The classical solution is called trap-and-emulate. The processor has privilege levels, called rings. The operating system kernel runs in the most privileged ring, ring 0, where it can execute any instruction. Ordinary applications run in ring 3, where privileged instructions are forbidden — attempting one causes a trap, a kind of controlled fault that hands control to the kernel. A hypervisor exploits this by running itself in ring 0 and running the guest operating system in a less privileged ring. The guest believes it is in ring 0, but when it tries to execute a privileged instruction — changing the memory map, disabling interrupts, talking to hardware — the processor traps to the hypervisor instead. The hypervisor examines the instruction, emulates its effect on the virtual hardware, and returns control to the guest. From the guest's point of view, the instruction worked exactly as it would on real hardware. From the hypervisor's point of view, nothing dangerous happened, because the real hardware was never touched.
+
+That trick has a flaw: on the classic x86 architecture, some privileged instructions do not trap. They fail silently, or they behave differently in a less privileged ring, which would break the illusion. Early virtualization products dealt with this by binary translation — scanning the guest's code as it ran and rewriting the problematic instructions into safe ones before they executed. It worked, but it was complex and it cost performance.
+
+Modern processors solved the problem in hardware. Intel VT-x and AMD-V add a new mode of operation: the processor can run in "root mode" for the hypervisor and "non-root mode" for the guest, with a clean set of rules about which events cause the processor to switch between them. In non-root mode, the guest kernel runs at what it believes is full privilege, executing most instructions directly on the real processor at full speed. Only certain sensitive operations cause a VM exit — a switch back to the hypervisor, which handles the operation and then resumes the guest with a VM entry. Because most instructions run natively and exits are relatively rare, a well-tuned virtual machine runs at close to native speed for ordinary computing work. The performance gap that once made virtualization a compromise has mostly disappeared, at least for CPU-bound work.
+
+The hypervisor also has to share the processor among many virtual machines. It does this the same way an operating system shares a processor among processes: by scheduling. Each virtual machine gets virtual CPUs — vCPUs — which the hypervisor maps onto the physical cores. A virtual machine with four vCPUs on a host with eight physical cores can genuinely run four things at once, as long as the host is not oversubscribed. And oversubscription is common: cloud providers routinely assign more vCPUs in total than there are physical cores, betting — usually correctly — that not every guest will be busy at the same time. When the bet fails, guests slow down, and the effect has a name: CPU steal time, the time a virtual machine spends ready to run but waiting for a physical core.
+
+## How memory is virtualized
+
+Memory virtualization is a second layer of the same illusion. A guest operating system manages memory with page tables: data structures that translate the virtual addresses its programs use into what it believes are physical addresses. But the guest's "physical" addresses are not real. They are guest-physical addresses — a second fiction, maintained by the hypervisor, which maps them onto the host's real machine memory.
+
+There are two ways to maintain that mapping. The older way is shadow page tables: the hypervisor keeps its own copy of the guest's page tables, with the guest-physical addresses already translated to real machine addresses, and the processor uses the shadow tables. Whenever the guest modifies its page tables, the hypervisor must intercept the change and update the shadow copy. It works, but it is expensive in bookkeeping, and every page-table change costs a VM exit.
+
+Modern processors offer a hardware solution here too: nested paging, called Extended Page Tables (EPT) on Intel and Nested Page Tables (NPT) on AMD. The processor performs two translations in hardware — guest-virtual to guest-physical, then guest-physical to machine address — walking both page tables in a single operation. The guest manages its own page tables freely, the hypervisor manages the second-level tables, and neither has to intercept the other. It is one of the largest performance wins in virtualization history, and it is why memory-heavy workloads run well in virtual machines today.
+
+Memory also has to be shared, and here the hypervisor has tricks an operating system cannot use. Memory ballooning lets the hypervisor reclaim memory from a guest that is not using it: a small driver inside the guest inflates like a balloon, allocating memory the guest does not need, and the hypervisor takes the physical pages behind that allocation and gives them to another guest. When the first guest needs its memory back, the balloon deflates. Page sharing goes further: if several virtual machines are running the same operating system, many of their memory pages are identical — the same kernel code, the same libraries. The hypervisor can keep a single copy of each identical page and map it into every guest that needs it, marking it read-only and copying it only if a guest tries to change it. And when a host runs out of memory entirely, the hypervisor can swap guest memory to disk, just as an operating system swaps process memory — though it is a last resort, because a guest whose memory is on disk runs slowly.
+
+## How devices are virtualized
+
+A guest operating system expects hardware: a disk, a network card, a graphics card, a keyboard. The hypervisor provides virtual versions of all of them, and it has three ways to do it.
+
+The simplest is emulation: the hypervisor pretends to be a specific piece of hardware — say, an old, well-supported network card — and the guest uses its ordinary driver for that card. Every time the guest reads or writes the device's registers, the operation traps to the hypervisor, which emulates the device's behavior in software. Emulation is compatible with almost any guest, because the guest sees a device it already knows how to drive. It is also slow, because every device operation costs a VM exit and a round of software emulation.
+
+The faster way is paravirtualization. Instead of pretending to be real hardware, the hypervisor offers a purpose-built virtual device — virtio is the standard example — and the guest uses a driver written specifically for it. The driver and the hypervisor cooperate through a shared-memory queue: the guest places requests in the queue, the hypervisor processes them in batches, and results come back the same way. There are far fewer exits, and the data moves in bulk rather than one register at a time. Paravirtualized disks and network cards are the default in cloud environments, because the performance difference is large.
+
+The fastest way is passthrough. With hardware support — Intel VT-d or AMD-Vi, together with SR-IOV for network cards — the hypervisor can give a guest direct access to a real physical device. The device's memory is mapped into the guest, and the guest's driver talks to the hardware directly, with the processor's IOMMU enforcing isolation so the device can only touch the memory it is allowed to. A virtual machine with a passed-through graphics card can run games or GPU computing at near-native speed. The cost is that the device belongs to one guest alone — it cannot be shared — and the virtual machine can no longer be moved to another host while it is running.
+
+That last point matters, because one of virtualization's most powerful features is live migration: moving a running virtual machine from one physical host to another without stopping it. The hypervisor copies the guest's memory to the destination while the guest keeps running, re-copying pages that change during the transfer, until the guest can be paused for a fraction of a second and resumed on the new host. The guest never knows it moved. Data centers use this to empty a server for maintenance and to evacuate a failing machine, all without downtime.
+
+## Snapshots, clones, and the power of a file
+
+A virtual machine's disk is not a physical disk. It is a file on the host — a disk image, usually in a format like qcow2 or VMDK — and that fact unlocks capabilities that physical hardware cannot match.
+
+A snapshot freezes a virtual machine's state at a moment in time: the contents of its disk, and optionally the contents of its memory and the state of its virtual processor. The hypervisor does this cheaply by making the disk image copy-on-write: after the snapshot, new writes go to a fresh file, and the old file becomes a read-only record of the past. You can take a snapshot before a risky upgrade, and if the upgrade fails, roll back in seconds. You can clone a virtual machine by copying its disk image, and have a second identical machine in minutes. You can back up a running virtual machine by snapshotting it and copying the image, without ever shutting it down.
+
+These capabilities are why virtual machines became the unit of deployment in the cloud. A cloud provider does not sell you a computer; it sells you a virtual machine, defined by a disk image and a set of resource limits, that can be created in seconds, resized, snapshotted, moved, and destroyed with an API call. The image is the machine. That idea — infrastructure as files and API calls — is the foundation of everything that followed, including containers.
+
+## Virtual machines vs. containers
+
+Containers are often presented as the replacement for virtual machines, but they solve a different problem. A container shares the host's operating system kernel and isolates processes using kernel features — namespaces and control groups — rather than emulating hardware. Containers are lighter and faster to start, because there is no second kernel to boot and no hardware to emulate. A container can start in milliseconds; a virtual machine takes seconds to boot its operating system.
+
+But the trade is isolation. Containers share a kernel, so a vulnerability in the kernel can escape a container, and a container cannot run a different operating system than its host. A virtual machine has its own kernel, its own operating system, and a hardware-enforced boundary. It can run Windows on a Linux host, or an old operating system that the host no longer supports. In practice, the two technologies are used together: cloud providers run containers inside virtual machines, getting the density and speed of containers with the hard isolation boundary of virtual machines. The virtual machine is the secure cell; the containers are the efficient rooms inside it.
+
+| Feature | Virtual machine | Container |
+| --- | --- | --- |
+| Isolation | Full — own kernel, hardware-enforced boundary | Process-level — shares the host kernel |
+| Operating system | Any — guest OS independent of host | Same kernel family as the host |
+| Startup time | Seconds (boots an OS) | Milliseconds |
+| Overhead | Higher — a whole OS per guest | Lower — processes on a shared kernel |
+| Best for | Strong isolation, mixed operating systems, legacy software | Dense packing, fast scaling, microservices |
+| Typical use | Cloud servers, testing, malware analysis | Application deployment, CI pipelines |
+
+## What virtual machines are used for
+
+The uses are everywhere once you know to look. Cloud computing is the largest: every virtual server you rent is a virtual machine on a provider's hardware. Development and testing is the most common everyday use — developers run Linux virtual machines on Windows laptops, test software on old operating systems, and reproduce bugs in a clean environment they can reset in seconds. Security teams run suspicious files in disposable virtual machines, and if the file turns out to be malware, they delete the machine and start over. Legacy software survives in virtual machines long after the hardware it was written for has been retired: an old accounting system that only runs on an obsolete operating system can live inside a virtual machine on modern hardware indefinitely.
+
+Virtual machines are also the backbone of disaster recovery. A company's servers can be replicated as virtual machine images to a second site, and if the first site fails, the images are powered on at the second site. Because a virtual machine is just files, it can be copied, stored, and restored with the same tools as any other data — which is a far simpler problem than rebuilding physical servers.
+
+```bash
+# Example: create and start a virtual machine with QEMU/KVM
+# -m 4096 gives the guest 4 GiB of RAM, -smp 2 gives it 2 vCPUs,
+# and -drive attaches a qcow2 disk image as its hard drive
+qemu-system-x86_64 -enable-kvm -m 4096 -smp 2 \
+  -drive file=ubuntu-vm.qcow2,format=qcow2,if=virtio \
+  -netdev user,id=net0 -device virtio-net-pci,netdev=net0 \
+  -cdrom ubuntu-24.04.iso -boot d
+```
+
+## Frequently asked questions
+
+**Do virtual machines slow down the guest a lot?**
+
+For ordinary CPU work, no — modern hardware-assisted virtualization runs guest code directly on the processor, and the overhead is typically a few percent. The costs show up in I/O-heavy work and in operations that cause many VM exits, which is why paravirtualized drivers matter. A virtual machine will never be faster than the host it runs on, and an oversubscribed host will make all its guests slower, but a well-provisioned virtual machine is close to native for most workloads.
+
+**Can a virus escape from a virtual machine to the host?**
+
+It is very difficult, but not theoretically impossible. The hypervisor is a large piece of software, and vulnerabilities in it have been found — the security industry calls an escape a "VM escape," and it is treated as a critical bug. In practice, escapes are rare, and they are patched quickly. The risk is much lower than running untrusted code directly on the host, which is why malware analysts work inside virtual machines. No isolation is absolute, but a virtual machine is one of the strongest boundaries available.
+
+**How many virtual machines can one server run?**
+
+It depends on what the guests do. A server with 64 cores and 512 GiB of memory could run dozens of light virtual machines — small web servers, test environments — or a handful of heavy ones, such as database servers. Cloud providers oversubscribe deliberately, because most guests are idle most of the time. The practical limit is usually memory first, then CPU, then disk and network throughput.
+
+**What is the difference between a hypervisor and an emulator?**
+
+An emulator imitates a different processor architecture in software — running ARM code on an x86 machine, for example — which is slow, because every instruction must be translated. A hypervisor runs guest code on the same architecture as the host, mostly directly on the real processor. Emulation is about different hardware; virtualization is about sharing the same hardware.
+
+**Can I run a virtual machine inside a virtual machine?**
+
+Yes — nested virtualization. A hypervisor can expose the processor's virtualization features to a guest, allowing the guest to run its own hypervisor and its own virtual machines. Cloud providers use this for development and testing, and it works, though each layer adds overhead and not every provider enables it.
+
+**Do I need a virtual machine if I already use containers?**
+
+It depends on what you need isolated. Containers are excellent for packaging applications, but they share a kernel with the host. If you need to run a different operating system, to isolate untrusted code strongly, or to test something that requires its own kernel, a virtual machine is the right tool. Many production systems use both, with containers running inside virtual machines.
+
+## The bottom line
+
+A virtual machine is a computer made of software, and it works because the processor itself was redesigned to support the illusion. The hypervisor gives each guest its own virtual hardware, hardware-assisted virtualization lets guest code run at near-native speed, nested paging translates memory in hardware, and paravirtualized devices move data in bulk instead of one register at a time. The result is a machine that can be created in seconds, copied like a file, snapshotted before a risky change, moved live between hosts, and destroyed without a trace — and that can run any operating system, isolated from everything else on the box. Containers may be lighter, but they cannot do all of that, and they cannot run a different kernel. The virtual machine remains the strongest, most flexible isolation boundary in computing, and it is the reason a single server can safely pretend to be a hundred.
