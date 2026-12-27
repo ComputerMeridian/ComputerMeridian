@@ -94,6 +94,12 @@ import WhatIsPromptEngineering from './posts/what-is-prompt-engineering.mdx';
 import HowDnsOverHttpsWorks from './posts/how-dns-over-https-works.mdx';
 import HowServiceWorkersWork from './posts/how-service-workers-work.mdx';
 import WhatIsDataDrift from './posts/what-is-data-drift.mdx';
+import HowWebAssemblyWorks from './posts/how-web-assembly-works.mdx';
+import HowLoggingWorks from './posts/how-logging-works.mdx';
+import WhatIsZeroTrustSecurity from './posts/what-is-zero-trust-security.mdx';
+import HowRecommendationSystemsWork from './posts/how-recommendation-systems-work.mdx';
+import HowHttp3Works from './posts/how-http-3-works.mdx';
+import WhatIsDataWarehouse from './posts/what-is-data-warehouse.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -192,7 +198,7 @@ export const posts: Post[] = [
     tags: ['databases', 'sql', 'indexes', 'transactions'],
     title: 'How databases work: tables, indexes, and transactions',
     description: 'A database can find one row among billions in milliseconds. The secret is indexes, query planning, and transactions — plus knowing when a document database fits better than a table.',
-    category: 'Data Science', date: '2026-12-23', readTime: 14, author: AUTHOR,
+        category: 'Data Science', date: '2026-12-23', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-databases-work.webp', popular: 88,
     tools: [
       { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
@@ -392,7 +398,7 @@ export const posts: Post[] = [
       { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
       { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
       { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
-    ],
+          ],
     Content: HowJavascriptEnginesWork,
   },
   {
@@ -592,7 +598,7 @@ export const posts: Post[] = [
     tags: ['algorithms', 'sorting', 'searching', 'complexity', 'programming'],
     title: 'What is an algorithm: sorting, searching, and thinking in steps',
     description: 'An algorithm is simply a precise set of steps for solving a problem. This post explains sorting, searching, and Big O notation through the classic algorithms — and shows how the same ideas run everyday life, from dictionaries to maps.',
-    category: 'Programming', date: '2026-11-28', readTime: 13, author: AUTHOR,
+        category: 'Programming', date: '2026-11-28', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/what-is-an-algorithm.webp', popular: 38,
     tools: [
       { name: 'Line Sorter', url: 'https://meridianparagon.com/line-sorter' },
@@ -792,7 +798,7 @@ export const posts: Post[] = [
       { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
       { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
       { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
-    ],
+          ],
     Content: HowChatbotsWork,
   },
   {
@@ -992,7 +998,7 @@ export const posts: Post[] = [
     tags: ['social media', 'algorithms', 'feed', 'recommendation', 'engagement'],
     title: 'How social media algorithms work: the feed that knows you',
     description: 'What a feed algorithm actually is, how it decides what you see, why it feels like it knows you better than your friends do, and what you can do to take some control back — covering the candidate-generation/ranking pipeline, ranking signals, the attention business model, filter bubbles, the cold-start problem, creator incentives, and the history from chronological timelines to "For You" feeds.',
-    category: 'Artificial Intelligence', date: '2026-11-03', readTime: 14, author: AUTHOR,
+        category: 'Artificial Intelligence', date: '2026-11-03', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-social-media-algorithms-work.webp', popular: 12,
     tools: [
       { name: 'Hashtag Generator', url: 'https://meridianparagon.com/hashtag-generator' },
@@ -1192,7 +1198,7 @@ export const posts: Post[] = [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
       { name: 'Time Zone Converter', url: 'https://meridianparagon.com/time-zone-converter' },
       { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
-    ],
+          ],
     Content: HowGpsWorks,
   },
   {
@@ -1392,7 +1398,7 @@ export const posts: Post[] = [
     tags: ['reinforcement learning', 'reward', 'agents', 'q-learning', 'policy'],
     title: 'What is reinforcement learning: learning by reward',
     description: 'How machines learn the way a child learns to walk — by trying, failing, and adjusting, guided only by rewards from the environment — covering the agent-environment loop, exploration vs exploitation, Q-learning, deep reinforcement learning, and the reward-hacking problem.',
-    category: 'Artificial Intelligence', date: '2026-10-09', readTime: 14, author: AUTHOR,
+        category: 'Artificial Intelligence', date: '2026-10-09', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/what-is-reinforcement-learning.webp', popular: 10,
     tools: [
       { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
@@ -1592,7 +1598,7 @@ export const posts: Post[] = [
       { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
       { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
       { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
-    ],
+          ],
     Content: HowWebScrapingWorks,
   },
   {
@@ -1658,6 +1664,102 @@ export const posts: Post[] = [
       { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
     ],
     Content: WhatIsDataDrift,
+  },
+  {
+    slug: 'how-web-assembly-works',
+    tags: ['webassembly', 'wasm', 'browser', 'performance', 'compiled code'],
+    title: 'How WebAssembly works: near-native speed in the browser',
+    description: 'WebAssembly lets code written in languages like Rust, C++, and Go run safely at near-native speed inside the browser. This post explains how Wasm modules are fetched, validated, compiled, and sandboxed — and when to use them alongside JavaScript.',
+    category: 'Web Development', date: '2026-09-22', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-assembly-works.webp', popular: 12,
+    tools: [
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+    ],
+    Content: HowWebAssemblyWorks,
+  },
+  {
+    slug: 'how-logging-works',
+    tags: ['logging', 'observability', 'debugging', 'log levels', 'structured logs'],
+    title: 'How logging works: from print statements to observability',
+    description: 'A research-level tour of logging, from printf debugging through log levels and structured JSON logs to central pipelines and observability — with practical rules for what to log, what never to log, and how to debug at 3 a.m.',
+    category: 'Programming', date: '2026-09-21', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-logging-works.webp', popular: 10,
+    tools: [
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'Unix Timestamp Converter', url: 'https://meridianparagon.com/unix-timestamp-converter' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+    ],
+    Content: HowLoggingWorks,
+  },
+  {
+    slug: 'what-is-zero-trust-security',
+    tags: ['zero trust', 'security', 'identity', 'microsegmentation', 'verification'],
+    title: 'What is zero trust security: never trust, always verify',
+    description: 'How zero trust replaces the old castle-and-moat perimeter model — its three principles, seven pillars, identity as the new perimeter, device health, microsegmentation, continuous verification, and the common mistakes that sink deployments.',
+    category: 'Cybersecurity', date: '2026-09-20', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-zero-trust-security.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: WhatIsZeroTrustSecurity,
+  },
+  {
+    slug: 'how-recommendation-systems-work',
+    tags: ['recommendation systems', 'collaborative filtering', 'matrix factorization', 'personalization', 'ranking'],
+    title: 'How recommendation systems work: the math behind your next watch',
+    description: 'How recommendation systems turn millions of ratings and clicks into the row you actually watch — collaborative filtering, content-based filtering, matrix factorization, the two-stage candidate/ranking pipeline, deep learning, cold start, evaluation, and filter bubbles.',
+    category: 'Artificial Intelligence', date: '2026-09-19', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-recommendation-systems-work.webp', popular: 6,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: HowRecommendationSystemsWork,
+  },
+  {
+    slug: 'how-http-3-works',
+    tags: ['http3', 'quic', 'udp', 'transport', 'web protocols'],
+    title: 'How HTTP/3 works: QUIC and the end of head-of-line blocking',
+    description: 'How HTTP/3 replaces TCP with QUIC — collapsing the handshake to one round trip (0-RTT on repeat visits), giving each stream its own ordering so a lost packet stalls only its own stream, and letting connections survive a switch from Wi-Fi to mobile data — plus where it does and does not help.',
+    category: 'Computer Science', date: '2026-09-18', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-http-3-works.webp', popular: 4,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+    ],
+    Content: HowHttp3Works,
+  },
+  {
+    slug: 'what-is-data-warehouse',
+    tags: ['data warehouse', 'etl', 'olap', 'analytics', 'business intelligence'],
+    title: 'What is a data warehouse: organizing data for decisions',
+    description: 'How a data warehouse gives a company one version of the truth — collecting data from many source systems, cleaning and reconciling it through ETL/ELT pipelines, organizing it into fact and dimension tables in a star schema, and serving OLAP questions through dashboards, plus how cloud warehouses changed the economics.',
+    category: 'Data Science', date: '2026-09-17', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-warehouse.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
+    ],
+    Content: WhatIsDataWarehouse,
   },
 ];
 
