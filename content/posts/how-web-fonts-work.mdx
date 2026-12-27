@@ -1,0 +1,208 @@
+import { Callout } from '@/components/Callout';
+
+Every letter you are reading right now arrived at your screen as a file. Not as a picture, not as part of the browser, but as a small program that describes the shape of every character — its curves, its weight, its spacing — and the browser is drawing those shapes live, thousands of times a second, as you scroll. For the first two decades of the web, that was not possible at all. A page could only use the handful of fonts already installed on the reader's computer, and designers spent years fighting that limitation with images of text, Flash, and elaborate fallbacks. Then web fonts arrived, and typography — the oldest craft in publishing — finally came to the browser.
+
+This guide explains how web fonts actually work: what a font file contains, how a browser finds, downloads, and renders one, why text sometimes flashes or vanishes while a page loads, and how modern formats like WOFF2 and variable fonts made the whole thing fast enough to be invisible.
+
+<Callout title="The short version" tone="green">
+A web font is a font file the browser downloads from a server, just like an image. The `@font-face` rule tells the browser where the file lives and which family, weight, and style it belongs to. The browser only downloads the files a page actually uses, renders text with a fallback font while waiting, and modern formats like WOFF2 compress the outlines so the download is small. Variable fonts pack many weights and styles into a single file. The most common problems — invisible text, layout jumps, slow pages — all come from how that loading is managed, and they are all fixable.
+</Callout>
+
+## What a font actually is
+
+A font is not a collection of pictures of letters. It is a set of instructions for drawing them. Each character — called a glyph — is defined by a mathematical outline, a series of points and curves (usually quadratic or cubic Bézier curves) that describe its shape. The browser, or more precisely the text-shaping engine inside it, turns those outlines into pixels at whatever size you need. That is why the same font looks crisp at 12 pixels and at 120 pixels: the shapes are redrawn, not stretched.
+
+A font file contains much more than outlines. It carries:
+
+- **A character map (cmap)** that maps character codes — the letter "A" is U+0041, the euro sign is U+20AC — to glyphs.
+- **Metrics** for every glyph: how wide it is, how far the next character should sit, how tall the ascenders and descenders are.
+- **Kerning pairs**, adjustments that pull specific letter combinations closer together, like "A" and "V", so the gap between them looks even.
+- **Ligatures**, special glyphs that replace combinations like "fi" or "fl" with a single connected shape.
+- **Hinting instructions**, small programs that nudge outlines onto the pixel grid at small sizes, keeping text readable on low-resolution screens.
+- **OpenType features**, optional behaviour such as small caps, old-style figures, or contextual alternates, switched on through CSS.
+
+When you set `font-family: Georgia, serif` in CSS, you are asking the browser to find a font with that name, load its tables, and use them to shape your text. If the font is a web font, the browser has to fetch the file first — and that is where the whole story begins.
+
+## A short history: from system fonts to web fonts
+
+The early web had no font delivery at all. A page could name fonts, but the browser could only use fonts already installed on the reader's machine. Designers relied on a tiny set of "web-safe" fonts — Arial, Times New Roman, Verdana, Georgia — because those were the only ones they could reasonably expect to be present. Everything else was a gamble. If a visitor lacked the named font, the browser fell back to a default, and the design broke.
+
+The CSS2 specification, published in 1998, actually included a solution: the `@font-face` rule, which let a page point at a font file on a server. But browsers implemented it inconsistently, font formats were a mess of competing standards, and type foundries — quite reasonably — refused to let their fonts be downloaded freely, since a font file can simply be copied and reused. For nearly a decade, `@font-face` was a curiosity rather than a tool.
+
+The breakthrough came in stages. In 2009, browsers began supporting `@font-face` properly, and the Web Open Font Format (WOFF) arrived as a compromise: a font wrapped in a compressed container with metadata, designed specifically for the web and acceptable to foundries because it was clearly a web format rather than a desktop font file. Google Fonts launched in 2010 and made thousands of open-licensed fonts available for free, removing both the cost and the licensing anxiety. WOFF2 followed in 2018 with dramatically better compression. By then the question had flipped: the problem was no longer getting a font to the browser, but getting it there without slowing the page down.
+
+## Font formats, compared
+
+Four formats have mattered on the web. Only two are relevant today, but the older ones explain a lot of legacy CSS you will still encounter.
+
+| Format | What it is | Compression | Browser support | Status today |
+| --- | --- | --- | --- | --- |
+| TTF / TrueType | The original desktop format, outlines as quadratic curves | None | Everywhere | Legacy; used as a fallback in old tutorials |
+| OTF / OpenType | TrueType's successor, cubic curves, richer feature tables | None | Everywhere | Legacy on the web, still standard on desktops |
+| WOFF | TTF or OTF wrapped in a compressed web container | zlib, roughly 40% smaller than TTF | Everywhere | Supported but superseded |
+| WOFF2 | The same idea with Brotli compression and better table handling | Roughly 30% smaller than WOFF | All modern browsers | The format to use |
+
+The practical rule is simple: serve WOFF2, and if you must support very old browsers, add WOFF as a fallback. Never serve raw TTF or OTF on the web — they are needlessly large, and they carry no web-specific metadata. A typical Latin font that is 150 KB as a TTF becomes roughly 90 KB as WOFF and 60 KB as WOFF2. For fonts with large character sets, such as CJK fonts covering Chinese, Japanese, and Korean, the difference is enormous: a full CJK font can be several megabytes as TTF and a fraction of that after WOFF2 compression and subsetting.
+
+```css
+/* The modern @font-face declaration: WOFF2 first, WOFF as a fallback */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-400.woff2') format('woff2'),
+       url('/fonts/inter-400.woff') format('woff');
+}
+```
+
+Each `@font-face` block describes exactly one variant: one family name, one weight, one style. A family with regular, bold, and italic needs three blocks, each pointing at its own file. The browser matches the CSS on the page — `font-weight: 700` needs the bold file — and downloads only the files the page actually uses. A page set entirely in regular weight never downloads the bold file at all.
+
+## How the browser loads a font
+
+Font loading follows a precise sequence, and understanding it explains nearly every font-related problem on the web.
+
+First, the browser parses the HTML and CSS and discovers the `@font-face` rules. It does not download the font files yet. Fonts are lazy: the browser waits until it knows some text on the page actually needs that font, in that weight and style. This is why a font declared but never used costs nothing.
+
+Second, when the browser starts laying out text, it checks whether the required font is available. If it is a web font and not yet downloaded, the browser begins fetching it — and here it faces a decision. The text is ready to display, but the font is not. It has three options: show nothing until the font arrives, show the text in a fallback font immediately, or wait a short time and then decide. The CSS property `font-display` controls this choice, and it is the single most important setting in web typography.
+
+Third, once the font file arrives, the browser parses its tables, shapes the text, and swaps the rendered glyphs in. If the fallback and the web font have different widths — and they almost always do — the text reflows, lines rewrap, and the page shifts. That shift is the famous layout jump that annoys readers and, since it is now measured by search engines as part of page experience, site owners too.
+
+Fourth, the browser caches the font. Fonts are static files, so they can be cached for a long time — a year is common — which means repeat visits usually skip the download entirely. This is also why self-hosting fonts, rather than loading them from a third-party service, is often faster: it removes an extra connection and a separate DNS lookup.
+
+## FOIT, FOUT, and the font-display settings
+
+The two classic font-loading failures have names. FOIT stands for Flash of Invisible Text: the browser hides the text until the font arrives, and if the connection is slow, the reader stares at blank space. FOUT stands for Flash of Unstyled Text: the browser shows a fallback font immediately, then swaps to the web font when it arrives, and the whole page visibly changes typeface mid-read.
+
+Neither is inherently wrong; they are different trade-offs, and `font-display` lets you choose:
+
+- **`font-display: block`** — the browser waits up to three seconds for the font, showing nothing, then falls back. This is the FOIT behaviour, and it is the default in some older setups. Use it only when the font is essential to the design.
+- **`font-display: swap`** — the browser shows the fallback immediately and swaps when the font arrives. This is the FOUT behaviour and the usual recommendation, because readers can start reading at once.
+- **`font-display: fallback`** — the browser hides the text for a very short time (around 100 milliseconds), then shows the fallback, and only swaps if the font arrives quickly (within about three seconds). After that, it keeps the fallback for that page load. A good compromise for body text.
+- **`font-display: optional`** — like fallback, but the browser may skip downloading the font entirely on slow connections. Best for non-essential display fonts.
+- **`font-display: auto`** — the browser decides, which in practice means block-like behaviour.
+
+For most sites, `swap` for headings and `fallback` or `optional` for body text is a sensible combination. The real fix for the swap jump, though, is not a `font-display` value — it is making the fallback font occupy the same space as the web font. Modern CSS offers `size-adjust`, `ascent-override`, `descent-override`, and `line-gap-override` inside `@font-face`, which let you stretch or shrink the fallback so its metrics match the web font. When the metrics match, the swap becomes nearly invisible: the typeface changes, but nothing moves.
+
+```css
+/* A fallback tuned to match the web font's metrics, so the swap barely moves */
+@font-face {
+  font-family: 'Inter-fallback';
+  src: local('Arial');
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+```
+
+## Subsetting and unicode-range: downloading less
+
+A font file contains glyphs for every character it supports, and most pages use a tiny fraction of them. A Latin font may contain Greek, Cyrillic, mathematical symbols, and hundreds of accented characters that a given page never displays. Subsetting is the practice of cutting the font down to only the characters a site needs, and it is the single biggest win in font performance after choosing WOFF2.
+
+Google Fonts does this automatically: it splits fonts into subsets — Latin, Latin Extended, Cyrillic, Greek — and serves each as a separate file, with `unicode-range` declarations telling the browser which file covers which characters. The browser then downloads only the subsets the page's text requires. A page written entirely in English downloads only the Latin subset, which may be a quarter of the full font.
+
+```css
+/* unicode-range tells the browser which characters each file covers */
+@font-face {
+  font-family: 'Inter';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+```
+
+You can subset fonts yourself with tools that strip unused glyphs, and for sites in a single language the savings are dramatic. A font that started at 200 KB can shrink below 30 KB. The trade-off is maintenance: if the site later adds content in another language, the subset must be regenerated, or those characters will fall back to a different font.
+
+## Variable fonts: one file, infinite styles
+
+Traditionally, every weight and style of a typeface was a separate file: regular, bold, italic, bold italic, light, semibold, black — a full family could be a dozen files. Variable fonts, standardised in OpenType 1.8 in 2016, collapse all of that into a single file. Instead of fixed outlines, a variable font stores a default design plus descriptions of how the outlines change along axes: weight, width, slant, optical size, and custom axes a designer defines.
+
+CSS addresses these axes directly. The familiar `font-weight: 100` to `900` range maps onto the weight axis, so a single variable file can serve every weight a design needs. More exotic axes — width, or a custom "softness" axis — are set with `font-variation-settings`.
+
+```css
+/* One variable font file serving every weight from 100 to 900 */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-variable.woff2') format('woff2-variations');
+}
+
+h1 { font-family: 'Inter'; font-weight: 800; }
+p  { font-family: 'Inter'; font-weight: 400; }
+```
+
+The performance benefit is obvious: one download instead of many, and fine-grained control that fixed weights cannot offer — a weight of 560, say, or a headline that grows bolder as it grows larger. Variable fonts also enable animation: weight and width can be transitioned smoothly, so text can morph from light to bold on hover without swapping files. The catch is file size: a variable font is larger than any single static weight, so for a site that uses only regular and bold, two static files may still be smaller. As with everything in font loading, the right answer depends on what the page actually uses.
+
+## Rendering: hinting, smoothing, and the pixel grid
+
+Once the font is loaded, the browser still has to draw it, and drawing text well is a surprisingly deep problem. Glyph outlines are curves in an abstract coordinate space; a screen is a grid of square pixels. At large sizes the mapping is easy, but at small sizes a curve that falls between two pixels must be rounded one way or the other, and the wrong rounding makes text look blurry or uneven.
+
+Hinting is the font designer's answer: instructions embedded in the font that tell the rasteriser how to snap outlines to the pixel grid. On Windows, where ClearType rendering has traditionally relied heavily on hinting, a well-hinted font looks crisp at small sizes. On macOS and most mobile screens, the system largely ignores hinting and renders outlines more faithfully, accepting slight blur in exchange for accurate shapes. High-density displays have made the whole question less urgent — when pixels are tiny, rounding errors are invisible — but hinting still matters on ordinary office monitors.
+
+Browsers also apply their own smoothing. The CSS properties `-webkit-font-smoothing` and `-moz-osx-font-smoothing` control antialiasing on macOS, where the choice between subpixel and greyscale rendering changes how bold text appears. These are non-standard properties and should be used sparingly, but knowing they exist explains why the same font can look subtly different in different browsers on the same machine.
+
+## Licensing, privacy, and self-hosting
+
+Fonts are software, and they are licensed like software. A font you bought for desktop use — for documents and presentations — is usually not licensed for the web, where the file is by definition handed to every visitor. Web licences are a separate product, priced by traffic, and using a desktop font as a web font can be a genuine legal problem, not just a technical one.
+
+This is one reason open-licensed fonts became the default on the web. The SIL Open Font License, used by Google Fonts and many independent foundries, allows free use, modification, and redistribution, including on the web. For commercial fonts, the foundry sells a web licence, often with a page-view limit.
+
+Loading fonts from a third-party service also has a privacy dimension: every visitor's browser contacts the font provider's servers, revealing their IP address and the page they are reading. Self-hosting — downloading the font files and serving them from your own domain — removes that third-party request entirely, and it is usually faster as well, because it avoids an extra DNS lookup and connection setup. The one thing self-hosting loses is the chance that a visitor already has the font cached from another site, which mattered more when shared font services were new and is a minor factor today.
+
+## A practical checklist
+
+If you remember nothing else, remember this sequence:
+
+- Serve WOFF2, with WOFF only as a legacy fallback.
+- Subset fonts to the characters the site uses, and use `unicode-range` to split by script.
+- Set `font-display: swap` for headings and `fallback` or `optional` for body text.
+- Preload the fonts that render above the fold, so the browser fetches them before it discovers them in CSS.
+- Tune fallback metrics with `size-adjust` and the override properties, so the swap does not shift the layout.
+- Consider a variable font when the design uses many weights; keep static files when it uses only one or two.
+- Self-host fonts when possible, and cache them for a long time.
+- Respect the licence, and respect `prefers-reduced-motion` only where it applies — fonts do not move, but the animations around them should.
+
+```html
+<!-- Preload the one font file that renders the first screen -->
+<link rel="preload" href="/fonts/inter-latin-400.woff2" as="font"
+      type="font/woff2" crossorigin>
+```
+
+Preloading deserves a warning: it is powerful and easy to misuse. Every preloaded font competes with other critical resources, and preloading a font the page does not use above the fold wastes bandwidth. Preload one or two files at most — the regular weight of the body font, and perhaps the bold weight of the heading font — and let the browser lazily fetch the rest.
+
+## Frequently asked questions
+
+**Why does my text disappear for a second when the page loads?**
+
+That is FOIT, the flash of invisible text. The browser is waiting for the web font before showing the text. Set `font-display: swap` on the `@font-face` rule so the browser shows a fallback immediately, and preload the font file so the wait is short.
+
+**Why does the whole page jump when the font finally loads?**
+
+The fallback font and the web font have different character widths, so lines rewrap when the swap happens. Use `size-adjust`, `ascent-override`, and `descent-override` in a fallback `@font-face` rule to make the fallback occupy the same space, and the jump largely disappears.
+
+**Do I need WOFF as well as WOFF2?**
+
+Only if you must support browsers from before 2016 or so. Every modern browser supports WOFF2. Including WOFF costs a little extra CSS and a second file per weight, so for most new sites WOFF2 alone is fine.
+
+**Are variable fonts always better?**
+
+No. A variable font is one file that covers many weights, which is excellent when a design uses many weights. But that one file is larger than a single static weight. If a site uses only regular and bold, two small static files may be smaller than one variable file.
+
+**Is it legal to use any font I find online as a web font?**
+
+No. Fonts are licensed software, and a desktop licence does not cover web use. Use open-licensed fonts, buy a web licence from the foundry, or use a service that handles licensing for you. When in doubt, check the licence file that ships with the font.
+
+**Why do the same fonts look different on Windows and macOS?**
+
+The two systems render text differently. Windows relies heavily on hinting and snaps glyphs to the pixel grid, producing sharper but sometimes less faithful shapes. macOS renders outlines more faithfully with heavier antialiasing. The font file is the same; the rasteriser is not.
+
+## The bottom line
+
+Web fonts turned the browser into a real typesetting machine. A font is a set of mathematical outlines plus tables of metrics, kerning, and features; the browser downloads it like any other file, shapes text with it, and caches it for the next visit. The formats have settled — WOFF2, subsetted, served with `unicode-range` — and the remaining craft is in the loading: choosing `font-display` values, preloading what matters, tuning fallbacks so nothing jumps, and deciding when a variable font earns its size.
+
+Typography is the part of a page readers notice least when it works and most when it does not. The letters themselves are a technology — one of the oldest we have — and the web finally learned how to deliver them properly. The best compliment a web font can receive is that nobody ever thinks about it at all.

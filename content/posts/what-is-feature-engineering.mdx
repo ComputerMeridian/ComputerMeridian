@@ -1,0 +1,160 @@
+import { Callout } from '@/components/Callout';
+
+Machine learning is often presented as a contest between algorithms: which model wins, which architecture is newest, which library is fastest. In practice, the contest is usually decided before any model is trained, in a quieter and less glamorous step. Given the same algorithm, one team feeds it raw columns straight from a database and gets a mediocre model; another team feeds it carefully constructed features and gets a model that actually works. The difference is feature engineering — the craft of turning raw data into signals a model can learn from.
+
+A feature is simply a measurable property of the thing you are trying to predict about: a customer's age, a house's number of bedrooms, the words in an email, the time since a user's last login. Feature engineering is deciding which properties to use, how to represent them, and what new properties to derive from the ones you have. It is part statistics, part domain knowledge, and part detective work, and it is where most of the value in a real machine learning project is created.
+
+<Callout title="The short version" tone="green">
+A feature is a measurable property of each example, expressed as a number a model can consume. Feature engineering is the work of choosing, cleaning, encoding, scaling, and deriving those numbers. Good features capture the real signal in the data; bad ones add noise, leak the answer, or let the model memorise the training set instead of learning. Most of a model's quality comes from its features, not from the choice of algorithm — and the same feature set usually improves every model you try it with.
+</Callout>
+
+## What a feature actually is
+
+A machine learning model is a mathematical function. It takes numbers in and produces a number out — a probability, a price, a category. It cannot eat a photograph, a sentence, or a date directly. Everything must first become a number, or a list of numbers, and those numbers are the features.
+
+Consider predicting house prices. The raw data might contain an address, a listing description, a sale date, and a floor area in square feet. The address is not a number, but a model can still use it: the distance to the city centre, the neighbourhood's average price, or the school district are all features derived from the address. The listing description is text, but the number of words, the presence of the phrase "renovated kitchen", or a sentiment score are features derived from the text. The sale date is a timestamp, but the month, the year, or the number of days since the last renovation are features derived from the date. The floor area is already a number and can be used directly — though even there, the ratio of floor area to number of bedrooms might carry more signal than either one alone.
+
+This is the central idea: features are not the columns in your database. They are the properties of the world that the model needs to see, expressed in a form the model can use. Raw data is the starting material, not the finished product.
+
+## Why features matter more than algorithms
+
+It is tempting to believe that a better algorithm is the path to a better model, and the research literature — full of new architectures and benchmark records — encourages that belief. But a famous observation in the field, sometimes called the "unreasonable effectiveness of data", points the other way: on most real problems, the quality of the features explains far more of the result than the choice of model.
+
+There is a good reason for this. An algorithm can only learn patterns that are visible in its inputs. If the information a prediction needs is not present in any feature, no algorithm can conjure it. If the signal is present but buried — a customer's churn risk hidden in a tangle of timestamps, say — a model may find it eventually, but only with far more data and compute than a team that exposed the signal directly. Feature engineering is the act of making the signal visible.
+
+It also transfers. A good feature set usually improves every model you try it with, from a simple logistic regression to a gradient-boosted tree to a neural network. The reverse is not true: a fancier model rarely rescues a poor feature set. This is why experienced practitioners spend most of their time on data and features, and comparatively little on model selection. The model is the last ten percent; the features are the other ninety.
+
+## Types of features
+
+Raw data comes in a few basic kinds, and each kind needs different handling before a model can use it.
+
+| Data type | Examples | How it becomes features |
+| --- | --- | --- |
+| Numeric | Age, price, temperature, count of logins | Used directly, often scaled; sometimes binned or transformed |
+| Categorical | Country, product category, payment method | Encoded as numbers — one-hot, ordinal, or target encoding |
+| Text | Reviews, emails, search queries | Word counts, TF-IDF scores, embeddings, or derived counts |
+| Datetime | Purchase date, last login, signup time | Hour, weekday, month, elapsed time, seasonality components |
+| Boolean | Subscribed, verified, has a photo | Used directly as 0 or 1 |
+| Geospatial | Latitude, longitude, address | Distance to landmarks, neighbourhood aggregates, grid cells |
+
+Numeric features are the easiest: they are already numbers. But even they benefit from thought. A house price in dollars and a room count in single digits live on wildly different scales, and many models are sensitive to that. A feature measured in thousands can dominate a feature measured in units, not because it matters more, but because its numbers are bigger. Scaling — rescaling every feature to a comparable range — fixes this, and it is one of the most routine steps in a pipeline.
+
+Categorical features are trickier, because a model cannot do arithmetic on the word "France". The simplest encoding, one-hot encoding, turns each category into its own binary column: a column that is 1 when the country is France and 0 otherwise. This works well for categories with few values, but it explodes when a category has thousands of values — a product catalogue, say — producing a sparse matrix mostly full of zeros. Ordinal encoding assigns numbers in order, which is only honest when the categories genuinely have an order, like "small", "medium", "large". Target encoding replaces each category with the average outcome for that category, which is powerful but dangerous: computed carelessly, it leaks the answer into the training data.
+
+## Encoding categorical variables
+
+Encoding is where beginners most often go wrong, because the choice changes what the model can learn. One-hot encoding treats categories as unrelated, which is correct for country or colour. Ordinal encoding treats them as ordered, which is correct for sizes and ratings, and misleading for anything else. A model given "red = 1, blue = 2, green = 3" will happily learn that green is somehow more than red, which is nonsense — but the model does not know that, and it will find patterns in the nonsense if the data lets it.
+
+For high-cardinality categories — thousands of distinct values — the practical options are hashing, which maps categories into a fixed number of buckets, or embeddings, which let a neural network learn a compact numeric representation of each category during training. Embeddings are one of the great successes of modern machine learning: a model trained on product categories learns that similar products sit near each other in the embedding space, capturing relationships no hand-written encoding could express.
+
+```python
+# One-hot encoding a small categorical column with pandas
+import pandas as pd
+
+df = pd.DataFrame({
+    "country": ["France", "Japan", "France", "Brazil"],
+    "age": [34, 28, 41, 52],
+})
+
+encoded = pd.get_dummies(df, columns=["country"], dtype=int)
+# country_Brazil, country_France, country_Japan: 1 where true, 0 elsewhere
+print(encoded)
+```
+
+The rule of thumb: use one-hot encoding for low-cardinality categories, ordinal encoding only when the order is real, and embeddings or target encoding — with careful cross-validation — for high-cardinality ones. And always check what the encoding implies. A model cannot know what you meant; it can only see the numbers you gave it.
+
+## Scaling and transforming numbers
+
+Two features on different scales can distort a model. Distance-based algorithms, like k-nearest neighbours, measure the gap between examples, and a feature measured in thousands will drown one measured in units. Gradient-based models, like neural networks, converge slowly when features have very different ranges. Tree-based models are largely immune — a decision tree only cares about the order of values, not their scale — which is one reason trees are so popular in practice.
+
+The standard scalings are simple. Min-max scaling squeezes a feature into the range 0 to 1. Standardisation subtracts the mean and divides by the standard deviation, giving the feature a mean of zero and a spread of one. Robust scaling uses the median and the interquartile range, which makes it resistant to outliers. Log transforms tame features that span orders of magnitude, like income or population, where the difference between 10 and 100 matters more than the difference between 10,010 and 10,100.
+
+One detail matters enormously and is easy to get wrong: scaling parameters must be computed on the training data only, then applied to the test data. Computing the mean and standard deviation over the whole dataset, including the test set, leaks information about the test set into training. It is a small leak, but it is a leak, and in a production system it is also impossible: when the model is live, there is no test set to compute statistics over.
+
+## Creating features: the creative part
+
+The most valuable features are often not in the data at all — they are derived from it. This is where domain knowledge pays off, because the best derived features encode something a person who understands the problem already knows.
+
+Some of the most productive patterns:
+
+- **Ratios and differences.** The ratio of floor area to bedrooms says more about a house than either number alone. The difference between a current price and a moving average says more about a stock than the price itself.
+- **Aggregates.** A customer's average order value, their number of logins in the last week, the maximum time between purchases — these summarise behaviour over time into single numbers.
+- **Time-based features.** The hour of day, the day of the week, the number of days since the last event, whether a date falls on a holiday. Time is almost always informative, and almost never informative in its raw form as a timestamp.
+- **Counts and flags.** The number of words in a review, whether an email contains an attachment, how many distinct devices a user has logged in from. Simple counts are often the strongest features in a dataset.
+- **Interactions.** The product of two features — age multiplied by income, say — lets a linear model express the idea that an effect depends on another variable. Tree models discover interactions on their own; linear models need them handed over.
+- **Text-derived features.** Even without a language model, a text field yields features: length, number of exclamation marks, presence of specific keywords, the ratio of capital letters. These crude signals often carry surprising predictive power.
+
+The discipline is to derive features from information that would genuinely be available at prediction time. A feature that uses the outcome, or information that only exists after the outcome, is leakage — and it is the most common way to build a model that looks perfect in testing and fails completely in production.
+
+## Feature selection: less is often more
+
+A natural instinct is to add every feature you can think of. More information should mean a better model, after all. In practice, the opposite often happens. Irrelevant features add noise, and a model that can lean on noise will. Redundant features — two columns that say nearly the same thing — waste capacity and make the model harder to interpret. And every additional feature is another chance for the model to overfit: to learn quirks of the training data that do not generalise.
+
+Feature selection is the discipline of keeping only the features that earn their place. The simplest methods are filters: drop features with near-zero variance, drop one of any pair of highly correlated features, keep the features most correlated with the target. More sophisticated methods are wrappers: train the model, remove the least important feature, repeat. And some models do selection themselves — a regularised linear model, for instance, shrinks the coefficients of useless features towards zero, effectively ignoring them.
+
+There is also a practical argument for fewer features. Every feature in a production model is a dependency: a column that must be computed, monitored, and kept available at prediction time. A model with two hundred features is two hundred things that can break, drift, or go missing. A model with twenty well-chosen features is easier to debug, faster to serve, and more robust when the world changes. Simplicity is not just elegance; it is operational safety.
+
+## Leakage: the silent killer
+
+Data leakage is the single most common reason a model looks spectacular in development and useless in production, and it is almost always a feature engineering mistake. Leakage means the training data contains information about the outcome that would not be available at prediction time, so the model learns to cheat instead of learning to predict.
+
+The classic examples are instructive. A model predicting loan default includes a feature called "days since the loan was written off" — a field that only exists for loans that defaulted. A hospital readmission model includes the discharge summary, written after the outcome is known. A fraud model includes a "case closed" flag set by investigators after the fraud was confirmed. In each case the model achieves near-perfect accuracy in testing, because the feature is a disguised copy of the answer, and near-zero accuracy in production, where the feature is not yet available.
+
+Leakage also sneaks in through process. Scaling or encoding computed over the whole dataset before splitting it leaks test-set information into training. Imputing missing values with statistics computed over all the data does the same. Selecting features using the full dataset, then evaluating on a test set drawn from that same dataset, inflates the result. The defence is a strict rule: every step of the pipeline — imputation, encoding, scaling, selection — must be fitted on the training data alone, and the test set must be touched only for evaluation. The `scikit-learn` pipeline object exists precisely to enforce this: it chains the steps so that fitting and transforming happen in the right order, on the right data.
+
+```python
+# A pipeline keeps preprocessing honest: fit on train only, apply to test
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+
+pipeline = Pipeline([
+    ("impute", SimpleImputer(strategy="median")),
+    ("scale", StandardScaler()),
+    ("model", LogisticRegression(max_iter=1000)),
+])
+
+pipeline.fit(X_train, y_train)   # imputer and scaler learn from TRAIN only
+score = pipeline.score(X_test, y_test)  # test data is only transformed, never fitted
+```
+
+## Feature stores and the production reality
+
+In a notebook, feature engineering is a script. In production, it is infrastructure. The same features must be computed identically in training and in serving — if the training pipeline and the serving pipeline disagree by even a small amount, the model is effectively a different model, and its performance degrades in ways that are hard to diagnose. This training-serving skew is one of the most persistent sources of production failures in machine learning.
+
+Feature stores were built to solve this. A feature store is a central registry where features are defined once — the SQL or code that computes them, their schema, their freshness requirements — and then served consistently to training jobs and to live predictions. The training pipeline and the serving pipeline read the same definitions, so skew becomes a configuration error rather than a silent divergence. The store also handles point-in-time correctness: when training on historical data, it retrieves the feature values as they were at the time of each event, not as they are now, which is another subtle source of leakage.
+
+Not every project needs a feature store. A small team with one model can manage with a shared pipeline module and careful discipline. But the principle applies at every scale: define each feature once, compute it the same way everywhere, and monitor it in production. Features drift — the distribution of a feature changes as the world changes — and a model trained on last year's features may quietly degrade. Monitoring feature distributions is as important as monitoring model accuracy, because the features are where the degradation usually starts.
+
+## Frequently asked questions
+
+**What is the difference between feature engineering and feature selection?**
+
+Feature engineering creates and transforms features — deriving new ones, encoding categories, scaling numbers. Feature selection chooses which of those features to keep. Engineering is about making signal visible; selection is about removing noise. Both matter, and selection is usually done after engineering.
+
+**Do neural networks make feature engineering unnecessary?**
+
+For unstructured data like images and raw text, largely yes — deep learning models learn their own features from the raw input, and hand-crafted features rarely help. For tabular data, the kind found in spreadsheets and databases, feature engineering is still the dominant factor in model quality, and tree-based models fed with good features routinely beat neural networks.
+
+**How do I know if a feature is good?**
+
+A feature is good if it carries signal about the target and generalises to new data. Practical checks: its correlation with the target, its importance in a trained model, and — most decisively — whether adding it improves performance on a held-out validation set. A feature that only helps on the training set is hurting you.
+
+**What is target encoding, and why is it risky?**
+
+Target encoding replaces a category with the average outcome for that category — for example, replacing each city with its average house price. It is powerful for high-cardinality categories, but if the averages are computed over the same data the model trains on, the feature leaks the answer. The safe version computes the encoding inside each cross-validation fold, so no example's own outcome contributes to its encoding.
+
+**Can I use the target variable to create features?**
+
+Only features derived from information available before the prediction is made. Any feature that uses the outcome itself, or anything that only exists after the outcome, is leakage. The test is simple: at the moment the model will make a prediction in production, would this information exist? If not, the feature must go.
+
+**How many features should a model have?**
+
+As many as earn their place, and no more. Start with the features domain knowledge suggests, add derived features that capture real mechanisms, and then prune ruthlessly with validation. A model with twenty strong features will usually beat a model with two hundred mixed ones, and it will be far easier to maintain.
+
+## The bottom line
+
+Feature engineering is the unglamorous core of machine learning. A model is a function over numbers, and someone has to decide which numbers those are. The best features come from understanding the problem, not from the data alone: ratios that capture a mechanism, aggregates that summarise behaviour, time features that expose rhythm, encodings that respect what categories actually mean. The craft lies as much in what you refuse to include — leaked answers, redundant columns, noise dressed as signal — as in what you create.
+
+Algorithms will keep getting better, and automated tools will keep taking over the routine parts of this work. But the judgement at the centre of feature engineering — knowing which properties of the world matter for the question you are asking — is not something a library can supply. It comes from paying attention to the problem, and it is the reason the same algorithm, fed different features, can be either useless or indispensable.

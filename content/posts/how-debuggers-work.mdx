@@ -1,0 +1,163 @@
+import { Callout } from '@/components/Callout';
+
+Every programmer has lived the same moment: the program is supposed to work, the logic looks right, and yet the output is wrong. You stare at the code. The code stares back. Then you reach for the debugger — the tool that lets you freeze time inside a running program, look at its memory, and watch it think, one line at a time. Debuggers are among the oldest and most powerful tools in software, and yet many developers use only a fraction of what they can do. This post explains how debuggers actually work: how a breakpoint stops a running program, how stepping and watching reveal a bug's hiding place, and how the machinery underneath turns a frozen moment into answers.
+
+## What a debugger is
+
+A debugger is a program that controls another program. It can start it, stop it, inspect its memory and variables, change values while it runs, and resume it. The program being debugged — the debuggee — usually does not know it is being watched. The debugger sits outside it, pulling strings.
+
+The most famous early debugger story involves a moth. In 1947, engineers working on the Harvard Mark II computer found a moth trapped in a relay, taped it into the logbook, and wrote that they had "debugged" the machine. The word "bug" for a defect predates the moth, but the image stuck: debugging as the removal of something small, hidden, and disruptive. The first software debuggers appeared in the 1950s and 1960s, and the ideas they introduced — breakpoints, single-stepping, inspecting memory — are still the core of every modern debugger.
+
+Today, debuggers come in many forms. There is the command-line debugger, like GDB for C and C++ or pdb for Python, where you type commands. There is the graphical debugger built into editors like Visual Studio Code, where you click in the margin to set a breakpoint and hover over variables to see their values. There are browser developer tools, which let you debug JavaScript running in a web page. And there are specialized debuggers for embedded systems, for kernels, and for distributed systems. Underneath the different interfaces, the machinery is remarkably similar.
+
+## How a breakpoint stops a program
+
+The breakpoint is the debugger's signature trick: the program runs normally until it reaches a chosen line, and then it stops dead, waiting for instructions. The mechanism depends on the platform, but the most common method on modern processors is surprisingly crude and clever at the same time.
+
+On x86 processors, a software breakpoint works by replacing a single byte of the program's machine code with a special instruction called INT3, opcode 0xCC. When the processor reaches that byte, instead of executing the original instruction, it raises a trap — a signal that wakes the operating system, which hands control to the debugger. The debugger then restores the original byte, shows you the program's state, and when you tell it to continue, it single-steps over the restored instruction and puts the trap byte back. The program never notices that its code was briefly rewritten.
+
+Hardware breakpoints work differently. Modern processors have a small number of debug registers — on x86 there are four — that hold memory addresses. The processor checks every memory access against these registers, and when an access matches, it traps to the debugger without any code modification. Hardware breakpoints are limited in number, but they can watch a memory location for reads or writes, which makes them ideal for a specific kind of bug: finding out which part of a program is changing a variable that should not change. That trick is called a watchpoint, or data breakpoint, and it is one of the most powerful debugging techniques that beginners rarely use.
+
+Conditional breakpoints add a condition to the stop: only halt when a variable has a certain value, or when a loop reaches its hundredth iteration. The debugger evaluates the condition each time the breakpoint is hit and resumes automatically when the condition is false. This turns an impossible debugging session — a loop that fails once in ten thousand iterations — into a routine one.
+
+## Stepping through time
+
+Once the program is stopped, the debugger lets you move through it in controlled increments. The three basic moves are step over, step into, and step out, and understanding the difference is the difference between wandering and navigating.
+
+- **Step over** executes the current line and stops at the next line in the same function. If the line calls a function, the whole call runs without stopping inside it. Use this when you trust the function and want to move on.
+- **Step into** follows a function call into the called function, stopping at its first line. Use this when the bug is probably inside the function being called.
+- **Step out** runs the rest of the current function and stops when control returns to the caller. Use this when you have seen enough of the current function and want to get back to the bigger picture.
+
+Behind these simple commands is careful machinery. Step over, for example, is implemented by the debugger setting a temporary breakpoint at the next line and letting the program run. Step into uses the processor's single-step mode, which traps after every instruction. The debugger hides all of this, which is why stepping feels like magic — but it is machinery, and knowing the machinery helps when the magic misbehaves, such as when a step lands somewhere unexpected because the compiler optimized the code.
+
+| Command | What it does | When to use it |
+|---|---|---|
+| Step over | Runs the current line, stops at the next line in the same function | You trust the called function and want to move on |
+| Step into | Follows a function call into the called function | The bug is probably inside the called function |
+| Step out | Runs the rest of the current function, stops at the caller | You have seen enough of this function |
+| Continue | Runs freely until the next breakpoint or the program ends | You are done inspecting and want to reach the next stop |
+| Run to cursor | Runs until execution reaches the line under your cursor | You want to skip a long stretch without setting a breakpoint |
+
+## The call stack: how you got here
+
+When a program stops, the debugger shows the call stack — the chain of function calls that led to the current line. Each frame in the stack is one function call, with its own local variables and its own return address. You can click up the stack to see the caller, and the caller of the caller, all the way back to the start of the program.
+
+The call stack is often the fastest route to a bug. A crash usually means the program is deep inside some library function, and the interesting question is not what the library did but who called it with bad data. Walking up the stack answers that question in seconds. The stack also shows you the values of local variables in each frame, so you can see the bad value at the point of failure and the good value two frames up where it went wrong.
+
+Stack traces — the text version of the call stack that appears when a program crashes — are the same idea in printed form. Learning to read a stack trace is one of the highest-leverage skills in programming: it turns a cryptic crash into a map with an arrow pointing at the crime scene.
+
+## Inspecting and changing state
+
+A stopped program is an open book. The debugger can show the value of any variable, the contents of memory, the state of registers, and the open files and threads. Modern debuggers display variables in a tree you can expand, showing the fields of objects and the elements of arrays. You can also evaluate arbitrary expressions: type a variable name, or a small piece of code, and the debugger runs it in the context of the stopped program and shows the result.
+
+The debugger can also change state. You can set a variable to a new value and resume execution, to test a hypothesis without recompiling. You can change the path of execution — in some debuggers, you can drag the execution pointer to a different line and run from there. This is a powerful way to test a fix: change the code's mind, not the code, and see whether the program behaves.
+
+There are limits. Changing a variable does not undo the side effects that already happened — a file that was already written stays written, a network request that was already sent stays sent. And in optimized code, some variables may not exist at all: the compiler may have kept a value only in a register, or eliminated it entirely. When the debugger says a variable is optimized out, it is telling the truth, and the fix is usually to rebuild with optimizations disabled.
+
+## Symbols and debug information
+
+A debugger needs a map to make sense of a program. Machine code has no variable names, no function names, and no line numbers — it is just numbers. The map is the debug information, generated by the compiler alongside the executable. On Linux, the common format is called DWARF; on Windows it is PDB; on macOS it is also DWARF, stored in separate files.
+
+Debug information records, for every instruction, which source line it came from, and for every variable, where it lives — in which register, or at which offset on the stack. Without it, the debugger can still stop the program and show raw memory, but it cannot tell you that the value in a register is your variable called `total`. This is why a release build, compiled without debug information, is so much harder to debug than a development build.
+
+The same map is what makes stack traces readable. When a program crashes in production and the error report shows function names and line numbers, that is debug information — or a symbol file kept separately — doing its work after the fact.
+
+## A session with GDB
+
+The ideas become concrete with a real example. Here is a small C program with a classic bug: an off-by-one error that writes past the end of an array.
+
+```c
+#include <stdio.h>
+
+int main(void) {
+    int scores[5] = {10, 20, 30, 40, 50};
+    int total = 0;
+    for (int i = 0; i <= 5; i++) {
+        total += scores[i];
+    }
+    printf("Total: %d\n", total);
+    return 0;
+}
+```
+
+The loop runs one time too many — `i <= 5` instead of `i < 5` — and reads past the end of the array. A session with GDB, the GNU debugger, might look like this:
+
+```text
+$ gcc -g -O0 buggy.c -o buggy
+$ gdb ./buggy
+(gdb) break main
+Breakpoint 1 at 0x115d: file buggy.c, line 4.
+(gdb) run
+Breakpoint 1, main () at buggy.c:4
+(gdb) break 8
+Breakpoint 2 at 0x11a8: file buggy.c, line 8.
+(gdb) continue
+Breakpoint 2, main () at buggy.c:8
+(gdb) print i
+$1 = 5
+(gdb) print scores[i]
+$2 = 32767
+(gdb) watch total
+Hardware watchpoint 3: total
+(gdb) continue
+```
+
+A few things to notice. The program is compiled with `-g` to include debug information and `-O0` to disable optimization, so the debugger can see everything. The breakpoint at line 8 stops inside the loop, and printing `i` shows it has reached 5 — one past the end of the array. The value read from `scores[5]` is garbage. And the watchpoint on `total` will stop the program the moment that variable changes, which is the fastest way to find out where a value goes wrong when you do not know which line is responsible.
+
+The same ideas apply in graphical debuggers and in other languages. In Python, `pdb` offers the same commands — `break`, `step`, `next`, `print` — and in a browser, the developer tools' Sources panel provides breakpoints, stepping, and watch expressions with a mouse instead of a keyboard.
+
+## Advanced techniques
+
+Once the basics are comfortable, a few advanced techniques solve the bugs that defeat ordinary debugging.
+
+**Time-travel debugging.** Some debuggers can record a program's entire execution and then let you step backwards as well as forwards. When a program crashes, you can rewind to the moment the bad value was created, instead of restarting and hoping the bug reproduces. Recording adds overhead, but for a bug that appears once in a hundred runs, it is often the only practical approach.
+
+**Remote debugging.** When the program runs somewhere else — on a server, on a phone, on an embedded device — the debugger runs on your machine and talks to a small agent on the target over a network or a cable. The agent does the stopping and starting; your machine does the thinking. This is how firmware and mobile apps are debugged, and it is why the debugger's architecture separates the interface from the machinery.
+
+**Post-mortem debugging.** When a program crashes in production, there is no debugger attached. Instead, the operating system can write a core dump — a snapshot of the program's memory at the moment of the crash. A debugger can open that snapshot later and show the call stack, the variables, and the line where it died. Core dumps are the closest thing to a flight recorder that software has.
+
+**Printf debugging, done well.** The oldest technique — printing values as the program runs — is not obsolete. It is the only technique that works everywhere, including in production systems where no debugger can attach. Its weakness is that it requires guessing in advance what to print. The debugger's advantage is that it lets you ask questions after the fact. The best debuggers use both: print statements to find the neighborhood, the debugger to find the house.
+
+<Callout title="Reproduce it first" tone="green">
+Before you reach for the debugger, make the bug happen on demand. A bug you can reproduce at will is a bug you can fix; a bug that appears randomly is a mystery. Write the smallest input that triggers it, run it twice to confirm, and then start the debugger. Half of all debugging time is spent chasing a bug that was never reliably reproduced in the first place — and the debugger cannot help with a program that behaves differently every time you run it.
+</Callout>
+
+## Why bugs hide where they do
+
+Debuggers reveal a pattern that surprises beginners: the bug is almost never where the program crashes. It is usually somewhere earlier, where a wrong value was created and then passed along, quietly, until something finally broke. A null pointer crash happens where the pointer is used, but the bug is where the pointer was left null. An incorrect total is printed at the end, but the bug is in the loop that added the numbers.
+
+This is why the call stack and the watchpoint are so valuable. The crash tells you where the program died. The stack tells you how it got there. The watchpoint tells you where the value changed. Together they trace the wrong value back to its origin, which is where the fix belongs.
+
+There is also a human pattern. Bugs cluster around boundaries: the first and last iteration of a loop, the empty list, the missing file, the network that drops at exactly the wrong moment, the user who types something nobody expected. When a program misbehaves, the edges are the first place to look — and the debugger is the tool that lets you stand on the edge and watch.
+
+## Debugging multithreaded programs
+
+Threads make debugging harder in a specific way: the bug depends on timing. Two threads can interact in an order that changes every run, so the bug appears, disappears, and reappears with no pattern. A breakpoint that stops one thread lets the others keep running, which changes the timing and can hide the bug entirely — the classic Heisenbug, named after the physicist, because observing the program changes it.
+
+Debuggers handle this with thread controls: freeze all threads when one hits a breakpoint, switch between threads, and inspect each thread's stack separately. The deeper fix is usually in the code, not the debugger: race conditions are found by reasoning about shared data and locks, and the debugger's role is to confirm the theory by showing which thread touched the data and when.
+
+## Frequently asked questions
+
+**Do I need a debugger, or is printing enough?**
+Printing is enough for simple bugs. A debugger earns its keep when the bug is in code you did not write, when the failure happens far from its cause, or when the program's state is too complex to print. Learning the debugger is a one-time investment that pays off on every hard bug afterwards.
+
+**Why does the debugger show the wrong line?**
+Usually because the code was compiled with optimizations enabled. The compiler rearranges, inlines, and eliminates code, so the mapping from machine instructions to source lines becomes approximate. Rebuild with optimizations off and debug information on, and the lines will match.
+
+**What is the difference between a breakpoint and a watchpoint?**
+A breakpoint stops the program when execution reaches a line of code. A watchpoint stops the program when a memory location is read or written. Breakpoints answer "when does this code run"; watchpoints answer "who changed this value".
+
+**Can I debug a program running on a server?**
+Yes, with remote debugging. A small agent runs on the server alongside the program, and the debugger on your machine connects to it. The same technique debugs mobile apps, embedded devices, and programs running inside containers.
+
+**Why is my variable optimized out?**
+The compiler decided the variable was unnecessary — it kept the value in a register, or computed it differently, or removed it entirely. It is not a debugger bug. Compile without optimization to see every variable.
+
+**Is time-travel debugging real?**
+Yes. Debuggers like rr for Linux record a program's execution and let you step backwards through it. The recording adds overhead, so it is used for hard bugs rather than everyday work, but for a bug that reproduces once in a hundred runs, it can be the difference between fixing it and giving up.
+
+## The bottom line
+
+A debugger is a time machine and a microscope in one: it freezes a running program so you can examine its insides, and it lets you move through its execution one careful step at a time. The machinery is straightforward once you see it — a trap instruction that stops the processor, a map of debug information that turns numbers into names, a call stack that shows how you got here. The skill is not in the commands. It is in the questions: what is this value supposed to be, where did it change, and what called the code that changed it.
+
+The best debuggers in the world share one habit. They do not guess. They form a theory, they use the debugger to test it, and they let the program prove them wrong. The program is always right about what it did; the debugger is how you find out what that was. Learn the breakpoint, the watchpoint, the call stack, and the art of reproducing the bug first — and the next time the code stares back at you, you will have somewhere to look.

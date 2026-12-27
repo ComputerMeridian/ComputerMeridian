@@ -1,0 +1,139 @@
+import { Callout } from '@/components/Callout';
+
+Somewhere in the middle of the worst week of a company's life — servers encrypted, data stolen, a ransom note blinking on every screen — a quiet professional picks up the phone. On the other end is a criminal who has just crippled a business and now wants to be paid for it. The professional's job is to talk that criminal down, buy time, verify claims, and get the company its data back for as little as possible. This is the ransomware negotiator: a role that did not exist twenty years ago and is now a fixture of modern cybercrime. This post explains how ransomware negotiation actually works — the business model it sits inside, the playbook negotiators use, the legal lines they must not cross, and why the best negotiation is the one that never has to happen.
+
+## The business of extortion
+
+To understand the negotiator, you first have to understand the business they work inside. Modern ransomware is not a lone hacker in a basement. It is an industry, and like any industry it has specialization, supply chains, and customer service.
+
+The best-known structure is ransomware-as-a-service. A core development team builds the malware, runs the leak site where stolen data is published, and operates the payment portal. Affiliates — independent criminals — do the actual breaking in, using the kit in exchange for a share of each ransom. The developers take a cut, the affiliate takes the rest. The operation even has quality control: a group that takes payment and then fails to decrypt loses its reputation, and future victims stop paying. Criminal reputation, strangely, is a real asset in this market.
+
+Around this core sit the supporting trades. Initial access brokers sell ready-made entry into corporate networks — phished credentials, an unpatched server, a remote desktop login — so the affiliate never has to do the hard work of getting in. Cryptocurrency launderers convert the ransom into clean money. And negotiators sit on the other side of the table, hired by victims to manage the conversation.
+
+The scale of the money is what makes negotiation a profession. A ransom demand is rarely a random number. Attackers research their victims: revenue, headcount, insurance coverage, how many days of downtime the business can survive. The first demand is usually set high, deliberately, because the attackers expect to be talked down. That gap between the first demand and the final payment is where the negotiator earns their fee.
+
+## Who the negotiators are
+
+Ransomware negotiators are usually employed by incident response firms, cyber-insurance companies, or specialist consultancies. Many come from law enforcement, intelligence, or crisis negotiation backgrounds — the skills transfer surprisingly well. The job is part psychology, part project management, and part forensics.
+
+A negotiator is almost never the person who decides whether to pay. That decision belongs to the victim's leadership, guided by legal counsel and, often, law enforcement. The negotiator's job is to manage the conversation, gather intelligence, and execute the strategy the victim chooses. In many cases the negotiator is the only person in the room who has done this before, and that experience is the product being sold.
+
+Some negotiators work for the insurer. When a company with cyber insurance is hit, the insurer often assigns its own response team, and the negotiator is part of it. This creates a complicated incentive: the insurer wants to minimize the payout, the victim wants its data back, and the negotiator serves both. The best firms are explicit about whose interests they represent and where the conflicts are.
+
+There is also a darker corner of the market. A small number of self-styled negotiators have been caught taking kickbacks from the criminals, or inflating the ransom to skim the difference. Reputable firms publish their methods, work under legal counsel, and keep detailed records of every message. When choosing a negotiator, a victim should treat the selection the way they would treat choosing a lawyer: check references, confirm the firm, and make sure the fee structure is transparent.
+
+## The first 24 hours
+
+The negotiation begins long before anyone talks to the criminals. The first hours after discovery are the most important, and they follow a grimly familiar pattern.
+
+**Containment first.** The incident response team isolates infected machines, cuts network connections, and stops the encryption from spreading. Talking to the attackers while they still have access to the network is pointless — they can simply encrypt whatever is restored. The negotiator is usually brought in during this phase, but the conversation does not start until the bleeding is stopped.
+
+**Preserving evidence.** Every message from the attackers, every log file, every timestamp is preserved. The ransom note itself is evidence: it usually contains a link to a chat portal, a victim identifier, and instructions. The negotiator reads it carefully, because the portal and the tone of the note reveal which ransomware group is involved, and that tells the team what to expect.
+
+**Assessing the damage.** Before any negotiation, the team needs to know what was encrypted, what was stolen, and what can be restored from backups. If the backups are intact and tested, the negotiator's position is enormously stronger: the victim can walk away. If there are no usable backups, the victim is negotiating from weakness, and the criminals usually know it — they have been inside the network long enough to check.
+
+**Legal notification.** In many jurisdictions, a ransomware incident triggers legal obligations: notifying regulators, notifying affected customers, and involving law enforcement. The negotiator works under the direction of legal counsel, because anything said to the criminals can become evidence, and in some countries paying a ransom to a sanctioned group is itself illegal.
+
+Only after these steps does the first message go out — usually a short, professional note through the attackers' portal: we have received your message, we need time to assess, we will be in touch.
+
+## The negotiation playbook
+
+Ransomware negotiation is not like haggling at a market. It is a slow, deliberate process with its own conventions, and experienced negotiators follow a playbook refined over hundreds of cases.
+
+**Stall for time.** The first move is almost always to slow the clock. The attackers set deadlines — pay in 72 hours or the price doubles, pay in a week or the data is published. The negotiator's first job is to push those deadlines back. The standard excuse is process: we need to get board approval, we need to arrange cryptocurrency, our finance team needs time. This is not just theatre. Every extra day is a day the response team uses to restore backups, rebuild systems, and reduce the amount of data that actually needs decrypting.
+
+**Establish a human channel.** The negotiator stays calm, professional, and polite. They never threaten, never insult, and never reveal panic. Criminals, like anyone else, respond to tone. A victim who sounds desperate gets a higher price; a victim who sounds organized and unhurried gets a lower one. The negotiator also keeps the conversation in writing, through the portal, so there is a complete record.
+
+**Ask for proof.** Before any money is discussed seriously, the negotiator demands proof that the attackers have what they claim. The standard test is a proof of decryption: the victim sends a small number of encrypted files, and the attackers decrypt them for free. If they cannot, the whole negotiation is a bluff and the victim should stop talking. The negotiator also asks for proof of the stolen data — file lists, sample documents — to verify that the exfiltration claim is real and to understand exactly what is at risk.
+
+**Anchor low, move slowly.** When the price discussion begins, the negotiator opens far below the demand — often at a small fraction of it — and justifies the number with the company's real financial situation. The justification matters: attackers are more likely to accept a low offer that sounds like a genuine constraint than one that sounds like a bluff. The negotiator moves in small increments, and each increment is traded for something: more time, a decrypted sample, a promise to delete the stolen data.
+
+**Verify the deletion claim.** In double-extortion attacks, the victim pays twice in effect: once for the decryption key, once for the promise that the stolen data will be deleted and not published. That promise is worth exactly nothing on its own. Reputable negotiators treat it as unverifiable and say so to the client. Some groups do honor it, because their business depends on future victims believing them. But there is no technical way to confirm that every copy of the data has been destroyed, and victims should assume that stolen data may resurface later regardless of payment.
+
+**Close and document.** If a deal is reached, the payment is made in cryptocurrency through a specialist firm, the decryption key is delivered, and the negotiator tests it immediately on a sample of files. Every message, every transaction, and every file is documented — for the insurer, for law enforcement, and for the regulators who will ask questions later.
+
+<Callout title="The one rule that matters most" tone="green">
+Never pay before you have proof of decryption. The standard test costs the attackers nothing and costs the victim nothing: send a few encrypted files and ask the attackers to return them decrypted. A genuine ransomware operation does this routinely — it is how they prove the key exists. A group that refuses, stalls, or demands payment first is either a scam or a group whose key does not work. Either way, paying first is how victims lose the money and keep the encrypted files.
+</Callout>
+
+## The tactics on the other side
+
+The criminals have a playbook too, and it is worth knowing because it explains why negotiations feel the way they do.
+
+**The deadline.** Almost every ransom note includes a countdown. The deadline creates urgency, and urgency creates bad decisions. Experienced negotiators treat deadlines as opening bids: they are almost always extendable, because the attackers would rather get paid late than not at all.
+
+**The leak site countdown.** In double extortion, the attackers publish a sample of the stolen data and start a timer to full publication. The sample is chosen to hurt: executive emails, customer lists, medical records. The pressure is real, and it is designed to bypass the negotiator and panic the leadership into paying quickly.
+
+**The direct approach.** Some groups skip the negotiator entirely and contact executives, customers, or journalists directly. They may call a chief executive's personal phone, or email a victim's clients to tell them about the breach. The goal is to create chaos inside the victim organization so that someone overrides the negotiator and pays.
+
+**The fake decryptor.** A small number of operations take the money and deliver a key that does not work, or no key at all. This is rare among the large groups, because it destroys their business model, but it is common among smaller copycat operations. It is another reason the proof-of-decryption test matters.
+
+**The second demand.** Some victims who pay discover that the criminals come back with a second demand — for the data deletion, for a different set of files, or simply because the first payment proved the victim can pay. A good negotiator builds the final agreement to cover all demands at once and makes clear that there will be no second payment.
+
+## The legal and ethical lines
+
+Paying a ransom is not simply a business decision. In several countries it carries legal risk, and the rules are still evolving.
+
+The most important restriction concerns sanctions. Several governments maintain lists of sanctioned individuals and organizations, and some ransomware groups are on them. Paying a sanctioned group can be a criminal offence, even if the payment is made through a negotiator or an insurer. Before any payment, a reputable firm checks the attackers against sanctions lists and documents the check. If the group is sanctioned, the negotiator's job changes: they manage the conversation to buy time for recovery, but no payment can be made.
+
+There is also the question of whether paying is right at all. The argument against paying is strong: every payment funds the next attack, and the criminals use the money to build better malware and hire more affiliates. The argument for paying is equally real: a hospital that cannot access patient records, or a small business facing bankruptcy, may have no other way to survive. Governments have mostly stopped short of banning payment outright, precisely because the choice is so painful for victims. The practical consensus among incident responders is to pay only when there is no viable alternative, and only after the legal checks are done.
+
+Cyber insurance sits in the middle of this debate. Insurers were once quiet payers of many ransoms, which made insured companies attractive targets. In recent years, policies have tightened: many now require tested backups, multi-factor authentication, and patched systems before they will cover a claim, and some exclude ransom payments entirely. The negotiator often works inside this framework, and part of their job is keeping the insurer informed so the claim is not jeopardized by a misstep.
+
+## What the numbers look like
+
+| Stage | What happens | Who is involved |
+|---|---|---|
+| Discovery | Encryption found, systems isolated | IT team, incident response |
+| Assessment | Damage, backups, and stolen data mapped | Forensics, legal counsel |
+| First contact | Short professional message via the portal | Negotiator |
+| Proof | Free decryption of sample files requested | Negotiator, attackers |
+| Price talks | Low anchor, slow increments, deadline extensions | Negotiator, victim leadership |
+| Payment | Cryptocurrency via a specialist firm | Payment firm, insurer, counsel |
+| Recovery | Key tested, files decrypted, systems rebuilt | IT team, forensics |
+| Aftermath | Notifications, reports, hardening | Legal, regulators, insurers |
+
+The timeline varies enormously. Some negotiations conclude in days; others drag on for weeks. The length depends on the damage, the group's reputation, and how much leverage the victim has. The one constant is that the negotiator's best weapon is preparation: the more the victim can recover on its own, the less it needs from the criminals, and the lower the final price.
+
+## When negotiation is not the answer
+
+There are cases where the right move is to walk away from the table entirely. If the backups are intact and tested, the data can be restored without the key, and the stolen data is not sensitive enough to justify payment, the negotiator's job is to keep the criminals talking while the recovery proceeds — and then stop talking. If the group is sanctioned, payment is off the table by law. And if the proof-of-decryption test fails, there is nothing to negotiate for.
+
+The hardest case is the one where the data is genuinely irreplaceable and the backups are gone. Then the victim faces a choice with no good option: pay and fund crime, or refuse and lose the data. There is no general answer. What the negotiator can do is make sure the choice is informed: that the price is as low as it can be, that the key has been proven to work, and that the leadership understands exactly what they are buying — which is a key, not a guarantee.
+
+## How to never need one
+
+The entire negotiation industry exists because of a small number of preventable failures. The defenses are unglamorous, and they work.
+
+- **Tested, offline backups.** The single most powerful defense. Backups that are connected to the network get encrypted along with everything else. Backups that are offline or immutable cannot be reached by the attackers, and they remove the victim's need to pay.
+- **Multi-factor authentication.** Stolen passwords are the most common way in. A second factor stops most credential-based entry cold.
+- **Patching.** Known vulnerabilities in widely used software are exploited within hours of disclosure. The patches exist; applying them promptly closes the door.
+- **Network segmentation.** If the attackers cannot move from one workstation to the domain controller, a single infected laptop stays a single infected laptop instead of becoming a company-wide disaster.
+- **Phishing training.** The entry point is usually a person, not a machine. People who can recognize a suspicious message are the cheapest firewall a company owns.
+- **An incident response plan.** Companies that have rehearsed what to do — who to call, who decides, how to communicate — recover faster and negotiate better than companies improvising in a panic. The plan should include the name of a negotiator and an incident response firm, chosen in advance, not found through a search engine at two in the morning.
+
+## Frequently asked questions
+
+**Do ransomware negotiators work for the criminals?**
+No. A legitimate negotiator is hired by the victim, usually through an incident response firm or an insurer, and works under the victim's legal counsel. Be wary of anyone who contacts a victim uninvited offering to negotiate — that is a common scam, and in a few documented cases the "negotiator" was working with the attackers.
+
+**How much does a negotiator cost?**
+Fees vary, but the common models are a flat engagement fee plus an hourly rate, or a fee tied to the size of the ransom. Reputable firms are transparent about their fees before they start work. The fee is usually small compared to the ransom, and a good negotiator often saves several times their fee by bringing the price down.
+
+**Do negotiators guarantee the data will be recovered?**
+No, and any negotiator who guarantees it is lying. They can verify that the key works on sample files, they can negotiate the price down, and they can manage the process. They cannot guarantee that the key will decrypt every file, or that stolen data will actually be deleted. Those guarantees do not exist.
+
+**Is it legal to pay a ransom?**
+It depends on where you are and who the attackers are. In most countries there is no general ban on paying, but paying a sanctioned group is illegal in several jurisdictions, including the United States. Always involve legal counsel before any payment, and document the sanctions check.
+
+**Should a company negotiate at all if it has good backups?**
+Often the answer is to negotiate only as a stalling tactic while recovery proceeds, or not at all. If the backups work, the victim does not need the key. The negotiator may still be useful for understanding what was stolen and what the attackers intend to publish.
+
+**How long does a negotiation take?**
+Anywhere from a few days to several weeks. The attackers' deadlines are usually flexible, and a good negotiator uses the time to reduce the victim's dependence on the criminals. Speed is rarely the victim's friend.
+
+## The bottom line
+
+Ransomware negotiation is a strange profession: a polite, professional conversation with criminals who have just tried to destroy a business. It works because ransomware is a business, and businesses respond to incentives. The negotiator's tools are patience, verification, and leverage — and the strongest leverage of all is a victim who does not actually need the criminals' help.
+
+That is the real lesson. The negotiator is a safety net, not a solution. The solution is the boring work done before the attack: backups that are offline and tested, authentication that cannot be phished away, systems that are patched, and a plan that was written on a calm day. Do that work, and the negotiator's phone stays silent. Skip it, and one day someone will have to pick up the phone and talk to the people who encrypted everything you own — and hope they are the kind of criminals who keep their word.
