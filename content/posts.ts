@@ -100,6 +100,12 @@ import WhatIsZeroTrustSecurity from './posts/what-is-zero-trust-security.mdx';
 import HowRecommendationSystemsWork from './posts/how-recommendation-systems-work.mdx';
 import HowHttp3Works from './posts/how-http-3-works.mdx';
 import WhatIsDataWarehouse from './posts/what-is-data-warehouse.mdx';
+import HowCryptographyProtocolsWork from './posts/how-cryptography-protocols-work.mdx';
+import HowCachingWorks from './posts/how-caching-works.mdx';
+import WhatIsFederatedLearning from './posts/what-is-federated-learning.mdx';
+import HowContinuousIntegrationWorks from './posts/how-continuous-integration-works.mdx';
+import HowWebPerformanceWorks from './posts/how-web-performance-works.mdx';
+import WhatIsDataMesh from './posts/what-is-data-mesh.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -198,7 +204,7 @@ export const posts: Post[] = [
     tags: ['databases', 'sql', 'indexes', 'transactions'],
     title: 'How databases work: tables, indexes, and transactions',
     description: 'A database can find one row among billions in milliseconds. The secret is indexes, query planning, and transactions — plus knowing when a document database fits better than a table.',
-        category: 'Data Science', date: '2026-12-23', readTime: 14, author: AUTHOR,
+    category: 'Data Science', date: '2026-12-23', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-databases-work.webp', popular: 88,
     tools: [
       { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
@@ -398,7 +404,7 @@ export const posts: Post[] = [
       { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
       { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
       { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
-          ],
+    ],
     Content: HowJavascriptEnginesWork,
   },
   {
@@ -598,7 +604,7 @@ export const posts: Post[] = [
     tags: ['algorithms', 'sorting', 'searching', 'complexity', 'programming'],
     title: 'What is an algorithm: sorting, searching, and thinking in steps',
     description: 'An algorithm is simply a precise set of steps for solving a problem. This post explains sorting, searching, and Big O notation through the classic algorithms — and shows how the same ideas run everyday life, from dictionaries to maps.',
-        category: 'Programming', date: '2026-11-28', readTime: 13, author: AUTHOR,
+    category: 'Programming', date: '2026-11-28', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/what-is-an-algorithm.webp', popular: 38,
     tools: [
       { name: 'Line Sorter', url: 'https://meridianparagon.com/line-sorter' },
@@ -798,7 +804,7 @@ export const posts: Post[] = [
       { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
       { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
       { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
-          ],
+    ],
     Content: HowChatbotsWork,
   },
   {
@@ -998,7 +1004,7 @@ export const posts: Post[] = [
     tags: ['social media', 'algorithms', 'feed', 'recommendation', 'engagement'],
     title: 'How social media algorithms work: the feed that knows you',
     description: 'What a feed algorithm actually is, how it decides what you see, why it feels like it knows you better than your friends do, and what you can do to take some control back — covering the candidate-generation/ranking pipeline, ranking signals, the attention business model, filter bubbles, the cold-start problem, creator incentives, and the history from chronological timelines to "For You" feeds.',
-        category: 'Artificial Intelligence', date: '2026-11-03', readTime: 14, author: AUTHOR,
+    category: 'Artificial Intelligence', date: '2026-11-03', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-social-media-algorithms-work.webp', popular: 12,
     tools: [
       { name: 'Hashtag Generator', url: 'https://meridianparagon.com/hashtag-generator' },
@@ -1198,7 +1204,7 @@ export const posts: Post[] = [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
       { name: 'Time Zone Converter', url: 'https://meridianparagon.com/time-zone-converter' },
       { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
-          ],
+    ],
     Content: HowGpsWorks,
   },
   {
@@ -1398,7 +1404,7 @@ export const posts: Post[] = [
     tags: ['reinforcement learning', 'reward', 'agents', 'q-learning', 'policy'],
     title: 'What is reinforcement learning: learning by reward',
     description: 'How machines learn the way a child learns to walk — by trying, failing, and adjusting, guided only by rewards from the environment — covering the agent-environment loop, exploration vs exploitation, Q-learning, deep reinforcement learning, and the reward-hacking problem.',
-        category: 'Artificial Intelligence', date: '2026-10-09', readTime: 14, author: AUTHOR,
+    category: 'Artificial Intelligence', date: '2026-10-09', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/what-is-reinforcement-learning.webp', popular: 10,
     tools: [
       { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
@@ -1598,7 +1604,7 @@ export const posts: Post[] = [
       { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
       { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
       { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
-          ],
+    ],
     Content: HowWebScrapingWorks,
   },
   {
@@ -1760,6 +1766,102 @@ export const posts: Post[] = [
       { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
     ],
     Content: WhatIsDataWarehouse,
+  },
+  {
+    slug: 'how-cryptography-protocols-work',
+    tags: ['cryptography', 'tls', 'ssh', 'handshake', 'protocols'],
+    title: 'How cryptographic protocols work: TLS, SSH, and the handshake',
+    description: 'A cryptographic protocol is a scripted handshake: two strangers agree on secret keys, prove who they are, and then encrypt everything that follows. TLS does this for the web — certificates, Diffie-Hellman key agreement, forward secrecy — and SSH does it for servers with host keys and key-based login.',
+    category: 'Cybersecurity', date: '2026-09-16', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-cryptography-protocols-work.webp', popular: 12,
+    tools: [
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowCryptographyProtocolsWork,
+  },
+  {
+    slug: 'how-caching-works',
+    tags: ['caching', 'cache', 'performance', 'memory', 'cdn'],
+    title: 'How caching works: from CPU to CDN',
+    description: 'A cache is a small, fast store that keeps copies of data you are likely to need again, so you do not have to fetch them from a slow source every time — the same idea at every scale, from CPU caches hiding the memory wall to CDNs putting whole sites milliseconds from every user.',
+    category: 'Computer Science', date: '2026-09-15', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-caching-works.webp', popular: 10,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: HowCachingWorks,
+  },
+  {
+    slug: 'what-is-federated-learning',
+    tags: ['federated learning', 'privacy', 'distributed training', 'ai', 'edge'],
+    title: 'What is federated learning: training AI without sharing data',
+    description: 'How federated learning trains one shared model across many devices and organisations without collecting their data — the federated round, FedAvg averaging, non-IID data, stragglers, and the privacy techniques (secure aggregation, differential privacy) that stop the updates themselves from leaking secrets — with real uses in keyboards, hospitals, banks, and cars, and a worked example of five hospitals training one tumour detector.',
+    category: 'Artificial Intelligence', date: '2026-09-14', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-federated-learning.webp', popular: 8,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: WhatIsFederatedLearning,
+  },
+  {
+    slug: 'how-continuous-integration-works',
+    tags: ['ci', 'continuous integration', 'pipelines', 'testing', 'devops'],
+    title: 'How continuous integration works: from commit to green build',
+    description: 'How continuous integration kills integration hell — the pipeline that builds and tests every commit, the test pyramid, small commits and trunk-based development, CI vs continuous delivery vs continuous deployment, the failure modes that turn CI into decoration, and a worked example of a team that stopped fearing Fridays.',
+    category: 'Programming', date: '2026-09-13', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-continuous-integration-works.webp', popular: 6,
+    tools: [
+      { name: 'Gitignore Generator', url: 'https://meridianparagon.com/gitignore-generator' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'Text Diff', url: 'https://meridianparagon.com/text-diff' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+    ],
+    Content: HowContinuousIntegrationWorks,
+  },
+  {
+    slug: 'how-web-performance-works',
+    tags: ['web performance', 'speed', 'core web vitals', 'optimization', 'loading'],
+    title: 'How web performance works: making pages load in a blink',
+    description: 'How web performance actually works — the page-load timeline, the critical rendering path, the Core Web Vitals (LCP, INP, CLS), where the time goes on a slow page, caching, images/fonts/layout shift, main-thread JavaScript, network protocols and compression, and how to measure and budget performance so it stays fast.',
+    category: 'Web Development', date: '2026-09-12', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-performance-works.webp', popular: 4,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+    ],
+    Content: HowWebPerformanceWorks,
+  },
+  {
+    slug: 'what-is-data-mesh',
+    tags: ['data mesh', 'data products', 'decentralized', 'governance', 'domains'],
+    title: 'What is data mesh: decentralized data ownership',
+    description: 'Data mesh is an organizational design for data at scale — domain teams own their data as products with named owners, documentation, and quality guarantees, a self-serve platform provides the shared plumbing, and federated governance enforces the rules computationally. Covers the four principles, data products in detail, mesh vs. warehouse/lake/lakehouse, when it helps and when it does not, and the hard parts nobody puts on the slide.',
+    category: 'Data Science', date: '2026-09-11', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-mesh.webp', popular: 2,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: WhatIsDataMesh,
   },
 ];
 
