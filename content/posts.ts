@@ -10,6 +10,12 @@ import WhatIsMachineLearning from './posts/what-is-machine-learning.mdx';
 import HowGitWorks from './posts/how-git-works.mdx';
 import HowWebApisWork from './posts/how-web-apis-work.mdx';
 import HowComputerMemoryWorks from './posts/how-computer-memory-works.mdx';
+import HowCloudComputingWorks from './posts/how-cloud-computing-works.mdx';
+import HowEmailWorks from './posts/how-email-works.mdx';
+import HowBlockchainWorks from './posts/how-blockchain-works.mdx';
+import HowCompilersWork from './posts/how-compilers-work.mdx';
+import HowJavascriptEnginesWork from './posts/how-javascript-engines-work.mdx';
+import HowDataCompressionWorks from './posts/how-data-compression-works.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -230,6 +236,102 @@ export const posts: Post[] = [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
     ],
     Content: HowComputerMemoryWorks,
+  },
+  {
+    slug: 'how-cloud-computing-works',
+    tags: ['cloud computing', 'servers', 'virtualization', 'saas', 'data centers'],
+    title: 'What is cloud computing: servers, virtualization, and the cloud',
+    description: 'How cloud computing really works — from data centers and virtualization through IaaS, PaaS, and SaaS to scaling, reliability, and costs — explaining why renting shared computers beat owning them.',
+    category: 'Computer Science', date: '2026-12-15', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-cloud-computing-works.webp', popular: 72,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+    ],
+    Content: HowCloudComputingWorks,
+  },
+  {
+    slug: 'how-email-works',
+    tags: ['email', 'smtp', 'imap', 'spam', 'protocols'],
+    title: 'How email works: from send to inbox',
+    description: 'The full journey of an email — from the SMTP conversation and DNS MX lookups through POP3 vs IMAP, attachments via MIME, spam filtering, and encryption — explaining why a 1980s protocol still runs the world\'s serious communication.',
+    category: 'Computer Science', date: '2026-12-14', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-email-works.webp', popular: 70,
+    tools: [
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Text to Binary Converter', url: 'https://meridianparagon.com/text-to-binary-converter' },
+      { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+    ],
+    Content: HowEmailWorks,
+  },
+  {
+    slug: 'how-blockchain-works',
+    tags: ['blockchain', 'hashes', 'consensus', 'cryptography', 'distributed ledger'],
+    title: 'How blockchain works: blocks, hashes, and consensus',
+    description: 'A plain-English tour of the shared ledger idea — hashes and the avalanche effect, how blocks chain together, digital signatures, proof of work vs. proof of stake, smart contracts, and where blockchains are (and are not) the right tool.',
+    category: 'Cybersecurity', date: '2026-12-13', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-blockchain-works.webp', popular: 68,
+    tools: [
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowBlockchainWorks,
+  },
+  {
+    slug: 'how-compilers-work',
+    tags: ['compilers', 'programming languages', 'machine code', 'parsing', 'optimization'],
+    title: 'How compilers work: from source code to machine code',
+    description: 'How a compiler turns human-friendly code into machine code — lexing, parsing, semantic analysis, intermediate representation, optimization, and code generation — plus compilers vs. interpreters and JIT compilation.',
+    category: 'Programming', date: '2026-12-12', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-compilers-work.webp', popular: 66,
+    tools: [
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'Regex Generator', url: 'https://meridianparagon.com/regex-generator' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
+    ],
+    Content: HowCompilersWork,
+  },
+  {
+    slug: 'how-javascript-engines-work',
+    tags: ['javascript', 'event loop', 'engines', 'async', 'v8'],
+    title: 'How JavaScript engines work: the event loop explained',
+    description: 'How a JavaScript engine runs your code — parsing, JIT compilation, the call stack, and the event loop — and why timers, promises, and rendering behave the way they do.',
+    category: 'Web Development', date: '2026-12-11', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-javascript-engines-work.webp', popular: 64,
+    tools: [
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
+    ],
+    Content: HowJavascriptEnginesWork,
+  },
+  {
+    slug: 'how-data-compression-works',
+    tags: ['compression', 'zip', 'jpeg', 'video', 'algorithms'],
+    title: 'How data compression works: ZIP, JPEG, and video',
+    description: 'How compression shrinks text, photos, music, and video — from ZIP and Huffman coding to JPEG, video codecs, and the entropy limit that no compressor can beat.',
+    category: 'Data Science', date: '2026-12-10', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-data-compression-works.webp', popular: 62,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Compress PDF', url: 'https://meridianparagon.com/compress-pdf' },
+      { name: 'Compress Image to KB', url: 'https://meridianparagon.com/compress-image-to-kb' },
+      { name: 'Audio Compressor', url: 'https://meridianparagon.com/audio-compressor' },
+    ],
+    Content: HowDataCompressionWorks,
   },
 ];
 
