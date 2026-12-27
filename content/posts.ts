@@ -16,6 +16,24 @@ import HowBlockchainWorks from './posts/how-blockchain-works.mdx';
 import HowCompilersWork from './posts/how-compilers-work.mdx';
 import HowJavascriptEnginesWork from './posts/how-javascript-engines-work.mdx';
 import HowDataCompressionWorks from './posts/how-data-compression-works.mdx';
+import HowDnsWorks from './posts/how-dns-works.mdx';
+import HowQuantumComputersWork from './posts/how-quantum-computers-work.mdx';
+import HowVpnsWork from './posts/how-vpns-work.mdx';
+import HowCssWorks from './posts/how-css-works.mdx';
+import HowSqlWorks from './posts/how-sql-works.mdx';
+import HowContainersWork from './posts/how-containers-work.mdx';
+import HowToSpotPhishing from './posts/how-to-spot-phishing.mdx';
+import HowGpusWork from './posts/how-gpus-work.mdx';
+import WhatIsLinux from './posts/what-is-linux.mdx';
+import HowReactWorks from './posts/how-react-works.mdx';
+import HowNeuralNetworksLearn from './posts/how-neural-networks-learn.mdx';
+import WhatIsAnAlgorithm from './posts/what-is-an-algorithm.mdx';
+import HowSearchEnginesWork from './posts/how-search-engines-work.mdx';
+import HowRansomwareWorks from './posts/how-ransomware-works.mdx';
+import HowHtmlWorks from './posts/how-html-works.mdx';
+import WhatIsNosql from './posts/what-is-nosql.mdx';
+import HowPythonWorks from './posts/how-python-works.mdx';
+import HowVideoStreamingWorks from './posts/how-video-streaming-works.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -332,6 +350,294 @@ export const posts: Post[] = [
       { name: 'Audio Compressor', url: 'https://meridianparagon.com/audio-compressor' },
     ],
     Content: HowDataCompressionWorks,
+  },
+  {
+    slug: 'how-dns-works',
+    tags: ['dns', 'domains', 'nameservers', 'internet', 'networking'],
+    title: "How DNS works: the internet's phone book",
+    description: 'How DNS turns names into addresses — the root, TLD, and authoritative servers, record types, caching and TTL, DNSSEC and encrypted DNS — and what to do when lookups fail.',
+    category: 'Computer Science', date: '2026-12-09', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-dns-works.webp', popular: 60,
+    tools: [
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+    ],
+    Content: HowDnsWorks,
+  },
+  {
+    slug: 'how-quantum-computers-work',
+    tags: ['quantum computing', 'qubits', 'superposition', 'entanglement', 'physics'],
+    title: 'How quantum computers work: qubits and superposition',
+    description: "How quantum computers work — qubits, superposition, entanglement, and interference — what Shor's and Grover's algorithms can actually do, and why the machines are still noisy, cold, and years from fault tolerance.",
+    category: 'Computer Science', date: '2026-12-08', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-quantum-computers-work.webp', popular: 58,
+    tools: [
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Text to Binary Converter', url: 'https://meridianparagon.com/text-to-binary-converter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Random Number Generator', url: 'https://meridianparagon.com/random-number-generator' },
+    ],
+    Content: HowQuantumComputersWork,
+  },
+  {
+    slug: 'how-vpns-work',
+    tags: ['vpn', 'privacy', 'encryption', 'tunneling', 'security'],
+    title: 'How VPNs work: tunnels, encryption, and privacy',
+    description: 'A plain-English tour of VPNs — how encrypted tunnels are built, how protocols like WireGuard and OpenVPN differ, what the server hides and what it cannot, plus leaks, kill switches, logging, and how to choose a trustworthy provider.',
+    category: 'Cybersecurity', date: '2026-12-07', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-vpns-work.webp', popular: 56,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+    ],
+    Content: HowVpnsWork,
+  },
+  {
+    slug: 'how-css-works',
+    tags: ['css', 'styling', 'cascade', 'layout', 'web design'],
+    title: 'How CSS works: styling the web from the cascade up',
+    description: 'How CSS really works — the cascade, specificity, the box model, flexbox vs grid, responsive design, custom properties, transitions and animations — and the habits that keep a stylesheet maintainable.',
+    category: 'Web Development', date: '2026-12-06', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-css-works.webp', popular: 54,
+    tools: [
+      { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
+      { name: 'CSS Animation Generator', url: 'https://meridianparagon.com/css-animation-generator' },
+      { name: 'CSS Grid Flexbox Generator', url: 'https://meridianparagon.com/css-grid-flexbox-generator' },
+      { name: 'CSS Clip Path Maker', url: 'https://meridianparagon.com/css-clip-path-maker' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+    ],
+    Content: HowCssWorks,
+  },
+  {
+    slug: 'how-sql-works',
+    tags: ['sql', 'databases', 'queries', 'joins', 'indexes'],
+    title: 'How SQL works: querying databases like a pro',
+    description: 'SQL is the universal language of databases. This guide explains how it works from the ground up — tables and keys, SELECT and WHERE, JOINs, GROUP BY and aggregates, subqueries and CTEs, indexes, transactions, and the common mistakes that silently corrupt results.',
+    category: 'Data Science', date: '2026-12-05', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-sql-works.webp', popular: 52,
+    tools: [
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Excel to CSV', url: 'https://meridianparagon.com/excel-to-csv' },
+    ],
+    Content: HowSqlWorks,
+  },
+  {
+    slug: 'how-containers-work',
+    tags: ['containers', 'docker', 'images', 'kubernetes', 'devops'],
+    title: 'How containers work: Docker, images, and isolation',
+    description: 'Containers solved software\'s oldest joke — "works on my machine" — by shipping code together with everything it needs. Learn how namespaces, cgroups, and layered images create that illusion, and how Dockerfiles, volumes, networking, and Kubernetes run it in production.',
+    category: 'Programming', date: '2026-12-04', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-containers-work.webp', popular: 50,
+    tools: [
+      { name: 'JSON to YAML', url: 'https://meridianparagon.com/json-to-yaml' },
+      { name: 'YAML to JSON', url: 'https://meridianparagon.com/yaml-to-json' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+    ],
+    Content: HowContainersWork,
+  },
+  {
+    slug: 'how-to-spot-phishing',
+    tags: ['phishing', 'scams', 'security', 'email', 'social engineering'],
+    title: 'How to spot phishing: the tricks scammers use',
+    description: "A plain-English guide to the world's most effective con — how phishing messages impersonate trusted senders, the psychology of urgency and authority, lookalike domains, smishing, vishing, QR-code phishing, spear phishing, and the habits that stop the trick cold.",
+    category: 'Cybersecurity', date: '2026-12-03', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-to-spot-phishing.webp', popular: 48,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: HowToSpotPhishing,
+  },
+  {
+    slug: 'how-gpus-work',
+    tags: ['gpu', 'graphics', 'parallel computing', 'cuda', 'rendering'],
+    title: 'How GPUs work: thousands of cores in parallel',
+    description: 'How the graphics processor became the engine of modern computing — CPU vs GPU philosophy, warps and streaming multiprocessors, the graphics pipeline, CUDA parallel computing, VRAM bandwidth, ray tracing, AI training, and mobile GPUs.',
+    category: 'Computer Science', date: '2026-12-02', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-gpus-work.webp', popular: 46,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowGpusWork,
+  },
+  {
+    slug: 'what-is-linux',
+    tags: ['linux', 'open source', 'kernel', 'distributions', 'terminal'],
+    title: 'What is Linux: the open-source operating system',
+    description: "How Linux went from a student's hobby kernel to the operating system running most of the internet — the kernel's job, distributions, the filesystem and permissions, the terminal, package management, the open-source model, and where Linux lives in everyday life.",
+    category: 'Computer Science', date: '2026-12-01', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-linux.webp', popular: 44,
+    tools: [
+      { name: 'Unix Timestamp Converter', url: 'https://meridianparagon.com/unix-timestamp-converter' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: WhatIsLinux,
+  },
+  {
+    slug: 'how-react-works',
+    tags: ['react', 'components', 'virtual dom', 'javascript', 'frontend'],
+    title: 'How React works: components and the virtual DOM',
+    description: 'How React turns interfaces into a function of state — components and props, the virtual DOM and reconciliation, Hooks, Fiber\'s prioritized rendering, common beginner mistakes, and Server Components — and why the declarative model changed how the web is built.',
+    category: 'Web Development', date: '2026-11-30', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-react-works.webp', popular: 42,
+    tools: [
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+    ],
+    Content: HowReactWorks,
+  },
+  {
+    slug: 'how-neural-networks-learn',
+    tags: ['neural networks', 'backpropagation', 'deep learning', 'gradients', 'training'],
+    title: 'How neural networks learn: backpropagation explained',
+    description: 'A plain-English tour of how a neural network actually learns — the forward pass, the loss function, backpropagation and the chain rule, gradient descent, optimizers, and the pitfalls that make training an art as much as a science.',
+    category: 'Artificial Intelligence', date: '2026-11-29', readTime: 15, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-neural-networks-learn.webp', popular: 40,
+    tools: [
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: HowNeuralNetworksLearn,
+  },
+  {
+    slug: 'what-is-an-algorithm',
+    tags: ['algorithms', 'sorting', 'searching', 'complexity', 'programming'],
+    title: 'What is an algorithm: sorting, searching, and thinking in steps',
+    description: 'An algorithm is simply a precise set of steps for solving a problem. This post explains sorting, searching, and Big O notation through the classic algorithms — and shows how the same ideas run everyday life, from dictionaries to maps.',
+    category: 'Programming', date: '2026-11-28', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-an-algorithm.webp', popular: 38,
+    tools: [
+      { name: 'Line Sorter', url: 'https://meridianparagon.com/line-sorter' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+      { name: 'Regex Generator', url: 'https://meridianparagon.com/regex-generator' },
+    ],
+    Content: WhatIsAnAlgorithm,
+  },
+  {
+    slug: 'how-search-engines-work',
+    tags: ['search engines', 'crawling', 'indexing', 'ranking', 'seo'],
+    title: 'How search engines work: crawling, indexing, and ranking',
+    description: 'A search engine never searches the live web — it searches a copy it made earlier. This post explains the three machines behind every search: the crawler that walks the web, the index that organizes it, and the ranking system that decides what you see first.',
+    category: 'Computer Science', date: '2026-11-27', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-search-engines-work.webp', popular: 36,
+    tools: [
+      { name: 'Keyword Density Checker', url: 'https://meridianparagon.com/keyword-density-checker' },
+      { name: 'Meta Tag Generator', url: 'https://meridianparagon.com/meta-tag-generator' },
+      { name: 'Robots.txt Sitemap Generator', url: 'https://meridianparagon.com/robots-txt-sitemap-generator' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+    ],
+    Content: HowSearchEnginesWork,
+  },
+  {
+    slug: 'how-ransomware-works',
+    tags: ['ransomware', 'malware', 'backups', 'security', 'cybercrime'],
+    title: 'How ransomware works: and how to protect yourself',
+    description: 'Ransomware holds your files hostage and sells them back to you. This post explains how attacks unfold step by step, why paying is a bad bargain, and how offline backups and a few disciplined habits turn a catastrophe into a bad day.',
+    category: 'Cybersecurity', date: '2026-11-26', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-ransomware-works.webp', popular: 34,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Text Diff', url: 'https://meridianparagon.com/text-diff' },
+    ],
+    Content: HowRansomwareWorks,
+  },
+  {
+    slug: 'how-html-works',
+    tags: ['html', 'markup', 'semantic html', 'accessibility', 'web'],
+    title: 'How HTML works: the skeleton of every web page',
+    description: 'How HTML actually works — from tags, attributes, and the document skeleton to the DOM tree, semantic markup, links, images, forms, and accessibility — explaining why well-written HTML makes every other web technology easier.',
+    category: 'Web Development', date: '2026-11-25', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-html-works.webp', popular: 32,
+    tools: [
+      { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
+      { name: 'HTML Markdown Converter', url: 'https://meridianparagon.com/html-markdown-converter' },
+      { name: 'HTML Entity Encoder', url: 'https://meridianparagon.com/html-entity-encoder' },
+      { name: 'CSS HTML JS Formatter', url: 'https://meridianparagon.com/css-html-js-formatter' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+    ],
+    Content: HowHtmlWorks,
+  },
+  {
+    slug: 'what-is-nosql',
+    tags: ['nosql', 'databases', 'mongodb', 'document stores', 'scaling'],
+    title: 'What is NoSQL: when tables are not enough',
+    description: 'The four kinds of NoSQL database — document, key-value, wide-column, and graph — the CAP theorem and eventual consistency, sharding and replication, data modelling (embed vs reference), and when a relational database is still the right choice.',
+    category: 'Data Science', date: '2026-11-24', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-nosql.webp', popular: 30,
+    tools: [
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+    ],
+    Content: WhatIsNosql,
+  },
+  {
+    slug: 'how-python-works',
+    tags: ['python', 'programming', 'interpreters', 'ai', 'scripting'],
+    title: 'How Python works: the language behind modern AI',
+    description: 'How Python really works under the hood — the interpreter and bytecode, why everything is an object, the Global Interpreter Lock, the standard library and PyPI ecosystem, and how a slow scripting language became the default language of AI.',
+    category: 'Programming', date: '2026-11-23', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-python-works.webp', popular: 28,
+    tools: [
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+    ],
+    Content: HowPythonWorks,
+  },
+  {
+    slug: 'how-video-streaming-works',
+    tags: ['streaming', 'video', 'cdn', 'codecs', 'buffering'],
+    title: 'How video streaming works: from server to your screen',
+    description: 'The full journey of a streamed video — codecs and compression, adaptive bitrate segments, CDNs, live streaming latency, the player pipeline, buffering, and the economics and energy cost behind the play button.',
+    category: 'Computer Science', date: '2026-11-22', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-video-streaming-works.webp', popular: 26,
+    tools: [
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Video Converter', url: 'https://meridianparagon.com/video-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Video to GIF', url: 'https://meridianparagon.com/video-to-gif' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: HowVideoStreamingWorks,
   },
 ];
 
