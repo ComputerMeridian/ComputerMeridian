@@ -1,0 +1,144 @@
+import { Callout } from '@/components/Callout';
+
+Your password is "Summer2024!" and you use it for your email, your bank, and three shopping sites. A data breach at one of those sites spills it onto the internet, and within minutes an automated script is trying it against every major service. It gets into your email. From there it resets your bank password. By the time you notice, the damage is done.
+
+This is not a hypothetical scenario. It happens every day, millions of times, because passwords have a structural problem: they are a secret you have to remember, type, and reuse, and they can be stolen without you ever knowing. Two-factor authentication exists to fix that problem — not by making passwords stronger, but by making them insufficient on their own. This guide explains how it works: what the "factors" are, how those six-digit codes are generated, why a text message is the weakest second factor, what hardware keys and passkeys do differently, and how to set it all up properly.
+
+<Callout title="The short version" tone="green">
+Two-factor authentication (2FA) requires two different kinds of proof to log in: something you know (your password) and something you have (your phone, a security key) or something you are (your fingerprint). Even if an attacker steals your password, they cannot get in without the second factor. Authenticator apps generate time-based codes from a shared secret; hardware keys and passkeys use public-key cryptography, which is resistant to phishing. Turn it on everywhere that matters, starting with your email.
+</Callout>
+
+## Why passwords alone fail
+
+A password is a single point of failure, and it fails in several ways at once. The first is reuse. People have dozens of accounts and cannot remember dozens of strong, unique passwords, so they reuse a handful. When one service is breached — and breaches are routine — every other account using the same password is exposed. Attackers know this, and they automate the process: stolen credentials from one breach are tried against hundreds of other services within minutes, an attack called **credential stuffing**.
+
+The second failure is guessing. Weak passwords are guessable, not because attackers sit at a keyboard trying "password123", but because they try lists of the most common passwords against millions of accounts at machine speed. A password like a pet's name plus a birth year is not a secret; it is a guess waiting to happen.
+
+The third failure is theft. Phishing pages copy the look of a real login screen and trick you into typing your password into a site the attacker controls. Keylogging malware records what you type. A database breach hands over the password directly. In all of these cases, the password — the only thing standing between the attacker and your account — is gone, and you may not find out for weeks.
+
+Two-factor authentication changes the mathematics. Instead of one secret, logging in requires two independent proofs. Stealing one is no longer enough. An attacker who phishes your password still cannot log in without your phone. An attacker who steals your phone still needs your password. The two factors have to fail together, and that is a much harder problem.
+
+## What "two factors" actually means
+
+Authentication factors fall into three categories, and two-factor authentication means using factors from two different categories:
+
+| Factor | What it is | Examples |
+|---|---|---|
+| Something you know | Knowledge in your head | Password, PIN, security question |
+| Something you have | A physical object you possess | Phone, authenticator app, hardware security key, smart card |
+| Something you are | A property of your body | Fingerprint, face, voice |
+
+A password plus a PIN is not two-factor authentication — both are things you know, so stealing one kind of information gets the attacker both. A password plus a code from your phone is two-factor, because the attacker would need to steal your password and your phone. A password plus your fingerprint is also two-factor.
+
+There is a fourth factor that sometimes gets mentioned — somewhere you are, like a location or a known device — but it is usually used as an extra signal rather than a formal factor. A login from a new country, for example, might trigger an extra check even if the password is correct.
+
+It is worth noting what two-factor authentication does not do. It does not protect you if your device is infected with malware that can read your codes as you type them. It does not help if you approve a login prompt you did not initiate. And it does not fix a service that stores your data insecurely. It solves one specific problem — stolen credentials — and it solves it very well.
+
+## How authenticator codes work
+
+The most common second factor is the six-digit code from an authenticator app. The code changes every thirty seconds, it works without an internet connection, and the server can verify it without ever knowing your secret. The system behind it is called **TOTP** — time-based one-time password — and it is elegant in its simplicity.
+
+When you set up an authenticator app, the service shows you a QR code. That QR code contains a **shared secret**: a random string of characters that both your phone and the server now know. From that moment on, both sides can independently compute the same code at the same time, because the code is derived from two things only — the shared secret and the current time.
+
+The process, simplified, looks like this:
+
+```python
+import hmac, hashlib, struct, time
+
+def totp_code(secret: bytes, digits: int = 6) -> str:
+    # 1. The current 30-second time window
+    counter = int(time.time()) // 30
+    message = struct.pack(">Q", counter)
+    # 2. Sign the counter with the shared secret
+    digest = hmac.new(secret, message, hashlib.sha1).digest()
+    # 3. Extract four bytes and turn them into a number
+    offset = digest[-1] & 0x0F
+    number = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+    # 4. Keep the last six digits
+    return str(number % (10 ** digits)).zfill(digits)
+```
+
+The server runs the same computation with the same secret and the same time window. If the code you type matches, you are in. Because the code depends on the time, it expires in thirty seconds — a code captured by an attacker is useless a minute later. And because the secret never leaves your phone (except during the initial QR-code setup), there is nothing for a database breach to steal.
+
+Two details matter in practice. First, the thirty-second window means your phone's clock must be roughly correct; if it drifts by more than a minute, the codes stop matching. Second, the server usually accepts the previous and next time window as well, to allow for the few seconds it takes you to read and type the code. That is why a code sometimes works for a few seconds after it disappears from the app.
+
+## SMS codes: the weakest second factor
+
+The most common form of 2FA is a code sent by text message, and it is also the weakest. SMS was never designed for security. Messages travel in plain text across the phone network, they can be intercepted, and — most importantly — a phone number is not an identity.
+
+The classic attack is called **SIM swapping**. An attacker calls your mobile carrier, pretends to be you, and convinces a support agent to move your number to a SIM card the attacker controls. Suddenly your text messages arrive on the attacker's phone, including every 2FA code. The attacker does not need your phone, your password, or any technical skill — just enough personal information to fool a call-centre worker, and that information is often available from earlier data breaches or social media.
+
+SMS codes are also vulnerable to phishing in a way that authenticator codes are not. A fake login page can ask for your password and then, in real time, ask for the SMS code too — and forward both to the real site before the code expires. This is called a real-time phishing attack, and it defeats any second factor that the user can be tricked into handing over.
+
+None of this means SMS 2FA is worthless. It is still far better than a password alone: it stops the automated credential-stuffing attacks that make up the vast majority of account takeovers. But if a service offers an authenticator app or a hardware key, use that instead. And for the accounts that matter most — your email, your bank, your password manager — SMS should be the last resort, not the first choice.
+
+## Push prompts and hardware keys
+
+A step up from codes is the **push prompt**: instead of typing a number, you tap "Approve" on a notification on your phone. This is more convenient, and it is harder to phish in bulk, because the attacker has to trigger a prompt on your actual device. But it has its own weakness: **prompt fatigue**. If an attacker has your password, they can trigger login prompts again and again — at 3 a.m., dozens of times — hoping you will tap "Approve" just to make the notifications stop, or tap it by mistake. This has worked against real companies. The defence is number matching: the login screen shows a number, and you must type that number into the prompt, which proves you are looking at the real login attempt.
+
+The strongest widely available second factor is a **hardware security key**: a small USB or NFC device, about the size of a house key, that you plug in or tap when you log in. The best-known standard is **FIDO2/WebAuthn**, and the way it works is the key to understanding modern authentication.
+
+When you register a security key with a service, the key generates a pair of cryptographic keys: a **private key** that never leaves the device, and a **public key** that is sent to the service. When you log in, the service sends the key a challenge — a random string — and the key signs it with the private key. The service verifies the signature with the public key. Two properties make this powerful:
+
+- **Nothing to phish.** The key signs a challenge that includes the identity of the website you are actually visiting. A fake login page on a different domain gets a signature for that domain, which is useless on the real site. Real-time phishing simply does not work.
+- **Nothing to steal.** There is no shared secret stored on the server. A breach of the service's database reveals only public keys, which are useless without the private keys locked inside the hardware.
+
+The trade-off is physical: you have to carry the key, and if you lose it, you need a backup. Most people who use security keys register two — one on their keyring, one in a drawer at home — and keep recovery codes somewhere safe.
+
+## Passkeys: the factor that replaces passwords
+
+Passkeys are the same public-key idea, built into the devices you already own. Instead of a separate hardware key, your phone or laptop generates the key pair and stores the private key in its secure hardware — the same chip that protects your fingerprint data. You log in with your fingerprint or face, and the device does the cryptography for you.
+
+The difference from a password is total: there is nothing to remember, nothing to type, nothing to reuse across sites, and nothing for a phishing page to steal. Each site gets its own key pair, so a breach at one site reveals nothing useful about any other. And because the private key never leaves your device, the service cannot lose it.
+
+Passkeys sync across your devices through your platform's account — your Google account, your Apple ID, or a password manager — so you are not locked to a single phone. The sync is end-to-end encrypted, which means the company syncing them cannot read your keys. This solves the recovery problem that made hardware keys feel fragile: lose your phone, sign in on a new one, and your passkeys are there.
+
+Passkeys are not a second factor, strictly speaking — they are a replacement for the password itself. A passkey login is a single step that is stronger than a password plus a code, because it combines "something you have" (the device with the private key) with "something you are" (your fingerprint or face) in one gesture. Many services now offer passkeys alongside 2FA, and the direction of the industry is clear: the password is being retired, one site at a time.
+
+## Recovery codes and losing your phone
+
+The most common reason people avoid two-factor authentication is a reasonable fear: what happens if I lose my phone? The answer is that every serious service has a recovery path, and the time to set it up is before you need it.
+
+When you enable 2FA, most services offer **recovery codes** — a set of one-time codes you can print or save somewhere safe. Each code works once, in place of your second factor. Store them where you would store a house key: printed and kept at home, or in a password manager, never in a plain text file on your desktop or in an email to yourself.
+
+A few practical rules make recovery painless:
+
+- **Register a backup method.** If a service lets you add a second authenticator device or a backup security key, do it. A ten-minute setup today saves a support ticket later.
+- **Keep your recovery codes offline.** Paper in a drawer survives a dead phone, a lost phone, and a hacked cloud account. A screenshot in your photo library does not survive the first two.
+- **Keep your email recovery up to date.** Your email is the key to almost every other account, because password resets go there. If your email is locked and its recovery phone number is the phone you just lost, you have a problem. Make sure your email account itself has 2FA and a recovery method that does not depend on the same phone.
+- **Test the recovery path once.** Log out, log back in with a recovery code, and confirm it works. Finding out that your recovery codes are out of date during a crisis is worse than not having them at all.
+
+If you do lose your phone and have no recovery codes, you are not necessarily locked out forever. Most services have an identity-verification process — government ID, account history, a waiting period — but it is slow and deliberately painful, because it has to distinguish you from an attacker doing the same thing. Treat it as a last resort, not a plan.
+
+## How to turn it on everywhere
+
+Setting up 2FA is a weekend project, not a lifestyle change, and the order matters. Start with the accounts that can unlock everything else, then work outward:
+
+1. **Your email.** This is the master key. If someone controls your email, they can reset the password of nearly every other account. Turn on 2FA here first, with an authenticator app or a security key.
+2. **Your password manager.** If you use one — and you should — it holds every password you own. Protect it with 2FA.
+3. **Your bank and payment accounts.** These hold your money. Most banks support authenticator apps or hardware keys; some still use SMS, which is still better than nothing.
+4. **Your cloud storage and social accounts.** These hold your photos, your documents, and your identity. A hijacked social account can be used to scam your friends and family.
+5. **Everything else.** Work through the rest at your own pace. Many services hide the setting under "Security" or "Two-step verification" — it is almost always there, even when it is not advertised.
+
+A password manager deserves a special mention, because it solves the problem 2FA does not: remembering a unique, strong password for every site. Generate a random password for each account, store it in the manager, protect the manager with 2FA and a strong master password, and you have closed the two biggest holes in personal security at once. Some password managers can also store your TOTP codes, which is convenient — but keep in mind that it puts both factors in the same place. For your most important accounts, keep the authenticator on a separate device.
+
+## Frequently asked questions
+
+**Is two-factor authentication the same as two-step verification?**
+More or less. "Two-factor" is the technical term; "two-step verification" is what some companies call the same thing in their settings. Both mean a second check after your password.
+
+**What if I do not have my phone when I need to log in?**
+Use a recovery code, or log in from a device that is already signed in and trusted. This is why setting up recovery codes and a backup method matters — do it on day one, not the day you need it.
+
+**Can I use the same authenticator app for all my accounts?**
+Yes. An authenticator app holds a separate secret for each account, and each one generates its own code. One app can manage dozens of accounts, and switching apps later is usually just a matter of re-scanning the QR codes.
+
+**Does 2FA slow me down?**
+By a few seconds, on logins that happen rarely. Most services remember your device, so you only see the second factor on a new device or after a long absence. The cost is tiny compared with recovering a hijacked account.
+
+**Is 2FA enough to be safe?**
+It is the single most effective step most people can take, and it stops the overwhelming majority of account takeovers. It is not a complete security strategy: keep your software updated, be sceptical of unexpected messages, and use unique passwords. Security is layers, and 2FA is the strongest layer most people are missing.
+
+## The bottom line
+
+Passwords were designed for a world where the biggest threat was someone guessing yours at a keyboard. That world is gone. Today the threats are automated, industrial, and patient — and a single secret, however strong, is not enough. Two-factor authentication fixes the structural flaw by requiring two independent proofs, and the technology to do it well is already in your pocket: authenticator apps that generate time-based codes from a shared secret, hardware keys and passkeys that use public-key cryptography no phishing page can defeat. The strongest option is the one you will actually use, so start with your email, use an authenticator app or a security key where it is offered, save your recovery codes somewhere safe, and work outward from there. Ten minutes of setup buys you protection against the attack that compromises most accounts — and it is protection no password, however clever, can offer on its own.

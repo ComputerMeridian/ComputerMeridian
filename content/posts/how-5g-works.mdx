@@ -1,0 +1,135 @@
+import { Callout } from '@/components/Callout';
+
+You tap a video and it starts instantly. A surgeon in one city guides a robot in another. A factory floor full of robots moves in perfect sync, and a self-driving car exchanges warnings with the traffic lights as it approaches. None of this is science fiction any more — it is what the fifth generation of mobile networks was built for.
+
+5G is the successor to 4G LTE, the network your phone has used for most of the last decade. But 5G is not simply "4G, but faster". It is a redesign of the whole mobile system: new radio frequencies, new antennas that can aim beams of signal at individual devices, and a new core network that can carve itself into virtual slices, each tuned for a different job. This guide explains how it all works — what travels through the air, how your phone finds and holds a connection, why latency matters as much as speed, and what 5G actually changes beyond your phone.
+
+<Callout title="The short version" tone="green">
+5G is the fifth generation of mobile networks. It uses new radio frequencies — low-band for coverage, mid-band for a balance of speed and reach, and millimetre-wave for extreme speed over short distances — plus massive MIMO antennas that beam signal at individual devices, and a software-defined core network that can split into slices for different uses. The result is faster downloads, far lower latency, and support for vastly more connected devices at once.
+</Callout>
+
+## What 5G actually is
+
+Every generation of mobile networks has been defined by a new standard from the 3GPP, the group of industry bodies that writes the specifications for cellular technology. 4G was defined by LTE; 5G is defined by a standard called **5G NR** (New Radio), first published in Release 15 in 2018. Like every generation before it, 5G is a whole system, not a single invention: it covers the radio link between your phone and the tower, the way the network authenticates you, the way data is routed, and the way the network itself is built from software.
+
+The simplest way to understand the leap is to compare what each generation was designed for. 1G carried analogue voice. 2G digitised voice and added text messages. 3G brought the mobile internet. 4G made mobile broadband fast enough for video. 5G was designed for three things at once, and the standard gives them names:
+
+- **eMBB — enhanced mobile broadband.** Faster downloads and uploads for phones, the part you notice first.
+- **URLLC — ultra-reliable low-latency communications.** Connections that respond in about a millisecond and almost never fail — for remote surgery, industrial robots, and self-driving cars.
+- **mMTC — massive machine-type communications.** Support for up to a million connected devices per square kilometre — sensors, meters, wearables, and everything else in the Internet of Things.
+
+No earlier generation tried to serve all three at once. That is the real story of 5G: it is not one network, but a flexible platform that can behave like three different networks depending on what is asked of it.
+
+## Spectrum: the invisible real estate
+
+Everything wireless comes down to spectrum — the range of radio frequencies available for use. Spectrum is a finite public resource, divided up by regulators and licensed to carriers, and the frequency a signal uses decides almost everything about it: how far it travels, how much data it can carry, and how easily it is blocked.
+
+5G uses three layers of spectrum, and each one is a different trade-off:
+
+| Band | Frequency | Range | Speed | Best for |
+|---|---|---|---|---|
+| Low-band | Below 1 GHz | Kilometres | Modest, similar to 4G | Wide coverage, rural areas, indoors |
+| Mid-band | 1–6 GHz | Hundreds of metres to a few km | Fast, hundreds of Mbps | Cities and suburbs, the workhorse of 5G |
+| Millimetre-wave | 24–100 GHz | Tens to hundreds of metres | Extreme, multi-gigabit | Stadiums, airports, dense downtown blocks |
+
+Low-band 5G travels far and passes through walls, which is why carriers used it first to claim nationwide coverage. Its speed is not dramatically better than good 4G, though — the channels are narrow, so there is only so much data they can carry. Mid-band is where 5G starts to feel genuinely different: channels are wider, speeds jump to several hundred megabits per second, and the range is still good enough to cover a neighbourhood from a single tower. Millimetre-wave is the headline act: channels so wide that a single user can pull several gigabits per second, but the waves are so easily blocked by walls, windows, rain, and even your own hand that coverage is measured in city blocks, not kilometres.
+
+This layering is sometimes called the "spectrum cake". A good 5G network serves you a slice of whichever layer fits where you are standing — and your phone moves between layers as you move, without you noticing.
+
+## The radio: massive MIMO and beamforming
+
+The most visible change in 5G is at the tower. A 4G tower typically has a handful of antennas. A 5G tower has an array of dozens or even hundreds of tiny antenna elements, packed into a flat panel — a technique called **massive MIMO** (multiple-input, multiple-output). Where 4G MIMO sent a few streams at once, massive MIMO can send dozens, each aimed at a different device.
+
+Aiming is the key idea, and it is called **beamforming**. A traditional antenna broadcasts in all directions at once, like a light bulb. A massive MIMO array can shape its signal into a narrow beam pointed at your phone, like a flashlight. It does this not by moving anything, but by adjusting the phase — the timing — of the signal from each antenna element so that the waves add up in the direction of your phone and cancel out elsewhere. The result is a stronger signal for you, less interference for everyone else, and far more capacity from the same tower.
+
+Beamforming also makes millimetre-wave practical. At those frequencies, a signal loses strength quickly, but a focused beam concentrates the energy where it is needed. Your phone helps too: it measures the signal from the tower and reports back which beam works best, and the tower continuously adjusts as you move. The whole exchange happens in milliseconds, thousands of times a second.
+
+There is a catch, of course. Beams need a clear line of sight, more or less. Step behind a thick wall or a bus, and the beam has to find a reflection — bouncing off a building, for instance — or hand you over to another cell. 5G networks handle this by deploying many more small cells: compact base stations mounted on lampposts and rooftops, each covering a small area, rather than relying on a few giant towers. In a dense city, your phone may be served by a small cell just down the street.
+
+## The core network: slicing and the edge
+
+If the radio is the part of 5G you can see, the core network is the part that makes it flexible. In 4G, the core was built from specialised hardware boxes, each doing one job. In 5G, the core is **software-defined**: its functions run as software on ordinary servers, and they can be spun up, moved, and scaled like any other cloud service. This is called the **5G core** (5GC), and it changes what a network can do.
+
+The most important idea in the 5G core is **network slicing**. A slice is a virtual, end-to-end network carved out of the shared physical infrastructure, with its own guaranteed performance. A carrier can give a hospital a slice with ultra-low latency and guaranteed reliability for remote surgery, give a factory a slice for its robots, and give the general public a slice for everyday browsing — all running on the same towers and fibres, but isolated from each other so that a surge of video streaming cannot crowd out the surgical robot. Each slice has its own service-level agreement, its own security policy, and its own capacity.
+
+The second big idea is **edge computing**. In 4G, your data travelled from the tower all the way to a distant data centre and back. In 5G, computing can live at the edge of the network — a small server at the base of the tower or in a nearby facility — so that processing happens close to where the data is produced. A self-driving car cannot wait for a round trip to a data centre hundreds of kilometres away; it needs an answer in a millisecond, and the edge is where that answer comes from. Edge computing is also what makes augmented reality practical: the heavy graphics rendering can happen at the edge, and only the finished frames stream to your headset.
+
+## Latency: why milliseconds matter
+
+Speed gets the headlines, but latency — the delay before data starts moving — is the number that changes what is possible. A 4G connection typically responds in 30 to 50 milliseconds. A good 5G connection responds in under 10 milliseconds, and in the most demanding configurations, in about 1 millisecond. That difference is invisible when you are loading a web page. It is everything when a machine is making decisions in real time.
+
+Think of it as the difference between a conversation and a letter. At 50 milliseconds of latency, you can have a conversation, but a machine trying to steer a vehicle or control a robot arm is always reacting to where things were, not where they are. At 1 millisecond, the machine can react almost as if it were wired directly to the thing it controls. That is why 5G is a requirement for remote surgery, for platoons of trucks driving in tight formation, and for industrial robots that must stop the instant a sensor detects a human hand.
+
+You can see latency for yourself with a simple test:
+
+```bash
+# Measure the round-trip time to a server
+ping -c 4 example.com
+
+# Typical output on a good 5G connection:
+# 64 bytes from 93.184.216.34: icmp_seq=1 ttl=54 time=8.2 ms
+# 64 bytes from 93.184.216.34: icmp_seq=2 ttl=54 time=7.6 ms
+# 64 bytes from 93.184.216.34: icmp_seq=3 ttl=54 time=9.1 ms
+# 64 bytes from 93.184.216.34: icmp_seq=4 ttl=54 time=8.4 ms
+```
+
+The `time` value is the round-trip latency. On a 4G connection the same test often shows 30 to 60 milliseconds; on a wired fibre connection it can be under 5. 5G's goal is to bring wireless latency close to wired — and to keep it there even when the network is busy, which is the harder problem.
+
+## How your phone connects
+
+Your phone's journey onto a 5G network starts the moment it powers on. First it scans the spectrum for a cell, listening for the **synchronisation signal block** — a beacon each cell broadcasts, announcing its identity and the frequencies it uses. When your phone finds a suitable cell, it performs a random-access procedure, essentially raising its hand and asking to join.
+
+Then comes **registration**. Your phone presents its credentials — stored on the SIM, or the eSIM — and the network authenticates it. In 5G, authentication is stronger than in 4G: your permanent identifier is encrypted before it ever leaves your phone, so the old trick of a fake base station harvesting identifiers (an "IMSI catcher") no longer works. Once authenticated, the network sets up a data session and assigns your phone an IP address, and you are online.
+
+Staying connected while you move is the harder problem, and it is called **handover**. As you walk or drive, your phone continuously measures the signal from the serving cell and its neighbours. When a neighbour looks better, the network orchestrates a handover: it prepares the new cell, transfers your session, and your phone switches — ideally in a few milliseconds, without dropping a call or stalling a video. In early 5G deployments, this often meant handing over to 4G when you left 5G coverage, a mode called **non-standalone** (NSA), where the 5G radio rides on top of a 4G core. The full vision is **standalone** (SA) 5G, where both the radio and the core are 5G — and that is where slicing, ultra-low latency, and the other advanced features actually live.
+
+## 5G versus 4G
+
+| Feature | 4G LTE | 5G NR |
+|---|---|---|
+| Typical download speed | 20–100 Mbps | 100–900 Mbps (mid-band), multi-gigabit (mmWave) |
+| Typical latency | 30–50 ms | Under 10 ms, as low as 1 ms |
+| Peak data rate | About 1 Gbps | Up to 20 Gbps |
+| Devices per square km | About 100,000 | Up to 1,000,000 |
+| Core network | Hardware-based | Software-defined, cloud-native |
+| Network slicing | No | Yes |
+| Spectrum | Below 6 GHz | Below 6 GHz plus millimetre-wave |
+
+The table makes 5G look like a straightforward upgrade, but the real difference is the last three rows. 4G was a faster pipe. 5G is a platform that can be reshaped for different jobs — and that is what makes it interesting beyond your phone.
+
+## What 5G changes beyond phones
+
+Most of the devices that will use 5G are not phones. A farm can scatter thousands of soil sensors across its fields, each reporting moisture and temperature a few times a day on a tiny battery that lasts years — the massive machine-type use case. A port can run its cranes remotely, with operators sitting in a control room watching high-definition video fed over a low-latency slice. A city can connect its traffic lights, buses, and emergency vehicles so that an ambulance gets green lights all the way to the hospital.
+
+In the home, 5G offers an alternative to fixed broadband: a **fixed wireless access** router that pulls in a 5G signal and shares it over Wi-Fi, no cable needed. In areas where laying fibre is expensive, this is how fast internet arrives. And in factories, private 5G networks — a slice, or even a fully private network owned by the factory itself — let robots, sensors, and automated vehicles share one reliable wireless fabric instead of a tangle of cables and separate Wi-Fi networks.
+
+None of this happens overnight. Networks are built in stages, devices take years to spread, and the most ambitious use cases need standalone 5G cores that many carriers are still deploying. But the direction is clear: connectivity is becoming something you assume, like electricity — always there, fast enough, and reliable enough to build on.
+
+## The rollout: why 5G feels uneven
+
+If 5G is so capable, why does it sometimes feel ordinary? The answer is that 5G is being built in stages, and most of what you experience today is only the first stage. Carriers began with non-standalone deployments, which bolt a 5G radio onto a 4G core. That delivers faster downloads, but none of the advanced features — no slicing, no ultra-low latency, no massive device density. Those arrive with standalone 5G, which requires carriers to build an entirely new core network, a far bigger investment.
+
+Coverage is uneven for a physical reason too. Mid-band spectrum, the workhorse of 5G, was not available everywhere at the same time: regulators auctioned it in different years in different countries, and carriers had to clear it of previous users first. Millimetre-wave needs so many small cells that it makes economic sense only in the busiest places — a stadium, an airport, a downtown street. So your experience depends heavily on where you live, which carrier you use, and even which street you are standing on. A phone that shows "5G" in the status bar may be connected to low-band spectrum that performs like 4G, while the phone next to it on a different carrier pulls ten times the speed from mid-band.
+
+The rollout also depends on the other half of the equation: devices and applications. A network built for a million devices per square kilometre is only useful once those devices exist, and the most demanding applications — remote-controlled machinery, vehicle-to-everything communication, immersive augmented reality — are still being developed. Networks and applications grow together, each waiting for the other to catch up. That is normal for a new generation of infrastructure: 4G was launched in 2009, but it took years before video streaming and ride-hailing — the applications that defined it — became everyday things.
+
+## Frequently asked questions
+
+**Is 5G faster than my home Wi-Fi?**
+Sometimes. A mid-band 5G connection can beat a slow home broadband line, and millimetre-wave 5G can beat almost any home connection. But a good fibre connection with modern Wi-Fi is still usually faster and more consistent, especially indoors where 5G signals struggle to reach.
+
+**Does 5G use more battery?**
+Early 5G phones did, because their modems were less efficient and the phone often had to search for a weak 5G signal. Modern phones and modems are much better, and they switch intelligently between 4G and 5G. The biggest battery drain is still the screen, not the radio.
+
+**Do I need a new phone for 5G?**
+Yes. 5G needs a 5G modem and antennas tuned for the new frequencies, and no software update can add those to a 4G phone. Most phones sold since 2021 include 5G.
+
+**Is 5G safe?**
+5G uses the same kind of non-ionising radio waves as 4G, Wi-Fi, and FM radio, and it operates within exposure limits set by regulators and health bodies around the world. Decades of research have found no established health risk from mobile signals at these levels. The waves do not have enough energy to damage DNA, unlike X-rays or ultraviolet light.
+
+**Why is my 5G sometimes slower than 4G?**
+Usually because you are on low-band 5G, which has similar speeds to 4G, or because the 5G cell is congested. The speed you experience depends on the band, the number of users sharing the cell, and the backhaul — the fibre link from the tower to the internet. A 5G radio connected to a slow backhaul is still slow.
+
+## The bottom line
+
+5G is not just a faster version of 4G. It is a new kind of network: layered spectrum for coverage and speed, antennas that aim beams at your device, a software core that can split into slices for different jobs, and edge computing that puts processing close to where it is needed. The speed is real, but the latency and the flexibility are the parts that matter most — they are what let wireless networks serve machines, not just people. As standalone 5G spreads and the cost of 5G devices falls, the network will fade into the background, and the things built on top of it — remote surgery, autonomous vehicles, smart factories, and ideas nobody has named yet — will be what you notice.

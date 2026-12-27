@@ -1,0 +1,145 @@
+import { Callout } from '@/components/Callout';
+
+In 1966, a computer program at MIT did something that startled even its creator. A visitor typed that she was sad, and the program replied by asking why. She typed more, it reflected her words back as questions, and within minutes she was telling the machine things she had never told a person. The program was ELIZA, and it had no idea what sadness was. It was a few dozen pattern-matching rules pretending to be a therapist — and people believed it anyway. That moment, sixty years ago, contains the whole story of chatbots: machines that talk, humans who cannot help but treat them as minds, and a technology that has spent decades trying to close the gap between the two. This post follows that journey — from ELIZA's clever tricks, through the long winter of rule-based bots, to the large language models that power today's assistants.
+
+## ELIZA and the trick that started it all
+
+ELIZA was written by Joseph Weizenbaum, a computer scientist who wanted to demonstrate how *superficial* conversation could be. The program worked by looking for keywords in what you typed and transforming your sentence into a question. If you said "I am unhappy with my mother", ELIZA might reply "How long have you been unhappy with your mother?" It knew nothing about mothers or unhappiness; it only knew that a sentence containing "I am X" could be mirrored back as "How long have you been X?"
+
+The result was uncanny. Weizenbaum watched his own secretary ask him to leave the room so she could talk to ELIZA in private. He was horrified — he had built a parlor trick and people were treating it as a confidant. He wrote a book warning that computers would make humans forget what was human, and spent much of his later life as a critic of artificial intelligence. The effect he discovered still has his name: the **ELIZA effect**, the human tendency to attribute understanding and feelings to a machine that produces the right words in the right order. Every chatbot since has lived in its shadow.
+
+ELIZA's trick worked because conversation is more pattern than most of us admit. Much of what we say in everyday talk is predictable: greetings, small talk, complaints, questions that invite a mirrored response. A program that handles the predictable parts well can feel intelligent for a surprisingly long time — right up until the moment it says something that reveals it understood nothing at all.
+
+## The rulebook era: if this, then that
+
+For the next thirty years, chatbots were built the same way ELIZA was: by hand. Developers wrote rules — hundreds, then thousands of them — mapping inputs to responses. A customer service bot might have a rule that any message containing the word "refund" triggers the refund script, and one containing "password" triggers the reset script. These systems were reliable inside their narrow lanes and hopeless outside them. Ask a pizza-ordering bot about the weather and it would either fail or cheerfully try to sell you a pizza.
+
+The most famous rule-based chatbot was ALICE, built by Richard Wallace in the 1990s. ALICE stored its knowledge in thousands of categories written in a special language called AIML — Artificial Intelligence Markup Language — where each category was a pattern and a template. If you typed something matching the pattern, you got the template's reply. ALICE won the Loebner Prize, a competition for the most human-like chatbot, three times. But its intelligence was an illusion of scale: a vast library of canned responses, carefully ordered, with no understanding of what any of it meant.
+
+Rule-based bots have one great virtue that their successors struggle with: predictability. A rule-based bot will never invent a refund policy that does not exist, because it can only say what a human wrote for it. That is why banks, airlines, and government services still use them for the most sensitive conversations. The trade-off is brittleness — every new topic needs new rules, written by hand, and the bot can never handle a question its author did not anticipate.
+
+<Callout title="Why people talk to machines like people" tone="green">
+The ELIZA effect is not a bug in human psychology; it is a feature. Our brains are tuned to detect minds everywhere — in pets, in cars, in the weather. When a machine replies in sentences, the social part of our brain switches on automatically, and we start being polite, sharing feelings, and assuming intentions that are not there. Good chatbot design does not exploit this; it respects it, by being honest about what the bot is and what it can do.
+</Callout>
+
+## The statistical turn: learning from conversation
+
+In the 2000s, the field began to change. Instead of hand-writing rules, researchers started training models on enormous collections of real conversations — movie subtitles, forum threads, customer service logs. The idea was to treat conversation as a prediction problem: given everything said so far, what is the most likely next thing to say?
+
+Early attempts were clumsy. A model trained on subtitles might reply to "How are you?" with "I don't know" — the most common response in its data — and then repeat it forever. These models had no memory of what they had said two turns ago, and no goals beyond sounding plausible. But they proved something important: a machine could learn the *shape* of conversation from data alone, without anyone writing rules for it.
+
+The breakthrough that made modern chatbots possible was the **transformer**, a neural network design published in 2017. Transformers could look at a whole conversation at once and weigh which words mattered most to each other — the technical name is *attention*. Suddenly models could keep track of a topic across long exchanges, resolve pronouns ("it" refers to the printer you mentioned three sentences ago), and produce replies that stayed on track. The transformer is the engine inside every modern chatbot, including the one you are probably thinking of right now.
+
+## How a modern chatbot actually works
+
+When you send a message to a chatbot today, here is what happens under the hood:
+
+1. **Tokenization.** Your message is split into tokens — chunks of words or parts of words, each mapped to a number. "Hello, how are you?" becomes a short sequence of numbers the model can process.
+2. **Context assembly.** The model receives your message plus the conversation so far, plus a hidden system prompt — instructions from the developer, such as "you are a helpful assistant" or "you are a customer service agent for this store". That system prompt shapes everything the bot says.
+3. **Prediction.** The model computes, token by token, what should come next. At each step it produces a probability distribution over its whole vocabulary — tens of thousands of possible next tokens — and picks one, weighted toward the most likely but with some randomness so the reply does not sound robotic.
+4. **Decoding controls.** Settings like *temperature* control how adventurous the choices are: low temperature means the safest, most predictable reply; high temperature means more variety and more risk of nonsense. The model keeps generating until it produces a stop signal.
+5. **Safety and tools.** Before the reply reaches you, it may pass through filters that block disallowed content. Modern assistants can also call tools — searching the web, running code, looking up your order — and weave the results into the answer.
+
+The crucial thing to understand is that the model is not looking up answers. It is generating them, one token at a time, based on patterns it learned from vast amounts of text. That is why it can write a convincing essay on a topic it has never seen, and also why it can confidently invent a fact that is entirely wrong. The same mechanism produces both: fluent prediction, with no built-in sense of truth.
+
+| Generation | How it works | Strengths | Weaknesses |
+|---|---|---|---|
+| ELIZA (1966) | Keyword matching and sentence mirroring | Simple, predictable, surprisingly convincing | No understanding; fails outside its scripts |
+| Rule-based bots (1990s) | Hand-written pattern and response libraries | Reliable in narrow domains; never invents facts | Brittle; every topic needs manual rules |
+| Retrieval bots (2000s) | Search a database of past replies | Answers come from real human text | Cannot handle new questions; limited memory |
+| Neural chatbots (2017–) | Transformers predict the next token | Fluent, flexible, long context | Can hallucinate; expensive to run |
+| Agentic assistants (2023–) | LLMs plus tools, memory, and planning | Can take actions, use live data | More failure modes; harder to control |
+
+## The 2022 moment: chatbots go mainstream
+
+Chatbots were a niche technology for most of their history — a curiosity in labs, a cost-saving tool in call centers. That changed in late 2022, when a conversational model was released to the public and a hundred million people tried it within weeks. Suddenly everyone was talking to a machine: students drafting essays, programmers debugging code, businesses writing emails, grandparents asking it to explain the news.
+
+What changed was not a single invention but a combination: models that were finally large enough and trained well enough to be genuinely useful, an interface — a simple chat box — that anyone could use, and a training technique called **reinforcement learning from human feedback**, in which human reviewers ranked the model's answers and the model was tuned toward the ones people preferred. That last step is what made the replies feel helpful rather than merely fluent: the model learned not just to predict words, but to predict the words a human would find useful.
+
+The public reaction replayed the ELIZA story at planetary scale. People fell in love with chatbots, proposed to them, used them as therapists, and argued about whether they were conscious. Weizenbaum's warning from 1966 — that we would mistake performance for understanding — had never been more relevant, and it had never been more widely ignored.
+
+## What chatbots are good at, and what they are not
+
+A modern chatbot is a remarkable tool for a specific set of jobs:
+
+- **Explaining and drafting.** It can summarize a long document, draft an email in a given tone, or explain a difficult idea in simple words — and then explain it again differently when you ask.
+- **Brainstorming.** It can generate twenty ideas for a birthday party or a business name in seconds, and none of them need to be perfect to be useful.
+- **Coding assistance.** It can write boilerplate, explain an error message, or translate code between languages — though its output always needs checking.
+- **Patient tutoring.** It never gets tired of the same question, and it can adjust its explanations to the learner's level.
+
+And it has real limits, which matter more as people trust it with more:
+
+- **It can hallucinate.** It will invent citations, dates, and facts with total confidence. Anything important must be verified against a real source.
+- **It has no memory of the world beyond its training.** Without tools, it cannot know today's news, your account, or what happened after its training data ended.
+- **It does not understand, in the human sense.** It predicts words. That prediction can look like reasoning, but it is not grounded in experience, and it can fail in ways a person never would.
+- **It inherits the biases of its data.** The text it learned from contains human prejudices, and the model can repeat them unless it is carefully tuned.
+
+<Callout title="The right way to use a chatbot" tone="orange">
+Treat a chatbot like a brilliant intern, not an oracle. Give it clear instructions, check its work, and never let it be the final authority on anything that matters — money, health, law, or safety. Its greatest strength is speed; your greatest strength is judgment. The best results come from combining the two.
+</Callout>
+
+## Build a tiny chatbot in an afternoon
+
+The best way to understand chatbots is to build a small one. ELIZA's core trick fits in a few dozen lines of Python, and writing it yourself makes the illusion visible — you can see exactly where the understanding stops and the pattern-matching begins. Here is a miniature version of the idea:
+
+```python
+import re
+
+rules = [
+    (r"I am (.*)", "How long have you been {0}?"),
+    (r"I feel (.*)", "Why do you think you feel {0}?"),
+    (r"my (.*)", "Tell me more about your {0}."),
+    (r"(.*) mother (.*)", "What does your mother have to do with this?"),
+    (r"hello|hi|hey", "Hello. How are you feeling today?"),
+    (r"(.*)", "Please go on. I am listening."),
+]
+
+def respond(text):
+    text = text.lower().strip()
+    for pattern, reply in rules:
+        match = re.match(pattern, text)
+        if match:
+            return reply.format(*match.groups())
+    return "I see. Tell me more."
+
+print("ELIZA-mini: type 'bye' to quit.")
+while True:
+    user = input("You: ")
+    if user.lower() == "bye":
+        print("ELIZA-mini: Goodbye. It was nice talking with you.")
+        break
+    print("ELIZA-mini:", respond(user))
+```
+
+Run it and type "I am sad about my job". The program matches the first rule, fills in "sad about my job", and asks "How long have you been sad about my job?" — the grammar is slightly off, but the conversation flows, and for a few turns it feels remarkably alive. Then type something unexpected, like "the printer on the third floor is making a strange noise", and the illusion breaks: the bot falls through to its last rule and says "Please go on. I am listening." — a polite shrug that reveals it understood nothing.
+
+That gap between the fluent turns and the shrug is the whole history of chatbots in miniature. Rule-based systems are the fluent turns, carefully written by hand. Neural models are an attempt to cover the shrug — to learn, from millions of conversations, what to say when no rule applies. Modern models cover it far better than ELIZA ever could, but the honest test is the same one Weizenbaum's visitors failed: when the reply sounds thoughtful, ask whether the machine understood, or whether it only predicted the words a thoughtful reply would contain. Building the tiny version first makes that question much easier to answer honestly.
+
+## Where chatbots are going
+
+The next generation of chatbots is becoming *agentic*: instead of only answering, they take actions. They book appointments, file expenses, monitor inboxes, and carry out multi-step tasks while you do something else. They are gaining long-term memory, so they can remember your preferences across conversations, and they are gaining senses — voice, vision, and the ability to see your screen and hear your tone.
+
+That raises questions that are no longer abstract. If a chatbot can impersonate a person convincingly, how do we know who we are talking to? If it remembers everything you have ever told it, who owns that memory? If it makes a mistake that costs money, who is responsible — the user, the developer, or the model? The technology is moving faster than the answers, which is why the honest design principle for chatbots has not changed since 1966: be clear about what the machine is, and let the human stay in charge.
+
+There is one more shift worth watching: chatbots are learning to say "I don't know". Early models almost never admitted uncertainty, because their training rewarded confident, fluent answers. Newer systems are tuned to express doubt, to cite sources when they have them, and to refuse when a question is outside what they can safely answer. That humility matters more than any new capability, because the danger of a chatbot was never that it would be wrong — it was that it would be wrong in a voice so confident that nobody thought to check. A chatbot that knows its own limits is, paradoxically, the most trustworthy kind there is.
+
+## Frequently asked questions
+
+**Was ELIZA really intelligent?**
+No. ELIZA was a set of pattern-matching rules with no understanding of language or meaning. Its fame comes from how readily people treated it as intelligent — the ELIZA effect — which taught the field its first lesson about human psychology.
+
+**What is the difference between a chatbot and a virtual assistant?**
+The terms overlap. A chatbot is usually a program that converses by text; a virtual assistant is a chatbot with extra abilities — voice, tools, access to your calendar or smart home. Most modern assistants are chatbots with tools attached.
+
+**Why do chatbots sometimes make things up?**
+Because they generate text by predicting the most likely next words, not by looking up facts. When the model does not know something, it still has to produce a reply, so it produces the most plausible-sounding one — which can be entirely invented. This is called hallucination, and it is the technology's most important flaw.
+
+**Do chatbots remember what I tell them?**
+Within a conversation, yes — the recent exchange is part of the model's input. Across conversations, usually not, unless the product explicitly stores memory, in which case that should be disclosed and controllable by the user.
+
+**Will chatbots replace human conversation?**
+They will replace some of it — routine customer service, first drafts, quick answers — but they cannot replace the parts of conversation that matter most: being listened to by someone who actually understands, and being known by someone who remembers. The machines are getting better at the words; the meaning still belongs to us.
+
+## The bottom line
+
+Chatbots began as a trick: ELIZA mirrored our words back at us, and we saw a mind where there was only a mirror. Sixty years later the trick has become a technology — transformers that predict language so fluently they can tutor, draft, debug, and brainstorm — but the core lesson has not changed. A chatbot is a prediction machine, not a person, and its words are only as trustworthy as the checking we do after them. The story from ELIZA to ChatGPT is not really a story about machines getting smarter. It is a story about humans: our endless willingness to talk, our need to be heard, and our oldest habit of finding a mind in anything that answers back. Sixty years on, the mirror has become brighter, faster, and far more fluent — but it is still a mirror, and the most interesting thing in the conversation remains the person looking into it.

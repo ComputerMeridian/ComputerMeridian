@@ -1,0 +1,130 @@
+import { Callout } from '@/components/Callout';
+
+Every day, the world produces an almost unimaginable amount of data: clicks, purchases, sensor readings, medical scans, satellite images, messages, and more. Most of it is never looked at by a human being. It sits in databases and log files, silent and useless — until someone knows how to ask it questions. That is the job of data science: turning raw, messy data into decisions that a person or an organization can act on. It is part statistics, part programming, part storytelling, and part detective work, and it has quietly become one of the most important professions of the digital age.
+
+The word "science" in the name is deliberate. A data scientist does not just make charts; they form hypotheses, test them against evidence, and revise their understanding when the evidence disagrees. The difference from traditional science is the raw material. A physicist designs an experiment and collects clean data. A data scientist usually inherits data that was collected for another purpose — a website's logs, a hospital's records, a factory's sensors — and must figure out what questions it can answer, and which of its answers can be trusted.
+
+<Callout title="Data science is not one skill" tone="orange">
+People often imagine a data scientist as a lone genius with a model. In reality, data science is a team sport built from several disciplines: statistics for reasoning under uncertainty, programming for handling data at scale, domain knowledge for asking the right questions, and communication for making the answers understandable. No one is world-class at all of them — good data scientists know which of these they are strong in and where they need help.
+</Callout>
+
+## The lifecycle: from raw data to a decision
+
+Almost every data science project follows the same arc, even if the details differ wildly. It begins with a question that matters — not "what can we compute?" but "what do we need to decide?" A hospital might ask which patients are most at risk of readmission. A retailer might ask which products to stock before the holidays. A city might ask where to put its next bus route. The question comes first; the data comes second.
+
+Then comes the part nobody talks about at parties: cleaning. Real-world data is a mess. Sensors fail and record nothing. People type their age as 999. The same customer appears under three spellings of their name. Dates arrive in five formats. A large share of a data scientist's working life — often most of it — is spent finding these problems and fixing them, because a model built on dirty data produces confident nonsense. There is an old saying in the field: garbage in, garbage out. It is not a joke; it is a law of nature.
+
+| Stage | What happens | Typical tools |
+| --- | --- | --- |
+| Ask | Define the decision and the question | Whiteboard, stakeholder interviews |
+| Collect | Gather data from databases, APIs, files, sensors | SQL, APIs, web scraping |
+| Clean | Fix missing values, duplicates, wrong formats | Python, pandas, OpenRefine |
+| Explore | Look for patterns, outliers, and surprises | Charts, summary statistics |
+| Model | Build a statistical or machine learning model | scikit-learn, TensorFlow, R |
+| Communicate | Explain the findings so people can act | Dashboards, reports, presentations |
+
+## Exploration: letting the data speak first
+
+Before any model is built, a good data scientist explores. They plot distributions, look at correlations, and hunt for the oddities that textbooks never mention. This stage, called exploratory data analysis, is where most of the real discoveries happen. A spike in sales that turns out to be a single bulk order. A sensor that reads perfectly until it rains. A pattern that looks like a trend but is really a data collection glitch.
+
+Exploration is also where intuition is built. A data scientist who has stared at the raw data knows what "normal" looks like, and can smell when a model's output is wrong. Models are powerful, but they are also blind — they will happily learn that ice cream sales cause drownings, because both rise in summer, unless a human is there to notice the missing variable. The famous phrase for this is "correlation is not causation," and it is the single most important sentence in data science.
+
+```python
+import pandas as pd
+
+sales = pd.read_csv("store_sales.csv")
+
+print(sales.describe())
+print("Missing values per column:")
+print(sales.isna().sum())
+```
+
+A few lines like these are often the first thing a data scientist runs on a new dataset: a summary of every column, and a count of what is missing. It is unglamorous work, and it is where good analysis begins.
+
+## Statistics: the grammar of uncertainty
+
+Underneath all the modern tools, data science is statistics with better computers. Statistics is the discipline of reasoning about uncertainty — of saying not just "sales went up" but "sales went up, and we are fairly confident it was not a fluke." Concepts like sampling, confidence intervals, and hypothesis testing are the grammar that lets a data scientist distinguish a real effect from noise.
+
+One idea matters more than most: the difference between a sample and a population. You almost never have data on everyone — you have a sample, and you want to say something about the whole population. Statistics tells you how far you can stretch that claim. A survey of 50 people can tell you something; a survey of 5,000 can tell you much more. But a large biased sample can be worse than a small honest one. A million responses from a self-selected online poll can mislead more than a careful survey of a thousand randomly chosen people.
+
+Another essential idea is the base rate. A test that is 99 percent accurate sounds excellent — until the thing it detects is rare. If one person in ten thousand has a condition, a 99 percent accurate test will still produce far more false alarms than true detections. Data scientists who forget base rates build systems that cry wolf, and users who stop trusting the system stop using it.
+
+## Machine learning: the engine room
+
+When people hear "data science" they often picture machine learning, and it is true that the two overlap heavily. Machine learning is the part of data science where a computer learns patterns from examples instead of following rules a human wrote. Show a model thousands of labeled emails, and it learns to spot spam. Show it years of sales data, and it learns to forecast next month.
+
+But machine learning is not magic, and it is not the whole job. A model is only as good as its training data, and it can only learn patterns that are actually in that data. Feed it biased hiring history, and it will learn to reproduce the bias — efficiently, at scale, and with the false authority of mathematics. The most important skill in applied machine learning is not tuning the model; it is knowing what the model should not be allowed to decide.
+
+There are two broad families of machine learning problems. In supervised learning, the data comes with answers attached — this email is spam, that customer left — and the model learns to predict the answer for new cases. In unsupervised learning, there are no answers, and the model looks for structure on its own: groups of similar customers, unusual transactions, hidden topics in a pile of documents. Most real projects mix both, and both demand the same discipline: test on data the model has never seen, or you will fool yourself.
+
+## Visualization: the part everyone actually reads
+
+A data scientist can build a perfect model, and it will change nothing if nobody understands it. That is why visualization — charts, maps, dashboards — is a core skill rather than decoration. A good chart does in seconds what a table of numbers cannot do in an hour: it shows the shape of the data, the outliers, the trend, the exception that matters.
+
+The craft of visualization is mostly about honesty and restraint. A chart with a truncated axis can make a tiny change look dramatic. A 3D pie chart can make a small slice look large. A dashboard with fifty dials tells the viewer nothing. The best visualizations in the world — a hospital's infection-rate chart, a weather map, a subway diagram — share the same qualities: they show the data, they hide nothing important, and they respect the reader's time. There is a useful test for any chart: cover the title and ask what story it tells on its own. If the answer is nothing, or the wrong story, the chart is not finished yet, however beautiful it looks.
+
+## Where data science actually works
+
+Data science is not confined to tech companies. Hospitals use it to predict which patients need attention first. Farmers use satellite data and soil sensors to decide where to water. Banks use it to spot fraud in milliseconds. Cities use it to predict where potholes will form and which bus routes are overcrowded. Climate scientists use it to model a warming planet. In each case, the pattern is the same: data that already exists, a question that matters, and a decision that gets better.
+
+The field's most famous successes are also its most instructive failures. Recommendation systems made streaming services feel personal — and also built filter bubbles. Credit scoring made lending faster — and encoded old prejudices into new formulas. The lesson is not that data science is good or bad; it is that data science is powerful, and power needs judgment. The question is never just "can we build this?" but "should we, and for whom?"
+
+## The tools of the trade
+
+The working language of data science is overwhelmingly Python, with R as its long-standing companion in statistics. Python won not because it is the fastest language — it is not — but because it is readable, and because its libraries cover the entire workflow. pandas handles tables of data. NumPy handles numbers. Matplotlib and Seaborn draw charts. scikit-learn covers the standard machine learning models. Jupyter notebooks let a data scientist mix code, results, and explanation in a single document that a colleague can actually read.
+
+SQL deserves a mention too, because most of the world's data still lives in relational databases, and a data scientist who cannot write a good query is like a journalist who cannot make a phone call. And beneath all of it sits the unglamorous infrastructure: version control, reproducible environments, and the discipline of writing code that someone else can run. A result that cannot be reproduced is a rumor, not a finding.
+
+- **Python and pandas:** the everyday workhorses for cleaning, exploring, and modeling.
+- **SQL:** the language for getting data out of databases in the first place.
+- **Jupyter notebooks:** documents that combine code, output, and explanation.
+- **Visualization libraries:** Matplotlib, Seaborn, Plotly, and dashboard tools like Tableau.
+- **Machine learning frameworks:** scikit-learn for the classics, TensorFlow and PyTorch for deep learning.
+- **Cloud platforms:** where the largest datasets live and the heaviest models run.
+
+## Careers, skills, and the path in
+
+Data science attracts people from many directions: mathematics, physics, economics, biology, engineering, and the humanities. There is no single correct background, because the field needs all of them. A physicist brings experimental discipline. An economist brings causal thinking. A biologist brings comfort with messy, real-world data. A humanities graduate brings the ability to write clearly — a rarer and more valuable skill in this field than most people admit.
+
+The path in usually starts with three things: comfort with programming, a working knowledge of statistics, and a project that uses real data. Tutorials and certificates help, but nothing replaces the experience of taking a dirty public dataset, asking it a question, and defending the answer. Hiring managers in data science look for that evidence more than any credential.
+
+It is worth being honest about the job itself. Much of it is not modeling; it is cleaning data, writing documentation, sitting in meetings to understand what a team actually needs, and explaining why a promising-looking result is actually a data bug. The people who thrive are not the ones who love models the most, but the ones who enjoy the whole messy process of turning confusion into clarity.
+
+## Common pitfalls: how good analysis goes wrong
+
+Data science fails in predictable ways, and most of them are human, not technical. The first is asking the data a question it cannot answer. A dataset of website clicks can tell you what people did, but not why they did it; a model trained on last year's sales cannot predict a market that has fundamentally changed. The data you have is not always the data you need, and no amount of clever modeling fixes a missing variable.
+
+The second pitfall is overfitting — building a model that memorizes the training data instead of learning from it. An overfitted model looks brilliant on the data it was trained on and falls apart on anything new, like a student who memorized last year's exam and cannot answer a fresh question. The defense is simple and non-negotiable: always test on data the model has never seen, and be suspicious of any result that looks too good.
+
+The third is the most dangerous because it feels like success: confusing a proxy for the real thing. A hospital that predicts "healthcare cost" as a stand-in for "health need" will systematically under-serve the patients who have historically received less care, because their costs were lower for reasons that had nothing to do with how sick they were. A hiring model that scores "likely to succeed" based on past hires will reward whoever was hired before. Proxies are convenient, and they are where bias hides.
+
+The fourth pitfall is the dashboard nobody reads. Analysis that ends in a slide deck instead of a decision is theater. The best data scientists work backward from the decision: who will act, what will they do differently, and what would change their mind? If the answer is "nobody" and "nothing," the project was never really a project — it was a hobby.
+
+## The future: automation and the changing job
+
+The tools of data science are automating fast, and that is changing the job rather than ending it. Automated machine learning platforms can now try dozens of models, tune their settings, and pick a winner with little human input. Large language models can write the code to clean a dataset, plot the results, and even draft the summary. The routine parts of the work — the boilerplate, the standard models, the first draft of a chart — are becoming cheap.
+
+What does not automate is the judgment at the edges. An automated system cannot tell you that your question is the wrong question, or that your training data quietly excludes the people who matter most, or that a technically excellent model would be a terrible idea to deploy. It cannot sit in a room with a hospital administrator and understand what "risk" means to them, or notice that the sales data stops being trustworthy after the company changed its tracking system in March. Those are human skills: context, skepticism, and the willingness to say "this result is not good enough" when everyone wants to ship it.
+
+The likely shape of the field in the coming years is a split. The mechanical work — data plumbing, standard modeling, routine reporting — will increasingly be done by machines, supervised by people. The human work will concentrate where it always belonged: framing problems, judging evidence, communicating honestly, and deciding what should be built at all. A data scientist who can do those things will be more valuable, not less, because the cost of a bad automated decision is the same as the cost of a bad human one — only faster and at larger scale.
+
+## The bottom line
+
+Data science is what happens when the world's data meets the scientific method: ask a question that matters, gather the evidence, clean it until it can be trusted, explore it until it surprises you, model it with humility, and explain what you found so clearly that someone can act on it. The tools will keep changing — new libraries, new models, new platforms — but the core discipline will not. Data does not speak for itself. It needs someone who knows how to listen, how to doubt, and how to tell the story of what it says — clearly, honestly, and in a way that helps someone make a better decision tomorrow.
+
+## Frequently asked questions
+
+**What is the difference between data science and data analytics?**
+Analytics usually describes what happened — reports, dashboards, and summaries of past data. Data science goes further: it asks why it happened and what will happen next, using statistics and machine learning to predict and explain.
+
+**Do I need a degree to become a data scientist?**
+A degree helps, especially in statistics, mathematics, or computer science, but it is not the only path. Many data scientists are self-taught or come from other fields. What matters most is demonstrated skill: real projects with real data, and the ability to explain them.
+
+**Is data science the same as artificial intelligence?**
+No. Artificial intelligence is a broader field concerned with building systems that behave intelligently. Data science is the practice of extracting knowledge and decisions from data, and it uses machine learning — one branch of AI — as one of its tools.
+
+**How much math do I really need?**
+You need working statistics: distributions, sampling, correlation, regression, and the logic of hypothesis testing. Deep calculus and linear algebra matter most if you go into research or build new models; for most applied work, intuition and correct application matter more than proofs.
+
+**Will AI replace data scientists?**
+AI tools can already write analysis code and build standard models, which is changing the job — the routine parts are getting automated. What remains, and becomes more valuable, is the judgment: choosing the right question, spotting bad data, understanding the context, and deciding what an answer means for real people.

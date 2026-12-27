@@ -1,0 +1,166 @@
+import { Callout } from '@/components/Callout';
+
+Every time you tap a button in an app, something invisible happens behind the screen: your phone sends a request to a server, and the server answers. The waiter that carries those messages back and forth is called an API — an Application Programming Interface. It is the front door of almost every modern service. And like any front door, it needs a lock. Without security, anyone on the internet could walk in, read other people's data, delete things, or pretend to be you. API security is the set of locks, keys, and house rules that decides who gets in, what they are allowed to touch, and how the whole exchange is watched. This post explains how it works: the humble API key, the signed token called a JWT, and the delegation system called OAuth that lets you sign in with Google without ever handing your password to anyone.
+
+## Why APIs need their own security
+
+A website is built for humans. It has buttons, forms, and pages that a person can see. An API is built for programs. It answers raw requests, returns raw data, and has no login screen of its own — unless the developer builds one in. That makes APIs an attractive target: they are always on, they speak a predictable language, and a single endpoint can expose millions of records if it is left open.
+
+The danger is not theoretical. Misconfigured and unprotected APIs have caused some of the largest data breaches of the last decade. In many cases the API worked exactly as designed — it returned whatever was asked for. The problem was that it never asked *who* was asking, or whether that person was allowed to have the answer. Security is not a feature you bolt on later; it is the question the API must answer before it does anything else: who are you, and what may you do?
+
+There are two questions hiding inside that one sentence, and confusing them is the most common security mistake in software:
+
+1. **Authentication** — proving who you are. "I am user 4821." This is the lock on the door.
+2. **Authorization** — proving what you are allowed to do. "User 4821 may read her own photos but not delete anyone else's." This is the list of rooms you may enter once you are inside.
+
+A system can get the first one right and the second one completely wrong. A logged-in user who can fetch *another* user's data by changing a number in a URL is authenticated but not properly authorized. Both checks have to happen on every single request, because an API has no memory of the last request — each one arrives fresh, and each one must carry its own proof.
+
+<Callout title="The golden rule of API security" tone="green">
+Never trust the client. The app on someone's phone is not your code once it leaves your hands — it can be inspected, modified, and replayed. Every request that reaches your server must be treated as if it came from a stranger, and it must prove itself before it gets anything back. If a check only happens in the app and not on the server, it is not security; it is a suggestion.
+</Callout>
+
+## The simplest lock: API keys
+
+The oldest and simplest way to identify a caller is an API key — a long random string, something like `sk_live_51H7x9Q2f...`, that the caller includes in every request, usually in a header:
+
+```http
+GET /v1/weather?city=Dhaka HTTP/1.1
+Host: api.example.com
+X-API-Key: sk_live_51H7x9Q2fK4mN8pR3tV6wY
+```
+
+The server looks up the key, finds which project it belongs to, and decides whether to answer. API keys are easy to issue, easy to revoke, and easy to understand, which is why public services such as weather data, maps, and payment test environments use them everywhere.
+
+But a key is only an identifier, not a real identity. It says *which project* is calling, not *which person*. It has no expiry date unless you build one, no built-in way to say "this key may read but not write", and — most importantly — anyone who copies the key can use it. That is why keys must travel over HTTPS only, must never appear in a URL where they end up in logs, and must never be shipped inside a mobile app or a web page where anyone can read them. A leaked key is a copied house key: it works until you change the lock.
+
+Good key hygiene looks like this: generate keys with a recognizable prefix so support teams can spot them in logs, give each key a narrow scope, set usage limits per key, rotate keys on a schedule, and keep a separate key for every environment. A development key should never work in production, and a key that only reads data should never be able to delete it.
+
+## Bearer tokens and basic auth
+
+A step up from a bare key is the bearer token. The idea is simple: whoever *bears* the token gets access. The client sends it in the `Authorization` header:
+
+```http
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+```
+
+"Bearer" is a warning as much as a mechanism. The token is the credential, full stop. If it leaks — through a log file, a browser history entry, a screenshot — whoever finds it can use it. That is why bearer tokens are always short-lived, always sent over HTTPS, and usually paired with a refresh mechanism that lets a client get a new token without asking the user to log in again.
+
+An older pattern, HTTP Basic authentication, encodes a username and password in Base64 and sends them in the same header. Base64 is an encoding, not encryption — anyone who intercepts it can decode it instantly — so Basic auth is only acceptable over HTTPS, and it is rarely used for user-facing APIs today. It survives mainly in server-to-server calls, where the credentials live in a locked-down environment and the simplicity is worth it.
+
+## JWT: a token that carries its own proof
+
+The most widely used token format on the modern web is the JSON Web Token, or JWT (pronounced "jot"). A JWT is not just a random string. It is a small document, signed so that anyone can check it has not been tampered with, and it carries its own claims — statements about who the user is and what they may do.
+
+A JWT has three parts, separated by dots:
+
+```
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+.
+eyJzdWIiOiI0ODIxIiwibmFtZSI6IkF5ZXNoYSIsInJvbGUiOiJlZGl0b3IiLCJleHAiOjE3MzUyOTkyMDB9
+.
+SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJVadQssw5c
+```
+
+Decoding the first two parts (they are just Base64) reveals the contents:
+
+```json
+// Header — how the token was signed
+{ "alg": "HS256", "typ": "JWT" }
+
+// Payload — the claims
+{
+  "sub": "4821",
+  "name": "Ayesha",
+  "role": "editor",
+  "exp": 1735299200
+}
+```
+
+The header says the token was signed with the HMAC-SHA256 algorithm. The payload says the subject is user 4821, her name is Ayesha, her role is editor, and the token expires at a specific Unix timestamp. The third part, the signature, is what makes the whole thing trustworthy: it is computed from the header, the payload, and a secret key that only the server knows. If anyone changes even one character of the payload — say, changing `"role": "editor"` to `"role": "admin"` — the signature no longer matches, and the server rejects the token.
+
+That self-contained design is the JWT's great strength. A server can verify a token without calling a database, which makes it fast and easy to scale across many machines. But it is also the JWT's great weakness: a token cannot be taken back early. Once issued, a valid JWT stays valid until it expires, even if the user's password changes or their account is closed. That is why JWTs are given short lives — often fifteen minutes — and paired with a separate refresh token that lives longer but can be revoked on the server. If a JWT is stolen, the damage is limited to a short window; if a refresh token is stolen, the server can cancel it.
+
+There are also two classic JWT mistakes that appear in security audits again and again. The first is trusting the `alg` field blindly: an attacker can change the algorithm to `none` and strip the signature, hoping the server accepts an unsigned token. A correct implementation only accepts the algorithms it expects. The second is storing the JWT where a malicious script can read it. A token in `localStorage` is reachable by any JavaScript on the page, including an injected one; a token in an `HttpOnly` cookie is not. The safest place for a token is the place JavaScript cannot reach.
+
+## OAuth 2.0: letting apps act on your behalf
+
+The hardest problem in API security is delegation. You want a photo-printing app to access your photos, but you do not want to give it your password. If you do, it can do everything you can do, and you cannot take the access back without changing your password. OAuth 2.0 solves this with a simple idea: instead of sharing your password, you ask the service that holds your data to issue a limited token to the app — a token that only does what you agreed to, and that you can revoke at any time.
+
+The flow most people have seen is the "Sign in with Google" button. Behind it, four actors play their parts:
+
+- **Resource owner** — you, the person whose data it is.
+- **Client** — the app asking for access.
+- **Authorization server** — the service that checks your identity and issues tokens (Google, in this example).
+- **Resource server** — the API that actually holds your photos and checks the token.
+
+The dance goes like this: the app sends you to Google; you log in there and see a consent screen ("This app wants to view your photos"); you approve; Google sends the app a short-lived authorization code; the app exchanges that code for an access token; and the app then calls the photo API with that token. Your password never leaves Google. The token only allows reading photos — not deleting your account — and you can revoke it from your Google settings whenever you like.
+
+OAuth defines several *grant types* — different versions of this dance for different situations:
+
+| Grant type | Best for | How it works |
+|---|---|---|
+| Authorization code | Web and mobile apps with a user present | User approves on the provider's site; app exchanges a code for a token |
+| Authorization code + PKCE | Mobile and single-page apps | Adds a secret the app generates per login, so a stolen code is useless |
+| Client credentials | Server-to-server, no user involved | The service authenticates itself and gets a token for its own resources |
+| Device code | TVs and devices without keyboards | The device shows a code; the user approves on their phone |
+| Refresh token | Getting a new access token | Exchanges a long-lived refresh token for a fresh short-lived access token |
+
+The older "password grant", where the app collected your password directly, is now discouraged and being phased out — it defeats the entire point of OAuth. And PKCE (pronounced "pixie") has become effectively mandatory for public clients: without it, a malicious app on the same phone could intercept the authorization code and use it itself.
+
+## Scopes: the fine print of permission
+
+OAuth tokens carry *scopes* — a list of exactly what the token is allowed to do, such as `read:photos` or `write:posts`. Scopes are the difference between "the app can see my photos" and "the app can do anything I can do". A well-designed API defines narrow scopes and asks for the smallest set that gets the job done, and it enforces them on the server: a token with only `read:photos` must be rejected if it tries to delete an album, no matter what the app claims.
+
+The same principle of least privilege applies everywhere in API security. A token for a mobile app should not have admin powers. A key for a public demo should not reach production data. Every credential should be able to do exactly what its job requires, and nothing else. When something inevitably leaks, the blast radius is the difference between a bad day and a catastrophe.
+
+## The rest of the toolkit
+
+Tokens and keys are the headline acts, but a secure API needs a supporting cast:
+
+- **HTTPS everywhere.** Without TLS, every token and key travels in plain text. There is no secure API over plain HTTP.
+- **Rate limiting.** A limit on requests per minute per key or per IP turns a brute-force attack into a slow, noisy one — and protects the service from being overwhelmed by accident as well as by malice.
+- **Input validation.** Every field of every request is untrusted data. Validate types, lengths, and formats on the server; a request that tries to inject code or overflow a field should be rejected before it reaches the database.
+- **CORS rules.** Cross-Origin Resource Sharing headers decide which websites are allowed to call your API from a browser. A permissive `Access-Control-Allow-Origin: *` on an API that accepts credentials is an open door.
+- **Logging and monitoring.** Log who called what and when — without logging the secrets themselves — and watch for anomalies: a key suddenly calling from a new country at 3 a.m., or one endpoint being probed thousands of times. Detection is part of security.
+- **Versioning and deprecation.** When a flaw is found in an old API version, you need a clean way to retire it. Versioned endpoints make that possible without breaking every client at once.
+
+## Common attacks, and what stops them
+
+| Attack | What happens | What stops it |
+|---|---|---|
+| Credential stuffing | Attackers try stolen username/password pairs against the API | Rate limiting, CAPTCHA on login, breached-password checks |
+| Broken object-level authorization | Changing an ID in the URL returns another user's data | Authorization check on every object, every request |
+| Token theft | A leaked token is replayed by an attacker | Short-lived tokens, refresh rotation, HTTPS only |
+| Injection | Malicious input is executed as a command or query | Parameterized queries, strict input validation |
+| Mass assignment | Extra fields in a request overwrite data the client should not set | Explicit allow-lists of writable fields |
+| Excessive data exposure | The API returns whole records when the app only needs two fields | Return only the fields the endpoint promises |
+| Denial of service | Floods of requests exhaust the server | Rate limiting, quotas, request size limits |
+
+Notice the pattern: most of these are not exotic hacking. They are ordinary design failures — an endpoint that returns too much, a check that happens in the app but not on the server, a token that lives too long. API security is mostly discipline: check every request, return only what is needed, and assume the caller is a stranger until proven otherwise.
+
+## Putting it together: a request's journey
+
+Imagine Ayesha opens her photo app and taps "share album". Her phone sends a request to the photo API. The request carries a JWT in the `Authorization` header, travels over HTTPS, and hits a gateway that checks the rate limit for her token. The gateway verifies the token's signature, confirms it has not expired, and reads its scopes: `read:photos` and `write:albums`. The API then checks that the album ID in the request actually belongs to Ayesha — not just that she is logged in — and only then performs the share, returns a small response with exactly the fields the app needs, and logs the action. Six checks, in a few milliseconds, and none of them visible to Ayesha. That invisibility is the goal: security that works so smoothly the user never notices it, and so strictly an attacker never gets past it.
+
+It is worth pausing on one detail of that journey: the authorization check on the album itself. Many APIs verify the token and then trust the request, assuming that a logged-in user asking for album 1042 must own album 1042. That assumption is exactly how the largest API breaches happen — a user changes one number and receives someone else's private data. The fix is boring and essential: every time an API touches an object, it must ask whether this user owns this object. No exceptions, no shortcuts, no "we will add it later". Authorization is not a feature of the login flow; it is a check that lives next to the data, on every endpoint, on every request.
+
+## Frequently asked questions
+
+**Is an API key the same as a password?**
+No. A key identifies a project or application; a password authenticates a person. Keys are usually less sensitive than passwords, but they must still be kept secret, rotated, and scoped — a leaked key can be abused just like a leaked password.
+
+**Can I store a JWT in localStorage?**
+You can, but you should not. Any JavaScript on the page — including a malicious script injected through a vulnerability — can read localStorage. Store tokens in `HttpOnly` cookies where possible, keep them short-lived, and use refresh token rotation.
+
+**What is the difference between OAuth and JWT?**
+OAuth is a *protocol* for delegation: how an app gets permission to act on your behalf. A JWT is a *format* for a token: a signed, self-contained credential. They are often used together — an OAuth flow frequently hands out access tokens in JWT format — but they solve different problems.
+
+**Why do tokens expire?**
+Expiry limits the damage of a leak. A stolen token that lives for fifteen minutes is a small problem; one that lives forever is a permanent back door. Short-lived access tokens plus revocable refresh tokens give you both security and convenience.
+
+**Do I need OAuth for my own API?**
+Not necessarily. If your API only serves your own first-party app, simple token authentication may be enough. OAuth earns its complexity when third-party apps need limited access to your users' data — that delegation problem is exactly what it was built to solve.
+
+## The bottom line
+
+API security is not one product or one protocol. It is a chain of small decisions: authenticate every request, authorize every object, keep secrets short-lived and narrowly scoped, send everything over HTTPS, and watch what happens. API keys identify callers, JWTs carry signed proof that a server can verify without a database, and OAuth lets users delegate limited access without sharing their passwords. None of them is magic on its own — and each of them fails in predictable ways when used carelessly. The APIs that stay safe are the ones whose builders treat every request as a stranger at the door, and check the credentials before opening it.

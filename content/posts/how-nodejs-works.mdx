@@ -1,0 +1,176 @@
+import { Callout } from '@/components/Callout';
+
+For most of the web's history, JavaScript was a language with a very small job: make web pages interactive. It lived inside the browser, ran when a user clicked something, and went to sleep when the page closed. It was not supposed to run servers, read files, or talk to databases. Then, in 2009, a programmer named Ryan Dahl had an idea that sounded almost reckless: take the fastest JavaScript engine on the planet, bolt it onto a system for handling thousands of simultaneous connections, and let JavaScript run on the server. The result was Node.js, and it quietly changed how the modern web is built. Today Node.js powers the backends of Netflix, LinkedIn, Uber, PayPal, and countless startups — and it did it with a single-threaded language that was never designed for servers at all.
+
+The story starts with a frustration. Dahl was building web servers and kept running into the same problem: traditional servers handled each visitor with a separate thread, and each thread sat idle most of the time waiting for a database or a file. It was like a restaurant where every customer got their own waiter, and the waiters mostly stood around waiting for the kitchen. Dahl wondered what would happen if one waiter took everyone's order, handed the tickets to the kitchen, and only came back when a dish was ready. That idea — one thread, many simultaneous tasks, never waiting — became the core of Node.js.
+
+<Callout title="Node.js is a runtime, not a language" tone="green">
+Node.js does not invent a new programming language. It is a runtime environment that lets you execute JavaScript outside the browser. It combines Google's V8 engine — the same engine that powers Chrome — with a set of libraries for files, networking, and operating system features that browsers deliberately hide from web pages. If you know JavaScript, you already know most of Node.js.
+</Callout>
+
+## The engine under the hood: V8
+
+Every JavaScript program needs an engine to run it, and Node.js uses the best one available. V8 was built by Google for Chrome, and it is famous for one thing: speed. It does not interpret JavaScript line by line the way early engines did. Instead, it compiles JavaScript to machine code while the program runs, using a technique called just-in-time compilation. Code that runs often gets optimized aggressively; code that runs rarely stays simple. The result is that JavaScript, once dismissed as a slow scripting language, now runs fast enough to power servers handling millions of requests.
+
+But V8 on its own is only half the story. V8 knows nothing about files, networks, or timers — those are not part of the JavaScript language. Node.js adds them through a layer of C++ bindings and a JavaScript standard library. When your code calls `fs.readFile`, it is calling Node.js code that eventually reaches the operating system. When it opens a network socket, the same thing happens. V8 runs the logic; Node.js provides the hands.
+
+| Part of Node.js | What it does | Written in |
+| --- | --- | --- |
+| V8 engine | Executes JavaScript, compiles it to machine code | C++ |
+| libuv | Handles asynchronous I/O, timers, and the event loop | C |
+| Node.js standard library | Provides `fs`, `http`, `path`, `crypto`, and more | JavaScript and C++ |
+| npm | Package manager and registry for third-party modules | JavaScript |
+| Node.js bindings | Connect JavaScript to operating system features | C++ |
+
+## The event loop: one thread, thousands of tasks
+
+The single most important idea in Node.js is the event loop, and it is also the most misunderstood. Here is the simple version: Node.js runs your JavaScript on one thread. When your code asks for something slow — reading a file, querying a database, calling another server — Node.js does not wait. It hands the slow work to the operating system, registers a callback, and moves on to the next task. When the slow work finishes, the operating system wakes Node.js up, and the callback runs.
+
+Think of a coffee shop with one barista. Customers place orders one after another. The barista starts a coffee machine for the first customer, and while the machine brews, she takes the next order and starts that machine too. She never stands idle watching a machine. When a machine beeps, she finishes that order. One barista, many coffees, no wasted time. That is the event loop: it keeps moving, and it only stops to handle something that is actually ready.
+
+```js
+const fs = require('node:fs');
+
+console.log('Start reading...');
+
+fs.readFile('data.txt', 'utf8', (err, data) => {
+  if (err) throw err;
+  console.log('File is ready:', data.length, 'characters');
+});
+
+console.log('I did not wait for the file.');
+```
+
+Run this and you will see the third line print before the file contents. The `readFile` call returns immediately, the program continues, and the callback fires later when the operating system delivers the data. This is called non-blocking I/O, and it is why a single Node.js process can juggle thousands of open connections at once — most of them are just waiting, and waiting costs almost nothing.
+
+The event loop itself is a cycle with phases: timers fire first, then pending callbacks, then I/O polling, then a check phase, then close callbacks. You rarely need to memorize the phases, but one detail matters in practice: if your JavaScript blocks the thread with a long calculation, nothing else can run. A `for` loop that crunches numbers for two seconds freezes every request in the server. That is the great trade-off of Node.js — brilliant at waiting, terrible at waiting while also computing. The rule is simple: never block the event loop.
+
+## Why JavaScript on the server was a strange idea
+
+When Node.js appeared, the server world belonged to languages like Java, PHP, and Ruby. JavaScript was the language of pop-up menus and form validation, and many serious engineers laughed at the idea of running it on a server. But the joke faded fast, because Node.js solved a real problem: the same language on both sides of the wire.
+
+Before Node.js, a web team needed two skill sets. The front end spoke JavaScript; the back end spoke something else. Data had to be translated between the two worlds, and every feature touched two codebases in two languages. Node.js collapsed that wall. A developer could write the browser code and the server code in one language, share validation logic, and even share data structures. For small teams and startups, that was a superpower — one language, one team, one way of thinking.
+
+There was a second advantage, quieter but just as important: JSON. JavaScript's native data format had become the lingua franca of web APIs, and Node.js spoke it natively. A Node.js server receiving JSON did not need to parse it into foreign structures and translate it back; the data was already in the language's own shape. It was like a restaurant where the kitchen and the dining room finally spoke the same language.
+
+## npm: the largest software library in the world
+
+Node.js ships with a package manager called npm, and npm is arguably as important as Node.js itself. It is a registry of reusable code — small modules that solve one problem well — and it is the largest software registry ever built, holding millions of packages. Need to validate an email address? There is a package for that. Need to talk to a database, parse a spreadsheet, or generate a PDF? There is a package for that too.
+
+The culture of npm changed how developers build software. Instead of writing everything from scratch, Node.js developers assemble applications from small, focused pieces, the way you might build with bricks instead of carving a house from a single block of stone. The `package.json` file lists the project's dependencies, and a single command installs them all. That workflow — small modules, explicit dependencies, easy sharing — spread far beyond Node.js and reshaped the whole JavaScript ecosystem.
+
+Of course, the npm model has a shadow side. A tiny package can end up inside thousands of projects, and if it breaks or is compromised, the damage spreads everywhere. The JavaScript world has learned this lesson more than once, and modern practice is to audit dependencies, pin versions, and treat the supply chain as seriously as your own code. Convenience and vigilance go together.
+
+## What Node.js is genuinely good at
+
+Node.js shines brightest where the work is mostly waiting: APIs that call other APIs, chat servers, real-time dashboards, streaming services, and the glue code that holds a system together. Netflix uses Node.js to serve its interface to hundreds of millions of users. LinkedIn rebuilt its mobile backend in Node.js and reported that it served pages many times faster with far fewer servers. PayPal found that a Node.js application took roughly half the time to build as the equivalent Java version and ran with fewer lines of code.
+
+The pattern is consistent: when a server spends most of its time waiting on networks and databases, the event loop wins. A single Node.js process can handle tens of thousands of concurrent connections on modest hardware, because a waiting connection costs almost no memory. Traditional threaded servers pay a real price for every idle thread; Node.js barely notices them.
+
+Streams are another quiet strength. Node.js treats data as a flow rather than a lump: a file can be read in chunks, transformed, and sent to a client before the whole file is loaded. Video platforms use this to start playing a video while the rest is still downloading. It is the same non-blocking philosophy, applied to data itself.
+
+## Where Node.js struggles
+
+Honesty requires admitting the limits. Node.js is a poor choice for work that is heavy on raw computation: video encoding, image processing, machine learning inference, or crunching large datasets. Those tasks tie up the single thread, and while it is busy, every other request waits. The workarounds exist — worker threads, child processes, or handing the heavy job to a service written in another language — but they are workarounds, not the natural shape of the tool.
+
+CPU-heavy tasks are not the only edge case. Long-running, stateful computations and deeply nested callback chains can also turn ugly, though modern JavaScript has tamed the latter with promises and `async`/`await`, which let asynchronous code read almost like ordinary sequential code.
+
+```js
+const fs = require('node:fs/promises');
+
+async function showFirstLine(path) {
+  const text = await fs.readFile(path, 'utf8');
+  console.log(text.split('\n')[0]);
+}
+
+showFirstLine('data.txt');
+```
+
+This version does exactly what the callback version did, but it reads like a normal function. The `await` keyword pauses the function — not the thread — until the file arrives, and the event loop keeps serving other requests in the meantime. It is the same machinery, with a much friendlier face.
+
+## The ecosystem around Node.js
+
+Node.js did not stay a single project. It became the foundation of an ecosystem. Frameworks like Express, Fastify, and NestJS provide the structure for building servers — routing, middleware, and error handling — so developers do not start from raw HTTP handling every time. Express, the oldest and most widely used, is famously minimal: it gives you a router and a middleware chain, and gets out of your way.
+
+Then there are the tools Node.js made possible. Build tools like Vite and esbuild, test runners like Vitest, and the entire modern front-end toolchain all run on Node.js. Even if you never write a server, you probably use Node.js every day through the tools that build your web applications. The runtime escaped the server and became the workshop of the web.
+
+Deno and Bun, newer runtimes built by some of the same people, now challenge Node.js with faster startup and built-in TypeScript support. That competition is healthy: it pushes Node.js to improve, and it proves the original idea — JavaScript outside the browser — was bigger than any single implementation.
+
+## Modules: how Node.js organizes code
+
+A Node.js program is built from modules — files that export values and functions for other files to use. The original module system, CommonJS, uses `require` and `module.exports`, and it is still the most common style in existing codebases. Newer code increasingly uses ECMAScript modules, with `import` and `export`, the same syntax as the browser. Both work in modern Node.js, and the choice is mostly a matter of project convention.
+
+```js
+// math.js — a module
+function add(a, b) { return a + b; }
+module.exports = { add };
+
+// app.js — using the module
+const { add } = require('./math');
+console.log(add(2, 3)); // 5
+```
+
+This small mechanism is what makes large Node.js applications manageable. Each file owns one responsibility, exports a clean interface, and can be tested on its own. The discipline of small modules is not a Node.js invention, but Node.js made it the default way of working in JavaScript.
+
+## A simple server, from scratch
+
+One of the most satisfying moments in learning Node.js is writing a working web server in a dozen lines. No installation of a heavy server, no configuration files — just code.
+
+```js
+const http = require('node:http');
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'Content-Type': 'text/plain' });
+  res.end('Hello from Node.js');
+});
+
+server.listen(3000, () => {
+  console.log('Server running on port 3000');
+});
+```
+
+That is a real server. It listens on a port, answers requests, and stays alive until you stop it. Most production servers add a framework on top, but the core is always this: a function that runs when a request arrives. Everything else is organization.
+
+## How Node.js fits into real systems
+
+In practice, Node.js rarely works alone. A typical modern system uses Node.js as the API layer — the part that talks to browsers and apps — while databases, caches, and queues do the heavy lifting behind it. A request arrives, Node.js checks authentication, asks the database a question, and formats the answer as JSON. The waiting happens in the database, and the event loop barely breaks a sweat.
+
+For scale, teams run many Node.js processes behind a load balancer, or use the built-in cluster module to spread work across CPU cores. Because Node.js processes are lightweight, running several of them is cheap. And because the code is JavaScript, the same developers can move between the API layer, the front end, and the build tooling without switching languages.
+
+- **API servers:** REST and GraphQL endpoints that mostly wait on databases.
+- **Real-time applications:** chat, live dashboards, and multiplayer games over WebSockets.
+- **Microservices:** small services that do one job and talk to each other over HTTP.
+- **Command-line tools:** scaffolding tools, linters, and build scripts.
+- **Serverless functions:** short-lived functions on platforms that run Node.js by default.
+- **Streaming services:** video, audio, and file delivery through streams.
+
+## Blocking versus non-blocking: the habit that matters most
+
+The difference between blocking and non-blocking code is the difference between a Node.js application that flies and one that crawls, and it is worth understanding deeply. Blocking code stops everything until it finishes. Non-blocking code starts the work and lets the program continue, delivering the result later. The file system, the network, and timers all have non-blocking versions in Node.js, and using them is not optional — it is the whole point.
+
+Consider a server that reads a configuration file on every request. With the synchronous version, `fs.readFileSync`, each request freezes the server until the disk responds. With the asynchronous version, the server takes the request, starts the read, and immediately serves the next request. On a quiet day, nobody notices the difference. Under load, the synchronous version collapses: requests queue up behind each other, response times grow, and users leave. The asynchronous version keeps flowing, because it never asks the whole server to wait for one disk.
+
+This is also why error handling looks different in Node.js. In synchronous code, errors travel up through `try` and `catch`. In asynchronous code, they arrive as the first argument of a callback or as a rejected promise, and they must be handled where the result arrives. A forgotten error handler in an async program does not crash loudly at the line where the mistake happened — it surfaces later, somewhere else, as a rejected promise nobody caught. Modern Node.js makes this easier by crashing on unhandled rejections rather than silently swallowing them, which is a mercy: a loud failure is always better than a silent wrong answer.
+
+There is a practical rhythm to writing Node.js well. Keep functions small and asynchronous. Push heavy computation into worker threads or separate services. Never trust that an operation will succeed — networks fail, files disappear, and other servers go down, and your code should have a plan for each of those days. The event loop rewards programs that are polite: they ask for what they need, wait their turn, and handle the answer gracefully when it arrives.
+
+## The bottom line
+
+Node.js took a language that was designed to animate buttons and gave it a second life on the server. It did not do this by making JavaScript faster at computation — it did it by changing the model of waiting. One thread, an event loop, and non-blocking I/O turned out to be enough to serve millions of users, and the shared language between front end and back end turned out to be worth more than anyone expected. Whether you ever write a server in it or not, Node.js reshaped the web: it made JavaScript the most versatile language in computing, and it proved that a good idea about waiting can be more powerful than a faster processor.
+
+## Frequently asked questions
+
+**Is Node.js a programming language?**
+No. Node.js is a runtime environment that executes JavaScript outside the browser. The language is JavaScript; Node.js is the engine and library set that lets it talk to files, networks, and the operating system.
+
+**Is Node.js really single-threaded?**
+Your JavaScript runs on one thread, but Node.js is not single-threaded underneath. The libuv library maintains a thread pool for certain operations, such as file system work, so slow tasks can proceed in the background while your code keeps running.
+
+**Can Node.js handle heavy computation?**
+It can, but it is not the best tool for it. CPU-heavy work blocks the event loop and delays every other request. For such tasks, use worker threads, child processes, or a separate service written in a language built for computation.
+
+**What is the difference between Node.js and npm?**
+Node.js is the runtime that executes JavaScript on the server. npm is the package manager that ships with it — a registry and a command-line tool for installing and sharing reusable JavaScript modules.
+
+**Do I need to know JavaScript before learning Node.js?**
+Yes, and that is the point. Node.js assumes you know JavaScript, and everything else — modules, the event loop, the standard library — builds on that knowledge. If you can write JavaScript in the browser, you can write it in Node.js.
