@@ -1,0 +1,139 @@
+import { Callout } from '@/components/Callout';
+
+## The death of the spinning disk
+
+For decades, the hard drive was the sound of computing itself: a faint whirr, a click, a pause while the machine thought. Inside every hard disk, a metal platter spun at thousands of revolutions per minute while a tiny arm swept across it, reading magnetic patterns like a needle on a record player. It worked, but it had a fatal flaw — it was mechanical. Every request meant waiting for a physical object to move into place, and moving parts wear out, break when dropped, and can only go so fast.
+
+The solid-state drive changed that bargain completely. An SSD has no moving parts at all. It stores data in silicon chips, reads it with electricity instead of a mechanical arm, and answers requests in microseconds rather than milliseconds. The first time you boot a computer from an SSD after years on a hard drive, the difference feels almost magical: the machine is simply ready, instantly.
+
+But an SSD is not just a faster hard drive. It works on entirely different principles, and those principles come with their own quirks. Flash memory cannot be overwritten the way a hard drive can. It wears out a little every time you erase it. And the drive needs a sophisticated controller — a tiny computer of its own — to hide all of that complexity from you. This post explains how it all works: the floating-gate transistor at the heart of flash memory, why cells come in SLC, MLC, TLC, and QLC flavours, what wear leveling actually does, why a full SSD gets slow, and what NVMe changed.
+
+<Callout title="The short version" tone="green">
+An SSD stores data in NAND flash memory — tiny transistors that trap electrons to represent bits — instead of magnetic patterns on spinning platters. Because there are no moving parts, reads and writes are far faster and the drive is far tougher. But flash has rules: you can only write to empty pages, you can only erase whole blocks at once, and every erase wears a cell out a little. A controller chip inside the drive manages all of this with a mapping table, garbage collection, and wear leveling, so the drive behaves like simple, fast storage while quietly doing a great deal of housekeeping behind the scenes.
+</Callout>
+
+## What flash memory actually is
+
+At the bottom of every SSD is a grid of transistors, and the key component is a special kind called the floating-gate transistor. A normal transistor is a switch: apply a voltage to its gate and current flows; remove the voltage and it stops. A floating-gate transistor adds a second gate, buried inside the transistor and electrically isolated from everything around it. When you push electrons onto that floating gate with a high voltage, they stay trapped there — even when the power is switched off. That trapped charge is the memory.
+
+Reading a cell means checking whether electrons are trapped on the floating gate. A trapped charge changes the voltage needed to turn the transistor on, and the drive's sense circuits detect that difference. Writing a cell means forcing electrons onto the gate (a process called programming), and erasing means pulling them back off. Because the charge stays put without power, flash is non-volatile: your files survive when the computer is off, just as they did on a hard drive.
+
+A single cell stores one bit if it can only be charged or empty. But engineers realised they could store more than one bit per cell by distinguishing between several different levels of charge. Instead of asking "is there charge or not?", the drive asks "how much charge is there?" — and each level means a different combination of bits. This is where the alphabet soup of SLC, MLC, TLC, and QLC comes from:
+
+| Cell type | Bits per cell | Charge levels | Typical endurance | Typical use |
+| --- | --- | --- | --- | --- |
+| SLC | 1 | 2 | Very high | Enterprise caches, industrial drives |
+| MLC | 2 | 4 | High | Older consumer and enterprise drives |
+| TLC | 3 | 8 | Moderate | Most modern consumer SSDs |
+| QLC | 4 | 16 | Lower | Budget and high-capacity drives |
+
+Each step up the ladder stores more data in the same silicon, which makes drives cheaper per gigabyte. But there is a price. With 16 charge levels in a QLC cell, the levels are packed very close together, so the drive must measure charge with far greater precision. Reads get slower, the margin for error shrinks, and the cell wears out faster. That is the central trade-off of flash memory: density against endurance and speed.
+
+Most consumer SSDs today use TLC, with QLC appearing in budget and very large drives. SLC still exists where endurance matters more than cost — in enterprise storage and industrial equipment — and some drives use a clever trick: a portion of TLC flash is run in SLC mode as a fast write cache, giving you SLC-like speed for bursts of writing while the bulk of the data lives in denser TLC cells.
+
+## Why you cannot just overwrite a cell
+
+Here is the first strange rule of flash memory: you cannot overwrite data in place. On a hard drive, writing new data over old data is simple — the head just magnetises the same spot differently. In flash, a cell that already holds charge cannot simply be given a new value. To change it, you must first erase it, and erasing works at a much coarser granularity than writing.
+
+Flash is organised in a hierarchy. The smallest unit you can write is a page, typically 4 KB or 16 KB. But the smallest unit you can erase is a block, which contains many pages — often dozens or hundreds. This asymmetry creates a problem: suppose you want to change one 4 KB page inside a 1 MB block. You cannot erase just that page. You must read the entire block, copy the pages you want to keep somewhere else, erase the whole block, and then write everything back. The drive does this constantly, invisibly, and it is the reason SSDs need such clever controllers.
+
+This erase-before-write rule has a second consequence: every erase damages the cell slightly. Pushing electrons through the insulating layer that surrounds the floating gate gradually degrades that layer, like a door hinge wearing out from use. After enough erase cycles, a cell can no longer hold charge reliably, and the drive retires it. The number of erase cycles a cell survives is its endurance, and it is the reason wear leveling exists.
+
+There is a third consequence, too. Because erasing is slow and happens in large blocks, the drive prefers to write new data to fresh, empty pages rather than erase and rewrite old ones. When you "overwrite" a file on an SSD, the drive usually does not touch the old data at all. It writes the new version to a new empty page and updates its internal map to point at the new location, leaving the old page marked as stale. The stale page is only cleaned up later, when the drive has spare time — a process called garbage collection.
+
+## The controller: the brain of the drive
+
+If flash memory is the warehouse, the controller is the manager who runs it. Every SSD contains a processor — often a multi-core ARM chip — running firmware that performs a remarkable juggling act. Its most important job is maintaining the Flash Translation Layer, or FTL: a map that translates the logical addresses your operating system uses ("write this data to sector 4,000,000") into the physical locations on the flash chips where the data actually lives.
+
+The operating system thinks of the drive as a simple row of numbered sectors, exactly like a hard drive. The controller maintains that illusion while the reality underneath is constantly shifting. When you overwrite a file, the new data goes to a fresh page and the map is updated; the old page is marked stale. When the drive needs space, it picks a block full of stale pages, copies out any still-valid pages, erases the block, and returns it to the pool of free space. None of this is visible to the computer. The operating system just sees a fast, reliable drive.
+
+The controller also handles error correction. Flash cells are imperfect: charge leaks slowly over time, neighbouring cells interfere with each other, and reading a cell can slightly disturb its neighbours. The controller stores error-correcting codes alongside your data and fixes small errors on the fly. When a cell starts failing, the drive retires it and uses a spare — every SSD ships with extra capacity you never see, reserved for exactly this purpose. It also handles encryption: most modern SSDs encrypt all data by default, with the key stored in the controller, so that a stolen drive yields nothing without the password.
+
+The quality of the controller and its firmware is one of the main differences between a good SSD and a mediocre one. Two drives can use identical flash chips and perform very differently, because one controller manages its map, its garbage collection, and its cache more cleverly than the other. This is why reviews test sustained write performance, not just short bursts: a weak controller can keep up for a few seconds and then fall behind once its tricks run out.
+
+## Wear leveling: spreading the damage
+
+If every erase wears a cell out a little, the obvious danger is uneven wear. Some parts of a drive are written constantly — the operating system's swap file, a database log, the browser cache — while other parts, like your photo archive, may never change after the first write. Without intervention, the busy cells would die years before the quiet ones, and the drive would fail while most of its capacity was still healthy.
+
+Wear leveling is the controller's answer. It comes in two forms. Dynamic wear leveling directs new writes to the least-used free blocks, so fresh data always lands on the freshest cells. Static wear leveling goes further: it occasionally moves cold, rarely-changing data out of the way, relocating it to more worn blocks so that the fresh blocks can take their turn handling new writes. Together they ensure that every cell in the drive ages at roughly the same rate, and the drive lasts as long as the total endurance of all its cells combined.
+
+You can think of it like rotating the tyres on a car. The front tyres wear faster than the rear ones, so you swap them around periodically, and the whole set lasts longer than any single tyre would on its own. Wear leveling does the same thing for flash cells, except it happens automatically, thousands of times a day, with no input from you.
+
+This is also why the endurance of an SSD is measured in total bytes written — the TBW rating printed on the box — rather than in years. A drive rated for 600 TBW can absorb 600 terabytes of writes over its lifetime before its cells are expected to be worn out. For a typical home user writing a few tens of gigabytes a day, that works out to many years of service. Heavy users — video editors, database servers, Chia farmers — can burn through it much faster, which is why they buy drives rated for higher endurance.
+
+```bash
+# Check an SSD's health and remaining life on Linux
+sudo smartctl -a /dev/nvme0n1 | grep -iE "percentage used|data units written|available spare|temperature"
+
+# Trim free space manually (usually handled automatically)
+sudo fstrim -v /
+```
+
+## Garbage collection and TRIM
+
+Garbage collection is the drive's cleaning crew. When enough pages in a block have gone stale, the controller picks that block, copies out any pages that are still valid, erases the whole block, and returns it to the pool of free space. The trouble is that garbage collection takes time and competes with your actual work. If the drive is busy serving your requests, cleaning has to wait — and if it waits too long, the drive runs out of fresh pages and every write suddenly has to wait for an erase first. That is one reason an SSD can feel fast most of the time and then stutter under heavy, sustained writing.
+
+The operating system helps with a command called TRIM. When you delete a file, the operating system normally just marks the space as free in its own records; the drive has no idea the data is gone, and keeps treating those pages as valid. TRIM closes that gap: it tells the drive which pages no longer hold live data, so the controller can mark them stale immediately and plan its garbage collection properly. Without TRIM, the drive wastes effort copying dead data around during garbage collection, and performance slowly degrades over time.
+
+Modern operating systems send TRIM automatically — Windows does it on a schedule, macOS and Linux do it continuously or periodically depending on configuration. You generally do not need to think about it, but it is worth knowing it exists, because it is the main reason an SSD stays fast for years instead of slowly choking on its own stale data. If you ever clone an old drive or move an SSD between machines, checking that TRIM is active is one of the few maintenance tasks worth doing.
+
+Over-provisioning is the drive's other safety net. Every SSD contains more flash than its advertised capacity — typically around 7% extra, sometimes more on enterprise drives. That hidden space gives the controller room to work: somewhere to put relocated pages during garbage collection, somewhere to write when the visible capacity is nearly full, and a pool of spare cells to replace ones that fail. It is also why a nearly full SSD gets slower: with less free space, the controller has less room to manoeuvre, garbage collection becomes less efficient, and writes start queuing behind erases.
+
+## NVMe vs SATA: the interface matters
+
+For years, SSDs were held back by the interface they used. The first consumer SSDs spoke SATA, the same protocol hard drives had used for decades, because it was the only connector available. SATA was designed for spinning disks: it allows one command at a time per queue, and its maximum speed is about 600 MB/s. Early SSDs hit that ceiling almost immediately, and for a while the fastest drive you could buy was no faster than the cable allowed.
+
+NVMe changed that. It is a protocol designed from scratch for flash memory, running over the PCIe bus — the same high-speed lanes that connect your graphics card. Instead of a single queue with one command at a time, NVMe supports tens of thousands of queues, each holding tens of thousands of commands, so the drive can juggle many requests in parallel. And because PCIe lanes are far faster than SATA, the ceiling jumped from 600 MB/s to several thousand MB/s, and keeps rising with each new PCIe generation.
+
+| Feature | SATA SSD | NVMe SSD |
+| --- | --- | --- |
+| Interface | SATA III | PCIe (M.2 or U.2) |
+| Max sequential speed | ~550 MB/s | ~3,500 MB/s (Gen 3) to ~14,000 MB/s (Gen 5) |
+| Command queues | 1 queue, 32 commands | 64,000 queues, 64,000 commands each |
+| Latency | Higher | Much lower |
+| Form factor | 2.5-inch | M.2 stick, U.2 |
+| Best for | Older machines, bulk storage | Boot drives, gaming, video editing |
+
+In everyday use, the difference between a SATA SSD and an NVMe SSD is smaller than the numbers suggest. Booting, launching apps, and opening files are dominated by small random reads, where both are vastly faster than a hard drive and the gap between them is modest. The NVMe advantage shows up in heavy work: copying huge files, editing 4K video, loading large game levels, or running databases. For most people, any SSD is a revolution over a hard drive; NVMe is the cherry on top.
+
+## Why SSDs slow down when full
+
+One of the most common complaints about SSDs is that they slow down as they fill up, and the reasons all trace back to the housekeeping we have already met. First, a full drive leaves the controller with less free space to work with, so garbage collection has to work harder and more often, and it competes with your writes. Second, many consumer drives use part of their TLC flash as an SLC write cache — a fast buffer that absorbs bursts of writes at SLC speed. That cache shrinks as the drive fills, because there are fewer free cells to borrow. Third, with fewer free blocks available, the controller cannot spread writes as widely, so wear leveling becomes less effective and individual writes take longer.
+
+The practical advice is simple: keep roughly 10–20% of an SSD free. The drive will stay faster, its garbage collection will be more efficient, and its cells will wear more evenly. This is one of the few maintenance habits that actually matters for SSDs. Defragmenting, by contrast, is pointless and mildly harmful: SSDs do not care where data physically sits, since every cell is equally fast to reach, and defragmenting just burns through erase cycles for no benefit. Modern operating systems know this and will not defragment an SSD.
+
+## How long do SSDs last?
+
+Endurance is the question everyone asks, and the honest answer is: far longer than most people fear. Drive manufacturers rate endurance in terabytes written (TBW) or drive writes per day (DWPD), and the numbers are generous for typical use. A mainstream 1 TB TLC drive is often rated around 600 TBW. Writing 50 GB a day — a heavy day for most home users — would take more than thirty years to reach that figure. In practice, most SSDs are replaced because they are too small or too slow long before their flash wears out.
+
+Real-world testing backs this up. Independent endurance tests that write continuously to consumer SSDs have found drives surviving several times their rated TBW before failing. The controller retires failing cells gradually, and the drive usually gives warning — through SMART health data — long before it stops working. That is why backups still matter: an SSD is reliable, but no storage device is immortal, and the failure mode of an SSD tends to be sudden rather than the gradual decline of a hard drive.
+
+## Choosing an SSD
+
+With the principles in place, choosing a drive becomes much simpler:
+
+- **Form factor first.** Check what your machine accepts: an M.2 NVMe slot, a 2.5-inch SATA bay, or both. A laptop with only an M.2 slot cannot take a SATA drive, and an old desktop may have no M.2 slot at all.
+- **Capacity over speed.** For most people, a larger drive is a better buy than a faster one. A 1 TB SATA SSD beats a 500 GB NVMe drive for everyday happiness, because you will not be constantly managing free space.
+- **TLC for most, QLC for bulk.** TLC is the safe default. QLC is fine for a second drive holding games or media, where writes are rare, but less ideal as a boot drive that gets written constantly.
+- **Check the endurance rating.** The TBW figure tells you how the manufacturer expects the drive to hold up. Higher is better, and it is a useful tie-breaker between two otherwise similar drives.
+- **DRAM cache matters for heavy work.** Drives with a DRAM cache keep their mapping table in fast memory, which helps sustained performance. DRAM-less drives borrow system memory instead (Host Memory Buffer), which is fine for light use but slower under sustained load.
+
+## FAQ
+
+**Do SSDs really have no moving parts?**
+Yes. An SSD is entirely electronic: flash chips, a controller, and a circuit board. That is why it survives drops that would kill a hard drive, runs silently, and uses less power.
+
+**Does an SSD need defragmenting?**
+No. Defragmenting exists to solve a hard drive problem — the read head travelling across a spinning platter. An SSD reaches every cell equally fast, so file placement does not matter, and defragmenting only wastes erase cycles.
+
+**Is it bad to fill an SSD completely?**
+It is not catastrophic, but it hurts performance and endurance. The controller needs free space for garbage collection and wear leveling. Keeping 10–20% free is the simplest way to keep a drive fast and healthy.
+
+**How do I know if my SSD is healthy?**
+Check its SMART data with your operating system's disk tools or a utility like CrystalDiskInfo on Windows or smartctl on Linux. The key figures are percentage used, available spare capacity, and total data written compared with the TBW rating.
+
+## The bottom line
+
+An SSD looks like a simple black box, but inside it is a small computer performing a constant balancing act. Flash memory stores data by trapping electrons on floating gates — fast and silent, but bound by rules that make it unlike any storage before it: you can only write empty pages, you can only erase whole blocks, and every erase wears the cell down a little. The controller hides all of that behind the familiar face of a hard drive, translating addresses, cleaning up stale pages, spreading wear evenly, and correcting errors before you ever notice them.
+
+Understanding those rules explains almost everything about living with an SSD: why it is so much faster than a hard drive, why NVMe was needed to unlock its full speed, why a nearly full drive slows down, why TRIM matters, and why the drive will probably outlive the computer it sits in. The spinning disk had a good century-long run, from the first drum memories to the last hard drive in your laptop. Its successor does not spin, does not click, and does not wait. It just works — quietly, quickly, and, thanks to the controller inside, far more cleverly than it looks.

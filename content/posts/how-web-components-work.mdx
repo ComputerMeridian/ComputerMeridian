@@ -1,0 +1,210 @@
+import { Callout } from '@/components/Callout';
+
+Every button, card, and dropdown on the modern web is built from the same raw materials: HTML elements like `<div>`, `<button>`, and `<input>`. Developers have spent thirty years assembling these primitives into reusable pieces — first with copy-paste, then with template engines, then with JavaScript frameworks that re-implemented the idea of a component from scratch. Web components are the platform's own answer to that same problem: a set of browser-native standards that let you define your own HTML elements, give them encapsulated styles and behaviour, and reuse them anywhere — in any framework, or in no framework at all.
+
+This guide explains how web components actually work: the four standards that make them up, how a custom element is defined and upgraded, what the shadow DOM really does, how templates and slots compose content, and where the technology shines — and where it still falls short.
+
+<Callout title="The short version" tone="green">
+A web component is a custom HTML element built from four browser standards. Custom Elements let you define a new tag like `&lt;user-card&gt;` backed by a JavaScript class. The Shadow DOM gives that element a private, encapsulated DOM tree whose styles cannot leak in or out. HTML Templates provide inert, reusable chunks of markup, and Slots let the page author project their own content into the component. Together they make reusable UI that works in any page, with no build step and no framework required.
+</Callout>
+
+## The problem components solve
+
+Imagine a design team that needs the same "user card" — an avatar, a name, a job title, a follow button — on twenty pages. Before components, the options were all unsatisfying:
+
+- **Copy and paste the HTML** twenty times. Any change to the design means twenty edits, and they will drift apart.
+- **A server-side template** that renders the card. That works, but the card's behaviour still has to be wired up separately with JavaScript, and the styles have to be kept from colliding with everything else on the page.
+- **A framework component** in React, Vue, or Angular. That works beautifully — inside that one framework. The card cannot be used on a page built with a different framework, or on a plain HTML page, without dragging the whole framework along.
+
+Web components attack the problem at the platform level. Instead of a library inventing its own component model, the browser itself learns what a component is. A custom element behaves like a native element: you write `<user-card name="Ada"></user-card>` in HTML, the browser instantiates your class, and the element renders itself. Because it is a platform feature, it works in a React app, a Vue app, a WordPress page, and a static HTML file alike.
+
+## The four standards, briefly
+
+Web components are not one API but four, and each solves a different piece of the puzzle:
+
+| Standard | What it does | Status |
+| --- | --- | --- |
+| Custom Elements | Lets you define new HTML tags backed by JavaScript classes | Stable in all modern browsers since 2018 |
+| Shadow DOM | Gives an element a private DOM tree with style encapsulation | Stable in all modern browsers since 2018 |
+| HTML Templates | `<template>` holds inert markup that can be cloned when needed | Stable for over a decade |
+| Slots | Named placeholders that let light-DOM content project into the shadow tree | Part of the Shadow DOM standard |
+
+## A short history: from XHTML components to v1
+
+The idea of reusable, encapsulated components predates the web platform by decades — desktop UI toolkits had widgets in the 1980s. On the web, the first serious attempt was Microsoft's HTML Components in Internet Explorer 5.5, back in 2000. It was proprietary and never spread.
+
+The modern story starts in 2011, when Google engineer Alex Russell proposed a set of standards that became known as Web Components v0. Chrome shipped an early version in 2013, built on ideas that have since been abandoned or reworked: HTML Imports (a way to load component definitions with `<link rel="import">`), a `document.registerElement` API, and an early shadow DOM model with multiple shadow roots per element. The v0 APIs had real problems. HTML Imports fought with the module system, and the old shadow DOM model was confusing.
+
+Between 2015 and 2018 the standards were rewritten as v1. HTML Imports were dropped entirely — JavaScript modules took their place. `document.registerElement` became `customElements.define`. The shadow DOM got a single-root model and a cleaner slotting system. By 2018, Chrome, Firefox, and Safari all shipped the v1 APIs, and Edge followed after its move to Chromium. The v0 APIs are long gone — any tutorial still mentioning HTML Imports or `registerElement` is describing a dead version of the technology.
+
+## Custom Elements: defining a new tag
+
+A custom element starts with a JavaScript class that extends `HTMLElement` (or one of its subclasses, like `HTMLButtonElement`). The class defines the element's behaviour, and `customElements.define` registers it under a tag name. The name must contain a hyphen — that rule exists so the browser can always tell a custom element from a future native element. A tag like `<usercard>` would be ambiguous; `<user-card>` is unmistakably custom.
+
+```javascript
+// Define the element: a class plus a hyphenated tag name
+class UserCard extends HTMLElement {
+  constructor() {
+    super(); // Always call super() first in a custom element constructor
+    this.attachShadow({ mode: 'open' });
+    this.shadowRoot.innerHTML = `
+      <style>
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+        h2 { margin: 0 0 4px; font-size: 1.1rem; }
+      </style>
+      <div class="card">
+        <h2><slot name="name">Anonymous</slot></h2>
+        <p><slot name="role">No role given</slot></p>
+      </div>`;
+  }
+}
+
+// Register it: from now on, <user-card> is a real element
+customElements.define('user-card', UserCard);
+```
+
+Once defined, the element can be used in plain HTML:
+
+```html
+<user-card>
+  <span slot="name">Ada Lovelace</span>
+  <span slot="role">Mathematician</span>
+</user-card>
+```
+
+Two details in that small example matter enormously. First, the constructor runs when the element is created — but at that moment, the element's attributes and children may not be ready yet, which is why most real components do their setup in a lifecycle callback instead. Second, the element's markup lives inside the shadow root, where encapsulation begins.
+
+## Lifecycle callbacks: the element's heartbeat
+
+A custom element class can define four lifecycle callbacks, and understanding them is understanding how components live and die:
+
+- **`connectedCallback`** runs when the element is inserted into the document. This is the right place to fetch data, start timers, add event listeners, and render. It can run more than once — an element moved from one parent to another disconnects and reconnects.
+- **`disconnectedCallback`** runs when the element is removed from the document. Use it to clean up: cancel timers, close connections, remove listeners. Forgetting this is the classic source of memory leaks in component code.
+- **`attributeChangedCallback`** runs when one of the element's observed attributes changes. The class declares which attributes it watches with a static `observedAttributes` getter, and the callback receives the attribute name, the old value, and the new value.
+- **`adoptedCallback`** runs when the element is moved into a different document, for example across an iframe boundary. It is rarely used, but it exists for completeness.
+
+A subtle rule worth remembering: the constructor must not read attributes or children, because they may not exist yet, and it must not add children to the element itself. The constructor's job is to set up the shadow root and internal state; everything else belongs in `connectedCallback`.
+
+There are two flavours of custom element. An **autonomous custom element** is a brand-new tag, like `<user-card>`. A **customised built-in element** extends an existing element, like a button, and is used with the `is` attribute: `<button is="fancy-button">`. In practice, almost everyone uses autonomous elements — customised built-in elements were never implemented in Safari, and the community has largely moved on from them.
+
+## The Shadow DOM: a private room inside the element
+
+The shadow DOM is the feature that makes web components feel genuinely different from a JavaScript library. When a component calls `this.attachShadow({ mode: 'open' })`, the browser creates a separate DOM tree — the shadow tree — attached to the element but hidden from the rest of the page. The element itself is the **shadow host**; the tree inside is the **shadow root**.
+
+Encapsulation works in two directions, and both matter:
+
+- **Styles do not leak out.** A `.card` rule inside the shadow tree styles only that component. A page with a hundred user cards and a global `.card` rule of its own will never see the two collide.
+- **Styles do not leak in.** A page's global CSS — a `h2 { color: red }` rule, a reset stylesheet, a framework's base styles — cannot reach inside the shadow tree. The component's appearance is stable no matter where it is dropped.
+
+That second direction is the one people underestimate. In a large application, the most expensive bugs are the ones where a global style change in one place quietly breaks a component somewhere else. The shadow DOM makes that class of bug structurally impossible, which is why design systems built for many teams — the ones that have to survive being embedded in pages their authors never saw — lean on it so heavily.
+
+There are two shadow root modes. An **open** shadow root can be reached from JavaScript with `element.shadowRoot`, which is useful for testing and debugging. A **closed** shadow root returns `null` from `shadowRoot`, hiding the tree even from scripts on the page — though a determined script can still get at it through the constructor, so closed mode is obfuscation, not security. Open mode is the default choice, and the one almost every library uses.
+
+Events behave specially at the shadow boundary. An event fired inside the shadow tree is **retargeted** when it crosses into the light DOM: from the outside, the event appears to have come from the host element itself, not from the button or input deep inside the component. That keeps the component's internals private while still letting the page react to the component as a whole. Events can also be configured to cross the boundary with `composed: true`, which is how a component announces that something happened without revealing its internals.
+
+## What the shadow DOM does not do
+
+Encapsulation is not a silver bullet, and three of its limits surprise newcomers:
+
+1. **It does not hide content from the user.** Anything rendered in the shadow DOM is visible on the page and in the browser's accessibility tree. It is not a way to conceal data.
+2. **It does not isolate JavaScript.** The component's class runs in the same JavaScript context as the rest of the page. Two components that both load the same global library share it, for better or worse.
+3. **It does not stop layout.** The shadow tree participates in the page's layout like any other content. A component can still be squeezed, overlapped, or scrolled by its parent, and its size is still governed by the CSS box model.
+
+## Templates: inert markup, cloned on demand
+
+The `<template>` element holds a fragment of HTML that the browser parses but does not render and does not run. Scripts inside a template do not execute, images inside it are not fetched, and its contents are invisible until the fragment is cloned into the live document. That makes it the ideal way to define a component's markup: the structure sits in the HTML, readable and debuggable, and the component clones it into its shadow root when it is created.
+
+```html
+<!-- The template is parsed but inert: nothing here renders or runs -->
+<template id="user-card-template">
+  <style>
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+  </style>
+  <div class="card">
+    <h2><slot name="name">Anonymous</slot></h2>
+    <p><slot name="role">No role given</slot></p>
+  </div>
+</template>
+
+<script>
+  class UserCard extends HTMLElement {
+    constructor() {
+      super();
+      const template = document.getElementById('user-card-template');
+      const shadow = this.attachShadow({ mode: 'open' });
+      // Clone the template's contents into the shadow root
+      shadow.appendChild(template.content.cloneNode(true));
+    }
+  }
+  customElements.define('user-card', UserCard);
+</script>
+```
+
+Cloning is cheap: the browser parses the template once, and every instance of the component gets a copy. That is a meaningful performance difference from building the same tree with `createElement` calls in a loop, and it is why templates are the recommended pattern even though the component could, in principle, set `innerHTML` directly.
+
+## Slots: letting the page speak through the component
+
+A component that renders only its own fixed markup is a poster, not a component. Real components accept content from the page that uses them, and slots are how that works. A `<slot>` element inside the shadow tree acts as a placeholder: whatever the page puts between the component's opening and closing tags — its **light DOM** children — is projected into the slot when the component renders.
+
+There are two kinds of slot. A **default slot** (`<slot></slot>`) takes any child without a `slot` attribute. A **named slot** (`<slot name="name">`) takes only children whose `slot` attribute matches. A component can mix them: a card might have named slots for its title and actions and a default slot for its body text. Content inside the `<slot>` tag itself is fallback content, shown only when the page provides nothing for that slot.
+
+Crucially, slotted content is not moved. It stays in the light DOM, in the page's document tree, and the browser merely renders it at the slot's position. That has two important consequences. First, the slotted content keeps the page's styles — it is styled by the page, not by the component. Second, the content remains reachable by the page's JavaScript and by assistive technology in its original position, which keeps accessibility straightforward.
+
+## The upgrade process: what happens when the browser meets an unknown tag
+
+One of the most elegant parts of the custom elements design is how it handles timing. A page can contain `<user-card>` elements long before the JavaScript that defines them has loaded. The browser does not treat the unknown tag as an error — it creates a plain `HTMLElement` for it and keeps going. When `customElements.define` finally runs, every existing `<user-card>` in the document is **upgraded**: the browser swaps in the real class, runs the constructor, and fires the lifecycle callbacks. That is what makes web components safe to use progressively — a page can be server-rendered with custom element tags, work as plain HTML before the JavaScript arrives, and then come alive when the definition loads.
+
+There is one visible wart: the flash of unstyled content. Before upgrade, a `<user-card>` renders as an empty inline element. The standard remedy is the `:defined` pseudo-class, which matches only elements whose definition has loaded. A rule like `user-card:not(:defined) { display: none; }` hides the component until it is ready.
+
+## Web components vs. frameworks: friends, not rivals
+
+The most common question about web components is whether they replace React, Vue, or Svelte. The honest answer is no — and the frameworks themselves agree. Web components solve a different layer of the problem. A framework gives you state management, reactivity, routing, and a development workflow; a web component gives you a portable, encapsulated building block.
+
+In practice, the two are combined constantly. Design systems at large companies — Salesforce's Lightning, Adobe's Spectrum, Microsoft's Fluent, the US government's design system — ship their components as web components, and product teams consume them inside React, Vue, Angular, or plain HTML applications. The component is written once, in framework-agnostic code, and every team uses it regardless of their stack. That portability is the entire point.
+
+There are real friction points, though. React, historically, treated custom elements as ordinary DOM nodes and did not always pass properties correctly or listen to custom events the way it listens to native ones — though recent versions have improved this significantly. Server-side rendering of shadow DOM content is another rough edge: the shadow tree is built by JavaScript, so a server-rendered page cannot include it directly. The declarative shadow DOM — a `<template shadowrootmode="open">` element that lets the server emit the shadow tree as HTML — is the emerging answer, and browsers are adopting it now.
+
+## Attributes vs. properties: the two ways to talk to a component
+
+A custom element can receive data in two ways, and the distinction trips up almost every beginner. **Attributes** are the strings written in HTML — `<user-card status="online">` — and they are always strings. **Properties** are JavaScript values set on the element object — `card.user = { name: 'Ada', age: 36 }` — and they can be any type: objects, arrays, functions, dates.
+
+Attributes are the public, declarative interface: they appear in the markup, they work in server-rendered HTML, and they trigger `attributeChangedCallback`. Properties are the programmatic interface: they carry rich data that cannot be expressed as a string. A well-designed component supports both, and keeps them in sync — setting the `status` property updates the `status` attribute, and changing the attribute updates the property.
+
+## Styling the component: :host, custom properties, and parts
+
+Inside the shadow tree, the component styles itself with ordinary CSS, plus three special tools:
+
+- **`:host`** selects the host element itself from inside the shadow tree. `:host { display: block; }` is the most common rule in component code, because custom elements are inline by default, and almost every component wants block layout. `:host([status="online"])` styles the host based on its own attributes, which is how a component reacts to state with pure CSS.
+- **CSS custom properties** pierce the shadow boundary. If the component's stylesheet uses `background: var(--card-background, white)`, then any page can set `--card-background: #f5f5f5` on the component or its ancestors, and the component will pick it up. This is the sanctioned theming mechanism, and a good component documents its variables the way a library documents its API.
+- **`::part`** exposes named pieces of the component to the page's CSS. Marking an element inside the shadow tree with `part="header"` lets the page write `user-card::part(header) { font-weight: bold; }`. It is a deliberate, limited hole in the encapsulation wall — the component author chooses exactly which parts are styleable, and everything else stays private.
+
+## Accessibility: the part you cannot skip
+
+A custom element is, by default, a generic box with no semantics. A screen reader meeting `<user-card>` learns nothing about it, and keyboard users cannot interact with it, because the browser has no idea what it is supposed to do. Native elements come with semantics built in — a `<button>` is focusable, announces itself as a button, and responds to Enter and Space. A custom element has none of that unless its author adds it.
+
+The fixes are well understood. Give interactive components a `tabindex` so they can receive focus, add ARIA roles and attributes that describe what the element is and what state it is in, handle keyboard events the way the native equivalent would, and make sure the shadow tree's content is exposed to the accessibility tree in the right order. The shadow DOM itself is not a barrier here — assistive technology reads through it — but the semantics must be supplied by the author.
+
+This is, frankly, the strongest argument against building everything as a web component. Every custom element is a small accessibility project, and every framework that wraps native elements gets the semantics for free. The right instinct is to build components out of native elements wherever possible — put a real `<button>` inside your card, a real `<input>` inside your form field — and reserve custom elements for the composition and encapsulation, not for reinventing the controls themselves.
+
+## When to use web components — and when not to
+
+Web components are the right tool when portability matters more than anything else: a design system shared across teams with different stacks, a widget embedded in other people's pages, a component library that must survive a framework migration, or a small interactive enhancement on an otherwise static page. They are also the right tool when you want zero build step — a component defined in a single JavaScript module, loaded with a `<script type="module">` tag, working in any browser.
+
+They are the wrong tool when you need the things a framework provides: reactive state management across a large application, a router, or a data layer. Nobody writes a whole application in raw web components for fun; the people who try usually end up rebuilding a small framework by accident. The sweet spot is narrow but real: build the leaf components — the buttons, cards, dialogs, and data tables — as web components, and let a framework, or even plain JavaScript, orchestrate them.
+
+## Frequently asked questions
+
+**Do web components work in all browsers?**
+Yes, in all modern browsers. Chrome, Firefox, Safari, and Edge have shipped the v1 APIs since 2018–2020. Internet Explorer never supported them and never will, but that is no longer a practical concern for most projects.
+
+**Can I use web components inside React?**
+Yes. React renders custom elements as DOM nodes, and recent versions handle properties and events on them much better than older ones did. The common pattern is to wrap a web component in a thin React component that translates props into attributes and properties and wires up event listeners.
+
+**What is the declarative shadow DOM?**
+A way to write the shadow tree directly in HTML, using `<template shadowrootmode="open">` inside the custom element. The browser builds the shadow root during parsing, so the component's content exists before any JavaScript runs. It is the key to server-side rendering web components, and browser support is growing rapidly.
+
+## The bottom line
+
+Web components are the web platform finally answering a question it had been dodging for twenty years: how do you build a reusable piece of UI that works everywhere? The answer turns out to be four standards working together — custom elements for the tag, the shadow DOM for encapsulation, templates for the markup, and slots for composition. None of them is complicated on its own; the power is in how they fit.
+
+They will not replace frameworks, and they were never meant to. Their job is narrower and more durable: to be the portable unit that every framework, and every plain page, can share. Learn them once, and the component you build will work in the application you are writing today and in the one your team migrates to next year.

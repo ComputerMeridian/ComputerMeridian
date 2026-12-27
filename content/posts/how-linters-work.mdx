@@ -1,0 +1,162 @@
+import { Callout } from '@/components/Callout';
+
+Every programmer has had the same experience: you write a function, it looks fine, you run it, and nothing works. An hour later you find the problem — a variable you declared but never used, a comparison that was always true, a missing bracket three hundred lines from the error message. A linter is the tool that finds these mistakes before you do. It reads your code without running it, checks it against a set of rules, and points at the problems while they are still cheap to fix. This post explains how linters work — how they turn raw text into a tree, how rules are written and checked, how autofix changes your code safely, and why a tool that does nothing but complain has become one of the most important pieces of software in a programmer's toolkit.
+
+## What a linter actually does
+
+A linter is a static analysis tool: it analyzes code without executing it. The name comes from "lint", a program written in the late 1970s to check C code for suspicious constructs that the compiler accepted but that were probably mistakes. The original lint caught things like variables used before they were set and functions that returned inconsistent types. The idea proved so useful that nearly every programming language now has one or more linters, and most editors run one continuously as you type.
+
+A linter answers three kinds of questions about your code. The first is about correctness: is there something here that is almost certainly a bug? An unused variable, a condition that can never be true, a function that sometimes returns a value and sometimes returns nothing. The second is about style: does this code follow the conventions the team agreed on? Consistent indentation, a maximum line length, quotes of one kind rather than another. The third is about safety and maintainability: is this code using a dangerous feature, relying on a deprecated function, or written in a way that will confuse the next person who reads it?
+
+It is worth understanding what a linter is not. It is not a compiler, because it does not produce runnable code. It is not a test suite, because it cannot tell you whether your program does the right thing — only whether it is written in a way that suggests trouble. And it is not a formatter, although the two are often confused: a formatter changes your code to look a certain way, while a linter mostly tells you what is wrong and leaves the fixing to you. Many modern tools do both, which is where the confusion comes from.
+
+The value of a linter is mostly about timing. A bug found by a linter costs seconds to fix: the editor underlines it, you change a line, you move on. The same bug found in testing costs minutes. Found in production, it costs hours, customers, and reputation. Linters push the discovery of mistakes as early as possible, to the moment the code is being written, when the author's intent is freshest and the fix is cheapest. That is the whole idea, and it is worth more than any individual rule.
+
+## From text to tree: tokenizing and parsing
+
+A linter cannot check code by reading it the way a human does. It has to convert the text into a structure it can reason about, and that conversion happens in two stages: tokenizing and parsing.
+
+Tokenizing, also called lexing, is the process of chopping the raw text into meaningful pieces called tokens. The linter scans the source character by character and groups them into keywords, identifiers, numbers, strings, operators, and punctuation. Whitespace and comments are usually discarded at this stage, although some linters keep comments around because rules sometimes need them. Consider this line of JavaScript:
+
+```js
+const total = price * quantity + tax;
+```
+
+The tokenizer turns it into a sequence of tokens: `const`, `total`, `=`, `price`, `*`, `quantity`, `+`, `tax`, `;`. Each token carries its type and its position in the file — line and column — so that later, when the linter finds a problem, it can point at exactly the right place.
+
+Parsing is the next stage, and it is where the real understanding begins. The parser takes the flat sequence of tokens and builds a tree that represents the structure of the code. This tree is called an abstract syntax tree, or AST. "Abstract" because it leaves out details that do not matter for meaning — the semicolons, the parentheses that only affect grouping, the exact whitespace — and keeps only the structure.
+
+For the line above, the AST looks roughly like this:
+
+```js
+VariableDeclaration (kind: "const")
+└── VariableDeclarator
+    ├── id: Identifier (name: "total")
+    └── init: BinaryExpression (operator: "+")
+        ├── left: BinaryExpression (operator: "*")
+        │   ├── left: Identifier (name: "price")
+        │   └── right: Identifier (name: "quantity")
+        └── right: Identifier (name: "tax")
+```
+
+The tree captures something the flat text cannot: precedence. The multiplication happens before the addition, and the tree shows that by nesting the multiplication expression inside the addition expression. Every rule in the linter works by walking this tree and looking for patterns. A rule that forbids unused variables walks the tree looking for declarations, then checks whether the declared name appears anywhere else. A rule that forbids a particular function call looks for call expressions with that function's name. The tree is the linter's view of the code, and everything else is built on it.
+
+Building a correct parser is hard, which is why linters rarely write their own from scratch. Most linters reuse the parser from the language's own toolchain, or a well-tested parser library. A JavaScript linter typically uses a parser that produces the same AST the language's engines use, extended to understand the latest syntax. A Python linter uses Python's own parser. The quality of the linter depends heavily on the quality of the parser, because a linter that misunderstands the code will report nonsense.
+
+There is one more subtlety worth knowing. Because the linter works from the AST, it is blind to anything that is not in the tree. Formatting, for example, is mostly invisible to a parser — that is why style rules that care about indentation or spacing need extra information, usually the original text positions stored on each node. And a linter cannot know what happens at runtime: it cannot tell you that a variable will hold a particular value, only that the code is structured in a certain way. This is the fundamental limit of static analysis, and it shapes everything a linter can and cannot do.
+
+<Callout title="The short version" tone="green">
+A linter reads your code without running it. It chops the text into tokens, builds an abstract syntax tree that captures the code's structure, and then walks that tree checking rules. The tree is the key insight: once code is a tree, checking it becomes a matter of pattern matching.
+</Callout>
+
+## Rules: the heart of the linter
+
+If the parser is the linter's eyes, the rules are its brain. A rule is a small program that visits nodes in the AST and reports a problem when it sees a pattern it does not like. A typical linter ships with dozens or hundreds of built-in rules, and users can enable, disable, and configure them to taste.
+
+Rules come in several families, and it helps to know them apart:
+
+| Rule family | What it catches | Example |
+| --- | --- | --- |
+| Correctness | Code that is almost certainly a bug | Using a variable before it is defined |
+| Best practice | Code that works but is risky or fragile | Using `==` instead of `===` in JavaScript |
+| Style | Code that violates the team's conventions | Inconsistent indentation or quote style |
+| Security | Code that opens a vulnerability | Building SQL by concatenating user input |
+| Performance | Code that is needlessly slow | A loop that recomputes the same value every iteration |
+| Deprecation | Code that uses features being removed | Calling a function marked as deprecated |
+| Accessibility | Code that excludes some users | An image without alternative text in JSX |
+
+Writing a rule is surprisingly straightforward once the AST exists. Here is the shape of a simple rule in a JavaScript linter, one that forbids the use of `console.log` in production code — a common rule on real teams, because logging calls left in shipped code can leak information and slow things down:
+
+```js
+// Simplified shape of a lint rule: visit CallExpression nodes,
+// report when the call is console.log.
+module.exports = {
+  create(context) {
+    return {
+      CallExpression(node) {
+        const callee = node.callee;
+        if (
+          callee.type === 'MemberExpression' &&
+          callee.object.name === 'console' &&
+          callee.property.name === 'log'
+        ) {
+          context.report({
+            node,
+            message: 'Unexpected console.log statement.',
+          });
+        }
+      },
+    };
+  },
+};
+```
+
+The rule does nothing but visit nodes of a particular type and check a condition. That is the pattern for almost every rule: the linter walks the tree, calls each rule's visitor functions for the node types they care about, and collects the reports. Some rules are more complex — a rule that detects unused variables has to track scopes, following declarations and references through nested functions — but the architecture is the same. Each rule is independent, which is why linters can run hundreds of them at once without the rules interfering with each other.
+
+Rules are configurable, and configuration is where the social side of linting lives. A team decides which rules to enable and how strict each one should be: off, warning, or error. A warning is advice; an error blocks the build. Teams argue about these settings with surprising passion, because a linter's configuration is really a written-down agreement about how the team writes code. The arguments are rarely about the rules themselves. They are about taste, about who gets to decide, and about how much friction a team is willing to accept in exchange for consistency. The best teams treat the configuration as a living document, revisit it regularly, and let anyone propose changes.
+
+Shared configurations make this easier. Instead of writing hundreds of settings from scratch, a team adopts a published set of rules — an "airbnb" style guide, a "recommended" preset — and then overrides the handful of rules they disagree with. This is one of the linter's quiet superpowers: it lets a team import the collective judgment of a large community and adapt it, rather than reinventing the argument.
+
+## Autofix: changing code safely
+
+Reporting a problem is useful. Fixing it automatically is better, and most modern linters can do it for a subset of their rules. Autofix sounds simple — the linter knows what is wrong, so it changes the code — but doing it safely is one of the hardest problems in the field.
+
+The danger is that an automatic fix changes what the code means. Consider a rule that removes unused variables. If the linter deletes a declaration, and that declaration had a side effect — say, calling a function that registers something — the program's behavior changes. A careless autofix can introduce the very bugs the linter exists to prevent. So linters are conservative: a rule is only allowed to autofix when the fix is provably safe, or when the rule's author has explicitly marked the fix as safe and accepted the risk.
+
+Autofix works by describing edits, not by editing text directly. When a rule reports a problem, it can attach a fix: a description of a range of text to replace, and the replacement text. The linter collects fixes from all the rules, checks that they do not overlap, applies them in a single pass, and then re-runs the whole linting process — because one fix can create a new problem, or reveal one that was hidden. Some linters repeat this loop several times until the code is stable.
+
+The fixes that are safe tend to be mechanical. Changing `==` to `===` is safe when the types are known to match. Adding a missing semicolon is safe. Replacing a deprecated function with its recommended replacement is safe when the replacement has the same signature. Removing an unused import is usually safe, with the side-effect caveat above. The fixes that are not safe are the ones that require judgment: restructuring a function, choosing a variable name, deciding what a piece of code should do instead. Those stay human.
+
+There is an interesting consequence. Because autofix is limited to mechanical changes, the rules that support it tend to be the style rules — the ones about formatting, quoting, and spacing. That is why modern linters can reformat an entire file in a fraction of a second, and why many teams run the linter with autofix on every save. The editor fixes the style as you type, and the human only ever sees the problems that require thought. It is a good division of labor: the machine handles the mechanical, the human handles the meaningful.
+
+## Linters in the editor and in CI
+
+A linter is most useful when it is closest to the moment of writing, and that means the editor. Modern editors run linters continuously in the background, underlining problems as you type and offering quick fixes with a keystroke. The feedback loop is seconds long: write a line, see the underline, fix it, move on. This is where most of the value lives, because it is where the author's intent is freshest and the cost of fixing is lowest.
+
+But editor integration has a catch: it only helps the person who has it set up. On a team, some people will have the linter configured and some will not, and code that looks clean on one machine will be full of warnings on another. That is why teams also run the linter in continuous integration — the automated pipeline that checks every change before it is merged. The CI run is the enforcement point: if the linter reports errors, the change does not merge. No exceptions, no arguments, no "I'll fix it later."
+
+The two uses complement each other. The editor catches problems early and cheaply. CI catches the problems the editor missed, and it catches them for everyone, uniformly. A team that relies only on the editor will eventually merge code that nobody linted. A team that relies only on CI will waste time, because developers will push code, wait for the pipeline, and then fix problems that could have been caught in seconds at their desk.
+
+Running a linter in CI raises a practical question: how fast is it? On a small project, linting takes a second or two. On a large codebase with hundreds of thousands of lines, it can take minutes, and minutes matter in a pipeline that runs dozens of times a day. Linters handle this with caching — only re-checking files that changed — and with parallelism, splitting the work across CPU cores. Some linters are written in fast compiled languages precisely because speed is a feature: a linter that takes ten seconds will be run constantly; a linter that takes ten minutes will be run reluctantly, or not at all.
+
+There is also the question of what to do with existing code. A team that adopts a linter on a large, old codebase will discover thousands of violations on day one, and fixing them all at once is usually impossible. The standard approach is to fix what is easy, autofix what is mechanical, and adopt the linter incrementally: new code must be clean, old code is cleaned up gradually, and the worst violations are fixed first. It is not perfect, but it is practical, and practical beats perfect when the alternative is never adopting the tool at all.
+
+## Writing your own rule
+
+Sooner or later, a team discovers a mistake that no built-in rule catches: a company-specific API that must be called in a particular way, a pattern that caused a production incident, a convention that exists only in this codebase. That is when teams write their own rules, and it is easier than most people expect.
+
+The process has three steps. First, find the pattern in the AST. Write a small example of the bad code, dump its AST with a parser explorer, and look at the node types involved. Second, write a visitor that matches that pattern and reports it, with a clear message explaining not just what is wrong but why — a rule whose message says "do not do this" is far less useful than one that says "do not do this, because it breaks when the list is empty." Third, add a test: a snippet of bad code the rule must flag, and a snippet of good code it must leave alone. Tests matter more for rules than for most code, because a rule that reports false positives will be disabled by annoyed developers, and a disabled rule protects nobody.
+
+Custom rules are also how a team's hard-won experience gets encoded. After a production incident caused by a particular mistake, a team can write a rule that makes that mistake impossible to repeat — or at least impossible to repeat silently. The rule becomes a permanent, automated reminder of a lesson that was expensive to learn. Over time, a team's custom rules become a kind of institutional memory: the mistakes they have made, written down as code, enforced forever.
+
+## FAQ
+
+**Is a linter the same as a formatter?**
+
+No, although the line has blurred. A formatter changes your code's appearance — indentation, line breaks, spacing — according to fixed rules, and it always succeeds. A linter checks your code against rules about correctness, style, and safety, and reports problems. Many modern tools do both, and many teams run a formatter and a linter side by side: the formatter handles how the code looks, the linter handles what the code means.
+
+**Will a linter slow down my editor?**
+
+A well-built linter should not. Modern linters are designed to run incrementally, checking only the file you are editing, and to return results in well under a second. If linting feels slow, the cause is usually a misconfiguration — a rule that does expensive work on every keystroke, or a linter scanning files it should ignore. The fix is almost always to exclude generated files, dependencies, and build output from linting.
+
+**Should lint errors block a merge?**
+
+For errors, yes. That is the point of running the linter in CI: it turns a suggestion into a guarantee. For warnings, teams differ. Some treat warnings as errors too, so nothing ambiguous ever merges. Others let warnings through and review them periodically. The important thing is to decide deliberately and to keep the warning count low — a linter that reports hundreds of warnings trains everyone to ignore it, which defeats the purpose.
+
+**Can a linter catch all bugs?**
+
+Not even close. A linter catches patterns: things that look like mistakes. It cannot know what your program is supposed to do, so it cannot tell you that your logic is wrong, that your algorithm is too slow for the data, or that your user interface confuses people. Those are jobs for tests, code review, profiling, and user feedback. A linter is one layer of defense, and it is most powerful when combined with the others.
+
+**Do I need a linter if I use TypeScript or another typed language?**
+
+Yes. A type checker catches a different class of problems than a linter — mostly about types being consistent. A linter catches things a type checker cannot see: unused code, dangerous patterns, style violations, deprecated APIs, and team conventions. The two tools overlap a little and complement each other a lot, and most typed-language projects run both.
+
+**How do I choose which rules to enable?**
+
+Start with a published recommended set and run it for a week. Then look at the reports: which rules caught real problems, and which ones only annoyed people? Disable the annoying ones, or downgrade them to warnings. Add rules for the mistakes your team actually makes. Revisit the configuration every few months. A linter configuration is a living agreement, not a monument.
+
+## The bottom line
+
+A linter is a simple idea executed with remarkable depth. It turns your code into a tree, walks the tree looking for patterns, and tells you what it finds — while the fix is still cheap and your intent is still fresh. It catches the bug you would have found an hour from now, the style inconsistency that would have started an argument in review, and the dangerous pattern that would have become a production incident. It does this without running your code, without understanding what your program is for, and without ever getting tired.
+
+The deeper lesson is about feedback loops. The earlier you find a mistake, the cheaper it is to fix, and the linter is the earliest feedback loop a programmer has — earlier than tests, earlier than review, earlier than production. That is why it has become indispensable, and why the teams that take it seriously write better code with less drama. The linter does not make you a better programmer. It makes the consequences of being a human programmer — the typos, the lapses, the forgotten edge cases — cheap enough to survive. And in a field where a single misplaced character can take down a service, that is worth a great deal.

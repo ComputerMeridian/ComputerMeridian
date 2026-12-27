@@ -1,0 +1,131 @@
+import { Callout } from '@/components/Callout';
+
+## More than a chatbot
+
+In late 2022, something changed in how the world thought about artificial intelligence. Millions of people who had never read a research paper suddenly found themselves talking to a machine that could write essays, draft emails, explain quantum physics, and debug code — and do it all in fluent, confident prose. Within months, tools that could paint pictures from a sentence, compose music, and generate video followed. The phrase on everyone's lips was "generative AI," and it quickly became one of those terms that everybody uses and almost nobody can define.
+
+The confusion is understandable, because generative AI is not one technology. It is a family of approaches to a single idea: instead of teaching a computer to recognise patterns in data and classify them — this is spam, that is a cat — teach it to learn the patterns so well that it can produce new data of its own. A model that has absorbed the patterns of English can write new English. A model that has absorbed the patterns of photographs can paint new photographs. The output is not copied from anywhere; it is generated, fresh, from what the model has learned.
+
+This post explains how that actually works. We will look at the two engines behind the revolution — the transformer, which powers language models, and diffusion, which powers image generators — and follow the journey from training data to the text and pictures you see. We will also look at where the technology stumbles: hallucination, bias, and the question of what it means to create something when a machine is doing the creating.
+
+<Callout title="The short version" tone="green">
+Generative AI is a class of machine-learning models that learn the patterns in a large collection of examples and then produce new examples of their own. Language models do it with transformers, predicting one word at a time based on everything that came before. Image generators do it mostly with diffusion, starting from random noise and gradually refining it into a picture that matches a description. Both are trained on enormous datasets, both are powerful and fallible, and both are rapidly moving beyond text and images into video, audio, code, and scientific discovery.
+</Callout>
+
+## What 'generative' actually means
+
+To understand generative AI, it helps to contrast it with the AI that came before it. For most of the 2010s, machine learning was discriminative: given an input, decide something about it. Is this email spam or not? Does this photo contain a dog? Will this customer cancel their subscription? These models draw boundaries between categories, and they are very good at it — spam filters, face recognition, and fraud detection are all discriminative systems, and they quietly run much of the modern world.
+
+Generative models flip the problem around. Instead of learning the boundary between categories, they learn the distribution of the data itself: what English sentences tend to look like, what photographs of cats tend to contain, how a melody tends to resolve. Once a model has a good internal picture of that distribution, it can sample from it — produce new examples that fit the pattern. A discriminative model answers a question about data; a generative model creates data.
+
+The distinction is not always sharp. A language model that predicts the next word is technically making a classification — choosing among tens of thousands of possible words — but it does so repeatedly, one word at a time, and the result reads like writing. An image model that removes noise from a picture is technically doing restoration, but run the process in reverse and it becomes creation. The generative label describes what the system is for, not a single mathematical trick.
+
+There is also an important distinction between memorising and generalising. A generative model does not store its training data and paste it back out. It compresses what it has seen into patterns — statistical regularities, compressed into billions of numbers — and then recombines those patterns in new ways. That is why the same prompt can produce a different result each time, and why a model can write about a topic it has never seen in exactly that combination before. It is also why the results are sometimes wrong in interesting ways: the model is guessing what fits the pattern, not recalling a fact.
+
+## The two engines: transformers and diffusion
+
+Almost all modern generative AI runs on one of two architectures. The transformer, introduced in a 2017 research paper, is the engine behind language models. Diffusion, refined a few years later, is the engine behind most image generators. They work very differently, but they share a core idea: learn from enormous amounts of data, and let scale do the heavy lifting.
+
+| Feature | Transformers | Diffusion models |
+| --- | --- | --- |
+| Main use | Text, code, audio, video | Images, video, audio |
+| Core idea | Predict the next token, attending to context | Remove noise step by step to reveal an image |
+| How it generates | One piece at a time, left to right | Whole picture at once, refined over many steps |
+| Key mechanism | Self-attention | Learned denoising |
+| Famous examples | GPT family, Claude, Gemini, Llama | Stable Diffusion, Midjourney, DALL-E, Imagen |
+
+The transformer deserves a closer look, because it is the more surprising of the two. Before 2017, language models processed text one word at a time, in order, carrying a summary of what they had seen so far. That worked for short passages and fell apart on long ones, because the summary got diluted. The transformer threw the sequence away: it looks at all the words at once and, for each word, decides which other words matter most to it. That mechanism is called self-attention, and it is the reason modern language models can keep track of a pronoun's antecedent three paragraphs back, or notice that the word "bank" in a sentence about fishing means something different from "bank" in a sentence about money.
+
+Diffusion works in the opposite direction. During training, the model is shown images with increasing amounts of random noise added, until the picture is pure static, and it learns to reverse the process — to predict what noise was added, and therefore what the cleaner image looked like. To generate a new image, you start with pure noise and ask the model to denoise it step by step, guided by a text description. After dozens of steps, a coherent picture emerges from the static, as if a photograph were developing in a darkroom. The magic is that the model never saw the picture before; it is inventing it by reversing the noise process it learned.
+
+## How a language model generates text
+
+A language model does not write the way you do. It does not plan a paragraph, choose a structure, and then fill it in. It predicts one word — more precisely, one token, which is roughly a word or part of a word — at a time. Given everything written so far, it computes a probability distribution over its entire vocabulary and picks a token, usually at random from among the most likely ones. Then it feeds that token back in as part of the context and predicts the next one. A paragraph is hundreds of these tiny predictions chained together.
+
+This explains a great deal about how these models behave. They are fluent because they have learned the statistical shape of English extremely well — which words tend to follow which, how sentences are built, how arguments are structured. They are also unreliable in a specific way: they have no separate mechanism for checking facts. A model that writes "the capital of Australia is Sydney" is not lying; it is producing the token that its training made most probable in that context, and the fact that the correct answer is Canberra does not enter into the calculation unless the pattern of its training says so.
+
+The randomness in the choice matters more than it might seem. A setting called temperature controls how adventurous the sampling is. At low temperature, the model almost always picks the most likely token, producing safe, predictable, sometimes dull text. At high temperature, it samples more widely from the distribution, producing more surprising and creative text — and more errors. Top-p sampling, another common control, limits the choice to the smallest set of tokens whose combined probability passes a threshold. Together, these knobs are why the same prompt can produce a careful summary one moment and a wild poem the next.
+
+```python
+# Simplified sketch of how a language model generates text
+context = "The capital of France is"
+for _ in range(20):
+    probabilities = model.predict_next_token(context)  # distribution over the vocabulary
+    next_token = sample(probabilities, temperature=0.8)  # pick, with some randomness
+    context += next_token
+print(context)
+```
+
+The other thing worth understanding is that the model has no memory of you beyond the conversation in front of it. Everything it "knows" about the current task comes from the context window — the text you have given it, including its own earlier output. When a conversation gets long, older messages slide out of that window and the model forgets them, not because it is careless but because the window has a fixed size. The steady growth of context windows — from a few thousand tokens to hundreds of thousands — is one of the quiet revolutions inside the field, and it is why modern models can work with whole books, codebases, and long documents.
+
+## How diffusion models paint pictures
+
+Image generation feels even more magical than text generation, because the output is visual and immediate. You type "a lighthouse in a storm, oil painting style," and seconds later there is a lighthouse in a storm, painted in oils — or something very much like it. The diffusion process behind it is worth understanding, because it explains both the strengths and the characteristic failures of these tools.
+
+Training a diffusion model starts with real images. The training process takes an image and adds a little Gaussian noise, then a little more, and so on, until after many steps nothing remains but static. At each step, the model is asked to predict the noise that was added. Over millions of examples, it learns the structure of images in reverse: given a noisy image and a text description, it learns what the noise looks like, so it can subtract it. The text description matters because the model is trained with captions — it learns to associate words with visual features, so that "lighthouse" steers the denoising toward tall towers and "storm" steers it toward dark clouds and rough seas.
+
+Generation runs that process backwards. You start with pure random noise and a prompt. The model predicts the noise, subtracts a fraction of it, and the image gets slightly less noisy. Repeat fifty or a hundred times, and the noise resolves into a picture. Early steps decide the broad composition — where the lighthouse goes, where the horizon sits — and later steps fill in details: the texture of the waves, the light in the windows. This is why image generators are good at overall composition and sometimes bad at details like hands: the broad structure is decided early and confidently, while fine details are the last thing to emerge and the easiest to get wrong.
+
+The guidance scale is the main control. It sets how strongly the model should follow your prompt versus how much freedom it has to wander. Turn it up and the image matches your words more literally, but can look stiff and over-saturated. Turn it down and the results are more varied and surprising, but may drift away from what you asked for. Like temperature in text generation, it is a dial between fidelity and creativity.
+
+## Training: learning from the whole internet
+
+None of this works without training data, and the scale of that data is hard to overstate. A modern language model is trained on trillions of tokens — books, articles, websites, code, forums, and more — gathered from the public internet and licensed collections. An image model is trained on billions of image-text pairs. The training itself runs on thousands of specialised chips for weeks or months, and costs tens or hundreds of millions of dollars. That expense is the reason only a handful of organisations build the largest models, while everyone else fine-tunes them or builds on top of them.
+
+Training is not memorisation, but it is not pure abstraction either. The model compresses its data into patterns, but the compression is lossy and imperfect. Sometimes a model reproduces a passage from its training data almost verbatim — especially for famous or frequently repeated text. Sometimes it blends things that were never together. The distinction between learning and copying is one of the live legal and ethical debates around the field, and it has no settled answer yet.
+
+Fine-tuning is the second stage. After the enormous general training run, a model is further trained on a smaller, curated dataset to make it useful as an assistant: examples of helpful answers, examples of refusing harmful requests, examples of the tone and format expected. This is also where techniques like reinforcement learning from human feedback come in — human raters compare two answers, say which is better, and the model is adjusted toward the preferred kind of response. Fine-tuning does not add much new knowledge, but it shapes how the model behaves, and it is the reason a raw language model and the assistant you actually talk to feel like different creatures. Smaller models, distilled from larger ones, can do much of the same work at a fraction of the cost, and retrieval-augmented generation — letting the model look things up in a database or document store before answering — gives it access to fresh information without retraining.
+
+## Hallucination, bias, and the data problem
+
+The most important limitation of generative AI is also the most misunderstood. When a language model invents a fact, a citation, or a historical event, it is not malfunctioning. It is doing exactly what it was trained to do: producing the text that best fits the pattern. The model has no internal fact-checker, no database of truth to consult, and no sense of its own uncertainty. It will state a falsehood with the same confidence as a truth, because confidence is not a quantity it computes. The term for this is hallucination, and it is the single biggest reason these tools need human oversight for anything that matters.
+
+Bias is the other structural problem. A model trained on the internet inherits the internet's skews: whose voices are loudest, which perspectives are represented, which stereotypes are repeated. That shows up in subtle ways — a model that assumes a doctor is male, that writes more fluently about some cultures than others, that reproduces the biases in its training data as if they were facts. Fixing this is not a matter of adding a filter at the end; the bias is in the patterns themselves, and addressing it requires careful curation of training data, deliberate evaluation, and ongoing work.
+
+None of this means the technology is useless — it means it is a tool with a specific shape, and the shape matters. A model that can draft a first version of a document is enormously useful if a human checks it. A model that can summarise a long report is useful if the summary is verified against the original. The danger is not that these tools make mistakes; it is that they make mistakes fluently, in text that reads as though it were written by someone who knew what they were talking about.
+
+## Beyond chatbots: real uses
+
+The chatbot is the most visible application, but it is far from the only one, and probably not the most important in the long run. Generative models are already woven into work that has nothing to do with chatting:
+
+- **Coding assistants.** Models trained on code can complete functions, explain unfamiliar code, write tests, and translate between languages. Developers report that the biggest gain is not speed but momentum: the model handles the boilerplate while the human thinks about the design.
+- **Writing and editing.** Drafting, summarising, translating, and tightening prose are natural fits, because the model has absorbed the patterns of good writing. The best results come when a human provides the ideas and the model provides the first draft.
+- **Design and media.** Image generators produce concept art, storyboards, and marketing images in minutes. Video generation is following, and audio models can compose music, clone voices, and generate sound effects.
+- **Science.** Generative models are designing new proteins, predicting molecular structures, and suggesting experiments. The most celebrated example is in biology, where models that predict how proteins fold have compressed years of laboratory work into hours of computation.
+- **Education.** Personalised tutoring — a model that explains a concept at exactly the student's level, generates practice problems, and adapts to their mistakes — is one of the most promising and least controversial uses.
+- **Accessibility.** Real-time captioning, image descriptions for blind users, and simplified summaries of complex documents are quietly improving life for millions of people.
+
+What unites these uses is a pattern: the model does the first draft, the bulk work, or the exploration, and a human does the judgment. The technology is most valuable where its output can be checked cheaply and its errors are not catastrophic. It is least valuable — and most dangerous — where its output is taken on trust and the cost of being wrong is high.
+
+## Where it is heading
+
+Generative AI is moving fast, and three directions matter most. The first is multimodality: models that handle text, images, audio, and video in a single system, so you can show a model a photograph and ask it a question, or describe a scene and get a video back. The boundaries between media types are dissolving, and the model underneath is becoming a general-purpose engine for turning one kind of content into another.
+
+The second is agency. The current generation of models answers a question and stops. The next generation takes actions: searching the web, running code, using tools, breaking a task into steps, and checking its own work. These agent systems are already appearing, and they raise the stakes considerably — a model that can act is far more useful, and far more capable of causing harm if it misunderstands its instructions.
+
+The third is personalisation and locality. Smaller models are running on phones and laptops, fine-tuned on an individual's own documents and preferences, with data that never leaves the device. That combination — a model that knows your work, runs locally, and respects your privacy — is where much of the practical value may end up, away from the giant cloud models that dominate the headlines.
+
+There are also hard open questions. How do we know when a model is wrong? How do we attribute and compensate the creators whose work trained it? How do we prevent it being used to generate misinformation at scale? How do we keep humans in control of systems that can act on their own? These are not technical footnotes; they are the questions that will decide whether generative AI becomes a tool that amplifies human capability or a source of confusion and harm. The technology will not answer them by itself.
+
+## FAQ
+
+**Is generative AI actually creative?**
+It depends what you mean by creative. A generative model can combine ideas in ways no human has tried, and its output can surprise and delight. But it does not have intentions, taste, or an understanding of what it is making. Most people in the field would say it is a powerful engine for variation and recombination, and that the creativity lies in how a human directs it.
+
+**Does a language model understand what it writes?**
+Not in the way you understand a sentence. It has learned the statistical patterns of language extremely well, and those patterns encode a great deal about the world — but it has no experience of the world itself, no senses, and no model of truth separate from the text. The debate about whether that counts as understanding is one of the liveliest in the field.
+
+**Can I trust what a chatbot tells me?**
+For general knowledge and drafting, it is usually right — and for anything important, verify it. Treat a chatbot like a confident colleague who is brilliant but occasionally invents things: useful, fast, and worth double-checking on anything that matters.
+
+**Will generative AI replace writers, artists, and programmers?**
+It will change their work more than it replaces them. The pattern so far is that these tools take over the routine and the first draft, while humans keep the judgment, the taste, and the responsibility. Some jobs will shrink; new ones — prompt design, model evaluation, AI-assisted creation — are already appearing.
+
+**How do I get better results from a generative model?**
+Be specific. Give context, examples of the style you want, constraints, and the audience. Ask for a draft, then iterate: point out what is wrong and ask for a revision. The model cannot read your mind, but it is very good at refining when you tell it what to change.
+
+## The bottom line
+
+Generative AI is not magic, and it is not a mind. It is a statistical machine that learned the patterns of human expression from an enormous amount of human work, and learned them well enough to produce new examples of its own. Transformers do it by predicting one token at a time, attending to context; diffusion models do it by reversing noise into pictures. Both are powerful, both are fallible, and both are most useful when a human stays in the loop.
+
+The reason the technology feels so different from the AI that came before it is that its output is human-shaped. It speaks our language and paints our pictures, so it is easy to treat it as if it thinks the way we do. It does not. It is a mirror of the patterns in its training data, reflecting them back in new combinations — sometimes brilliantly, sometimes wrongly, always without understanding. Used with that in mind, as a drafting partner and an engine for exploration rather than an oracle, it is one of the most useful tools ever built. The skill of the next decade will not be getting the machine to generate; it will be knowing what to do with what it generates.

@@ -1,0 +1,168 @@
+import { Callout } from '@/components/Callout';
+
+A dashboard says revenue grew 12% last quarter. The chief financial officer asks a simple question: where did that number come from? The analyst traces the metric to a report, the report to a table, the table to a transformation, the transformation to three source systems — and then hits a wall. One of the sources changed its schema six weeks ago, nobody documented it, and the number may have been wrong ever since. Nobody can prove otherwise, because nobody can see the full journey the data took.
+
+That journey is data lineage. It is the map of where every piece of data came from, what happened to it along the way, and where it ended up. In a world where decisions, regulations, and machine learning models all rest on data, lineage is how an organisation knows whether its numbers can be trusted.
+
+This guide explains what data lineage actually is: the three kinds of lineage, how it is captured, the difference between column-level and table-level tracking, how lineage tools work under the hood, and how to build a lineage practice that survives contact with a real, messy data estate.
+
+<Callout title="The short version" tone="green">
+Data lineage is a record of a dataset's journey — its sources, the transformations applied to it, and its destinations. Table-level lineage tracks which tables feed which tables; column-level lineage tracks individual fields, so you can see exactly how one number was computed. Lineage is captured by parsing SQL and pipeline code, by reading logs and query history, or by tagging data as it moves. It exists so that teams can debug broken pipelines, prove compliance, assess the blast radius of a change, and trust the numbers they report.
+</Callout>
+
+## Why lineage exists: the four questions it answers
+
+Every data team eventually faces the same four questions, and lineage is the only honest way to answer them:
+
+- **Where did this number come from?** A metric on a dashboard is the end of a chain. Lineage walks the chain backwards to the source systems, showing every transformation in between. Without it, the answer is a shrug and a guess.
+- **What breaks if I change this?** A developer wants to rename a column or change a transformation. Lineage shows every downstream table, report, dashboard, and machine learning model that depends on it — the **blast radius** of the change — before anything is touched.
+- **Is this data compliant?** Regulations like the GDPR and banking rules require organisations to know where personal data lives, how it is processed, and where it flows. Lineage is the evidence that those questions have answers.
+- **Why is this pipeline broken?** When a table stops updating or a metric jumps overnight, lineage narrows the search: the failure is upstream of the first table that looks wrong, and downstream of the last one that looks right.
+
+The common thread is trust. Data that cannot be traced cannot be trusted, and data that cannot be trusted does not get used — or worse, gets used anyway, and the decisions built on it are quietly wrong.
+
+## A short history: from documentation to automation
+
+Lineage began as documentation. In the 1990s and 2000s, data warehouses came with data dictionaries — documents describing each table, each column, and where the data came from. They were written by hand, updated rarely, and wrong within months. The problem was not laziness; it was that the systems changed faster than any document could follow.
+
+The first automated lineage tools arrived with the ETL boom of the 2000s. Extract, transform, load tools like Informatica and Talend knew the transformations they performed, because they were the ones performing them, and they could draw a graph of the flows they owned. The limitation was scope: a tool could only see the pipelines it ran. A warehouse that also had hand-written SQL, Python scripts, and a business intelligence tool was a patchwork of blind spots.
+
+The modern era began when lineage moved from the pipeline tools to the platforms. Cloud warehouses started recording query history — every SQL statement ever run, with its inputs and outputs. Lineage tools learned to parse that history and reconstruct the graph from what actually happened, rather than from what was supposed to happen. At the same time, open metadata standards like OpenLineage gave tools a common language, so lineage from different systems could be combined into one graph. The result is the current state of the art: lineage assembled automatically from the evidence the platform already collects, covering SQL, pipelines, dashboards, and machine learning features in a single view.
+
+## Table-level vs. column-level lineage
+
+The most important distinction in lineage is granularity, and it is the difference between a useful map and a decoration.
+
+**Table-level lineage** records that table A feeds table B. It answers "which tables does this dashboard depend on?" and it is relatively easy to capture — a query that reads from two tables and writes to a third gives you the whole picture. For impact analysis at the level of "which reports break if this table disappears", it is enough.
+
+**Column-level lineage** records that column `revenue` in table B was computed from columns `price` and `quantity` in table A, through a specific expression. It answers "how was this number calculated?" and "which source columns feed this metric?" — the questions that actually matter when a number is wrong or an auditor is asking. It is much harder to capture, because it requires parsing the SQL expression, understanding aliases, and following the column through every transformation, including the ones that rename it, cast it, or combine it with others.
+
+The gap between the two is where most lineage projects fail. A tool that advertises lineage but only captures table-level links will look impressive in a demo and be useless in an incident. When evaluating any lineage solution, the first question to ask is always: does it track columns?
+
+| Granularity | What it records | Captured by | Good for |
+| --- | --- | --- | --- |
+| Table-level | Table A feeds table B | Query logs, job metadata | Impact analysis, ownership |
+| Column-level | Column X in B comes from columns Y and Z in A | SQL parsing, transformation analysis | Debugging, audits, metric definitions |
+| Business-level | Metric "revenue" maps to columns across systems | Manual mapping, business glossaries | Governance, compliance reporting |
+| Data-element | Individual values and their history | Event sourcing, change data capture | Forensics, data quality investigations |
+
+Business-level lineage is a third layer worth knowing about. It connects the technical graph to the language the business uses: the metric called "revenue" in the dashboard is defined as the sum of `amount` in the orders table, excluding refunds. That mapping is almost always written by hand, in a business glossary.
+
+## How lineage is captured: four methods
+
+There is no single way to collect lineage, and real systems use several at once. The four methods differ in what they can see and what they cost.
+
+**1. Static analysis — reading the code.** The lineage tool parses SQL statements, pipeline definitions, and transformation code, and works out the inputs and outputs from the text. This is the most precise method when the code is available: a parsed `SELECT` statement tells you exactly which columns feed which. Its weakness is dynamic code — SQL built by string concatenation at runtime — and it sees what the code says, not what actually ran.
+
+**2. Runtime analysis — reading the logs.** The warehouse, the orchestrator, and the BI tool all keep logs of what actually executed: which queries ran, which tables they read and wrote, which jobs succeeded and failed. Lineage built from logs reflects reality, including the ad-hoc query someone ran by hand at 2 a.m. Its weakness is granularity — logs usually record tables, not columns — and retention: if the logs are only kept for thirty days, the lineage graph has a thirty-day memory.
+
+**3. Tagging and instrumentation — marking the data as it moves.** The pipeline itself records lineage as it runs, writing a record every time data passes through a step. OpenLineage is the best-known standard for this: jobs emit events describing their inputs, outputs, and the transformations applied, and a collector assembles them into a graph. This method is precise and complete, but it requires the pipelines to be instrumented, which means changing code and convincing every team to adopt the standard.
+
+**4. Manual documentation — people writing it down.** Somebody fills in a spreadsheet or a wiki page describing where a dataset came from. This is the oldest method and the least reliable, but it is the only one that can capture context that no log contains: why a transformation exists, who owns a dataset, what a metric is supposed to mean. The honest role of manual documentation is to annotate the automated graph, not to replace it.
+
+The best lineage systems combine methods: static analysis for precision, runtime logs for completeness, instrumentation for the pipelines that matter most, and manual annotation for the business context. A system that relies on only one method will have blind spots, and the blind spots are where the incidents happen.
+
+## The lineage graph: nodes, edges, and direction
+
+Underneath every lineage tool is a graph. The **nodes** are the things data passes through — source systems, tables, columns, transformation jobs, reports, dashboards, machine learning features. The **edges** are the relationships: this column was derived from that column, this job wrote to that table, this dashboard reads from that report. The graph is directed — data flows one way — and in a well-designed system it is acyclic, because a table that feeds itself is a pipeline bug waiting to happen.
+
+Two directions of traversal matter, and every lineage tool offers both:
+
+- **Upstream lineage** (sometimes called backward lineage) follows the edges backwards from a dataset to its sources. It answers "where did this come from?" and is the direction you walk when a number looks wrong.
+- **Downstream lineage** (forward lineage) follows the edges forwards from a dataset to everything that depends on it. It answers "what breaks if I change this?" and is the direction you walk before making a change.
+
+The graph is also the reason lineage scales badly when it is done naively. A warehouse with ten thousand tables produces a graph with millions of edges, and drawing it all on one screen is useless. Good tools do not show the whole graph; they show a neighbourhood — the five hops upstream and downstream of the thing you care about — and let you expand it step by step. The art of lineage tooling is less about collecting the graph than about making it navigable.
+
+## SQL parsing: how a tool reads a query's lineage
+
+The workhorse of automated lineage is the SQL parser, and understanding what it does explains both the power and the limits of the technology. Given a statement like this:
+
+```sql
+-- Lineage is derived by parsing which columns feed which
+INSERT INTO monthly_revenue (month, region, revenue)
+SELECT
+  DATE_TRUNC('month', order_date) AS month,
+  region,
+  SUM(price * quantity) AS revenue
+FROM orders
+JOIN customers ON orders.customer_id = customers.id
+WHERE order_date >= '2026-01-01'
+GROUP BY month, region;
+```
+
+a lineage parser works through the statement in stages. First it resolves the tables: `orders` and `customers` are read, `monthly_revenue` is written. Then it resolves the columns: `month` in the output comes from `order_date` in `orders`, transformed by `DATE_TRUNC`; `region` passes through from `customers`; `revenue` is computed from `price` and `quantity` in `orders`. Then it handles the join, the filter, and the grouping, each of which affects which rows contribute but not which columns flow where. The result is a set of column-level edges: `orders.order_date → monthly_revenue.month`, `customers.region → monthly_revenue.region`, `orders.price → monthly_revenue.revenue`, `orders.quantity → monthly_revenue.revenue`.
+
+The hard cases are the ones that make lineage engineering a genuine discipline. A `SELECT *` gives the parser nothing to work with — it must look up the table's schema to expand the star, and if the schema has changed since the query ran, the expansion is wrong. A subquery or a common table expression (CTE) requires the parser to follow the alias through the nesting. A view on top of a view requires the parser to resolve the whole chain. A stored procedure or a user-defined function is a black box: the parser can see the inputs and outputs but not the logic inside. And a query built dynamically — SQL assembled from strings in Python — is invisible to static analysis entirely, which is why runtime logs matter as a second source.
+
+## Change data capture and event sourcing: lineage at the value level
+
+Most lineage stops at the column. Two techniques go further, tracking individual values as they move, and they are worth knowing about even if you never implement them.
+
+**Change data capture (CDC)** reads a database's transaction log — the same log the database uses for replication and recovery — and records every insert, update, and delete as an event, with the old and new values. Because CDC sees the actual changes, it can answer questions no query log can: when did this customer's address change, what was it before, and which system made the change? CDC is the foundation of most real-time data pipelines, and it produces lineage almost as a side effect: every event carries its source, its timestamp, and the row it touched.
+
+**Event sourcing** takes the idea further by making the event log the source of truth. Instead of storing the current state of an entity and overwriting it, the system stores every event that ever happened to it — order placed, payment received, refund issued — and derives the current state by replaying the events. Lineage in an event-sourced system is complete by construction: the full history of every value is the log itself. The price is complexity, and event sourcing is a significant architectural commitment, but for domains where auditability is non-negotiable — finance, healthcare, regulated industries — it is often the right one.
+
+## Lineage in machine learning: features, models, and training data
+
+Machine learning has made lineage more important and more complicated at the same time. A model is only as good as its training data, and when a model starts behaving badly, the first question is always: what changed in the data? Lineage for ML extends the graph in three directions:
+
+- **Feature lineage** tracks how a model's input features were computed — which raw columns, through which transformations, in which feature store. If the orders table changes, the feature changes, and the model changes.
+- **Training data lineage** records exactly which dataset version a model was trained on. "The model was trained on snapshot 2026-09-15 of the customer table, after the deduplication fix" is a useful statement; "the model was trained on the customer data" is not.
+- **Model lineage** connects the trained model to the code, the hyperparameters, the training run, and the evaluation results. When a model is deployed, its lineage is the audit trail that justifies the decision to deploy it.
+
+The practice of recording all of this — data versions, code versions, parameters, metrics — is called experiment tracking, and it is lineage applied to the modelling process. A model without lineage is a black box that nobody can defend, reproduce, or debug.
+
+## Governance and compliance: lineage as evidence
+
+For many organisations, the reason lineage gets funded is not debugging — it is regulation. The GDPR's right to erasure, for example, requires an organisation to delete a person's data wherever it lives. Without lineage, that is a search problem with no end: the data may have been copied into a warehouse, transformed into an aggregate, fed into a model, and exported to a partner. Lineage turns the search into a graph traversal — start at the source record, follow the downstream edges, and every copy is found.
+
+The same logic applies to data retention, consent, and access control. If a column contains personal data, lineage propagates that classification downstream: every table, report, and model derived from it inherits the label, and access policies follow automatically. This is why lineage is usually owned by the governance team rather than the engineering team, even though engineering builds most of the graph — the consumers of lineage are auditors, lawyers, and compliance officers, and they need the graph to be complete, correct, and defensible.
+
+There is a subtle point here that trips up many lineage projects: a lineage graph that is 95% complete is not 95% useful for compliance. An auditor who finds one unmapped copy of personal data does not conclude that the system is 95% compliant; they conclude that it cannot be trusted.
+
+## Building a lineage practice: where to start
+
+Lineage projects fail in predictable ways, and the failures are almost never technical. They fail because the scope was too large, the graph was collected but nobody used it, or the data was too messy to map. A practical approach starts small and grows:
+
+1. **Start with one critical pipeline, not the whole estate.** Pick the pipeline behind the company's most important dashboard — the revenue report, the risk model, the regulatory filing — and map it completely, at column level, from source to dashboard. One complete map is worth more than a thousand partial ones.
+2. **Capture automatically from day one.** If lineage depends on people remembering to document things, it will be out of date within a month. Wire the collection into the platform — query history, orchestrator logs, pipeline instrumentation — so the graph updates itself.
+3. **Make the graph useful before making it complete.** The first users should be the people debugging pipelines and assessing change impact, because they will use it every day and they will tell you where it is wrong.
+4. **Name owners for every dataset.** A lineage graph without ownership is a map with no one responsible for the roads. Every table should have a named owner — a person or a team — who is accountable for its quality and its documentation.
+5. **Treat lineage as a product, not a project.** A project ends; a product has users, feedback, and a roadmap. Somebody should own the lineage system, measure whether people use it, and improve it. The moment nobody owns it, it starts rotting.
+
+## The tooling landscape
+
+The lineage tool market has consolidated around a few patterns. Cloud warehouses ship their own lineage features, derived from query history. Dedicated data catalogues and governance platforms add lineage as one feature among many, alongside data quality, access control, and business glossaries. Open-source tools parse SQL and pipeline definitions and build graphs you can host yourself, and open standards like OpenLineage let different tools exchange lineage events so the graph is not locked into one vendor.
+
+The choice depends on where your data lives and who will use the graph. A team that lives entirely in one cloud warehouse may find the built-in lineage sufficient. A team with data spread across a warehouse, a lake, a BI tool, and a machine learning platform needs a catalogue that can ingest lineage from all of them. The key question is always the same: does the tool cover the systems you actually use, at column level, automatically?
+
+## Common failures — and how to avoid them
+
+- **The graph is collected but never used.** Lineage that lives in a tool nobody opens is a cost with no benefit. The fix is to put lineage where the work happens: in the pull request review, in the incident response runbook, in the dashboard itself.
+- **Column-level lineage is missing.** Table-level links look good in demos and fail in incidents. Insist on column-level tracking for the pipelines that matter.
+- **The graph goes stale.** Lineage collected once is a snapshot, not a system. If the collection is not automated and continuous, the graph is wrong within weeks, and a wrong graph is worse than no graph.
+- **Nobody owns the datasets.** A graph full of tables with no owner is a map of a city with no residents. Ownership is a governance decision, not a technical one.
+- **Lineage is treated as a compliance checkbox.** A graph built only to satisfy an auditor will be built to the minimum standard, and it will be useless for debugging. Build it for the engineers first, and the compliance will follow.
+
+## Frequently asked questions
+
+**What is the difference between data lineage and data provenance?**
+The two terms overlap heavily. Provenance is the broader concept — the origin and history of a piece of data, including who created it and when. Lineage is the specific record of how data moved and changed through systems. In practice, most people use lineage for both, and provenance appears mostly in academic and scientific contexts.
+
+**Is lineage the same as a data catalogue?**
+No, but they are closely related. A data catalogue is an inventory of datasets — what exists, what it contains, who owns it. Lineage is the map of how those datasets relate to each other. Most modern catalogues include lineage, and most lineage tools include catalogue features, but they are different capabilities.
+
+**Can lineage be captured for data in spreadsheets?**
+Only with difficulty. Spreadsheets are the classic lineage blind spot: data is copied, pasted, and transformed by hand, with no logs and no parseable code. The practical answer is to treat spreadsheets as endpoints — lineage tracks data up to the spreadsheet and from it, but not inside it.
+
+**Does lineage help with data quality?**
+Yes, indirectly but powerfully. When a quality check fails on a table, lineage shows you which upstream tables could be responsible, so the investigation starts in the right place. Some tools combine lineage with quality monitoring, so a failed check on a source table automatically flags everything downstream.
+
+**What is OpenLineage?**
+An open standard for lineage metadata, maintained by the Linux Foundation. Jobs and pipelines emit standardised lineage events — what they read, what they wrote, what they transformed — and any compatible collector can assemble them into a graph. It is the closest thing the field has to a common language, and it is what makes lineage portable across tools.
+
+## The bottom line
+
+Data lineage is the map of your data's journey, and a map is only useful if it is accurate, current, and read by the people who need it. The technology to build that map has never been better — automated collection from query history, column-level SQL parsing, open standards for exchanging lineage events — but the technology is the easy part. The hard part is the discipline: start with one critical pipeline, capture automatically, name owners, and make the graph useful to the people debugging pipelines before you try to satisfy the auditors.
+
+The organisations that get lineage right share one habit: they treat the question "where did this number come from?" as a question that must always have an answer. Build the map before you need it, and when the number looks wrong — and one day it will — you will know exactly where to look.
