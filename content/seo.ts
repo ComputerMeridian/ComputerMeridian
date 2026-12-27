@@ -6,6 +6,8 @@ type Options = {
   description: string;
   path: string;
   image?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   absoluteTitle?: boolean;
   type?: 'website' | 'article' | 'profile';
 };
@@ -15,9 +17,9 @@ export const feeds = {
   'application/feed+json': absoluteUrl('/feed.json'),
 };
 
-export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, absoluteTitle, type = 'website' }: Options): Metadata {
+export function pageMetadata({ title, description, path, image = DEFAULT_IMAGE, imageWidth = 1200, imageHeight = 630, absoluteTitle, type = 'website' }: Options): Metadata {
   const url = absoluteUrl(path);
-  const images = [{ url: image, width: 1200, height: 630, alt: title }];
+  const images = [{ url: image, width: imageWidth, height: imageHeight, alt: title }];
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
