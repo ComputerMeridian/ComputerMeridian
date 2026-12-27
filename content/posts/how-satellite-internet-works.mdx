@@ -1,0 +1,157 @@
+import { Callout} from '@/components/Callout';
+
+For most of human history, being far from a city meant being far from information. A farmhouse at the end of a dirt road, a fishing boat fifty kilometres offshore, a research station in Antarctica — these places lived beyond the reach of wires, and wires were the only way the internet travelled. Satellite internet changes that deal. It turns the sky itself into infrastructure: instead of digging a trench to your house, a provider parks a relay in orbit and beams the internet down to a dish on your roof. The result is a connection that works almost anywhere on Earth with a view of the sky — and a technology that is quietly becoming one of the most consequential engineering projects of the decade.
+
+The idea is older than most people realise. The first commercial communications satellites flew in the 1960s, and satellite television has been beaming signals into living rooms for decades. What is new is the scale and the ambition. The newest satellite internet systems do not use one giant satellite parked far above the equator. They use thousands of small satellites flying low, fast, and in formation, handing your data from one to the next like runners in a relay race. Understanding how that works means understanding orbits, radio waves, latency, and a few pieces of physics that no amount of clever software can negotiate away.
+
+<Callout title="The one-sentence version" tone="green">
+Satellite internet works by sending your data up to a satellite in orbit, which relays it to a ground station connected to the ordinary internet — and the newest systems use thousands of low-flying satellites to make that round trip fast enough to feel normal.
+</Callout>
+
+## The problem: the last mile that wires cannot reach
+
+The internet is mostly a wired network. Beneath the oceans, fibre-optic cables carry the bulk of the world's data. On land, fibre, coaxial cable, and copper phone lines bring it to neighbourhoods and buildings. Wireless networks — Wi-Fi, 4G, 5G — cover the final hop from a nearby antenna to your device. This architecture is magnificent where people are dense, and it breaks down where they are not.
+
+The economics explain why. Laying fibre costs roughly the same per kilometre whether that kilometre serves ten thousand homes or one. A city street justifies the trench; a remote valley with twelve households does not. The result is a stubborn digital divide: billions of people live where running a cable is either ruinously expensive or physically impractical — across mountains, deserts, oceans, and jungle. Even in wealthy countries, rural homes, ships at sea, aeroplanes, and field operations sit beyond the last mile of the wired world.
+
+Satellite internet attacks the problem from the opposite direction. A satellite's footprint covers an enormous area at once, so the cost of serving one more household inside that footprint is close to zero. No trench, no pole, no permission to dig up a road. The user needs only a dish, a clear view of the sky, and power. That is why satellite internet matters far beyond the novelty: it is the first technology that can plausibly connect everywhere, including the places the wired internet will never reach.
+
+It is worth being honest about the trade-offs from the start. Satellite internet is not a replacement for fibre in a city — a cable will always be cheaper per bit and more reliable in bad weather. Satellite internet is the answer to a different question: what do you do when there is no cable at all? For the household at the end of a dirt road, the clinic on an island, the school in the mountains, the answer is transformative.
+
+## Three orbits, three very different internets
+
+Not all satellite internet is the same, because not all orbits are the same. Where a satellite flies determines almost everything about the service: how long your data takes to get there and back, how much of the Earth one satellite can see, and how many satellites the system needs. There are three orbits that matter.
+
+| Orbit | Altitude | Round-trip latency | Satellites needed for global coverage | Typical use |
+| --- | --- | --- | --- | --- |
+| Geostationary (GEO) | ~35,786 km | ~500–600 ms | 3 | Traditional satellite TV and broadband |
+| Medium Earth orbit (MEO) | ~8,000–20,000 km | ~100–150 ms | Dozens | Regional broadband, navigation |
+| Low Earth orbit (LEO) | ~340–1,200 km | ~20–40 ms | Thousands | Modern satellite broadband |
+
+**Geostationary orbit** is the classic. A satellite at about 35,786 kilometres above the equator orbits at exactly the speed the Earth rotates, so from the ground it appears to hang motionless in the sky. That is wonderfully convenient: a fixed dish can point at it forever. Three GEO satellites can see almost the whole planet. But the distance is brutal. Light takes about a quarter of a second to travel up and down, and a request and its answer make two such trips, so latency hovers around half a second. That is fine for streaming a film — the video buffers ahead — but it makes video calls feel like talking to someone on the Moon, and online gaming nearly impossible.
+
+**Medium Earth orbit** sits between the two extremes. Satellites here move across the sky, so dishes must track them or hand off between them, and dozens are needed for continuous coverage. Latency drops to roughly a tenth of a second, which is usable for most things. MEO systems have served ships, aeroplanes, and remote communities for years, often as a middle ground between GEO's simplicity and LEO's performance.
+
+**Low Earth orbit** is where the revolution is happening. At a few hundred kilometres up, a LEO satellite is so close that the round trip takes only tens of milliseconds — comparable to a good terrestrial connection. But a LEO satellite moves across the sky in minutes, and each one sees only a small patch of Earth at a time. Continuous coverage therefore requires a constellation: thousands of satellites, carefully spaced, so that as one disappears over the horizon another is already rising to take its place. Building and launching that many satellites was unthinkable until rockets became reusable and satellites became small and cheap to mass-produce. That combination is what turned satellite internet from a niche product into a mainstream one.
+
+## How a signal gets from your dish to the internet
+
+The journey of a single web request over satellite internet is a good way to see the whole system at work. Imagine you are at a cabin in the mountains and you click a link.
+
+First, your laptop sends the request to your router, which passes it to the satellite dish — usually a flat, pizza-box-sized terminal mounted on the roof or in the yard. The dish contains a phased-array antenna, a flat panel of many small antenna elements that can steer a radio beam electronically, without physically moving. It aims a beam at the satellite currently passing overhead and transmits your request upward on a radio frequency in the Ku or Ka band — high-frequency bands with enough bandwidth to carry serious data, at the cost of being more easily blocked by heavy rain.
+
+The satellite receives your request, and here the systems diverge. In the simplest design, called a bent pipe, the satellite is little more than a mirror in the sky: it amplifies the signal and sends it straight back down to a ground station — a gateway — somewhere within its view. The gateway is connected to the ordinary wired internet, so from there your request travels by fibre to the website's server, and the answer comes back along the same path in reverse.
+
+In the newest LEO constellations, the satellites are smarter. Many carry laser links that let them talk to each other in space, passing data from satellite to satellite until it reaches one that can see a gateway. This matters because a satellite over the middle of the ocean may have no gateway in view at all; with laser crosslinks, it can hand your data across the constellation to a satellite over land. The lasers are faster than fibre for long distances, because light travels faster through the vacuum of space than through glass — a detail that means a signal routed through space can, in principle, beat a signal routed through undersea cables on very long routes.
+
+Either way, the round trip has four legs: dish to satellite, satellite to gateway (possibly via other satellites), gateway to server through the terrestrial internet, and the whole path in reverse. Each leg adds delay, and the satellite legs dominate. That is why orbit altitude matters so much: at LEO altitudes, the space legs take a few milliseconds; at GEO altitudes, they take a quarter of a second each way.
+
+```python
+# Rough latency budget for a satellite internet round trip.
+# Light travels ~300,000 km/s in vacuum; each leg is up + down.
+def round_trip_ms(altitude_km):
+    speed_of_light = 300_000  # km per second
+    one_way_s = (2 * altitude_km) / speed_of_light
+    return one_way_s * 1000 * 2  # up and down, request and reply
+
+for name, alt in [("LEO", 550), ("MEO", 8000), ("GEO", 35786)]:
+    print(name, "space legs only: ~", round(round_trip_ms(alt), 1), "ms")
+
+# LEO space legs only: ~ 7.3 ms
+# MEO space legs only: ~ 106.7 ms
+# GEO space legs only: ~ 477.1 ms
+# Real-world totals are higher: processing, routing, and the
+# terrestrial internet add their own delay on top.
+```
+
+The calculation is deliberately simplified — real systems add processing time at each hop, and the terrestrial leg has its own latency — but it shows the shape of the problem. Physics sets a floor, and the only way to lower the floor is to fly lower.
+
+<Callout title="Why lasers in space beat fibre on Earth" tone="orange">
+Light in a vacuum travels about 50% faster than light in a glass fibre, where it is slowed by the refractive index of the glass. On very long routes, a signal that hops between satellites through space can arrive sooner than one that crawls through undersea cables — one reason satellite operators are building laser-linked constellations.
+</Callout>
+
+## The constellation: why thousands of satellites
+
+A single LEO satellite is visible from any given spot on Earth for only a few minutes before it sinks below the horizon. That sounds like a fatal flaw, and it would be, if there were only one satellite. The fix is numbers: launch so many satellites, spread across many orbital planes, that there is always another one rising as the previous one sets.
+
+Picture the constellation as a shell of satellites wrapped around the planet, each one sweeping along its orbit at roughly 27,000 kilometres per hour — fast enough to circle the Earth in about ninety minutes. From the ground, they stream across the sky like a slow-moving river of stars. Your dish does not track one satellite for long; it hands off from one to the next every few minutes, the way a mobile phone hands off between cell towers as you drive. The handoff has to be seamless, because a dropped handoff means a dropped connection, and the system is designed so that several satellites are in view at any moment, giving the dish a choice.
+
+The scale is what makes this a new kind of infrastructure. A full LEO broadband constellation can involve ten thousand satellites or more — more objects than humanity had launched in the entire history of spaceflight before these systems began. That raises genuine questions: about orbital debris, about the night sky for astronomers, about the radio spectrum shared with other users, and about what happens when a satellite fails. Operators answer with design choices — satellites that deorbit themselves at end of life, darkened surfaces to reduce reflections, collision-avoidance manoeuvres coordinated with other operators — but the debate is real, and it will shape how many constellations the sky can hold.
+
+There is also a manufacturing story here that matters. The old model of space was bespoke: one enormous, expensive satellite, built by hand, launched once, expected to work for fifteen years. The new model is industrial: satellites built on production lines, launched dozens at a time, replaced continuously as they age out after five to seven years. A failed satellite is not a catastrophe; it is a routine replacement. That shift from craftsmanship to mass production is what made thousands of satellites affordable, and it is the same shift that made the whole idea possible.
+
+## Latency: the number that decides what feels normal
+
+Latency — the delay between sending a request and receiving a reply — is the number that decides whether satellite internet feels like the real internet or a poor imitation. Bandwidth gets the headlines, because it is easy to advertise: 100 megabits per second sounds impressive. But latency decides whether a video call feels like a conversation or a walkie-talkie exchange, whether a game is playable, whether a remote desktop responds to your mouse or lags behind it.
+
+Human perception is surprisingly sensitive to delay. In a conversation, a delay of more than about 150 milliseconds starts to feel like talking over a bad phone line; people begin interrupting each other because they cannot tell when the other person has finished. In gaming, anything above 50 milliseconds puts you at a disadvantage. In web browsing, latency is the hidden tax on every click: each page load involves dozens of round trips, and the delays add up.
+
+This is why the orbit matters more than the advertised speed. A GEO connection can offer 100 megabits per second and still feel sluggish, because every interaction waits half a second. A LEO connection with the same headline speed feels snappy, because the round trip is a few tens of milliseconds. When you compare satellite internet options, the latency figure is the one to read first — and the reason modern constellations fly low is precisely to win that number.
+
+There is one more subtlety: latency over satellite is not constant. As satellites move and handoffs happen, the path your data takes changes, and the delay jitters by a few milliseconds. Good systems smooth this out with buffering and smart routing, and for most uses the variation is invisible. But it is one more reason satellite internet behaves differently from a cable, where the path is fixed and the delay is rock steady.
+
+## The dish on your roof: the phased array
+
+The most visible piece of satellite internet is also the most clever: the user terminal. Older satellite dishes were big, curved, and pointed at one fixed spot in the sky, where a GEO satellite hung motionless. They worked, but they were bulky, needed careful aiming by an installer, and could only talk to one satellite.
+
+Modern LEO terminals look nothing like that. They are flat panels, roughly the size of a large pizza box, with no moving parts. Inside is a phased-array antenna: hundreds or thousands of tiny antenna elements, each transmitting with a slightly different phase. By controlling those phases precisely, the panel can steer its radio beam electronically, sweeping it across the sky in milliseconds to follow a satellite as it passes overhead, and switching to the next satellite without any mechanical motion at all. It is the same principle used in military radar, miniaturised and mass-produced for a rooftop.
+
+Setting one up is deliberately simple: place it where it can see the sky, plug it in, and let it find the satellites itself. The panel runs a small computer that tracks the constellation, chooses the best satellite, and adjusts the beam continuously. It also heats itself to melt snow — a small detail that tells you the designers thought about real winters. The terminal is the piece of the system you touch, and its simplicity hides an extraordinary amount of engineering: beamforming, satellite tracking, handoff management, and power control, all running automatically.
+
+There are limits, and they are worth knowing. The terminal needs a clear view of the sky; trees, buildings, and mountains block the signal, because the radio frequencies used do not pass through solid objects well. Heavy rain can attenuate the signal — a problem called rain fade — though modern systems compensate with adaptive power and coding, trading some speed for reliability when the weather turns. And the terminal draws real power, tens of watts continuously, which matters if you are running it off solar panels or a battery in a remote cabin.
+
+## Weather, rain fade, and the other enemies
+
+Radio waves travelling between Earth and space have to pass through the atmosphere, and the atmosphere is not always cooperative. The high frequencies used by modern satellite broadband — Ku band around 12–18 GHz and Ka band around 26–40 GHz — carry a lot of data, but their short wavelengths interact with raindrops, which are roughly the same size. A heavy downpour can scatter and absorb the signal, weakening it enough to slow the connection or, in extreme cases, drop it briefly.
+
+Operators fight back in several ways. The system can increase transmit power or switch to a more robust encoding when the signal weakens — the same idea as speaking more slowly and clearly in a noisy room. The dish can switch to a different satellite whose path through the storm is shorter. And because the constellation has many satellites in view, there is usually an alternative path. The result is that most users experience rain fade as a brief slowdown, not an outage, but in a tropical downpour the effect is real, and it is the honest answer to the question of whether satellite internet works in all weather.
+
+Other enemies are subtler. Solar storms can disturb the ionosphere and degrade signals. The satellites themselves must survive radiation and extreme temperature swings. And on the ground, the growing number of satellites raises the risk of collisions in orbit — a problem the industry manages with tracking, automated avoidance manoeuvres, and rules requiring dead satellites to deorbit within a few years. None of these is a reason to dismiss satellite internet, but all of them are part of the true cost of putting the internet in the sky.
+
+## Who satellite internet is actually for
+
+The marketing often shows a cabin in the woods, and the cabin is real — but the market is wider than that, and more interesting.
+
+**Rural and remote households** are the obvious case. For a family beyond the reach of fibre and cell towers, satellite internet is often the only broadband option, and the difference between no internet and satellite internet is the difference between participating in modern life and not: remote schooling, telemedicine, online work, and keeping in touch with the world.
+
+**Ships and aeroplanes** are a growing market. A cruise ship or an airliner used to offer slow, expensive, barely usable connectivity; LEO systems now deliver broadband that passengers notice only because it works. For shipping companies, the same link carries engine telemetry, weather routing, and crew welfare — a working internet at sea changes operations, not just entertainment.
+
+**Emergency response and disaster recovery** is where satellite internet earns its most dramatic stories. When an earthquake or hurricane destroys terrestrial networks, a satellite terminal can be set up in minutes and restore connectivity for rescuers and hospitals. Because the infrastructure is in space, it survives the disaster that destroyed everything on the ground.
+
+**Field operations** — mining, oil and gas, agriculture, scientific research — use satellite links to connect sites that will never have a cable. A farm can run soil sensors and irrigation controllers; a research station can stream data home; a remote mine can be operated partly from a control room hundreds of kilometres away.
+
+**Backup connectivity** is the quiet use case. Businesses that cannot afford downtime keep a satellite link as a failover: if the fibre is cut, traffic switches to the sky. It is more expensive per bit, but the cost of an hour without internet is often far higher.
+
+And then there is the biggest number of all: the people who have never been online. Roughly a third of humanity still lacks reliable internet access, mostly in places where cables will not go. Satellite internet will not solve that alone — the terminal still costs money, and so does the subscription — but it removes the hardest barrier, the physical one, and that is a genuinely new fact about the world.
+
+## Frequently asked questions
+
+### Is satellite internet as fast as fibre?
+
+No — and it does not need to be. Fibre routinely delivers gigabit speeds with single-digit latency, and satellite cannot match that. Modern LEO satellite internet typically delivers tens to a few hundred megabits per second, with latency in the tens of milliseconds. That is fast enough for streaming, video calls, gaming, and remote work. The fair comparison is not fibre versus satellite; it is satellite versus nothing, which is the alternative in the places it serves.
+
+### Does satellite internet work in bad weather?
+
+Mostly, yes. Heavy rain can weaken the signal and slow the connection, because the high-frequency radio waves are scattered by raindrops. Systems compensate with adaptive power and coding, and brief slowdowns are more common than outright outages. Snow on the dish is handled by a built-in heater in modern terminals. Very severe storms can still cause short interruptions.
+
+### Can you game on satellite internet?
+
+On a modern LEO system, yes — latency of 20–40 milliseconds is playable for most games, including fast-paced ones. On an older GEO system with 500 milliseconds of latency, competitive gaming is effectively impossible, though turn-based games work fine. If gaming matters to you, the orbit of the system is the first thing to check.
+
+### Do you need a clear view of the sky?
+
+Yes. The terminal needs an unobstructed view, ideally of a wide patch of sky, because it tracks satellites as they move across it. Trees, buildings, and hills in the line of sight will block or degrade the signal. A roof mount or a pole in an open yard is the usual answer; a balcony hemmed in by taller buildings is not.
+
+### What happens when a satellite fails?
+
+Very little, from the user's perspective. A constellation has thousands of satellites with overlapping coverage, so the loss of one is covered by its neighbours, and the dish simply hands off to another. Failed satellites are designed to deorbit and burn up in the atmosphere. The operator replaces them on the next launch — which is why constellations are maintained by a steady drumbeat of launches rather than a single big one.
+
+### Is satellite internet expensive?
+
+The terminal is the expensive part — a few hundred dollars of hardware — and the monthly subscription is typically higher than urban fibre or cable, because the infrastructure in orbit is costly to build and maintain. Prices have fallen as constellations have scaled, and they are likely to keep falling. For a household with no other option, the cost is usually judged against the value of being connected at all, not against the cheapest urban plan.
+
+## The bottom line
+
+Satellite internet is a story about a trade-off that technology finally learned to make differently. For decades, the choice was between a fast connection that only reached where cables went, and a satellite connection that reached everywhere but felt slow. Low Earth orbit constellations break that choice by bringing the satellite close enough that the delay stops mattering, and by launching enough satellites that one is always overhead. The physics is unforgiving — light takes time to travel, rain scatters radio waves, and thousands of satellites raise real questions about the sky we all share — but the engineering is equal to it, and the result is a network that works on a mountaintop, a ship, a plane, and a farm at the end of a dirt road.
+
+The deeper point is about who gets to be connected. The wired internet followed money and density, and it left behind everyone who lived where the economics did not work. Satellite internet follows the sky, and the sky is the same everywhere. That does not solve the cost of a terminal or a subscription, and it does not replace fibre where fibre exists. But it means the map of the connected world no longer has to match the map of where it was profitable to dig a trench — and that is a change worth understanding, because it is already reshaping who can learn, work, and heal online.

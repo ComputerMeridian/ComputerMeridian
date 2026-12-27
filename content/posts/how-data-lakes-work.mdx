@@ -1,0 +1,141 @@
+import { Callout} from '@/components/Callout';
+
+Every organisation today is drowning in data it does not know what to do with. Clickstreams pour in from the website, sensor readings arrive from factory floors, support tickets pile up in the helpdesk, transactions stream through the checkout, and somewhere in a forgotten corner of a server, a spreadsheet from 2019 still holds the only copy of a pricing table nobody dares to delete. The data is there, in enormous quantities, but it is scattered across dozens of systems, stored in dozens of formats, and every time somebody asks a question that spans more than one of them, the answer requires a project, a meeting, and a small act of heroism from a data engineer.
+
+The data lake is the answer to that mess — or at least, it is the idea that tries to be. At its simplest, a data lake is a central repository that stores all of an organisation's data in its raw, original form, at any scale, and lets any kind of analysis run against it later. You do not have to decide in advance what the data is for. You do not have to reshape it into neat rows and columns before you are allowed to store it. You throw it in the lake, and you work out what it means when you need it.
+
+That sounds simple, and the core idea genuinely is simple. The trouble is in the details: what counts as raw, how you keep track of what is in the lake, who may touch what, and how you stop a lake from slowly turning into a swamp. This post explains how data lakes actually work — the storage underneath, the formats that make them fast, the metadata that keeps them usable, the engines that query them, and the governance that keeps them honest.
+
+<Callout title="The one-sentence version" tone="green">
+A data lake stores all your data, in any format, exactly as it arrived — and lets you decide what it means later, when you actually have a question to ask it.
+</Callout>
+
+## Why warehouses were not enough
+
+To understand the lake, you first have to understand what came before it: the data warehouse. A warehouse is a beautifully organised system. Data arrives from operational systems, gets cleaned, transformed, and loaded into tables with a fixed schema, and then analysts query those tables with SQL. The warehouse is fast, reliable, and consistent — and it has one enormous limitation. Somebody has to decide, in advance, what the data means.
+
+That decision is called schema-on-write. Before a single row enters the warehouse, a data engineer must define the table, the columns, and the transformations that convert the messy source into the clean target. That is fine when the questions are known — monthly revenue by region, churn by segment — because the warehouse can be built around them. But the moment somebody asks a question nobody anticipated, the warehouse has nothing to say: the raw data that could answer it was discarded during transformation, or never loaded at all.
+
+Warehouses also struggle with variety. They are built for structured data: numbers, dates, short strings, the kind of thing that fits in a table. But modern data is mostly not like that. Logs are semi-structured text. Images, audio, and video are unstructured. JSON documents from web services are nested and irregular. A warehouse can store these things only by flattening them or ignoring them, and either way something is lost.
+
+The data lake flips the order of operations. Instead of transforming data before storing it, you store it first and transform it when you need it. That is schema-on-read: the structure is applied at query time, by the reader, for a specific purpose. The same raw file can be read as a table by one analyst, fed into a machine learning model by a data scientist, and scanned for anomalies by a security tool — and none of them has to agree in advance about what the data means.
+
+## The storage layer: cheap, durable, and dumb
+
+A lake needs a place to put things, and that place has to satisfy three demands that are hard to meet at once. It must be cheap enough to store data nobody may ever use. It must be durable enough that data never disappears. And it must scale to amounts of data that would make a traditional database weep.
+
+The answer, in almost every modern lake, is object storage. Services like Amazon S3, Azure Data Lake Storage, and Google Cloud Storage — or on-premises systems like MinIO and Ceph — store data as objects in a flat namespace, addressed by a key rather than by a path in a hierarchy. Each object is just a blob of bytes with some metadata attached: a name, a size, a timestamp, a few tags.
+
+Durability comes from replication. A well-run object store keeps multiple copies of every object, spread across different machines and locations, and continuously checks them for corruption, repairing any copy that goes bad. The headline figures are famous — eleven nines of durability — but the number that matters is simpler: you can treat object storage as effectively never losing data.
+
+The lake's storage is usually organised into zones, which are really just folders with conventions. A common layout has three zones: a raw zone where data lands exactly as it arrived, a cleaned zone where validated and de-duplicated copies live, and a curated zone where data has been modelled into tables ready for analysts. Some teams add more zones; some use different names — bronze, silver, and gold is a popular naming scheme from the Delta Lake world. The names do not matter. What matters is the discipline: raw data is never modified in place, and every downstream zone can be rebuilt from the raw zone if something goes wrong.
+
+## Files, formats, and why they matter
+
+If object storage is the lakebed, file formats are the water chemistry — invisible most of the time, decisive when they go wrong. The choice of format determines how fast queries run, how much storage costs, and which tools can read the data at all.
+
+The simplest format is the one the data arrived in: CSV, JSON lines, plain text logs. These are human-readable, universally supported, and terrible for analytics. A query that needs one column of a CSV file must read the entire file, including every column it does not care about. A query over a year of JSON logs must parse every line. At lake scale, that means reading terabytes to answer a question about megabytes.
+
+That is why lakes almost always convert raw data into columnar formats for analysis. The two dominant ones are Parquet and ORC, and Parquet is the more widely used of the two. A columnar format stores data column by column rather than row by row. If a table has a hundred columns and your query touches three of them, a columnar file lets the engine read only those three — skipping the other ninety-seven entirely. The savings are dramatic: queries that once scanned gigabytes now scan megabytes, and they run in seconds instead of minutes.
+
+Columnar formats add two more tricks. First, they compress well, because values in a single column tend to be similar, and Parquet applies encodings like dictionary encoding before compressing. Second, they store statistics about each chunk — the minimum and maximum value, the number of nulls — so a query engine can skip entire blocks without opening them. Ask for orders from March, and the engine reads the block metadata, sees a block covers January, and moves on.
+
+| Format | Layout | Best for | Weakness |
+| --- | --- | --- | --- |
+| CSV | Row-based, plain text | Interchange, small files, human inspection | No compression, no statistics, slow scans |
+| JSON lines | Row-based, plain text | Logs, events, nested data | Verbose, slow to parse at scale |
+| Parquet | Columnar, binary | Analytical queries, the default lake format | Not human-readable, not for row updates |
+| ORC | Columnar, binary | Analytical queries, especially in Hive | Smaller ecosystem than Parquet |
+| Avro | Row-based, binary | Event streams, schema evolution | Poor for column-selective queries |
+| Delta / Iceberg / Hudi | Table layer on Parquet | Transactions, upserts, time travel | Extra complexity and tooling |
+
+A query over a columnar table only reads the columns it needs, which is why the format matters so much:
+
+```sql
+-- Only the columns the query needs are read from the Parquet files
+SELECT country, SUM(amount) AS total_revenue
+FROM orders
+WHERE order_date >= DATE '2026-01-01'
+GROUP BY country
+ORDER BY total_revenue DESC;
+```
+
+Partitioning is the other great performance lever. A partitioned dataset is split into directories by the values of a column — typically a date or a region — so a query with a filter on that column only opens the directories that match. Partition by day, and a query about last Tuesday reads one directory out of hundreds. Partition badly, and you get thousands of tiny files that slow everything down, so keep files in the tens to hundreds of megabytes and never partition by a high-cardinality column like a user ID.
+
+## Metadata: the catalog is the lake
+
+A lake full of files nobody can find is not a lake. It is a swamp — and the data engineering community uses that word deliberately, because it describes exactly what happens when a lake is built without a way to know what is in it. Teams dump data in, nobody documents it, the original owners move on, and a year later nobody can say what half the files contain or who is allowed to read them. The data is technically stored, and practically useless.
+
+The defence against the swamp is metadata, and the system that holds it is the data catalog. A catalog records, for every dataset in the lake, what it is, where it came from, what it contains, and who owns it. At minimum that means a name, a description, a schema, the source system, the owner, and the date it was last updated. Better catalogs add data lineage — the chain of transformations that produced a dataset, back to its original source — data quality scores, sample values, and usage statistics showing which datasets people actually query.
+
+Modern lakes keep their metadata in a metastore, most commonly the Hive Metastore or its cloud-native successors like the AWS Glue Data Catalog. The metastore holds table definitions — the name, the columns and types, the file locations, the partition scheme, the format — and query engines consult it before touching any data, so a user can write SQL against a table name without knowing that the table is really a thousand Parquet files spread across a dozen directories.
+
+Schema evolution is where the metastore earns its keep. Real data changes — a source adds a column or renames a field — and Parquet and Avro both support adding columns without rewriting existing files, so old and new files can coexist in one table.
+
+## Table formats: transactions for the lake
+
+For years, the lake had a fundamental weakness compared with the warehouse: it could not do transactions. You could not update a row, delete a record, or guarantee that a reader saw a consistent snapshot while a writer was halfway through replacing a partition. If two jobs wrote to the same table at once, the result was undefined. If a job failed halfway through, it could leave a half-written mess behind. Data engineers worked around this with careful orchestration and a lot of hoping, but the gap was real, and it kept lakes away from workloads that needed reliability.
+
+Table formats closed that gap. The three main ones — Apache Iceberg, Delta Lake, and Apache Hudi — all sit on top of Parquet files in object storage and add a metadata layer that turns a pile of files into a real table, with atomic commits, schema evolution, time travel, and partition evolution. They differ in details and in lineage, but the core idea is the same: every change to a table is recorded as a new snapshot in a metadata log, and readers always see one complete snapshot, never a half-finished write.
+
+Here is how it works in outline. When a writer wants to change a table, it writes new data files to object storage, then writes a new metadata file that describes the new state of the table — which files are live, which have been replaced — and atomically swaps a pointer to that metadata file. The swap is the commit. Readers resolve the pointer, read the metadata, and then read exactly the files listed in it. A reader that started before the commit sees the old snapshot; a reader that starts after sees the new one. Nobody ever sees a half-written state, because the half-written state never becomes the current pointer.
+
+That mechanism unlocks the features that used to be warehouse-only. Time travel lets you query a table as it looked yesterday, by pointing at an older snapshot. Upserts and deletes become possible, because the metadata can mark rows as replaced or removed. Compaction merges small files in the background, and partition evolution lets you change the partitioning scheme without rewriting the data.
+
+## Ingestion: getting data into the lake
+
+A lake is only as good as what flows into it, and ingestion is where most lakes are won or lost. There are three broad patterns, and most real lakes use all three.
+
+Batch ingestion is the oldest and simplest: on a schedule — hourly, nightly, weekly — a job copies data from a source system into the raw zone. The source might be a database, dumped through a tool like Sqoop or a modern equivalent; a file share; an API, polled on a timer. Batch is easy to reason about and easy to retry, and for data that changes slowly it is all you need. Its weakness is latency: data that arrives at 2 a.m. is not visible until the morning batch runs.
+
+Streaming ingestion is the answer when latency matters. Events flow continuously from producers — application servers, IoT devices, clickstreams — through a message broker like Kafka or Kinesis, and a streaming job writes them into the lake in near real time, usually in small files that are later compacted. It is harder to operate: you have to handle out-of-order events, late arrivals, and duplicates without losing or double-counting anything. But for fraud detection and live dashboards, it is the only option.
+
+Change data capture, or CDC, is the third pattern, and it is the one that keeps lakes in sync with operational databases. Instead of dumping whole tables on a schedule, a CDC tool reads the database's own transaction log — the write-ahead log in Postgres, the binary log in MySQL — and streams every insert, update, and delete into the lake as it happens. The lake becomes a continuously updated mirror of the operational system, without putting load on the database itself. Combined with a table format that supports upserts, CDC is how a lake can hold a near-real-time copy of a production database and still be queryable.
+
+## Query engines: many doors into the same lake
+
+One of the lake's great strengths is that it is not tied to a single engine. Because the data lives in open formats in object storage, any tool that can read those formats can query the lake, and different teams can use different tools for different jobs.
+
+Apache Spark is the workhorse. It is a distributed processing engine that runs on clusters of machines, reads Parquet and table formats natively, and can do everything from SQL queries to machine learning to streaming. Spark is the default choice for heavy transformation work — the ETL jobs that turn raw data into curated tables — and for large-scale batch analytics.
+
+Trino, formerly known as Presto, is the interactive query engine. It is designed for fast, ad-hoc SQL over the lake, federating queries across many sources at once — the lake, a relational database, a search index — and returning results in seconds. Where Spark is a bulldozer, Trino is a sports car: less suited to heavy lifting, much better at quick questions.
+
+Dedicated lakehouse engines and cloud warehouses have blurred the line further. Snowflake, BigQuery, and Databricks all read lake formats directly now, and many organisations run a hybrid: the lake holds the raw data and the heavy history, while a warehouse or a lakehouse engine serves the dashboards and the analysts. The distinction between lake and warehouse has become a spectrum rather than a boundary, and the term that has stuck for the middle ground is the lakehouse — a lake with warehouse-grade reliability, built on open table formats.
+
+## Governance: security, privacy, and the law
+
+A lake that holds everything an organisation knows is also a lake that holds everything an organisation is liable for. Customer names, health records, payment details, employee salaries — if it exists in the company, a copy of it probably ends up in the lake eventually. Governance is not optional decoration. It is what separates a lake from a liability.
+
+Access control in a lake works at several levels. Storage-level permissions decide who can read which directories — the raw zone might be restricted to data engineers, while the curated zone is open to analysts. Table-level and column-level controls decide who can see which tables and columns: an analyst can query the orders table but not the column containing customer email addresses. Row-level security filters rows by the identity of the querier. Modern lake platforms enforce these rules in the query engine, so they apply no matter which tool issues the query.
+
+Privacy regulation adds hard requirements. Laws like the GDPR in Europe and the CCPA in California give people rights over their personal data, including the right to have it deleted. A lake that stores raw data in immutable files has a problem here: deleting one person's records from a thousand Parquet files is not a trivial operation. Table formats help, because they support row-level deletes, and a well-run lake keeps a register of where personal data lives so that a deletion request can be honoured everywhere. The honest truth is that many lakes handle this imperfectly, and it is one of the strongest arguments for keeping personal data out of the raw zone unless there is a clear reason for it to be there.
+
+## The lakehouse, and where lakes go wrong
+
+The term lakehouse describes where the technology has converged: a lake's cheap, open storage and a warehouse's reliability and performance, in one system. The lakehouse is not a product you buy; it is an architecture you build, from open formats, a table format, a catalog, and one or more engines. The vendors will sell you their version of it, but the parts are interchangeable, and that interchangeability is the point.
+
+And yet, for all the progress, lakes still fail — and they fail in predictable ways. The most common failure is the swamp: data poured in with no catalog, no owners, and no documentation, until nobody trusts anything in it. The second is the opposite problem, the over-engineered lake: so much process, so many zones, so many approvals, that getting data in takes weeks and nobody bothers. The third is the cost surprise: storage is cheap, but the compute to query it is not, and a lake with no cost controls — no query limits, no partitioning discipline, no lifecycle policy that archives cold data to cheaper storage — can generate a cloud bill that shocks the finance team.
+
+<Callout title="The swamp test" tone="orange">
+If you cannot answer, for any dataset in your lake, what it is, where it came from, who owns it, and when it was last updated — you do not have a data lake. You have a swamp, and the fix is metadata, not more storage.
+</Callout>
+
+## Frequently asked questions
+
+**What is the difference between a data lake and a data warehouse?**
+A warehouse stores structured data that has been cleaned and transformed to fit a fixed schema, decided in advance — schema-on-write. A lake stores raw data in any format, exactly as it arrived, and applies structure at query time — schema-on-read. Warehouses are faster for known questions; lakes are more flexible for unknown ones. Modern architectures increasingly combine them into a lakehouse.
+
+**What is a data swamp?**
+A data lake that has lost its metadata discipline. Data is dumped in without documentation, ownership, or quality checks, until nobody can find anything, trust anything, or delete anything safely. The swamp is the default outcome of a lake built without a catalog and governance; the lake is what you get when you maintain them.
+
+**Is a data lake the same as a data lakehouse?**
+Almost, but not quite. A lakehouse is a lake that has adopted warehouse features — transactions, schema enforcement, time travel — through open table formats like Iceberg or Delta Lake. A plain lake is just storage plus engines; a lakehouse adds the reliability layer that makes the lake safe for production analytics.
+
+**Can a data lake replace my data warehouse?**
+For some workloads, yes — and many organisations now run a lakehouse as their primary analytics platform. For others, especially small teams with structured data and known questions, a warehouse remains simpler. The honest answer depends on your data variety, your scale, and your team's skills, not on which architecture is fashionable.
+
+## The bottom line
+
+A data lake is a bet on the future: that the questions you will want to ask tomorrow are not the questions you can name today, and that keeping data in its raw form is worth the discipline it demands. The technology has matured enormously — object storage for cheap durability, Parquet for fast scans, Iceberg and Delta Lake for transactions, catalogs for discovery, and a whole ecosystem of engines that can read the same files. The hard part was never the storage. It is the metadata, the governance, and the organisational discipline to keep the lake clean: knowing what is in it, who owns it, and whether it can be trusted.
+
+Get that right, and a lake becomes what it promises to be — one place where all of an organisation's data lives, ready for whatever question comes next. Get it wrong, and you have built the world's most expensive junk drawer. The difference is not the tools. It is whether anyone is willing to do the unglamorous work of keeping track of what is inside.

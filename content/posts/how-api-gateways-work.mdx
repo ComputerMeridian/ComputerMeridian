@@ -1,0 +1,144 @@
+import { Callout} from '@/components/Callout';
+
+Picture a city with a hundred buildings and no front doors. Every visitor who wants to see anyone has to know exactly which building to go to, which floor, which room, and which of the three side entrances is unlocked today. Some buildings have a guard who checks ID; others do not. Some are open all night; others lock their doors at six. If you are a visitor, the city is a maze. If you are the person who runs one of those buildings, you spend half your time answering the same questions — who are you, are you allowed in, can you come back later — instead of doing the work the building exists for.
+
+That city is a microservices architecture without an API gateway. A modern application can easily be made of dozens or hundreds of small services: one for users, one for orders, one for payments, one for search, one for recommendations, and on and on. Each service has its own address, its own way of handling authentication, its own rate limits, its own versioning. A client — a web app, a mobile app, a partner's system — that talks to them directly has to know about all of it, and every time a service moves or changes, every client has to change too.
+
+The API gateway is the front door to that city. It is a single entry point that sits in front of all the services and gives clients one address to call, one way to authenticate, and one consistent set of rules. Behind the gateway, requests are routed to the right service, responses are stitched together, and all the repetitive work that every service would otherwise have to do itself — security, rate limiting, logging, caching — happens in one place. The services behind the door get to focus on their own business logic. The clients in front of it get a stable, simple interface. This post explains how gateways actually work: routing, authentication, rate limiting, transformation, observability, and the ways they can go wrong.
+
+<Callout title="The one-sentence version" tone="green">
+An API gateway is the single front door for a system of many services — one address for clients, with routing, security, and traffic control handled in one place so the services behind it can focus on their own work.
+</Callout>
+
+## The problem: too many doors
+
+Microservices are popular for good reasons. Small services are easier to understand, test, and deploy than a monolith. Different teams can own different services and ship them independently. A service written in one language can be replaced by one written in another without disturbing the rest of the system. But the architecture has a cost, and the cost lands squarely on the client.
+
+The first cost is knowledge. A client that needs data from five services has to know five addresses, five request formats, and five error conventions. If a service is moved, scaled, or split in two, the client has to be updated — and there may be many clients: a web app, an iOS app, an Android app, a partner integration. Each one carries its own copy of that knowledge, and each one drifts out of date at its own pace.
+
+The second cost is repetition. Every service needs authentication: is this request from a real user, and are they allowed to do this? Every service needs rate limiting: is this client hammering us? Every service needs logging, monitoring, and error handling. Implemented separately in every service, that is the same code written — and the same bugs introduced — dozens of times, in different languages, by different teams, with different levels of care.
+
+The third cost is the shape of the data itself. A mobile app on a slow connection wants a small, purpose-built response: a user's name, their last three orders, and nothing else. A web dashboard wants a rich, detailed response with everything on it. If each client talks directly to the services, either the services have to produce a different response for every client, or the client has to make many requests and assemble the answer itself, over a slow network, burning battery and patience.
+
+The gateway solves all three costs at once by putting a layer between the clients and the services. The client talks to one thing. The gateway knows where everything lives, enforces the rules, and shapes the response for the client that asked.
+
+## Routing: how a request finds its service
+
+The gateway's most basic job is routing: taking an incoming request and sending it to the right service. The rules are usually based on the path, the host, the headers, or a combination. Path-based routing is the simplest and most common: requests to `/users/*` go to the user service, `/orders/*` to the order service. The gateway strips the prefix, forwards the rest of the path, and returns the response. Host-based routing does the same with subdomains.
+
+Path-based routing is the simplest and the most common. Requests to `/users/*` go to the user service, `/orders/*` to the order service, `/payments/*` to the payment service. The gateway strips the prefix, forwards the rest of the path to the service, and returns the response. Host-based routing does the same thing with subdomains: `users.example.com` and `orders.example.com` point at the same gateway, which routes by host. Header-based routing is used for more advanced cases — a header naming a version, or a canary flag, can send a fraction of traffic to a new version of a service while the rest goes to the old one.
+
+A typical gateway route table is just a list of rules like these:
+
+```yaml
+routes:
+  - path: /users/*
+    service: user-service
+    strip_prefix: true
+  - path: /orders/*
+    service: order-service
+    strip_prefix: true
+```
+
+Routing sounds trivial until you think about what it implies. The gateway has to know where services live, and in a world of containers and auto-scaling, where a service lives changes constantly. A service that had three instances this morning may have thirty by lunchtime and one by midnight. Gateways solve this with service discovery: they watch a registry — Kubernetes service records, Consul, Eureka, or the cloud provider's own registry — and keep an up-to-date list of healthy instances for every service. When a request arrives, the gateway picks an instance, usually by round-robin or least-connections, and forwards the request. If an instance stops responding to health checks, it drops out of the rotation automatically, and no client ever notices.
+
+Load balancing is routing's quiet companion. It spreads work evenly across instances, so one does not melt while its neighbours sit idle — usually by round-robin or least-connections, sometimes by latency-aware balancing that steers traffic away from struggling instances. The gateway can also do circuit breaking: if a service starts failing, it stops sending traffic for a while, letting it recover instead of burying it under retries.
+
+## Authentication and authorisation: one guard, not a hundred
+
+Security is where the gateway earns its keep most visibly. In a system without one, every service has to verify the caller's identity, check their permissions, validate tokens, and handle the failure cases — and every service does it slightly differently, which means some of them do it wrong.
+
+The gateway centralises the identity check. A client authenticates once — with an API key, a JSON Web Token, or an OAuth 2.0 flow — and the gateway validates the credential before the request ever reaches a service. For a JWT, that means checking the signature against the issuer's public key, verifying the expiry, and reading the claims: who the user is, what roles they have, which scopes were granted. For an API key, it means looking the key up and checking that it is active, that it belongs to a real account, and that it has not been revoked.
+
+Authorisation — what the caller is allowed to do — can also live at the gateway, at least for the coarse decisions. A policy can say that only administrators may call `/admin/*`, that the billing service is off-limits to free-tier accounts, or that a partner's key may read data but never write it. Fine-grained authorisation, the kind that depends on the data itself — can this user see this particular order? — usually still belongs in the service, because only the service knows the data. But the gateway can enforce the broad rules, and it can pass the caller's identity downstream in a trusted header, so services do not have to re-verify the token themselves.
+
+There is a subtlety here that trips up many teams: the gateway should not become the only line of defence. If a service trusts any request from the gateway without question, then anyone who can reach the service directly bypasses all security. The defence-in-depth answer is mutual TLS between the gateway and the services, so services only accept connections from the gateway's certificate.
+
+## Rate limiting and quotas: protecting the house
+
+A public API without rate limiting is an invitation to be overwhelmed — by accident, by a bug in a client's retry loop, or on purpose. Rate limiting is the gateway's way of saying: you may make this many requests, this fast, and no more.
+
+The classic algorithms are simple to describe and surprisingly deep in practice. A fixed window counts requests in a period — a hundred per minute — and resets the counter when the minute ends. It is easy to implement and easy to explain, but it has an edge case: a client can make a hundred requests in the last second of one window and a hundred more in the first second of the next, doubling the intended rate for a brief burst. A sliding window fixes that by counting requests over a rolling period, so the burst cannot straddle a boundary. A token bucket is the most flexible: tokens drip into a bucket at a steady rate, each request spends one, and the bucket's size sets how large a burst is allowed. A client that has been quiet can spend its saved-up tokens in a burst; a client that has been hammering the API finds the bucket empty and waits.
+
+Which limit applies depends on the key. A gateway can limit by API key, by IP address, by authenticated user, or by a combination. A free-tier account might get a hundred requests a minute; a paying customer might get ten thousand; an internal service might get a million. When a client exceeds its limit, the gateway answers with a 429 status — too many requests — and, politely, a `Retry-After` header saying when to try again. The 429 is not a failure of the system. It is the system working as designed, protecting itself and every other client from one client's appetite.
+
+## Transformation: shaping requests and responses
+
+A gateway does not have to forward a request unchanged. Often its most valuable work is transformation: adapting what the client sent into what the service expects, and adapting what the service returned into what the client needs.
+
+Request transformation covers the small, tedious adaptations. The gateway can add headers — an internal correlation ID, the caller's identity, a trace ID for observability — and strip headers that should not leak downstream, like a client's internal tokens. It can rewrite paths, so that the public URL `/v2/users` maps to the service's internal `/users`. It can validate the request body against a schema and reject malformed requests with a clear error before they reach a service that would have to deal with them. It can even translate between protocols, accepting a REST request from a client and turning it into a gRPC call to a service, or the reverse.
+
+Response transformation is where the gateway shapes the answer. The classic case is aggregation: a client asks for a dashboard, and the gateway calls three services — user, orders, recommendations — in parallel, waits for all three, and assembles one response. The client makes one request instead of three, over one slow mobile connection. Aggregation is powerful and easily abused: the more logic lives in the gateway, the more it starts to look like a service itself. Keep aggregation simple — combining responses, not computing new business logic.
+
+Caching is a form of transformation too, and one of the gateway's biggest performance wins. Many API responses change slowly — a product catalogue, a list of supported countries — and answering them from a cache saves the service from doing the same work thousands of times. The gateway must never cache a response that depends on the caller's identity, or a response to a request that changes state.
+
+## The BFF pattern: one gateway per client
+
+A single gateway serving every client sounds elegant until the clients' needs diverge. A mobile app wants small payloads and few requests, because bandwidth is scarce and battery is precious. A web app wants rich payloads and can afford more requests. A partner integration wants a stable, versioned contract and could not care less about either. One gateway trying to serve all three ends up with a tangle of special cases, and every change for one client risks breaking the others.
+
+The backend-for-frontend pattern, BFF for short, solves this by giving each client type its own gateway — or its own layer on top of a shared gateway. The mobile BFF aggregates aggressively, trims responses, and speaks the mobile app's language. The web BFF does the same for the web app, with different trade-offs. The partner BFF is a thin, conservative layer that changes rarely. Underneath them, a shared gateway or a service mesh handles the common concerns: authentication, rate limiting, routing, observability.
+
+## Observability: seeing the traffic
+
+A gateway sees every request that enters the system, which makes it the best place in the architecture to answer the question every team eventually asks: what is actually happening out there?
+
+Logging is the first layer. The gateway logs each request with its method, path, status code, duration, the client that made it, and a correlation ID that ties the gateway's log entry to the logs of every service the request touched. When something goes wrong, the correlation ID is the thread you pull: one identifier, followed through every service, shows the whole story of a request.
+
+Metrics are the second layer. The gateway aggregates counts and latencies per route, per service, per client, per status code — request rate, error rate, the 50th, 95th, and 99th percentile latencies — and exports them to a monitoring system. A dashboard built from gateway metrics is the fastest way to spot trouble: a route whose error rate just doubled, a service whose 99th percentile latency just tripled, a client whose traffic just grew tenfold. Alerts on those metrics are what wake an engineer at 3 a.m. — or, better, what let the engineer fix the problem at 3 p.m. because the alert fired while the problem was still small.
+
+Distributed tracing is the third layer, and it turns a pile of logs into a picture. The gateway starts a trace when a request arrives and passes the trace ID downstream, so each service adds its own timed spans. The result is a waterfall diagram of the request's life — and the bottleneck, labelled and timed. Without the gateway starting the trace, the spans never connect.
+
+## Deployment: where the gateway lives
+
+Gateways come in several shapes, and the choice matters more than the brand.
+
+A centralised gateway is a single deployment — a cluster of gateway instances behind a load balancer — that all traffic passes through. It is simple to operate, easy to reason about, and a single point of failure if it is not run redundantly. Most organisations start here, and many stay here, because the simplicity is worth a great deal.
+
+A decentralised or sidecar model puts a small gateway next to each service — the pattern associated with service meshes like Istio and Linkerd, where a proxy runs alongside every service instance and handles routing, security, and observability for that service's traffic. This scales better and removes the central bottleneck, but it is considerably more complex to operate: instead of one gateway to configure, there are hundreds of proxies, and their configuration has to be managed centrally anyway.
+
+Cloud-managed gateways — Amazon API Gateway, Azure API Management, Google Cloud API Gateway, Kong Konnect — trade control for convenience: the provider runs the infrastructure, scales it, and patches it, and you configure it through an API or a console. Self-hosted gateways — Kong, NGINX, Traefik, Envoy, Apache APISIX — give you full control and portability, at the cost of operating them yourself. The right choice depends on where your services already live, how much control you need, and how much operational burden your team can carry.
+
+## When gateways go wrong
+
+Gateways fail in ways that are worth knowing about in advance, because they tend to fail at the worst possible time — under load, during an incident, when everyone is already stressed.
+
+The most common failure is the gateway becoming a bottleneck. Every request passes through it, so if the gateway is slow, everything is slow. The causes are usually mundane: a gateway doing too much work per request — heavy transformation, synchronous calls to an authentication service, a cache that never hits — or a gateway that was sized for yesterday's traffic and never re-sized. The fix is the usual one: measure, profile, and keep the gateway's per-request work as light as possible. A gateway should route, check, and forward. It should not compute.
+
+The second failure is the gateway becoming a dumping ground. Because it is the one place every request passes through, it is tempting to put every new requirement there: a bit of business logic here, a special case there, a transformation that only one client needs. Over time the gateway's configuration becomes a second codebase, written in a configuration language nobody fully understands, tested by nobody, and feared by everyone. The defence is a rule: if a behaviour belongs to one service or one client, it lives in that service or that client's BFF, not in the shared gateway.
+
+The fourth failure is security theatre: a gateway that checks authentication but passes the caller's identity downstream in a header that any service will trust, without any way to verify that the header really came from the gateway. An attacker who can reach a service directly — through a misconfigured network, a leaked internal address, a compromised container — can forge that header and become anyone. Mutual TLS between gateway and services, and a signature on the forwarded identity, close that hole. The gateway is the front door, but the door is only as good as the walls around it.
+
+| Concern | Gateway handles it | Service still handles it |
+| --- | --- | --- |
+| Routing and discovery | Yes — path/host/header rules, service registry | Registering itself, health checks |
+| Authentication | Yes — token validation, API keys | Trusting gateway identity, mutual TLS |
+| Coarse authorisation | Yes — roles, scopes, route policies | Fine-grained, data-dependent checks |
+| Rate limiting | Yes — per key, user, or IP | Business-level limits, fairness between tenants |
+| Logging and metrics | Yes — request logs, latency, error rates | Business events, internal diagnostics |
+| Response shaping | Yes — aggregation, trimming, caching | The data itself, domain logic |
+
+## Frequently asked questions
+
+**Is an API gateway the same as a load balancer?**
+No, though they overlap. A load balancer distributes traffic across instances of the same service. A gateway routes traffic across different services, and adds authentication, rate limiting, transformation, and observability. In practice a gateway usually sits behind a load balancer, and some load balancers have grown gateway features — but the jobs are different.
+
+**Is an API gateway the same as a service mesh?**
+No. A gateway is a centralised entry point for traffic coming into the system from outside. A service mesh manages traffic between services inside the system, with a proxy beside every service. Many architectures use both: the gateway for north-south traffic (clients to services) and the mesh for east-west traffic (service to service).
+
+**Do I need a gateway if I only have a few services?**
+Probably not yet. With two or three services and one client, direct calls are simpler, and a gateway is overhead. The gateway earns its keep when the number of services, clients, or teams grows to the point where every service repeating the same security and traffic code becomes the bigger problem. That point usually arrives sooner than people expect.
+
+**Does a gateway add latency?**
+Yes, a little — typically a few milliseconds per request for routing and checks, more if it calls an external authentication service on every request. In practice the added latency is usually smaller than the latency it saves: one aggregated call instead of three, a cache hit instead of a service call, a fast 429 instead of a slow timeout against an overloaded service.
+
+**What happens if the gateway goes down?**
+If it is a single point of failure, everything goes down with it — which is why gateways are run as clusters across availability zones, with health checks and automatic failover. A well-run gateway is one of the most reliable components in the system precisely because everyone knows what happens if it is not.
+
+**Can a gateway do GraphQL?**
+Yes. Some gateways aggregate multiple GraphQL services into one schema, a technique called schema stitching or federation, and some act as the single GraphQL endpoint in front of REST services. The same principles apply: one front door, routing and security in one place, services focused on their own data.
+
+## The bottom line
+
+An API gateway is not glamorous technology. It does not contain business logic, it does not store data, and no user has ever praised one. But it is the component that makes a system of many services feel like one system: a single address for clients, a single place where security is enforced, a single place where traffic is understood. The services behind it stay small and focused because the gateway absorbs the work they all share. The clients in front of it stay simple because the gateway absorbs the complexity of talking to many services.
+
+The gateway's real lesson is an old one in software engineering: repetition is a cost, and centralising the repeated parts is usually worth it — as long as you keep the centre small, fast, and honest about what belongs there. A gateway that routes, checks, and forwards is a gift. A gateway that has quietly become a second application is a liability wearing a helpful disguise. Build the front door well, keep it lean, and let the services behind it do what they were built to do.

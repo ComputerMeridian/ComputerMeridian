@@ -1,0 +1,149 @@
+import { Callout} from '@/components/Callout';
+
+A large language model arrives from its training run knowing an astonishing amount: it can write code in a dozen languages, summarise a legal document, explain quantum mechanics to a teenager, and argue about the best way to make a curry. Yet ask it to write in your company's voice, to answer questions about your product's undocumented quirks, or to follow your team's exact format for a bug report, and it will often produce something that is almost right — the tone slightly off, the format improvised, the facts borrowed from somewhere else. The model is brilliant and generic at the same time, like a new hire with a world-class education who has never worked in your industry.
+
+Fine-tuning is how you close that gap. It is the process of taking a pre-trained model and continuing its training on your own data, so that it adapts to your task, your style, and your domain. You are not teaching it language from scratch — that work, which costs millions of dollars and months of compute, is already done. You are teaching a capable generalist to become a specialist, in hours or days, on hardware you can actually rent.
+
+<Callout title="The one-sentence version" tone="green">
+Fine-tuning takes a pre-trained language model and trains it further on examples of the behaviour you want, so it learns your task, your tone, and your domain — without forgetting everything else it knows.
+</Callout>
+
+This post explains how fine-tuning works under the hood, when it beats simply writing a better prompt, the different methods from full fine-tuning to LoRA, what makes training data good, the pitfalls that ruin fine-tunes, and how to decide whether it is worth doing at all.
+
+## What fine-tuning actually does
+
+To understand fine-tuning, you need a rough picture of what a language model is. A model is a vast collection of numbers — its weights — arranged in layers. When you give it text, those weights transform your words into predictions about what should come next. Pre-training sets those weights by showing the model trillions of words from books, websites, and code, and asking it, over and over, to predict the next word. By the end, the weights encode an enormous amount of implicit knowledge: grammar, facts, reasoning patterns, and the styles of a thousand genres.
+
+Fine-tuning continues that same process, but on a much smaller, carefully chosen dataset. Instead of random internet text, you show the model examples of the exact behaviour you want: questions and answers in your domain, documents written in your style, conversations that follow your rules. Each example nudges the weights slightly in the direction of producing that behaviour. After enough nudges, the model's default behaviour shifts. It does not just *imitate* your style when prompted — it *defaults* to it.
+
+The key insight is that fine-tuning is not teaching the model new facts in the ordinary sense. A model trained on a few hundred examples of your support tickets does not deeply "know" your product the way a human support agent does. What it learns is a pattern: the shape of a good answer, the vocabulary of the domain, the format you expect, the things it should and should not say. If your data contains facts — product names, prices, procedures — the model can memorise some of them, but memorisation is a fragile way to store knowledge. The strongest use of fine-tuning is behavioural: tone, format, task structure, and judgment about what a good answer looks like.
+
+## Why not just write a better prompt?
+
+This is the first question anyone should ask, because prompting is cheaper, faster, and reversible. A good prompt can do a surprising amount: you can give the model examples in the prompt itself — few-shot prompting — and it will often imitate them well. You can instruct it to follow a format, adopt a persona, and refuse certain requests. For many tasks, that is enough, and fine-tuning would be a waste of money.
+
+Prompting has limits, though, and they show up in predictable places. First, the prompt has a size limit. You can fit a handful of examples in a prompt; you cannot fit a thousand. A fine-tune can absorb thousands of examples, learning patterns that no prompt could hold. Second, prompting is fragile. A model that follows a format when the prompt is perfect may drift when the user's input is unusual, or when the conversation gets long and the instructions fall out of context. A fine-tuned model has the behaviour baked into its weights, so it holds up more reliably across varied inputs.
+
+Third, there is latency and cost. A long prompt full of examples must be processed on every single request, which costs time and money. A fine-tuned model needs only a short prompt, because the behaviour is already in the weights. For a high-volume application, that difference can be enormous — the same task, done a million times a day, is far cheaper with a short prompt and a tuned model than with a long prompt and a general one.
+
+And fourth, some behaviours are hard to describe in words. You can tell a model to "write like our brand", but a brand voice is a thousand small choices — sentence length, word choice, when to be funny, when to be formal — that are easier to show than to tell. Fine-tuning shows the model hundreds of examples, and it absorbs the pattern in a way instructions rarely achieve.
+
+| Approach | When it shines | Cost per request | Reliability |
+| --- | --- | --- | --- |
+| Prompting | Quick experiments, low volume, behaviour easy to describe | Higher (long prompts) | Fragile, drifts with odd inputs |
+| Few-shot prompting | A handful of clear examples exist | Higher | Good for simple patterns |
+| Fine-tuning | Consistent style/format, thousands of examples, high volume | Lower (short prompts) | Behaviour baked into weights |
+| Retrieval (RAG) | Facts change often, knowledge is large | Medium | Depends on retrieval quality |
+| Fine-tuning + retrieval | Style plus up-to-date facts | Medium | Best of both, most complex |
+
+The honest answer, for most real projects, is that fine-tuning and prompting are complements, not rivals. Teams often start with prompting, discover its limits on their hardest cases, and then fine-tune on the examples where prompting fails. The tuned model then needs a much shorter prompt, and the prompt handles the things that change from request to request.
+
+## Full fine-tuning versus LoRA
+
+Once you decide to fine-tune, the next question is how much of the model to change. The straightforward approach is full fine-tuning: update every weight in the model on your data. For a small model, this is entirely practical. For a model with tens of billions of parameters, it is expensive — you need enough memory to hold the weights, their gradients, and the optimizer state, which can be several times the size of the model itself. A 70-billion-parameter model in full fine-tuning can demand hundreds of gigabytes of GPU memory and a cluster of specialised hardware.
+
+That cost is why parameter-efficient methods exist, and the most important of them is LoRA — Low-Rank Adaptation. The idea behind LoRA is elegant: instead of updating the model's weights directly, you freeze them and train a small pair of extra matrices alongside each layer. The update to any weight is expressed as the product of two small matrices, which has far fewer numbers than the full weight matrix. During training, only those small matrices change. At inference time, their effect can be merged into the original weights, so the tuned model runs exactly as fast as the original.
+
+The practical difference is dramatic. A LoRA fine-tune might train a few million parameters instead of a few billion — a fraction of a percent of the model. It fits on a single consumer-grade GPU, trains in hours rather than days, and costs a small fraction of full fine-tuning. You can keep many LoRA adapters for different tasks and swap them in and out, like lenses on a camera, while the base model stays untouched.
+
+The trade-off is capability. For most tasks — style, format, domain adaptation — LoRA performs nearly as well as full fine-tuning. For tasks that demand deep changes to the model's knowledge or reasoning, full fine-tuning can do more, because it is allowed to change everything. In practice, most teams start with LoRA and only move to full fine-tuning if LoRA demonstrably falls short, because the cost difference is so large and the quality difference is usually so small.
+
+| Method | Parameters updated | Hardware needed | Best for |
+| --- | --- | --- | --- |
+| Full fine-tuning | All of them | Multi-GPU cluster | Deep knowledge change, maximum capability |
+| LoRA | ~0.1–1% | Single GPU | Style, format, domain adaptation |
+| QLoRA | ~0.1–1% (quantised base) | Single consumer GPU | LoRA on a tight budget |
+| Prompt tuning | A few thousand | Minimal | Simple, narrow tasks |
+| Prefix tuning | A few thousand | Minimal | Steering behaviour with small data |
+
+## The data: where fine-tunes are won or lost
+
+Every practitioner says the same thing, and every beginner ignores it at first: the data matters more than the method. A fine-tune is only as good as its training examples, and most failed fine-tunes fail in the dataset, not in the code.
+
+Good training data has three qualities. First, it is *correct*: the examples show the behaviour you actually want, not a rough approximation of it. If your support answers in the training data are sloppy, the model will learn to be sloppy. If your classification labels are inconsistent, the model will learn the inconsistency. Second, it is *consistent*: similar inputs get similar outputs, in the same format, with the same tone. Inconsistency in the data teaches the model that anything goes, which is the opposite of what you want. Third, it is *representative*: it covers the range of inputs the model will actually see, including the awkward ones — the vague questions, the angry customers, the edge cases. A model trained only on clean, easy examples will fall apart on the first messy real-world input.
+
+Quantity matters too, but less than people expect. A focused task — classifying emails into five categories, for example — can be learned from a few hundred well-chosen examples. A broad task like "write in our brand voice" might need a few thousand. Beyond that, more data helps, but with diminishing returns, and bad data at scale is worse than good data at small scale. The best datasets are often built by starting with a small set of human-written examples, using the model itself to draft more, and then having humans review and correct the drafts. That loop — generate, review, correct — is how teams build thousands of high-quality examples without writing every one by hand.
+
+One practical rule: hold out a test set. Before training, set aside a few hundred examples that the model never sees during training. After training, test on those examples. If you test on the training data, you are measuring memorisation, not learning, and you will be unpleasantly surprised when the model meets real users.
+
+<Callout title="Garbage in, tuned garbage out" tone="orange">
+A fine-tune amplifies whatever is in your data — including its mistakes. Spend most of your effort on the dataset, not on the training settings.
+</Callout>
+
+## The training loop and the settings that matter
+
+Training itself is a loop, and understanding it helps you diagnose problems. The model reads a batch of examples, makes predictions, measures how wrong it was — the loss — and adjusts its weights slightly to be less wrong next time. That adjustment is guided by the learning rate: too high, and the model jumps around wildly, forgetting what it knew; too low, and it barely learns at all. An epoch is one full pass through the dataset; most fine-tunes run for two to four epochs. More epochs risk overfitting, where the model memorises the training data instead of learning the pattern behind it.
+
+A handful of settings dominate the outcome. The learning rate is the most important — for LoRA, a common starting point is around ten times higher than for full fine-tuning, because only a few parameters are changing. The batch size affects stability: larger batches give smoother updates but need more memory. The rank of a LoRA adapter controls its capacity: a higher rank can learn more complex patterns but costs more memory and is more prone to overfitting. And the number of epochs is the simplest lever against overfitting — if the model starts memorising, train for fewer epochs, or add more varied data.
+
+Overfitting has a tell-tale sign: the model performs beautifully on training examples and poorly on the held-out test set. The cure is usually more diverse data, fewer epochs, a lower learning rate, or a smaller adapter. The opposite problem — underfitting, where the model barely improves — usually means the learning rate is too low, the training ran for too few steps, or the data does not actually contain the pattern you want the model to learn.
+
+One phenomenon deserves special attention: catastrophic forgetting. When you train a model hard on a narrow task, it can lose abilities it used to have — a model fine-tuned exclusively on legal documents may get worse at ordinary conversation, or at maths. The cause is simple: the weights are being pushed in one direction, and the knowledge that is not exercised fades. The remedies are to keep the training gentle (a low learning rate, few epochs), to mix in some general data alongside the task data, or to use LoRA, whose small updates disturb the original weights far less than full fine-tuning does.
+
+## Beyond supervised fine-tuning: RLHF and DPO
+
+Supervised fine-tuning teaches a model to imitate examples. But some qualities are hard to capture in examples: being helpful without being sycophantic, refusing a harmful request gracefully, admitting uncertainty instead of inventing an answer. These are matters of judgment, and the industry's answer has been to train on human judgment itself.
+
+The classic method is RLHF — reinforcement learning from human feedback. It works in three stages. First, the model is fine-tuned on examples, as above. Then, humans rank several of the model's answers to the same prompt from best to worst, and a separate reward model is trained to predict those rankings. Finally, the language model is trained with reinforcement learning to maximise the reward model's score. The result is a model that does not just imitate examples — it optimises for what humans actually prefer, including qualities that are hard to write down as rules.
+
+RLHF is powerful but heavyweight: it needs a reward model, a reinforcement learning loop, and careful tuning to avoid the model gaming the reward — for example, by writing longer answers, which humans tend to rate more highly even when the extra length adds nothing. A newer method, DPO — direct preference optimisation — skips the reward model entirely. It trains directly on pairs of preferred and rejected answers, pushing the model towards the preferred one and away from the rejected one. DPO is simpler, more stable, and often nearly as effective, which is why it has become the default choice for many teams. The practical lesson is that preference data — pairs of good and bad answers — is a valuable asset, and collecting it from real users is often the highest-leverage investment after the initial fine-tune.
+
+## Evaluating a fine-tune honestly
+
+Fine-tuning without evaluation is guesswork, and the most common mistake is evaluating the wrong thing. Automatic metrics like perplexity — how surprised the model is by held-out text — tell you something about fluency, but almost nothing about whether the model is useful. A model can have excellent perplexity and still give wrong answers in your domain.
+
+The useful evaluations are task-specific. For classification, measure accuracy on a held-out set. For question answering, check whether the answers are correct, not just plausible. For style, the honest test is human: give people outputs from the base model and the tuned model, without telling them which is which, and ask which one is better. That blind comparison is the gold standard, and it is worth the effort, because it catches the gap between "the numbers improved" and "the product got better".
+
+A few habits make evaluation trustworthy. Evaluate on data the model has never seen. Evaluate on the hard cases, not just the easy ones — the model's behaviour on edge cases is where fine-tuning earns its keep. Evaluate regularly during training, not only at the end, so you can catch overfitting early.
+
+It is also worth evaluating what the model lost. Run a few general capability tests — simple reasoning, factual questions, ordinary conversation — and compare the tuned model with the base model. If the tuned model got much worse at general tasks, you may have over-trained, and a gentler recipe or some mixed-in general data may be the fix.
+
+## The practical picture: cost, hosting, and when to bother
+
+The cost of a fine-tune varies enormously with the method. A LoRA fine-tune of a mid-sized open model on a few thousand examples can be done on a rented GPU for the price of a nice dinner, in a few hours. A full fine-tune of a large model can cost thousands of dollars and need a cluster. Managed services from the major model providers hide the infrastructure entirely — you upload a dataset, pay per training token, and receive a tuned model behind an API — but they charge a premium per request afterwards, and you do not own the weights.
+
+Ownership matters. If you fine-tune an open model yourself, the resulting weights are yours: you can host them anywhere, inspect them, and keep them private. If you fine-tune through a provider's API, you are renting the result — the model lives on their infrastructure, under their terms, and you cannot take it elsewhere. For sensitive data, that distinction alone often decides the approach.
+
+A sensible decision process looks like this: first, try prompting, and measure it on real examples. If prompting falls short on consistency, format, or style, build a small dataset — a few hundred examples — and try a LoRA fine-tune. Measure the tuned model against the prompted one on the same held-out test set. If the improvement is real and worth the cost, scale up the data and consider whether a larger model or a full fine-tune is justified. If the improvement is marginal, the problem may be the data, not the method — or the task may simply not need fine-tuning at all.
+
+Here is what a typical training command looks like with a popular open-source training library. The details vary, but the shape — dataset, model, a few key settings — is always the same:
+
+```bash
+# Fine-tune a small open model with LoRA
+python train.py \
+  --model mistralai/Mistral-7B-Instruct-v0.3 \
+  --dataset ./my-examples.jsonl \
+  --output ./my-tuned-model \
+  --lora-rank 16 \
+  --learning-rate 2e-4 \
+  --epochs 3 \
+  --batch-size 4
+```
+
+The settings are the ones discussed above: a LoRA rank of 16, a learning rate suited to LoRA, three epochs, a modest batch size. The hard part is not the command — it is the dataset, the evaluation, and the judgment about whether the result is actually better.
+
+## Frequently asked questions
+
+**How much data do I need to fine-tune?**
+It depends on the task. A narrow classification task can work with a few hundred examples. A style or format task usually needs a few thousand. The quality of the data matters more than the count — a hundred excellent examples will beat a thousand sloppy ones. Start small, measure, and add data where the model actually fails.
+
+**Will fine-tuning make the model know my private facts?**
+Partially. A model can memorise facts that appear in its training data, but memorisation is unreliable, and the model may still hallucinate or mix up details. If you need the model to answer questions about a large body of changing facts, retrieval — giving the model the relevant documents at answer time — is a far more reliable approach than trying to bake the facts into the weights.
+
+**Does fine-tuning remove the model's safety training?**
+It can, and this is a real risk. Training a model exclusively on your own data, especially if that data contains examples of the model complying with requests it should refuse, can erode the safety behaviour it learned during its original training. The remedy is to include safety examples in your training data and to re-test refusal behaviour after tuning. Never assume the tuned model behaves like the original.
+
+**Can I fine-tune a model I access through an API?**
+Some providers offer fine-tuning as a service: you upload a dataset and they return a tuned version of their model, accessible through their API. You cannot download the weights. Others offer no fine-tuning at all. If you need to own the weights, use an open model and fine-tune it yourself.
+
+**How long does a fine-tune take?**
+A LoRA fine-tune on a few thousand examples typically takes a few hours on a single GPU. A full fine-tune of a large model can take days on a cluster. Data preparation — writing, reviewing, and cleaning examples — usually takes far longer than the training itself, and it is where most of the project's time goes.
+
+**What is the difference between fine-tuning and training from scratch?**
+Training from scratch means starting with random weights and teaching the model language from nothing, using trillions of words and enormous compute. Fine-tuning starts from a model that already knows language and adapts it with a small dataset. Almost nobody trains from scratch; fine-tuning is how the whole field works.
+
+## The bottom line
+
+Fine-tuning is the art of turning a brilliant generalist into a reliable specialist. It does not teach a model language — that work is already done. It teaches the model your task, your format, your tone, and your domain's judgment, by showing it examples and nudging its weights until the behaviour you want becomes its default. LoRA and its cousins have made that process cheap enough for a single GPU and a good dataset, and the real work is not the training command but the data and the evaluation around it.
+
+The honest test of a fine-tune is simple: does the tuned model, measured on examples it has never seen, do the job better than a well-prompted base model — enough to justify the cost and the complexity? When the answer is yes, fine-tuning is one of the most effective tools in applied AI. When the answer is no, the prompt, the data, or the task itself is usually the place to look. Either way, the model is not magic. It is a machine that learns from examples, and the quality of what it learns is, as ever, the quality of what you show it.

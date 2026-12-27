@@ -1,0 +1,179 @@
+import { Callout} from '@/components/Callout';
+
+Your thermostat knew you were coming home before you did. The streetlights dimmed themselves when the road emptied. A farmer's field texted her that one corner was too dry, and a factory's motor reported — quietly, weeks in advance — that its bearings were about to fail. None of this is science fiction, and none of it required a person to notice anything. It is the Internet of Things: the quiet project of giving everyday objects the ability to sense, communicate, and act, and of connecting them to the internet so that the physical world can be measured, understood, and managed the way the digital world already is.
+
+The name is slightly misleading. The Internet of Things is not really about the internet, and it is not really about things. It is about a loop: sense something in the world, send that measurement somewhere it can be understood, decide what to do, and act — automatically, continuously, and at a scale no team of humans could match. The "things" are just the eyes and hands of that loop. The interesting part is what happens when millions of them work together, and what happens when they do not work together as well as we hoped.
+
+<Callout title="The one-sentence version" tone="green">
+The Internet of Things is a network of physical objects — sensors, appliances, vehicles, machines — that collect data about the world, share it over the internet, and use it to act automatically, without a person in the loop.
+</Callout>
+
+## What counts as a thing
+
+Almost anything, it turns out. The term covers a spectrum so wide that it is easier to define by what the device does than by what it is. An IoT device is any physical object with three properties: it can sense something about its environment, it can communicate, and it can act — or at least inform an action — based on what it senses.
+
+At the domestic end, the list is familiar: smart thermostats, doorbells with cameras, light bulbs that change colour on command, fridges that track their contents, watches that count your steps and your heartbeat, locks that open for a code instead of a key. These are the devices that made the term famous, and they are the least of it.
+
+At the industrial end, the list is longer and more consequential: vibration sensors on factory motors, soil-moisture probes in fields, GPS trackers on shipping containers, flow meters in water pipes, air-quality monitors on city streets, heart monitors worn by patients at home, collars that track livestock across a ranch, and buoys that measure ocean temperature. A modern car is itself a rolling collection of dozens of sensors, and a modern building can contain thousands.
+
+The unifying idea is that the world is full of information that used to be invisible, because nobody was standing there to observe it. A pipe does not report its own leak. A bridge does not announce that its concrete is cracking. A field does not say which corner needs water. IoT devices are the observers we post in those places, and the internet is how they report back.
+
+## The anatomy of an IoT device
+
+Strip an IoT device down to its parts and you find the same architecture almost everywhere, whether it is a two-dollar temperature sensor or a hundred-thousand-dollar industrial gateway. Four layers, each with a job.
+
+**Sensors and actuators** are the device's senses and hands. Sensors measure: temperature, humidity, pressure, light, motion, sound, vibration, location, air quality, heart rate, soil moisture, current draw. Actuators do: open a valve, switch a relay, turn a motor, lock a door, dim a light, sound an alarm. A device can have one sensor or dozens; a smartwatch carries an accelerometer, a gyroscope, a heart-rate sensor, and a GPS receiver in a package smaller than a coin.
+
+**The microcontroller** is the device's brain — a tiny, cheap, low-power computer that reads the sensors, makes simple decisions, and talks to the radio. It is not a powerful computer; it does not need to be. Its job is to wake up, take a reading, decide whether anything is worth reporting, send the data, and go back to sleep. The sleep matters: many IoT devices run on a coin cell or a small battery for years, and the processor spends 99% of its life asleep. The engineering of these chips is an exercise in doing as little as possible, as slowly as possible, because every milliwatt counts.
+
+**Connectivity** is the radio — the part that gets the data off the device. The choice of radio is one of the most important design decisions in IoT, because it trades range against power against bandwidth, and there is no single right answer. A device that sends a temperature reading once an hour needs a very different radio from a security camera streaming video.
+
+**The cloud (or the edge)** is where the data goes to be stored, analysed, and acted on. Some decisions are made locally — a thermostat does not need to ask a distant server whether to turn the heating on. Others need the cloud, where data from thousands of devices can be combined, compared, and learned from. The balance between local and cloud processing, known as edge computing, is one of the central design questions of the whole field.
+
+| Layer | What it does | Example |
+| --- | --- | --- |
+| Sensors and actuators | Measure the world, act on it | Temperature sensor, relay, motor |
+| Microcontroller | Read sensors, decide, sleep | ESP32, ARM Cortex-M, Raspberry Pi Pico |
+| Connectivity | Send data, receive commands | Wi-Fi, Bluetooth, LoRaWAN, cellular |
+| Cloud and edge | Store, analyse, decide at scale | Dashboards, alerts, machine learning |
+
+## How devices talk: the protocol zoo
+
+If the internet has one great triumph, it is that everything speaks the same language. IoT has no such luck. The field is a zoo of protocols, each designed for a different trade-off, and choosing between them is one of the first decisions any IoT project faces.
+
+**Wi-Fi** is the familiar choice: high bandwidth, ubiquitous, and already in every home and office. It is the right answer for devices that stream video or move large amounts of data, and for anything that lives near a router and a power socket. It is the wrong answer for a battery-powered sensor in a field, because Wi-Fi radios are power-hungry and their range is short — tens of metres through walls.
+
+**Bluetooth Low Energy (BLE)** is the short-range, low-power option: a sensor that talks to your phone, a beacon in a shop, a heart-rate monitor on your wrist. It sips power — a coin cell can last years — but its range is metres, and it needs a nearby gateway, usually a phone, to reach the internet.
+
+**Zigbee and Z-Wave** are the mesh protocols of the smart home. Devices relay messages for each other, so a sensor at the far end of the house can reach the hub by hopping through the light bulbs in between. They are low power and reliable indoors, which is why they dominate smart lighting and home automation — but they are not designed for long distances or high bandwidth.
+
+**LoRaWAN** is the long-range, low-power champion for the outdoors. A single gateway can cover kilometres — whole farms, whole neighbourhoods — and a battery-powered sensor can run for a decade, sending a few bytes every hour. The price is bandwidth: LoRaWAN is for tiny messages, not video. It is the protocol of soil sensors, water meters, and asset trackers.
+
+**Cellular IoT (NB-IoT and LTE-M)** piggybacks on mobile networks, giving devices the range of a phone network with a fraction of the power and cost. A tracker on a shipping container or a meter in a basement can use the same towers as your phone. The trade-off is dependence on a carrier and a subscription.
+
+**5G** promises to change the equation for the most demanding cases: factory robots and vehicles that need high bandwidth and millisecond latency, and networks that can handle a million devices per square kilometre. It is early days for most of that, but the direction is clear — the cellular network is becoming an IoT network too.
+
+The practical consequence is that there is no single "IoT network". A real deployment is a patchwork: BLE sensors talking to a phone, Zigbee lights meshing through a house, LoRaWAN soil probes reporting to a gateway on a barn roof, and a cellular tracker on a truck — all feeding the same dashboard. The glue is not a protocol; it is the software layer above the protocols, where the data is normalised and made useful.
+
+```python
+# A tiny sketch of the IoT loop: sense, decide, act.
+# This is the pattern inside almost every IoT device,
+# whether it is a thermostat or a factory sensor.
+class Thermostat:
+    def __init__(self, target=21.0):
+        self.target = target
+        self.heating_on = False
+
+    def sense(self):
+        # In a real device, this reads a hardware sensor.
+        return read_temperature_sensor()
+
+    def decide(self, temperature):
+        # Hysteresis: don't flicker the heater on and off
+        # around the target temperature.
+        if temperature < self.target - 0.5:
+            return True
+        if temperature > self.target + 0.5:
+            return False
+        return self.heating_on
+
+    def act(self, heating):
+        if heating != self.heating_on:
+            set_heating_relay(heating)
+            self.heating_on = heating
+            report_to_cloud({
+                "heating": heating,
+                "temperature": self.sense(),
+            })
+
+    def loop(self):
+        while True:
+            self.act(self.decide(self.sense()))
+            sleep(60)  # wake once a minute; sleep the rest
+```
+
+## The data journey: from sensor to decision
+
+A single sensor reading is almost worthless. Its value appears when readings are combined — across time, across devices, and against what is normal. The journey from a raw measurement to a useful decision has several stages, and each stage can live in a different place.
+
+**At the device**, the first filter runs. A temperature sensor that reports every second would drown the network in noise; instead it reports once a minute, or only when the temperature changes by more than a degree. This is edge processing in its simplest form, and it is essential: the world produces far more sensor data than any network can carry, so most of it is thrown away at the source.
+
+**At the gateway**, data from many nearby devices is gathered, timestamped, and forwarded. A gateway might be a dedicated box on a factory floor, a phone in someone's pocket, or a LoRaWAN antenna on a roof. It can also make local decisions that cannot wait for the cloud — shutting a valve when a pressure sensor spikes, for example.
+
+**In the cloud**, the data is stored and analysed. Dashboards show the state of things. Alerts fire when a value crosses a threshold. Machine learning models look for patterns a human would miss: the vibration signature that precedes a bearing failure, the combination of soil moisture and weather that predicts a good day to irrigate, the usage pattern that says a machine is about to need maintenance.
+
+**Back at the device**, the loop closes: a command travels down, and something acts. A valve opens. A light dims. A lock engages. A thermostat adjusts. The whole cycle — sense, send, decide, act — can take milliseconds or hours, depending on the application. A self-driving car's loop must be fast; a soil sensor's loop can be slow. The architecture is the same either way.
+
+The scale is what makes this hard. A single deployment can involve tens of thousands of devices, each reporting on its own schedule, each occasionally failing, going offline, or sending garbage. The cloud side of IoT is therefore largely a problem of managing unreliability: deduplicating messages, handling devices that disappear for days, updating firmware on hardware you will never touch again, and keeping the whole system secure when every device is a potential entry point.
+
+<Callout title="The 90% rule of IoT data" tone="orange">
+Most sensor data is never looked at by a human, and most of it does not need to be. The value of IoT is not in collecting data — it is in the small fraction of moments when the data says something is wrong, or about to be, and something can be done about it. Good IoT design is mostly about deciding what to ignore.
+</Callout>
+
+## Where IoT actually lives
+
+The smart home is the visible face of IoT, but the largest deployments are elsewhere, and they are worth knowing about, because they show what the technology is actually for.
+
+**In the home**, the pitch is comfort and convenience: heating that learns your schedule, lights that follow you from room to room, a doorbell that shows you who is at the door, a speaker that plays music on request. The genuine wins are modest but real — energy savings from a thermostat that knows when the house is empty, security from a camera that alerts you to movement, peace of mind from a leak sensor under the washing machine. The honest criticism is that much of the smart home is a solution in search of a problem, and that the best smart home devices are the ones you forget exist.
+
+**In factories**, IoT is called the Industrial Internet of Things, and it is where the money is. Sensors on machines report vibration, temperature, and power draw; software watches for the early signs of failure and schedules maintenance before a breakdown stops a production line. This is predictive maintenance, and it is one of the clearest returns on investment in all of technology: an hour of unplanned downtime in a car plant or a paper mill can cost more than the entire sensor system. Factories also use IoT to track materials, monitor energy use, and coordinate robots — turning a building full of machines into a system that can be observed and optimised as a whole.
+
+**In cities**, sensors watch traffic, air quality, water pressure, waste bins, and street lighting. A city that knows which bins are full can send trucks only where they are needed. A traffic system that sees congestion forming can retime its lights. A water network that hears a leak can dispatch a crew before the road floods. None of this is glamorous, and all of it adds up: the smart city is mostly a collection of small efficiencies, each one boring, each one worth having.
+
+**On farms**, precision agriculture uses soil sensors, weather stations, and satellite imagery to water, fertilise, and harvest only where it is needed. A field is not uniform — one corner is dry, another is waterlogged — and treating it as uniform wastes water, fertiliser, and money. IoT lets a farmer treat each part of the field according to what it actually needs, which is better for the yield and better for the environment.
+
+**In healthcare**, wearables and home monitors let patients be watched without being in a hospital. A heart patient can wear a monitor that alerts a doctor to a dangerous rhythm. An elderly person living alone can have a system that notices a fall, or simply notices that the kettle has not been used this morning. The promise is care that reaches people where they live; the risk is a flood of data that nobody has time to read, and alarms that cry wolf so often they are ignored.
+
+## Security: the weakest link problem
+
+IoT's greatest weakness is also its most predictable one: a device that is cheap, always on, always connected, and rarely updated is an ideal target. The history of IoT security is a catalogue of avoidable mistakes, and it is worth knowing, because it explains why security professionals are wary of the field.
+
+The pattern repeats. A manufacturer ships a device with a default password — often the same password on every unit — and many users never change it. The device's software is never updated, because there is no update mechanism, or because the manufacturer has moved on to the next product. The device talks to the internet with no encryption, or with encryption that was broken years ago. And the device is given more access than it needs: a light bulb that can reach the whole home network, a camera with a microphone that phones home to a server nobody can identify.
+
+The consequences have been real. In 2016, the Mirai botnet hijacked hundreds of thousands of cameras, routers, and DVRs — mostly through default passwords — and used them to launch one of the largest distributed denial-of-service attacks ever recorded, taking major websites offline. It was not a sophisticated attack; it was a census of devices that had never been secured, and it worked because there were so many of them. Since then, the same pattern has recurred with different devices and different attackers, because the underlying incentives have not changed: security costs money, and it is invisible to the buyer at the point of sale.
+
+The fixes are known, and they are mostly unglamorous. Unique passwords per device, set at the factory. Automatic, signed firmware updates. Encrypted communication by default. Minimal network access — a light bulb should not be able to reach your laptop. And a duty of care from manufacturers: a device that will live on a network for a decade needs support for a decade, not until the next model ships. Regulators in several countries have begun to require the basics, and the market is slowly learning that a cheap device that becomes part of a botnet is not actually cheap.
+
+For the user, the practical rules are simple: change default passwords, keep firmware updated, put IoT devices on a separate network segment if your router allows it, and think twice before buying a device that requires an account with a company you have never heard of, in a country whose laws you do not know. The convenience is real; so is the risk, and the two should be weighed together.
+
+## Privacy and the always-on home
+
+Security is about who can get in. Privacy is about what gets out — and IoT devices are, by design, always watching. A voice assistant listens for its wake word, which means its microphone is always on. A smart TV knows what you watch. A fitness tracker knows where you walk, how you sleep, and how fast your heart beats. A smart meter knows when you are home, because your power usage says so. Each of these is a small fact; together, they are a detailed picture of a life.
+
+The question is not whether the data is collected — it is, by the nature of the devices — but where it goes, who can see it, and how long it is kept. A voice recording sent to a server for processing may be stored, reviewed by human annotators, shared with advertisers, or handed to law enforcement. A location history may be sold, leaked, or subpoenaed. The user rarely knows, because the terms are long, the settings are buried, and the device keeps working whether or not you read them.
+
+There are technical answers. Processing data on the device instead of in the cloud — edge computing again — means the raw audio or video never leaves your home. Differential privacy and aggregation mean the cloud learns the pattern without learning about you. Local control, where a smart home runs on a hub in your house rather than a server in another country, means your lights keep working when the internet does not, and your data stays in the building. These are real options, and they are becoming more common, but they are not the default, because the cloud is easier for manufacturers and more profitable for data businesses.
+
+The honest position is that IoT privacy is a choice you make device by device, and the choice is easier if you make it deliberately: buy devices that work locally where you can, read the privacy policy of the ones that do not, turn off the microphones and cameras you do not need, and remember that a device that is always listening is always listening, even when it is being helpful.
+
+## Frequently asked questions
+
+### How many IoT devices are there?
+
+Estimates vary, but the commonly cited figure is tens of billions of connected devices worldwide, growing by hundreds of millions each year. The exact number depends on what you count — a smartphone is a connected device, but it is rarely called IoT; a soil sensor certainly is. The useful fact is the direction: the number is large, and it is still growing fast.
+
+### Do IoT devices need the internet to work?
+
+It depends on the device. Many smart home devices are designed around the cloud, and they lose most of their features — remote control, voice commands, automation — when the internet goes down, even though the device and the phone are in the same room. Others, especially those built on local protocols like Zigbee or on a local hub, keep working offline. When buying, it is worth asking what happens when the connection drops.
+
+### What is the difference between IoT and the regular internet?
+
+The regular internet connects people to information and to each other. IoT connects physical objects to information systems, so that the state of the physical world — temperature, location, vibration, occupancy — becomes data that software can use. The two are the same network, really; IoT is the internet extended to things that are not computers in the traditional sense.
+
+### Is IoT the same as a smart home?
+
+No — the smart home is one application of IoT, and a small one by value. Industrial IoT, smart cities, agriculture, healthcare, and logistics are larger, and they are where most of the investment and most of the impact are. The smart home is simply the part you can see in a shop.
+
+### Can IoT devices be hacked?
+
+Yes, and they have been, repeatedly. The most common weaknesses are default passwords, unpatched software, and unencrypted communication. The risk to an individual device is usually low — nobody is targeting your light bulb specifically — but the risk at scale is real, because millions of identical, weakly secured devices can be swept up into botnets. Keeping firmware updated and changing default passwords are the two highest-value defences.
+
+### Will IoT replace jobs?
+
+It will change some jobs and create others. A sensor that predicts a machine failure does not replace the technician; it changes the technician's job from emergency repair to planned maintenance. A farm that waters itself does not replace the farmer; it replaces the guesswork. The pattern so far is augmentation more than replacement — but like every automation wave, the benefits are not evenly shared, and that is a policy question, not a technical one.
+
+## The bottom line
+
+The Internet of Things is not a single invention but a convergence: sensors became cheap, radios became thrifty, microcontrollers became powerful enough, and the cloud became capable of swallowing the data. The result is a world that reports on itself — pipes that report leaks, fields that report thirst, machines that report their own decline, bodies that report their own rhythms. Used well, that is a genuine advance: less waste, earlier warnings, care that reaches people where they live, and decisions based on measurement rather than guesswork.
+
+Used carelessly, it is a world of devices that nobody updates, microphones that nobody asked for, and data that flows to places nobody can name. The technology does not decide which outcome we get. The choices that decide it are mundane — a password changed, a firmware update shipped, a device designed to work locally, a regulation that requires the basics — and they are choices made by manufacturers, regulators, and buyers, one device at a time. The Internet of Things is already here; whether it is a good thing depends on the care with which we build it, and that work is still mostly ahead of us.

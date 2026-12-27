@@ -1,0 +1,158 @@
+import { Callout} from '@/components/Callout';
+
+You download a software update, double-click the installer, and your computer asks whether you trust it. You open an email from your bank and wonder whether it is really from your bank. A colleague sends you a contract as a PDF and you need to know nobody changed a single number after they signed it. In every one of these moments, the same quiet piece of cryptography is doing the work: a digital signature.
+
+A digital signature is the electronic cousin of a handwritten signature, but it is far stronger than its paper ancestor. A handwritten signature can be copied by anyone with a steady hand and a photocopier. A digital signature cannot be forged without the signer's private key, and — here is the part that makes it genuinely remarkable — it is bound to the exact contents of the document. Change one comma in a signed contract, flip one bit in a signed program, and the signature stops verifying. The signature does not merely say *who* signed; it says *what* they signed, down to the last byte.
+
+<Callout title="The one-sentence version" tone="green">
+A digital signature is a short string of bytes, produced with the signer's private key, that anyone can check with the signer's public key — proving both who signed a message and that the message has not been altered since.
+</Callout>
+
+This post explains how that trick works, from the fingerprint-like hash that summarises a file, through the asymmetric keys that make signing possible, to the certificates that tell you whose key you are looking at. Along the way we will look at where signatures actually live in the software you use every day, what they can and cannot guarantee, and the mistakes that turn a solid signature scheme into a false sense of security.
+
+## What a digital signature actually is
+
+Start with the problem. Two people, or a person and a computer, need to agree on two facts: *who* sent a message, and *whether the message changed on the way*. Ordinary life has rough solutions for both. A wax seal on a letter suggests the sender and reveals tampering if the seal is broken. A handwritten signature on a contract suggests the signer agreed to its terms. But both can be copied, and neither can tell you whether the text inside was altered after the seal was applied.
+
+A digital signature solves both problems at once, and it does so with a property no paper signature has: it is mathematically tied to the content. The signer runs the message through two operations — first a hash function, then a signing operation with a private key — and the result is a signature that is only valid for that exact message. If the message changes, the same signature becomes worthless. There is no way to transplant a signature from one document onto another, the way you could photocopy a signature onto a different contract.
+
+Three properties define a good signature scheme. The first is *authenticity*: the signature proves the message came from the holder of the private key. The second is *integrity*: any change to the message after signing is detectable. The third is *non-repudiation*: the signer cannot later plausibly deny having signed, because only their private key could have produced that signature. That last property is why signatures matter in contracts and legal disputes — a signature is evidence, not just a handshake.
+
+It is worth being precise about what a signature is not. It is not encryption. A signed message is usually perfectly readable by anyone; the signature adds proof, not secrecy. It is also not a guarantee that the signer is honest or competent — it only proves that whoever controls a particular private key signed this particular message. Knowing *whose* key it is requires a separate system, certificates, which we will come to later.
+
+## The hash: a fingerprint for any file
+
+Before anything can be signed, it has to be reduced to a fixed size. The tool for that is a cryptographic hash function, and understanding it is half of understanding signatures.
+
+A hash function takes input of any length — a two-word text message, a four-gigabyte video file — and produces a fixed-length string of bytes, the digest. The same input always produces the same digest. Change even one bit of the input and the digest changes completely, in a way that looks random. And the function is one-way: given a digest, you cannot work backwards to reconstruct the input, except by guessing inputs until one matches, which for a good hash function would take longer than the age of the universe.
+
+Think of a hash as a fingerprint. A fingerprint does not contain a person — it is a tiny summary that is, for practical purposes, unique to them. A hash does the same for data. Two different files essentially never produce the same digest; the odds of an accidental collision in a modern hash like SHA-256 are so small that they are not worth worrying about, and finding a collision deliberately is believed to be infeasible with current technology.
+
+Why hash before signing? Partly for efficiency. Signing the raw data directly would be slow for large files and would require the signing operation to handle arbitrarily long input. Hashing first means the signer only ever signs a short, fixed-size digest — typically 32 bytes for SHA-256. Partly for security: the signature schemes we use are designed to sign short values, and hashing is what connects the signature to the whole document. The signature is, in a real sense, a signature on the fingerprint, and because the fingerprint is bound to the document, the signature is bound to the document too.
+
+This is also why tampering is so easy to detect. A verifier recomputes the hash of the received message and compares it, through the signature, with the hash the signer signed. If the message changed, the recomputed hash will not match, and verification fails. The change can be as small as a single character in a contract or a single flipped bit in a program binary — the hash will avalanche into something entirely different, and the signature will not verify.
+
+| Hash function | Digest size | Where you meet it |
+| --- | --- | --- |
+| SHA-256 | 256 bits | Most signatures, TLS, Git, Bitcoin |
+| SHA-384 | 384 bits | TLS, government systems |
+| SHA-512 | 512 bits | High-security signing, password hashing |
+| SHA-3 | 224–512 bits | Newer standard, same job as SHA-2 |
+| MD5 | 128 bits | Legacy only — broken, never use for signatures |
+| BLAKE2/BLAKE3 | 256 bits | Fast modern alternative, used by some tools |
+
+MD5 deserves a warning. It was once the standard hash, but researchers demonstrated practical collisions in it years ago: two different documents can be crafted with the same MD5 digest. A signature over an MD5 hash can therefore be tricked — the signer signs one document, and the attacker presents a different document with the same digest. Nobody should use MD5, or its equally broken cousin SHA-1, for signatures today. When you see an old system still offering them, that is a red flag, not a compatibility feature.
+
+## Public and private keys: the asymmetric trick
+
+Hashing explains integrity. But a hash alone cannot prove *who* signed, because anyone can compute a hash. The second ingredient is asymmetric cryptography: a pair of keys, one private and one public, linked by mathematics.
+
+A key pair is generated together. The private key is a secret number the signer keeps to themselves — ideally locked away in a secure chip or a hardware token, never copied to a shared drive, never emailed. The public key is derived from the private key and can be shared freely: printed on a website, embedded in a certificate, handed to anyone who wants to verify signatures. The crucial property is that the public key is easy to compute from the private key, but the private key is practically impossible to compute from the public key.
+
+That one-way relationship is what makes signatures possible. Only the holder of the private key can produce a signature that verifies with the matching public key. Anyone with the public key can verify a signature, but nobody can forge one. This asymmetry is the opposite of ordinary, symmetric encryption, where the same key locks and unlocks. Here the roles are split: signing is private, verification is public.
+
+The mathematics behind the split comes in a few flavours, and the flavour matters. The oldest and most famous is RSA, based on the difficulty of factoring a large number that is the product of two primes. A second family is elliptic curve cryptography — ECDSA and Ed25519 — based on the difficulty of a different problem, the discrete logarithm on an elliptic curve. Elliptic curve keys are much shorter for the same security: a 256-bit elliptic curve key is roughly as strong as a 3072-bit RSA key, which is why modern systems increasingly prefer them.
+
+| Scheme | Key size for ~128-bit security | Signature size | Typical use |
+| --- | --- | --- | --- |
+| RSA | 3072 bits | 384 bytes | Legacy certificates, older systems |
+| ECDSA (P-256) | 256 bits | ~70 bytes | TLS, code signing, government |
+| Ed25519 | 256 bits | 64 bytes | SSH, modern apps, Git signing |
+| RSA-PSS | 3072 bits | 384 bytes | Modern RSA signing, recommended over old PKCS#1 v1.5 |
+
+Ed25519 deserves a special mention. It is deterministic, fast, produces small signatures, and is hard to misuse — the design avoids several of the pitfalls that have caused real-world ECDSA failures, such as the need for a fresh random number for every signature. A famous failure in a gaming console years ago came from reusing that random number, which leaked the private key. Ed25519 has no such requirement. When you have a choice, it is usually the sensible default.
+
+## Signing, step by step
+
+With a hash function and a key pair in hand, signing is a short recipe. Imagine a developer, Ana, releasing a new version of her program, and a user, Ben, downloading it. Here is what happens on Ana's side:
+
+1. **Ana hashes the file.** She runs the installer through SHA-256 and gets a 32-byte digest. This digest is the fingerprint of that exact version of the program.
+2. **Ana signs the digest with her private key.** The signing operation takes the digest and her private key and produces the signature — a few hundred bytes that look like random noise. The private key never leaves her machine; ideally it lives on a hardware token that signs internally and refuses to export the key at all.
+3. **Ana ships the file, the signature, and her public key** (usually inside a certificate). Ben downloads all three.
+
+Verification is the mirror image, and it happens on Ben's computer in a fraction of a second:
+
+1. **Ben hashes the downloaded file** with the same hash function, producing his own digest.
+2. **Ben checks the signature against his digest and Ana's public key.** The verification operation answers a single yes-or-no question: was this signature produced by the matching private key over this digest?
+3. **If the answer is yes, the file is authentic and intact.** If the file was altered, Ben's digest differs from the one Ana signed, and verification fails. If an attacker replaced the file but kept Ana's signature, verification fails. The only way to produce a passing signature for a modified file is to hold Ana's private key.
+
+Notice what Ben does *not* need: he does not need Ana's private key, he does not need to trust the download server, and he does not need the file to have arrived over an encrypted connection. The signature travels with the file and can be checked anywhere, at any time, by anyone. That is why signatures are so useful for software distribution: a program can be mirrored on a hundred untrusted servers, and a valid signature still proves it came from the real developer.
+
+## Certificates: whose key is this, anyway?
+
+There is a gap in the story so far. A signature proves that *some* private key signed a message. But how does Ben know that the public key he is checking against really belongs to Ana? An attacker could generate their own key pair, sign a malicious program, and attach their own public key. The signature would verify perfectly — against the attacker's key.
+
+This is the key distribution problem, and it is the reason certificates exist. A certificate is a signed statement that binds a public key to an identity: "this public key belongs to Ana, a software developer at Example Corp." The statement is itself signed by a certificate authority, or CA — an organisation whose job is to check identities and issue certificates. Ben's computer ships with a list of CAs it trusts. When he verifies Ana's program, his computer checks two signatures: Ana's signature on the program, and the CA's signature on Ana's certificate. If both check out, and the certificate has not expired or been revoked, Ben can trust that the key belongs to Ana.
+
+This chain of trust is how the web works. When your browser shows a padlock, it has verified a chain of certificates leading from the website's certificate up to a root CA built into the browser. The system is not perfect — CAs have been compromised, and a mis-issued certificate is a real risk — but it is the best large-scale solution we have, and it is backed by public transparency logs that record every certificate issued, so a rogue certificate can be spotted.
+
+There are alternatives for smaller scales. Developers signing their own code often use self-signed certificates, where the identity check is done out of band: you compare the certificate fingerprint with one published on the developer's own website, or you trust it the first time and watch for changes. PGP and the SSH model work similarly, with a web of trust instead of a central authority. The principle is the same in every case: a signature is only as meaningful as your confidence in the key it verifies against.
+
+<Callout title="A certificate is a signature about a key" tone="orange">
+Certificates solve the problem signatures alone cannot: they tell you whose public key you are looking at. Without that binding, a signature proves only that *someone* signed — not who.
+</Callout>
+
+## Where signatures live in your everyday life
+
+Once you know what to look for, digital signatures are everywhere. Your operating system verifies signatures on apps and updates before installing them, and refuses — or at least warns loudly — when a signature is missing or invalid. Your browser verifies signatures on the certificates that secure your connections. Your email client can verify signed messages and show you whether the sender's address really matches the signature.
+
+Developers use signatures constantly. Git commits and tags can be signed, so a team can prove that a particular commit came from a particular developer and was not altered after the fact. Package managers verify signatures on the libraries they install, so a compromised mirror cannot slip in a modified package.
+
+Documents carry signatures too. A signed PDF or office document records who signed it and when, and warns if the contents change afterwards. In many countries, a qualified electronic signature carries the same legal weight as a handwritten one, and entire workflows — contracts, invoices, medical records — now run on them. And behind the scenes, the firmware in your computer checks signatures before it boots, in a chain that starts in hardware and ends with your operating system. If any link fails, the machine refuses to start, which is exactly the point.
+
+Even the systems that seem unrelated often rest on signatures. When you send a cryptocurrency transaction, you are signing it with your private key — the network accepts the transaction precisely because the signature proves you control the funds. Signatures are the quiet infrastructure of trust on the internet, and most of the time you never notice them, which is the highest compliment a security mechanism can receive.
+
+## What signatures do not do
+
+Signatures are powerful, but they have limits, and believing they do more than they do is a common mistake.
+
+First, a signature does not say the signed content is *good*. A signed program can still contain bugs, or be outright malware written by its genuine author. The signature proves origin, not quality. An attacker who compromises a developer's signing key can sign malware that verifies perfectly — and because users have learned to trust signed software, they may install it without a second thought. This is why key compromise is so dangerous, and why signing keys are guarded more carefully than almost anything else in a software company.
+
+Second, a signature does not prove *when* something was signed, unless a trusted timestamp is included. A signature made in 2021 verifies just as well in 2031, even if the key was compromised in between. Real systems handle this with timestamping services and certificate expiry, but a bare signature carries no date. If a key is stolen, signatures made after the theft are indistinguishable from signatures made before it, unless there is an independent record of when they were created.
+
+Third, a signature does not protect the *meaning* of what was signed. A person can be tricked into signing something they did not understand — a classic attack in which a document is displayed one way on screen and signed as something else. The signature faithfully proves the signer signed those exact bytes; it says nothing about whether the signer understood them. Human factors, not mathematics, are usually the weak link.
+
+Finally, signatures depend entirely on the secrecy of the private key. If the key leaks, the whole scheme collapses: the attacker can sign anything, and the victim cannot distinguish forged signatures from genuine ones. This is why private keys are stored on hardware tokens, protected by passphrases, split across multiple people, and rotated regularly. The mathematics of signatures is essentially unbreakable with current technology; the storage of keys is where real failures happen.
+
+## How to use signatures yourself
+
+You do not need to be a cryptographer to use signatures. The tools are already on your computer. With OpenSSL, you can sign a file and verify it in two commands:
+
+```bash
+# Generate a key pair (Ed25519, the modern default)
+openssl genpkey -algorithm ED25519 -out private.pem
+openssl pkey -in private.pem -pubout -out public.pem
+
+# Sign a file — the digest and the signature in one step
+openssl pkeyutl -sign -inkey private.pem -rawin -in report.pdf -out report.sig
+
+# Verify it with the public key
+openssl pkeyutl -verify -pubin -inkey public.pem -rawin -in report.pdf -sigfile report.sig
+```
+
+If verification succeeds, OpenSSL prints a confirmation. If the file changed by even one byte, verification fails. Git users can sign commits with a single configuration change, using either GPG or SSH keys, and hosting platforms will display a "Verified" badge next to signed commits. Email users can enable S/MIME or PGP in most clients. None of this requires understanding the underlying mathematics — only the discipline of keeping the private key safe and checking verification results instead of ignoring them.
+
+For developers shipping software, the practical advice is simple: sign everything you ship, automate the signing step so it cannot be skipped, store the key on a hardware token or a dedicated signing service, and publish the public key or certificate somewhere users can check independently. And when you download software, actually look at the signature status. A missing signature on a program that should be signed is information — treat it that way.
+
+## Frequently asked questions
+
+**Is a digital signature the same as a handwritten signature scanned into a document?**
+No. A scanned image of a handwritten signature is just a picture — anyone can copy and paste it onto any document. A digital signature is a cryptographic value computed over the document's contents with a private key. It cannot be copied onto a different document, because verification would fail.
+
+**Do I need a certificate to sign something?**
+No. You can sign with any key pair; a certificate only helps other people know the key is yours. For personal use — signing your own files or Git commits — a self-generated key is fine, as long as the people verifying it have a trustworthy way to get your public key.
+
+**Can a signature be valid forever?**
+Mathematically, yes — a signature does not expire on its own. In practice, certificates expire, keys are rotated, and algorithms are retired as they age. A signature verified against an expired certificate is usually treated as untrusted, and long-term archival signatures use trusted timestamps to prove the signature existed while the certificate was still valid.
+
+**Are quantum computers going to break digital signatures?**
+Eventually, a sufficiently powerful quantum computer could break RSA and elliptic curve cryptography, including the signatures built on them. That is why standards bodies have been standardising post-quantum signature schemes. For now, classical signatures remain secure against all known computers, but anyone signing documents that must stay trustworthy for decades should watch this space.
+
+**Why does my computer sometimes refuse to install a program with no signature?**
+Because an unsigned program gives the system no evidence of its origin. Modern operating systems treat unsigned code as untrusted by default and either block it or require an explicit override. That friction is deliberate: it pushes developers to sign their work and makes it harder for attackers to distribute modified software unnoticed.
+
+## The bottom line
+
+A digital signature is a small piece of mathematics that answers two questions at once: who sent this, and has it changed since they sent it? A hash function compresses any message into a unique fingerprint, a private key signs that fingerprint in a way only its holder can produce, and a public key lets anyone in the world verify the result. Certificates bind keys to identities, turning a mathematical proof into a human one.
+
+The system works because its guarantees are narrow and exact. It does not promise that signed content is safe, honest, or well-written — only that it came from the holder of a particular key and has not been altered since. Used with that understanding, and with private keys guarded as the crown jewels they are, digital signatures are one of the most reliable trust mechanisms we have. They are the reason you can download software from a stranger's server and be confident it is the software its author wrote, the reason a contract signed on the other side of the world holds up in court, and the reason so much of the internet's trust infrastructure holds together at all.
