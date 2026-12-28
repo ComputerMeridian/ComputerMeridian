@@ -49,7 +49,7 @@ import HowResponsiveDesignWorks from './posts/how-responsive-design-works.mdx';
 import HowWifiSecurityWorks from './posts/how-wifi-security-works.mdx';
 import WhatIsKubernetes from './posts/what-is-kubernetes.mdx';
 import HowVoiceAssistantsWork from './posts/how-voice-assistants-work.mdx';
-import WhatIsEdgeComputing from './posts/what-is-edge-computing.mdx';
+import WhatIsEdgeComputing from './posts/how-edge-computing.mdx';
 import HowJavascriptFrameworksWork from './posts/how-javascript-frameworks-work.mdx';
 import WhatIsBigData from './posts/what-is-big-data.mdx';
 import HowSocialMediaAlgorithmsWork from './posts/how-social-media-algorithms-work.mdx';
@@ -77,7 +77,7 @@ import HowBranchingStrategiesWork from './posts/how-branching-strategies-work.md
 import HowWebAccessibilityWorks from './posts/how-web-accessibility-works.mdx';
 import WhatIsDataCleaning from './posts/what-is-data-cleaning.mdx';
 import HowBluetoothWorks from './posts/how-bluetooth-works.mdx';
-import WhatIsReinforcementLearning from './posts/what-is-reinforcement-learning.mdx';
+import HowReinforcementLearning from './posts/how-reinforcement-learning.mdx';
 import HowRansomwareNegotiatorsWork from './posts/how-ransomware-negotiators-work.mdx';
 import HowDebuggersWork from './posts/how-debuggers-work.mdx';
 import HowWebFontsWork from './posts/how-web-fonts-work.mdx';
@@ -136,6 +136,12 @@ import HowPasswordHashingWorks from './posts/how-password-hashing-works.mdx';
 import HowSmartContractsWork from './posts/how-smart-contracts-work.mdx';
 import WhatIsDataGovernance from './posts/what-is-data-governance.mdx';
 import WhatIsADataBreach from './posts/what-is-a-data-breach.mdx';
+import HowHttpsWorks from './posts/how-https-works.mdx';
+import WhatIsDevops from './posts/what-is-devops.mdx';
+import HowRoboticsWorks from './posts/how-robotics-works.mdx';
+import HowAugmentedRealityWorks from './posts/how-augmented-reality-works.mdx';
+import WhatIsADigitalTwin from './posts/what-is-a-digital-twin.mdx';
+import HowInternetProtocolsWork from './posts/how-internet-protocols-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -2372,6 +2378,102 @@ export const posts: Post[] = [
       { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
     ],
     Content: WhatIsADataBreach,
+  },
+  {
+    slug: 'how-https-works',
+    tags: ['https', 'tls', 'security', 'encryption', 'certificates'],
+    title: 'How HTTPS works: the lock in your browser',
+    description: 'How HTTPS works — the padlock in your browser: the TLS 1.3 handshake step by step, symmetric vs asymmetric crypto, certificates and Certificate Transparency, forward secrecy, and what the lock can and cannot promise.',
+    category: 'Cybersecurity', date: '2026-08-11', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-https-works.webp', popular: 12,
+    tools: [
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowHttpsWorks,
+  },
+  {
+    slug: 'what-is-devops',
+    tags: ['devops', 'ci/cd', 'automation', 'deployment', 'culture'],
+    title: 'What is DevOps: developers and operations, together',
+    description: 'What DevOps actually is — the wall between developers and operations, CALMS and DORA practices, CI, continuous delivery and deployment with canary and blue-green, infrastructure as code, monitoring and error budgets, and blameless postmortems.',
+    category: 'Programming', date: '2026-08-10', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-devops.webp', popular: 10,
+    tools: [
+      { name: 'Gitignore Generator', url: 'https://meridianparagon.com/gitignore-generator' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
+    ],
+    Content: WhatIsDevops,
+  },
+  {
+    slug: 'how-robotics-works',
+    tags: ['robotics', 'robots', 'sensors', 'automation', 'ai'],
+    title: 'How robotics works: machines that move and think',
+    description: 'How robotics works — the sense-decide-act loop, anatomy, perception and SLAM, motion planning, control with PID and feedforward, learning vs classical robotics, safety, and the limits that keep robots from doing the easy stuff.',
+    category: 'Computer Science', date: '2026-08-09', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-robotics-works.webp', popular: 8,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Angle Converter', url: 'https://meridianparagon.com/angle-converter' },
+    ],
+    Content: HowRoboticsWorks,
+  },
+  {
+    slug: 'how-augmented-reality-works',
+    tags: ['augmented reality', 'ar', 'slam', 'displays', 'spatial computing'],
+    title: 'How augmented reality works: digital things in the real world',
+    description: 'How augmented reality works — AR vs VR, tracking and SLAM, waveguide displays, rendering with lighting and occlusion, spatial audio, hand/voice/eye interaction, real uses, and why AR glasses are not mainstream yet.',
+    category: 'Computer Science', date: '2026-08-08', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-augmented-reality-works.webp', popular: 6,
+    tools: [
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+    ],
+    Content: HowAugmentedRealityWorks,
+  },
+  {
+    slug: 'what-is-a-digital-twin',
+    tags: ['digital twin', 'simulation', 'iot', 'sensors', 'modeling'],
+    title: 'What is a digital twin: a living copy of the real world',
+    description: 'What a digital twin is — a living copy of a real thing, fed by sensor data, used to predict, test, and optimize — covering the sense-model-act loop, the data pipeline, simulation, and real uses from jet engines to cities.',
+    category: 'Data Science', date: '2026-08-07', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-a-digital-twin.webp', popular: 4,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: WhatIsADigitalTwin,
+  },
+  {
+    slug: 'how-internet-protocols-work',
+    tags: ['internet protocols', 'tcp/ip', 'dns', 'http', 'networking'],
+    title: 'How internet protocols work: the rules that hold the internet together',
+    description: 'How internet protocols work — the layered rules that let any two computers on Earth talk: TCP/IP, DNS, HTTP and more, the packet journey, and what happens when the rules break.',
+    category: 'Computer Science', date: '2026-08-06', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-internet-protocols-work.webp', popular: 2,
+    tools: [
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowInternetProtocolsWork,
   },
 ];
 
