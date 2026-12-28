@@ -52,7 +52,7 @@ import HowVoiceAssistantsWork from './posts/how-voice-assistants-work.mdx';
 import WhatIsEdgeComputing from './posts/what-is-edge-computing.mdx';
 import HowJavascriptFrameworksWork from './posts/how-javascript-frameworks-work.mdx';
 import WhatIsBigData from './posts/what-is-big-data.mdx';
-import HowSocialMediaAlgorithmsWork from './posts/how-social-media-algorithms-work.mdx';
+import HowSocialMediaAlgorithmsWork from './posts/what-is-social-media-algorithms-work.mdx';
 import HowDataCentersWork from './posts/how-data-centers-work.mdx';
 import HowPasswordManagersWork from './posts/how-password-managers-work.mdx';
 import HowVirtualMachinesWork from './posts/how-virtual-machines-work.mdx';
@@ -172,6 +172,12 @@ import HowComputerVirusesWork from './posts/how-computer-viruses-work.mdx';
 import How3dPrintingWorks from './posts/how-3d-printing-works.mdx';
 import HowCloudStorageWorks from './posts/how-cloud-storage-works.mdx';
 import HowOnlinePaymentsWork from './posts/how-online-payments-work.mdx';
+import HowTouchscreensWork from './posts/how-touchscreens-work.mdx';
+import HowHardDrivesWork from './posts/how-hard-drives-work.mdx';
+import HowSmartSpeakersWork from './posts/how-smart-speakers-work.mdx';
+import HowTorWorks from './posts/how-tor-works.mdx';
+import HowSentimentAnalysisWorks from './posts/how-sentiment-analysis-works.mdx';
+import HowFiberOpticInternetWorks from './posts/how-fiber-optic-internet-works.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -397,7 +403,7 @@ export const posts: Post[] = [
     slug: 'how-cloud-computing-works',
     tags: ['cloud computing', 'servers', 'virtualization', 'saas', 'data centers'],
     title: 'What is cloud computing: servers, virtualization, and the cloud',
-    description: 'How cloud computing really works — from data centers and virtualization through IaaS, PaaS, and SaaS to scaling, reliability, and costs — explaining why renting shared computers beat owning them.', 
+    description: 'How cloud computing really works — from data centers and virtualization through IaaS, PaaS, and SaaS to scaling, reliability, and costs — explaining why renting shared computers beat owning them.',
     category: 'Computer Science', date: '2026-12-15', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-cloud-computing-works.webp', popular: 72,
     tools: [
@@ -2984,6 +2990,120 @@ export const posts: Post[] = [
       { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
     ],
     Content: HowOnlinePaymentsWork,
+  },
+  {
+    slug: 'how-touchscreens-work',
+    tags: ['touchscreens', 'capacitive touch', 'sensors', 'smartphones', 'displays'],
+    title: 'How touchscreens work: the invisible grid under the glass',
+    description: 'How a touchscreen knows exactly where your finger is — the capacitive grid under the glass, multi-touch, palm rejection, why wet hands and gloves confuse it, and the latency tricks that make a screen feel instant.',
+    category: 'Computer Science', date: '2026-07-06', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-touchscreens-work.webp', popular: 12,
+    tools: [
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowTouchscreensWork,
+  },
+  {
+    slug: 'how-hard-drives-work',
+    tags: ['hard drives', 'storage', 'magnetism', 'hdd', 'data'],
+    title: 'How hard drives work: magnetism, spinning discs, and cheap terabytes',
+    description: 'How a hard drive stores your photos on spinning metal discs — magnetism, platters and heads floating nanometres above the surface, seek times, why they fail, and why they still beat flash on cost per terabyte.',
+    category: 'Computer Science', date: '2026-07-05', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-hard-drives-work.webp', popular: 10,
+    tools: [
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Compress PDF', url: 'https://meridianparagon.com/compress-pdf' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowHardDrivesWork,
+  },
+  {
+    slug: 'how-smart-speakers-work',
+    tags: ['smart speakers', 'voice assistants', 'speech recognition', 'ai', 'audio'],
+    title: 'How smart speakers work: the tiny computer that waits for its name',
+    description: 'How a smart speaker hears its name across a noisy room — microphone arrays, wake-word spotting, speech recognition, and the neural network voice that answers back.',
+    category: 'Artificial Intelligence', date: '2026-07-04', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-smart-speakers-work.webp', popular: 8,
+    tools: [
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+      { name: 'Voice Changer', url: 'https://meridianparagon.com/voice-changer' },
+      { name: 'Audio Converter', url: 'https://meridianparagon.com/audio-converter' },
+      { name: 'Audio Trimmer', url: 'https://meridianparagon.com/audio-trimmer' },
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowSmartSpeakersWork,
+  },
+  {
+    slug: 'how-tor-works',
+    tags: ['tor', 'privacy', 'anonymity', 'onion routing', 'security'],
+    title: 'How Tor works: the internet, wrapped in layers',
+    description: 'How Tor hides who visits what — three volunteer relays, layers of encryption, guard, middle and exit roles, what Tor can and cannot hide, and the limits of metadata.',
+    category: 'Cybersecurity', date: '2026-07-03', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-tor-works.webp', popular: 6,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+    ],
+    Content: HowTorWorks,
+  },
+  {
+    slug: 'how-sentiment-analysis-works',
+    tags: ['sentiment analysis', 'nlp', 'opinion mining', 'machine learning', 'text'],
+    title: 'How sentiment analysis works: teaching machines to read feelings',
+    description: 'How computers read a review and tell whether the writer loved it or hated it — lexicons, machine learning classifiers, transformers, sarcasm, and the business uses of opinion at scale.',
+    category: 'Data Science', date: '2026-07-02', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-sentiment-analysis-works.webp', popular: 4,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowSentimentAnalysisWorks,
+  },
+  {
+    slug: 'how-fiber-optic-internet-works',
+    tags: ['fiber optic', 'internet', 'broadband', 'networking', 'light'],
+    title: 'How fiber optic internet works: your internet travels as light',
+    description: 'How fiber optic internet carries your data as pulses of light — total internal reflection, single-mode vs multi-mode fiber, the journey from exchange to router, and why fiber beats copper so decisively.',
+    category: 'Web Development', date: '2026-07-01', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-fiber-optic-internet-works.webp', popular: 2,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowFiberOpticInternetWorks,
   },
 ];
 
