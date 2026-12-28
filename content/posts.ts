@@ -148,6 +148,12 @@ import HowComputerGraphicsWorks from './posts/how-computer-graphics-works.mdx';
 import WhatIsASmartCity from './posts/what-is-a-smart-city.mdx';
 import HowVoiceRecognitionWorks from './posts/how-voice-recognition-works.mdx';
 import HowQuantumCryptographyWorks from './posts/how-quantum-cryptography-works.mdx';
+import HowRoutersWork from './posts/how-routers-work.mdx';
+import HowWebServersWork from './posts/how-web-servers-work.mdx';
+import HowSoftwareTestingWorks from './posts/how-software-testing-works.mdx';
+import HowComputerChipsAreMade from './posts/how-computer-chips-are-made.mdx';
+import WhatIsAProgrammingLanguage from './posts/what-is-a-programming-language.mdx';
+import HowComputersBootUp from './posts/how-computers-boot-up.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -2576,6 +2582,102 @@ export const posts: Post[] = [
       { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
     ],
     Content: HowQuantumCryptographyWorks,
+  },
+  {
+    slug: 'how-routers-work',
+    tags: ['routers', 'networking', 'internet', 'ip', 'routing'],
+    title: 'How routers work: directing traffic on the internet',
+    description: 'How routers direct traffic across the internet — IP addresses and subnets, longest-prefix matching, static vs dynamic routing with OSPF and BGP, NAT, and the extra jobs your home router does.',
+    category: 'Computer Science', date: '2026-07-30', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-routers-work.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+    ],
+    Content: HowRoutersWork,
+  },
+  {
+    slug: 'how-web-servers-work',
+    tags: ['web servers', 'http', 'hosting', 'scaling', 'nginx'],
+    title: 'How web servers work: answering a billion requests',
+    description: 'How web servers answer a billion requests — the request-response cycle, static vs dynamic content, concurrency and the C10K problem, reverse proxies, TLS, and scaling from one server to a fleet.',
+    category: 'Web Development', date: '2026-07-29', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-web-servers-work.webp', popular: 10,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
+    ],
+    Content: HowWebServersWork,
+  },
+  {
+    slug: 'how-software-testing-works',
+    tags: ['software testing', 'tdd', 'qa', 'automation', 'bugs'],
+    title: 'How software testing works: catching bugs before users do',
+    description: 'How software testing catches bugs before users do — the testing pyramid, unit to acceptance levels, equivalence partitioning and boundary analysis, TDD, automation, fuzz and property-based testing.',
+    category: 'Programming', date: '2026-07-28', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-software-testing-works.webp', popular: 8,
+    tools: [
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: HowSoftwareTestingWorks,
+  },
+  {
+    slug: 'how-computer-chips-are-made',
+    tags: ['computer chips', 'semiconductors', 'silicon', 'fabrication', 'euv'],
+    title: 'How computer chips are made: from sand to silicon',
+    description: 'How computer chips are made — from nine-nines silicon and crystal growth to photolithography and EUV, cleanrooms, binning, packaging, and the economics of the fabs that make them.',
+    category: 'Computer Science', date: '2026-07-27', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computer-chips-are-made.webp', popular: 6,
+    tools: [
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'Random Number Generator', url: 'https://meridianparagon.com/random-number-generator' },
+    ],
+    Content: HowComputerChipsAreMade,
+  },
+  {
+    slug: 'what-is-a-programming-language',
+    tags: ['programming languages', 'compilers', 'interpreters', 'syntax', 'paradigms'],
+    title: 'What is a programming language: how humans talk to machines',
+    description: 'What a programming language actually is — syntax vs semantics, compilers vs interpreters, types and paradigms, five turning points in language history, and how to pick your first one.',
+    category: 'Programming', date: '2026-07-26', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-a-programming-language.webp', popular: 4,
+    tools: [
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+    ],
+    Content: WhatIsAProgrammingLanguage,
+  },
+  {
+    slug: 'how-computers-boot-up',
+    tags: ['boot', 'bios', 'uefi', 'kernel', 'startup'],
+    title: 'How computers boot up: from power button to desktop',
+    description: 'How computers boot up — from the power button through firmware, POST and Secure Boot, the bootloader, the kernel taking over, and why modern machines reach the desktop in seconds.',
+    category: 'Computer Science', date: '2026-07-25', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computers-boot-up.webp', popular: 2,
+    tools: [
+      { name: 'Unix Timestamp Converter', url: 'https://meridianparagon.com/unix-timestamp-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowComputersBootUp,
   },
 ];
 
