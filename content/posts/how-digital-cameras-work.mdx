@@ -1,0 +1,144 @@
+import { Callout} from '@/components/Callout';
+
+Every photograph you have ever taken began the same way: as light bouncing off the world and falling through a small hole onto something that could remember it. For most of photography's history, that something was a chemical film. A digital camera does the same job with a different trick — it counts photons, one by one, and turns them into numbers. The magic of a modern camera is not that it captures light; it is how much cleverness happens in the fraction of a second between light hitting the sensor and a picture appearing on your screen.
+
+It is easy to think of a camera as a single device, but it is really a small team of specialists working in sequence. The lens gathers and focuses the light. The sensor measures it. A processor interprets the measurements, corrects the mistakes, and decides what the picture should look like. And a surprising amount of the quality in a modern photograph comes not from the hardware at all, but from software — from algorithms that guess, clean up, and enhance what the sensor actually saw.
+
+This post explains how a digital camera works, from the photon to the finished file: how the lens bends light into an image, how a grid of millions of tiny light buckets measures it, why colour has to be invented rather than recorded, and what your camera's processor does with the raw numbers before you ever see them.
+
+<Callout title="The short version" tone="green">
+A digital camera is a light-counting machine. The lens focuses light onto a sensor covered in millions of tiny photosites, each of which counts the photons that land on it and turns that count into a number. Because each photosite sees only brightness — not colour — a filter array lets the camera guess the colour of every pixel, and a processor then turns those guesses into a finished photograph.
+</Callout>
+
+## Light, lenses, and the image circle
+
+Photography starts with a problem: light travels in straight lines, in every direction, all at once. If you simply put a sensor in front of a scene, every point on the sensor would receive light from every point in the scene, and the result would be a uniform grey blur. A camera needs a way to organise the light so that each point on the sensor receives light from exactly one point in the scene. That is the lens's job.
+
+A lens is a carefully shaped piece of glass — or, in modern cameras, a stack of several glass elements — that bends light rays. Rays coming from a single point on your subject are spread out when they leave it, but the lens bends them back together so they converge on a single point on the sensor. Do that for every point in the scene, and you get an image: a focused pattern of light, upside down, projected onto the sensor plane.
+
+The quality of that projection depends on the lens more than on almost anything else. A good lens bends light precisely, so that all the rays from one point land in one tiny spot. A poor lens lets them land slightly apart, and the picture looks soft. This is why photographers spend so much on lenses and why two cameras with the same sensor can produce very different pictures: the sensor only records what the lens delivers.
+
+Two numbers define what a lens does. The focal length, measured in millimetres, decides how much of the scene the lens sees: a short focal length (a wide-angle lens) takes in a broad view, while a long focal length (a telephoto lens) magnifies a narrow slice of it. The aperture, written as an f-number like f/2.8 or f/8, decides how wide the opening is that lets light through. A wide aperture (a small f-number) lets in more light and throws the background out of focus; a narrow aperture lets in less light but keeps more of the scene sharp. Every photograph is a negotiation between these two numbers and the shutter speed — a negotiation photographers call the exposure triangle, and one we will come back to.
+
+Before the light even reaches the sensor, most cameras put a shutter in its path. In older cameras this is a mechanical curtain that snaps open and closed; in many modern cameras it is electronic, with the sensor simply starting and stopping its measurement. Either way, the shutter decides how long the sensor is exposed to light: a fast shutter freezes motion, a slow one lets moving things blur. The shutter is also why a camera can take a picture at all without the sensor being flooded by light between shots.
+
+## The sensor: millions of tiny light buckets
+
+At the heart of every digital camera is the sensor, a silicon chip covered in a grid of photosites — millions of them, each one a tiny light bucket. A photosite is a photodiode: when a photon strikes it, it knocks an electron loose, and the photosite collects those electrons in a little well. At the end of the exposure, the camera measures how many electrons each well collected. More light means more electrons, which means a brighter value. That is the whole measurement: each photosite reports a single number, a brightness, nothing more.
+
+The number of photosites is what we call megapixels. A 24-megapixel sensor has about 24 million photosites, arranged in a grid roughly 6,000 by 4,000. But megapixels alone tell you surprisingly little about image quality. What matters just as much is the size of each photosite, and that depends on the size of the sensor itself. A phone sensor and a full-frame camera sensor can both have 24 megapixels, but the phone's photosites are far smaller, because the same number of buckets has to fit on a chip the size of a fingernail. Smaller buckets collect fewer photons, and fewer photons means more noise — the grainy speckling you see in dark photos.
+
+That is why sensor size is one of the most important specifications in photography, and why it is worth knowing the common sizes:
+
+| Sensor format | Approx. dimensions | Where you find it |
+| --- | --- | --- |
+| Full-frame | 36 × 24 mm | Professional and enthusiast cameras |
+| APS-C | 23 × 15 mm | Mid-range cameras, many mirrorless bodies |
+| Micro Four Thirds | 17 × 13 mm | Compact system cameras |
+| 1-inch | 13 × 9 mm | High-end compact cameras, some phones |
+| Phone sensor | ~6 × 5 mm | Smartphones |
+
+A bigger sensor does not just mean less noise. Because the photosites are larger, each one can hold more electrons before it fills up, which gives the sensor more dynamic range — the ability to record bright highlights and deep shadows in the same shot. This is why a full-frame camera can photograph a sunset with detail in both the bright sky and the dark foreground, while a phone has to choose one or the other, or fake it with software.
+
+There are two main kinds of sensor in use today. CCD sensors were the original digital imaging chip, and they are still used in some specialist equipment, but almost every camera you can buy uses a CMOS sensor. The difference is in how the collected charge is read out: a CCD shifts the charge across the chip to a single amplifier, while a CMOS sensor has an amplifier at every photosite. CMOS won because it is cheaper to make, uses less power, and can be read out much faster — which is what makes live view, fast burst shooting, and video possible.
+
+## The colour problem: why every pixel has to guess
+
+Here is the catch with the sensor described so far: a photosite measures brightness, not colour. It counts photons, but it cannot tell a red photon from a blue one. If that were the whole story, every digital photograph would be black and white. The solution, used in almost every camera, is a trick called the Bayer filter array, invented at Kodak in the 1970s.
+
+A Bayer array is a mosaic of tiny colour filters placed over the photosites: each photosite gets a filter that lets through only red, only green, or only blue light. The pattern is not random. In every block of four photosites, two are green, one is red, and one is blue. Green gets twice the share because human vision is most sensitive to green light, and our eyes notice errors in green more than errors in red or blue.
+
+This means every photosite records exactly one colour. A red-filtered photosite knows how much red light hit it, and nothing about the green or blue at that spot. The camera therefore has only a third of the colour information it needs — and it has to invent the rest. The process of inventing it is called demosaicing, and it is one of the most important jobs the camera's processor does.
+
+Demosaicing works by looking at the neighbours. If a red photosite sits between two green photosites and a blue one, the processor can make a good estimate of the green and blue values at that spot by averaging what its neighbours measured. Modern demosaicing algorithms are far more sophisticated than simple averaging: they look for edges, they detect patterns, and they avoid inventing colours that were not really there. But they are still guessing — an educated, mathematically careful guess — and that is why a photograph is never a perfect record of the light. It is a reconstruction.
+
+There are alternatives to the Bayer array. Some cameras use a Foveon sensor, which stacks red, green, and blue photosites on top of each other so that every pixel records all three colours. Others use a filter with a different pattern, or dispense with the colour filter entirely for black-and-white photography. And some high-end cameras take several exposures with the sensor shifted by a fraction of a pixel, combining them to capture full colour at every point. But the Bayer array remains the standard because it is simple, cheap, and good enough that its guesses are almost always right.
+
+## From raw signal to a picture: the image pipeline
+
+When you press the shutter, the sensor produces a grid of numbers — the raw data. If you shoot in RAW format, that is (almost) what gets saved to the memory card: the unprocessed measurements, straight from the sensor, with all the camera's later decisions left for you to make on a computer. If you shoot JPEG, the camera's processor runs those numbers through a pipeline of corrections before saving the file. Understanding that pipeline explains a lot about why photographs look the way they do.
+
+The pipeline begins with the demosaicing described above, turning one-colour measurements into full-colour pixels. Then comes white balance: the camera has to decide what counts as white. A white sheet of paper looks white to you under a tungsten bulb and under a cloudy sky, even though the light hitting it is orange in one case and blue in the other — your brain corrects for it automatically. A camera has no brain, so it has to guess the colour of the light and subtract it. Get the guess wrong, and the whole picture takes on an orange or blue cast. Automatic white balance is usually good, but it is one of the most common reasons a photograph looks "off".
+
+Next, the processor applies a tone curve, reshaping the brightness values so the picture looks natural to human eyes. Sensors record light linearly — twice the photons means twice the number — but human vision is not linear at all: we are far more sensitive to differences in shadows than in highlights. The tone curve compresses the highlights and stretches the shadows to match how we see. Then comes noise reduction, which smooths out the random speckling in dark areas, and sharpening, which emphasises edges to make the picture look crisp. Finally, the image is compressed into a JPEG, throwing away detail the eye is unlikely to notice, and saved to the card.
+
+Here is a simplified sketch of what that pipeline looks like in code. Real camera firmware is vastly more complex, but the order of operations is the same:
+
+```python
+def process_raw(sensor_data, bayer_pattern):
+    # 1. Demosaic: guess the two missing colours at every pixel
+    rgb = demosaic(sensor_data, bayer_pattern)
+    # 2. White balance: scale each channel so white looks white
+    rgb = apply_white_balance(rgb, gains=(1.8, 1.0, 1.4))
+    # 3. Tone curve: reshape brightness to match human vision
+    rgb = apply_tone_curve(rgb, gamma=2.2)
+    # 4. Reduce noise in the shadows, sharpen the edges
+    rgb = denoise(rgb, strength=0.3)
+    rgb = sharpen(rgb, amount=0.5)
+    # 5. Compress and save
+    return save_jpeg(rgb, quality=95)
+```
+
+Every step is a trade-off. More noise reduction means smoother shadows but softer detail. More sharpening means crisper edges but also more visible artefacts. Camera makers tune these trade-offs differently, which is why the same scene photographed with two brands of camera can look noticeably different straight out of the camera — even though both sensors recorded almost the same light.
+
+## Exposure: the triangle of aperture, shutter, and ISO
+
+A photograph is an exposure: a measured amount of light collected over a measured amount of time. Three settings control it, and they form what photographers call the exposure triangle.
+
+- **Aperture** — how wide the lens opens. A wide aperture (f/1.8) lets in much more light than a narrow one (f/11), and it also makes the depth of field shallow, so only a thin slice of the scene is sharp.
+- **Shutter speed** — how long the sensor is exposed. A fast shutter (1/1000 of a second) freezes motion; a slow one (1/30 of a second) lets motion blur, and needs a steady hand or a tripod.
+- **ISO** — how much the camera amplifies the sensor's signal. A higher ISO lets you shoot in darker light, but amplifying the signal also amplifies the noise, so the picture gets grainier.
+
+The three settings trade against each other. If you want a fast shutter to freeze a footballer mid-kick, you must either open the aperture wider or raise the ISO — or both. If you want everything sharp from the flowers in front of you to the mountains behind, you need a narrow aperture, which means a slower shutter or a higher ISO. There is no free lunch in exposure; every choice buys something and costs something else.
+
+Modern cameras help enormously. Automatic exposure modes measure the scene and choose a combination for you. Image stabilisation lets you hand-hold slower shutter speeds than were once possible. And high-ISO performance has improved so much that a modern camera at ISO 6400 can produce a cleaner picture than a camera from twenty years ago at ISO 800. But the triangle itself has not changed, because it is physics, not fashion: light, time, and amplification are the only three levers, and they always will be.
+
+## Autofocus: how the camera knows what is sharp
+
+A camera that could not focus would be useless, and autofocus is one of the most impressive pieces of engineering inside it. There are two main ways a camera decides what is sharp, and modern cameras use both.
+
+Contrast-detection autofocus works by looking at the image itself. The camera reads the sensor, measures the contrast of the edges in the scene, and moves the lens back and forth until the contrast is at its maximum — because a sharp edge has high contrast and a blurry one does not. It is accurate, but it is slow, because the camera has to hunt: it overshoots, comes back, and settles. It is also easily fooled by a scene with little contrast, like a blank wall.
+
+Phase-detection autofocus works differently. It splits the light coming through the lens into two beams and compares them, the way your two eyes judge distance. If the two beams line up, the subject is in focus; if they do not, the camera can tell not just that it is out of focus, but in which direction and by how much. That means it can drive the lens straight to the right position without hunting. Dedicated phase-detection sensors used to live in the mirror box of DSLR cameras; in modern mirrorless cameras, phase-detection photosites are built directly into the imaging sensor, so the camera can focus using the same chip that takes the picture.
+
+The newest systems add another layer: subject recognition. The camera's processor runs a small machine-learning model that can find faces, eyes, animals, and vehicles in the scene, and track them as they move. When you half-press the shutter on a modern camera and it locks onto a person's eye, that is not a trick of optics — it is a neural network, running in real time, telling the autofocus system where to look. It is one of the clearest examples of software becoming as important as glass in photography.
+
+## Why phone cameras look so good: computational photography
+
+If a big sensor and a good lens are what make a good photograph, then phone cameras should be terrible. Their sensors are tiny, their lenses are the size of a shirt button, and they have no room for a real aperture or a mechanical shutter. And yet a modern phone takes photographs that, on a screen, can look as good as a dedicated camera's. The secret is that the phone is not really taking one photograph. It is taking many, and combining them with software.
+
+Computational photography is the name for this approach, and it has quietly become the biggest change in photography since the move from film to digital. When you press the shutter on a phone, it typically captures a burst of frames in a fraction of a second — some underexposed, some overexposed, some at different focus distances — and merges them. The merged image has more dynamic range than any single frame, because the bright parts come from the dark exposures and the shadow detail comes from the bright ones. That is HDR, and on a modern phone it happens for every shot, invisibly.
+
+The same trick fixes other problems. Night mode takes many long exposures and aligns them, averaging out the noise that would ruin a single long exposure. Portrait mode uses depth information — from a second camera, a laser, or a machine-learning model that guesses depth from a single image — to blur the background the way a wide aperture would. Super-resolution modes shift the sensor slightly between frames and combine them to produce a sharper image than the sensor's resolution should allow.
+
+None of this is cheating. It is the same principle as the darkroom techniques photographers have used for a century: dodging, burning, and combining exposures to make a print that matches what the eye saw. The difference is that the phone does it automatically, in a fraction of a second, for every photograph. Dedicated cameras are catching up — many now offer in-camera HDR, focus stacking, and high-resolution modes that combine multiple exposures — but the phone remains the purest expression of the idea that the photograph is something a computer builds, not something a sensor simply records.
+
+There is a cost, though. A computationally produced photograph is a construction, and constructions can go wrong. HDR can make a scene look flat and unreal. Over-aggressive noise reduction can turn skin into plastic. And because the phone decides what the picture should look like, two phones photographing the same scene can produce very different results. The photographer's control has moved from the moment of capture to the settings and algorithms chosen by the manufacturer — which is why photographers who want full control still shoot RAW on a dedicated camera, and make the decisions themselves.
+
+## Frequently asked questions
+
+### Do more megapixels mean a better camera?
+
+Not on their own. Megapixels measure how many photosites the sensor has, but image quality also depends on the size of each photosite, the quality of the lens, and the processing. A 12-megapixel camera with a large sensor and a good lens will usually beat a 48-megapixel phone in low light, because its larger photosites collect more light and produce less noise. More megapixels help when you want to crop heavily or print very large — for most other purposes, they matter less than the marketing suggests.
+
+### Why do my photos look noisy in low light?
+
+Noise comes from the random nature of light itself. In bright light, each photosite collects thousands of photons, and the random variation between them is a tiny fraction of the total. In dim light, a photosite might collect only a handful of photons, and the same random variation becomes a large fraction of the signal. The camera amplifies the signal to make the picture bright enough, and the amplification makes the noise visible too. Bigger sensors, longer exposures, and wider apertures all help, because they all deliver more photons to each photosite.
+
+### What is the difference between RAW and JPEG?
+
+A RAW file contains the sensor's measurements with minimal processing — the demosaicing, white balance, and tone curve have not been applied yet. It gives you far more room to correct exposure and colour afterwards, but the file is large and it looks flat and dull until you process it. A JPEG is the camera's finished interpretation: processed, sharpened, compressed, and ready to share, but with much less room to fix mistakes later. Professionals shoot RAW because they want the decisions; everyone else shoots JPEG because the camera's decisions are usually good enough.
+
+### Why does my camera have trouble focusing in the dark?
+
+Autofocus needs contrast to work with, and in the dark there is very little of it. Contrast-detection systems hunt because no position looks clearly better than any other, and phase-detection systems struggle because the two beams they compare are too dim to measure reliably. Many cameras help by projecting a small pattern of light onto the subject — an autofocus assist lamp — or by using infrared. Focusing manually, or focusing on a bright edge in the scene, usually works better than letting the camera hunt in the dark.
+
+### Is a phone camera as good as a dedicated camera now?
+
+For most everyday photography — daylight, social media, prints up to a moderate size — a modern phone is genuinely as good, and sometimes better, because its computational tricks are so effective. Where a dedicated camera still wins is in the hard cases: fast action in poor light, very shallow depth of field, extreme telephoto, and any situation where you want full control over the result. The phone is a brilliant automatic camera; the dedicated camera is a tool for making deliberate choices.
+
+## The bottom line
+
+A digital camera is a chain of translations. Light becomes an image through a lens. The image becomes a grid of numbers through a sensor. The numbers become colours through demosaicing, and colours become a photograph through white balance, tone curves, and sharpening. At every step, something is lost and something is invented — and the quality of the photograph depends on how well each step is done.
+
+The remarkable thing is how invisible all of this is. You press a button, and a picture appears, and it looks like the world. It looks like the world because a century of optics and fifty years of digital engineering have conspired to make the translation faithful. The next time you look at a photograph, remember what it is: not a copy of the light, but a careful reconstruction of it — millions of counted photons, guessed colours, and corrected mistakes, assembled in a fraction of a second into something your eyes accept as real.

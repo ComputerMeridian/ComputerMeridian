@@ -1,0 +1,140 @@
+import { Callout} from '@/components/Callout';
+
+Every website you have ever visited is a small building with a front door. The door has a width, and only so many people can walk through it at once. Most of the time that is fine — visitors arrive one at a time, ask for a page, get an answer, and leave. But what happens when a million people show up at the same moment, all demanding to be let in at once? The door jams. Genuine visitors cannot get through. The building is still standing, its contents are untouched, but nobody can use it. That is a distributed denial-of-service attack: not a break-in, but a blockade.
+
+A DDoS attack does not steal your data or install malware. It does something simpler and, for the victim, often more expensive: it makes a service unavailable. The site is up, the servers are running, the database is fine — and yet nobody can reach any of it, because the road leading to it is packed with fake traffic. It is the digital equivalent of ordering a thousand pizzas to someone else's house, except the pizzas are network requests and the house is a web server.
+
+The "distributed" part is what makes the attack hard to stop. A single computer flooding a server is easy to block — you find its address and shut the door on it. But a DDoS attack comes from thousands or millions of computers at once, spread across the world, each sending a little traffic. There is no single address to block. The flood looks, from any one angle, almost like ordinary traffic. And the machines sending it often belong to innocent people who have no idea their devices have been hijacked.
+
+This post explains how DDoS attacks actually work: the three families of attack, how botnets are built, the amplification trick that turns a small request into a huge flood, the attacks that made history, and how defenders fight back.
+
+<Callout title="The short version" tone="green">
+A DDoS attack overwhelms a target with traffic from many compromised machines at once, so real users cannot get through. Attackers usually rent a botnet, pick one of three attack styles — volumetric floods, protocol attacks, or application-layer floods — and sometimes use amplification to make a small request produce a huge response. Defenders fight back by filtering traffic far from the target, absorbing the flood with spare capacity, and telling attack traffic apart from real users.
+</Callout>
+
+## What a DDoS attack actually is
+
+At its simplest, a denial-of-service attack is a resource problem. Every server has finite resources: network bandwidth, memory, processor time, and the number of simultaneous connections it can track. Normal traffic uses a small fraction of these. A denial-of-service attack deliberately consumes one of them until nothing is left for real users.
+
+The earliest denial-of-service attacks were simple. One computer sent a flood of requests to a server, and the server fell over. But a single attacker is easy to identify and block, and a single home computer cannot generate enough traffic to trouble a serious server. So attackers went distributed. Instead of one machine, they use many — sometimes tens of thousands, sometimes millions — each contributing a modest stream of traffic that adds up to a flood no single server can absorb.
+
+The machines in the flood are almost never the attacker's own. They are ordinary computers, phones, routers, cameras, and smart devices that have been infected with malware and quietly enrolled in a botnet — a network of compromised machines that takes orders from a distant operator. The owner of a hijacked security camera has no idea it is participating in an attack on a bank. Their camera still records the driveway. It just also sends thousands of requests a second to a victim it has never heard of.
+
+That is why the word "distributed" matters so much for defence. A firewall can block a thousand addresses, but it cannot block a hundred thousand without also blocking legitimate users, because the attacking addresses are spread across every country and every internet provider. Many of the addresses are real homes and offices. The attack traffic is woven into the normal traffic of the internet itself.
+
+## Three ways to drown a server
+
+Not all floods are the same. Defenders usually sort DDoS attacks into three families, based on which resource they target. The distinction matters because each family is stopped differently.
+
+| Attack family | What it exhausts | Typical technique | How it looks |
+| --- | --- | --- | --- |
+| Volumetric | Network bandwidth | Huge floods of packets | A firehose aimed at the pipe |
+| Protocol | Server connection tables | Half-open handshakes | A crowd that never finishes checking in |
+| Application layer | Server CPU and memory | Slow, legitimate-looking requests | A queue of polite customers who never order |
+
+Volumetric attacks are the bluntest. The attacker sends an enormous volume of traffic — often measured in gigabits or terabits per second — and simply fills the victim's internet connection. It does not matter how strong the server is; if the pipe leading to it is full, nothing gets through. These attacks are usually built from amplification or from botnets sending raw UDP packets, and they are the ones that make headlines for their sheer size.
+
+Protocol attacks are sneakier. They target the machinery that keeps track of connections. The classic example is the SYN flood. When a computer wants to talk to a server, it starts with a handshake: it sends a SYN packet, the server replies and reserves a slot in a table while it waits for the final acknowledgement, and then the conversation begins. In a SYN flood, the attacker sends SYN packets and never sends the final acknowledgement. The server keeps the slots reserved, waiting for replies that will never come, until its table is full and it cannot accept any new connections at all. The server is not busy — it is just out of chairs.
+
+Application-layer attacks are the subtlest of all. They target the web application itself, with requests that look completely legitimate: loading a page, running a search, logging in. Each request is small, but each one forces the server to do expensive work — a database query, a search across millions of records, a login check. Send enough of these, and the server's processor is consumed by fake customers while real ones wait. These attacks are hard to filter because the traffic is, packet by packet, indistinguishable from ordinary browsing.
+
+A serious attack often combines all three at once: a volumetric flood to fill the pipe, a protocol attack to exhaust the connection table, and an application-layer flood to burn the CPU. The defender has to fight on three fronts simultaneously.
+
+## Where the flood comes from: botnets
+
+A botnet is a collection of compromised devices controlled by one operator, called a bot herder. Building one takes time and effort, but once it exists, the operator can rent it out by the hour to anyone who wants to attack a target. Renting a botnet for a short attack is, by most accounts, remarkably cheap — which is why DDoS attacks are no longer the preserve of skilled hackers. Anyone with a grudge and a small budget can order one.
+
+Infection usually starts with something unremarkable. A user clicks a malicious link, opens an infected attachment, or installs a trojanised application. Sometimes no user action is needed at all: the malware scans the internet for devices with factory-default passwords or known vulnerabilities, logs in, and installs itself. This is how the Mirai botnet, which powered some of the largest attacks of 2016, grew so fast — it simply tried a short list of default usernames and passwords against internet-connected cameras, routers, and DVRs, and collected the ones that answered.
+
+Once infected, a device phones home to a command-and-control server, or joins a peer-to-peer network of other infected machines, and waits for orders. It might sit idle for months. Then one day it receives an instruction — a target address, an attack type, a duration — and it starts flooding. When the attack ends, it goes quiet again. The owner notices nothing: the device still works, and the extra traffic is a small fraction of what a modern broadband connection can carry.
+
+The uncomfortable truth is that the internet of things made botnets bigger. A decade ago, a botnet was mostly desktop computers. Today it includes cameras, smart TVs, routers, baby monitors, and industrial sensors — devices that are rarely patched, often shipped with default credentials, and designed to be always on and always connected. They are the perfect foot soldiers: numerous, neglected, and invisible to their owners.
+
+## Amplification: turning a trickle into a flood
+
+The cleverest trick in the DDoS playbook is amplification. It lets an attacker generate far more traffic than their own connection could ever produce, by getting someone else's server to do the heavy lifting.
+
+The trick works on services that answer a small question with a large answer — most famously, DNS servers. The attacker sends a short query to an open DNS resolver, but forges the return address on the query so it looks like it came from the victim. The resolver answers with a large response — a list of records, a DNSSEC-signed answer, anything bulky — and sends it to the victim. The attacker sent a few dozen bytes; the victim receives thousands. The ratio between what the attacker sends and what the victim receives is the amplification factor, and for some DNS queries it can be fifty to one or more.
+
+Here is the shape of the trick, as a defender would see it in a packet capture:
+
+```
+Attacker sends (60 bytes, source address forged to victim):
+  dig ANY example.com @8.8.8.8
+
+Open resolver replies (3,000 bytes, sent to the victim):
+  example.com. 3600 IN A 93.184.216.34
+  example.com. 3600 IN AAAA 2606:2800:220:1:248:1893:25c8:1946
+  ... plus DNSSEC signatures, authority records, additional records ...
+
+Victim receives: 50x the traffic the attacker sent.
+```
+
+The beauty of the trick, from the attacker's point of view, is that the flood does not come from their machines at all. It comes from legitimate DNS servers, NTP servers, and other public infrastructure — thousands of them, each sending a modest stream to the victim. Blocking the attacker does nothing, because the attacker is not sending the flood. The flood comes from the internet's own furniture.
+
+The defence is straightforward in principle and slow in practice: close the open resolvers. A DNS server should only answer queries from its own users, not from the whole internet, and network operators should refuse to forward packets whose source address is forged. The internet community has been working on both for years, and the number of open resolvers has fallen — but enough remain that amplification attacks still happen regularly.
+
+## A minute inside an attack
+
+What does a DDoS attack actually feel like, from the victim's side? Imagine you run a mid-sized online shop. It is an ordinary Tuesday afternoon, and then, within seconds, everything changes.
+
+- **Second zero.** The monitoring dashboard shows a spike in traffic. Nothing alarming yet — a spike could be a news story, a sale, a viral post.
+- **Ten seconds in.** The traffic is ten times normal and still climbing. Response times stretch from milliseconds to seconds. The load balancer starts shedding connections.
+- **Thirty seconds in.** The site stops loading for real customers. Pages time out. The checkout queue backs up. The phone starts ringing.
+- **One minute in.** The traffic is a hundred times normal. The servers are healthy — CPU and memory are fine — but the network pipe is full, and the connection table is exhausted. The site is effectively down.
+- **Five minutes in.** The attack has settled into a steady flood. The defenders are on the phone with their mitigation provider, filtering traffic and moving the site behind a scrubbing service. Real traffic slowly starts to get through.
+- **Thirty minutes in.** The flood stops as suddenly as it started. The attacker got what they wanted — downtime, a message sent, a ransom demand made — or simply moved on to the next target.
+
+For the business, the damage is measured in lost sales, lost trust, and the cost of the emergency response. For a hospital, a bank, or a government service, the stakes are higher still: an unavailable service is not an inconvenience, it is a failure with real-world consequences.
+
+## Attacks that made history
+
+A few attacks have become landmarks, not just for their size but for what they revealed about the internet.
+
+In October 2016, the Mirai botnet — built from hijacked cameras, routers, and DVRs — attacked Dyn, a company that provides DNS services for much of the internet. When Dyn went down, large parts of the web went with it: social networks, news sites, and payment services became unreachable for millions of people. The attack showed that taking down one piece of shared infrastructure could break the internet for everyone who depended on it, and that the devices in our homes could be turned into weapons without their owners knowing.
+
+In early 2018, GitHub was hit by what was then the largest DDoS attack ever recorded, peaking at 1.35 terabits per second according to GitHub's own account of the incident. The attack used memcached amplification — a technique that turned small queries to caching servers into enormous responses. GitHub survived because it had a mitigation provider that could absorb the flood, and the site was back to normal within minutes. The lesson was that size alone is not enough: a well-prepared target can absorb an enormous attack, and the real victims are the ones who are not prepared.
+
+And in the background, smaller attacks happen constantly. Most never make the news. A gaming server is knocked offline during a tournament. A small business is extorted with a ransom note: pay, or the flood continues. A political site is silenced during an election. These are the everyday reality of DDoS, and they are far more common than the record-breaking floods.
+
+## How defenders fight back
+
+There is no single fix for DDoS, because there is no single attack. Defence is layered, and the layers work together.
+
+- **Over-provisioning.** The simplest defence is to have more capacity than the attacker can fill. Big cloud providers and content delivery networks have enormous bandwidth, and a site hosted behind them is much harder to flood than a site on a single server.
+- **Scrubbing centres.** Traffic is routed through a filtering service that inspects every packet, drops the attack traffic, and forwards only the clean traffic to the real server. The dirty work happens far away from the victim, on infrastructure built to absorb floods.
+- **Rate limiting and connection limits.** Servers can refuse to accept more than a certain number of connections from one address, or more than a certain number of requests per second. This does not stop a distributed attack, but it blunts the cheap ones.
+- **SYN cookies.** Instead of reserving a slot in the connection table for every handshake, the server encodes the connection state into the reply itself, and only allocates memory once the handshake completes. A SYN flood then costs the server almost nothing.
+- **Anycast.** The same address is announced from many locations at once, so attack traffic is spread across a global network instead of hitting one place. This is how the internet's root DNS servers survive attacks that would crush any single machine.
+- **Behavioural filtering.** At the application layer, defenders look for patterns: requests that arrive too regularly, sessions that never fetch images or stylesheets, clients that solve no puzzles. Real users are messy and unpredictable; bots are not.
+- **Upstream filtering.** Internet providers can block attack traffic close to its source, before it crosses the internet. This is the most effective place to stop a flood, but it requires cooperation across many providers and countries, which is why it is slow to arrive.
+
+For most organisations, the practical answer is to not fight alone. A small site cannot out-muscle a botnet. It can, however, stand behind a large provider that can — a content delivery network, a cloud scrubbing service, or a managed DNS provider. The economics of defence favour the big: absorbing a flood is expensive, and it is cheaper to rent that capacity than to own it.
+
+## Frequently asked questions
+
+### Is a DDoS attack the same as hacking?
+
+No. Hacking usually means breaking into a system to steal data or take control. A DDoS attack does not break in at all — it simply makes a service unavailable by overwhelming it. The two are sometimes combined, with a DDoS attack used as a distraction while a break-in happens elsewhere, but on their own they are different problems with different defences.
+
+### Can I be part of a botnet without knowing it?
+
+Yes, and most infected devices are. The malware is designed to be quiet: it uses a small amount of bandwidth, hides its processes, and only activates when ordered. The signs are subtle — a router that runs hot, a camera that reboots oddly, a connection that feels slow. Keeping firmware updated and changing default passwords are the two most effective things an owner can do.
+
+### Why can't the police just arrest the attacker?
+
+Sometimes they do. But the attacker is usually in another country, the botnet is rented through anonymous channels, and the traffic comes from compromised devices whose owners are innocent. Attribution is slow, jurisdiction is complicated, and by the time investigators act, the attack is long over and the botnet has moved on.
+
+### Does a DDoS attack steal my data?
+
+Not directly. A flood does not read your database or copy your files. But an attack can be a smokescreen for a real break-in, and the chaos of an outage can create openings — staff distracted, monitoring overwhelmed, backup systems engaged. That is why a DDoS attack should always be treated as a possible cover for something worse.
+
+### Can a home user be a target?
+
+Rarely, but it happens — usually in online gaming, where a sore loser floods a rival's connection to knock them out of a match. The defence is the same as for a website: hide your real address behind a service, keep your router's firmware updated, and report the attack to your internet provider, which can filter the traffic upstream.
+
+## The bottom line
+
+A DDoS attack is not sophisticated in the way a spy thriller suggests. It is a numbers game: more traffic than the target can handle, from more places than the target can block. Its power comes from the architecture of the internet itself — millions of poorly secured devices, open services that answer anyone, and the simple fact that bandwidth is finite.
+
+That is also why the defence works. The same internet that makes the attack possible provides the tools to stop it: enormous shared capacity, filtering far from the target, and the slow, unglamorous work of closing open resolvers, patching devices, and changing default passwords. The record-breaking attacks make headlines, but the quiet truth is that most well-prepared targets survive them. The sites that go down are usually the ones that never thought it would happen to them — until it did.

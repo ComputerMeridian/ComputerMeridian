@@ -1,0 +1,135 @@
+import { Callout} from '@/components/Callout';
+
+Imagine playing the most demanding game ever made on a ten-year-old laptop, a phone, or a television with no console attached — and it runs perfectly, at full detail, with no downloads and no updates. That is the promise of cloud gaming, and it sounds like a magic trick. There is no magic, though. The game is running on a powerful computer in a data centre hundreds of kilometres away, and what you see on your screen is a live video of it playing. Your controller presses travel up to the data centre, the game reacts, and the picture streams back down — sixty times a second, fast enough that you forget the game is not in the room with you.
+
+The idea is not new. Companies have tried to sell it since the late 2000s, and the early attempts failed loudly: laggy controls, blocky video, libraries nobody wanted. What changed is the infrastructure around it. Broadband got faster, data centres got closer to where people live, and video compression got good enough to squeeze a high-definition game stream through an ordinary home connection. Cloud gaming is now a real, working product — and understanding how it works explains both why it feels so good when it works, and why it still frustrates people when it does not.
+
+<Callout title="The short version" tone="green">
+In cloud gaming the game runs on a server in a data centre, not on your device. Your inputs travel to the server, the game renders each frame there, and the frame is compressed into video and streamed back to your screen — all within a few dozen milliseconds.
+</Callout>
+
+## The idea: a console in a data centre
+
+Traditional gaming puts the whole machine in your living room. The console or PC holds the game, renders the graphics, and draws the picture on your screen. The internet is involved only for multiplayer and downloads. Cloud gaming moves the machine out of your house and into a warehouse full of machines just like it, each one running a game for one player at a time.
+
+Your device becomes a thin client — a fancy name for a screen with a controller attached. It does almost no work: it captures your button presses, sends them to the server, receives a video stream, and decodes it. That is why a phone can play a game that would normally need a graphics card costing more than the phone itself. The heavy lifting happens elsewhere, and the only thing your device needs is a good enough connection and a video decoder, which every modern phone, laptop, and television already has.
+
+The data centre is not one big computer. It is racks of servers, each fitted with graphics cards designed to be shared. Some services give each player a whole virtual machine with a dedicated slice of a graphics card. Others pack several players onto one card, splitting its resources. Either way, the economics are the same as any shared service: the hardware is expensive, so the provider wants it busy around the clock, serving players in different time zones as the sun moves around the planet.
+
+This is also why cloud gaming changes who can play. There is nothing to install, nothing to patch, and no hardware to buy. You click a game and you are playing within seconds, on whatever screen is nearest. The trade is that you never own the game in the old sense — you are renting access to a machine that runs it — and if the service shuts down, the library goes with it.
+
+## The round trip: input to pixels
+
+Everything in cloud gaming is a race against one number: the time between pressing a button and seeing the result. Engineers call it input latency, or input lag, and it is the sum of every step the signal takes. The whole round trip looks like this.
+
+First, your controller sends the press to your device — a millisecond or two over Bluetooth, less over a wire. Then your device sends it across the internet to the data centre, which takes as long as the network path demands. The server runs the game logic and renders the frame, which takes a fraction of the frame time. Then the frame is compressed into video, which takes a few milliseconds. The compressed video travels back across the internet, your device decodes it, and finally the screen displays it — and the screen itself adds a few milliseconds while it draws the picture.
+
+Each step is small. Together, they add up. On a good connection to a nearby data centre, the total can be under 50 milliseconds — close enough to local play that most players cannot tell the difference. On a bad connection, it can exceed 150 milliseconds, and the game starts to feel like it is ignoring you: you press jump, and your character jumps a beat late.
+
+| Step | Typical time | What decides it |
+| --- | --- | --- |
+| Controller to device | 1–5 ms | Wired vs Bluetooth |
+| Device to data centre | 10–30 ms | Distance, network quality |
+| Game renders the frame | 8–16 ms | Server hardware, game complexity |
+| Video encoding | 2–8 ms | Hardware encoder, resolution |
+| Stream back to device | 10–30 ms | Distance, network quality |
+| Decoding and display | 5–15 ms | Device decoder, screen response |
+| Total round trip | 40–100 ms | Mostly your internet and your distance to the server |
+
+The most important row in that table is the network. You cannot fix a slow connection with a better controller or a faster screen. The data centre has to be close — ideally in the same region, served by a short network path — and your connection has to be stable. A jittery connection, where the delay jumps around from moment to moment, feels worse than a consistently slow one, because the game cannot predict when your inputs will arrive.
+
+Packet loss deserves its own mention, because it is the failure mode players notice most. When a video packet is lost, the decoder has two choices: wait for a retransmission, which adds delay, or guess what the missing piece looked like, which causes a visible glitch. Most services choose the guess, because a brief smear is less disruptive than a freeze. But when loss climbs above a couple of percent, the guesses stack up and the stream falls apart — the picture freezes, the audio stutters, and the game feels broken even though the average latency looks fine. That is why a connection can pass a speed test with flying colours and still be terrible for cloud gaming: speed tests measure how much data arrives, not how reliably each packet arrives on time.
+
+## Why latency is the whole game
+
+Not every game cares about latency equally. A slow, thoughtful strategy game can absorb 100 milliseconds without anyone noticing — you are planning your next move, not reacting to a bullet. A turn-based puzzle game barely notices at all. But a competitive shooter, a fighting game, or a fast platformer lives and dies on reaction time. At 60 frames a second, each frame lasts about 16.7 milliseconds, so 100 milliseconds of latency means your actions land six frames late. In a game where duels are decided in a handful of frames, that is the difference between winning and wondering what happened.
+
+Game designers have tricks to hide latency. Some cloud services run the game at a higher frame rate than they stream, so the server always has a fresh frame ready. Some predict your input — if you are holding the stick forward, the server can guess you will keep holding it, and correct itself if you do something else. Some games add a little extra input buffering, trading a touch of responsiveness for smoothness. None of these tricks eliminate latency; they just move it to where you notice it least.
+
+The human side matters too. People adapt. Studies of gamers playing on laggy connections show that most players adjust within minutes, leading their targets slightly, pressing buttons a fraction earlier. The adaptation is real, but it has limits, and it is why the same latency that is invisible in a racing game can ruin a fighting game. The genre decides the tolerance.
+
+There is also a hard floor that no technology can cross: the speed of light in fibre. Light in a glass fibre travels at roughly two-thirds of its speed in a vacuum, so a signal takes about 5 milliseconds to travel 1,000 kilometres one way. A player 2,000 kilometres from the data centre is already 20 milliseconds behind before anything else happens, in both directions combined. That is physics, not engineering, and it is why cloud gaming providers build data centres in many regions instead of one giant one. The game has to live near the player.
+
+## Video encoding: the invisible compression
+
+The video stream is the other half of the trick. A raw 1080p video at 60 frames a second is an enormous amount of data — far more than any home connection could carry. The only reason cloud gaming works at all is video compression, the same technology that makes streaming films possible.
+
+Modern encoders like H.264, HEVC, and AV1 do not send every pixel of every frame. They send a full picture occasionally, and in between they send only what changed. In a game, that is a lot — the camera moves, characters move, particles fly — so game streams are harder to compress than films, where the camera often sits still. The encoder has to make decisions in real time, with no time to look ahead, which means it needs dedicated hardware on the server to keep up.
+
+Compression is a trade-off between three things: quality, bitrate, and delay. You can have any two. Cloud gaming services pick a bitrate your connection can sustain, then squeeze the best quality they can into it. When the scene gets busy — an explosion, a fast camera pan — the encoder runs out of bits, and the picture goes soft or blocky for a moment. Players call these compression artefacts, and they are the most visible sign that you are streaming rather than playing locally. A wired connection and a generous bitrate make them rare; a congested Wi-Fi network makes them constant.
+
+Resolution and frame rate multiply the problem. A 4K stream at 60 frames a second needs roughly four times the data of a 1080p stream, and the encoder has to work four times as hard. That is why most cloud gaming services stream at 1080p by default and reserve 4K for their premium tiers and their best-connected players. The future belongs to better encoders: AV1, the newest standard, can deliver the same quality at noticeably lower bitrates than its predecessors, and as hardware support spreads, the picture will keep getting better on the same connection.
+
+```text
+What your connection actually needs for cloud gaming:
+
+- 1080p at 60 fps: around 25 Mbps of steady, stable bandwidth
+- 4K at 60 fps: around 45 Mbps, and a wired connection helps
+- Latency to the server: under 30 ms is good, under 50 ms is fine
+- Jitter (variation in latency): under 10 ms, or the game stutters
+- Packet loss: under 1% — lost packets mean frozen frames
+
+Test it yourself: run a ping test to a server near you, then watch
+the jitter number, not just the average. A connection that averages
+25 ms but jumps between 10 and 80 ms will feel worse than a steady
+40 ms connection.
+```
+
+## The business models
+
+Cloud gaming is sold in several different ways, and the model decides what you actually get for your money. The oldest model is the subscription library: pay a monthly fee, play any game in the catalogue, the way a film subscription works. It is simple and it is cheap, but the catalogue is the provider's choice, not yours, and games rotate in and out.
+
+The second model is buy-to-play streaming: you buy the game once, then stream it whenever you want. You own the licence, so the game stays in your library, but you are still renting the machine that runs it. Some services combine the two — a subscription for the hardware tier, with games bought separately.
+
+The third model is the free tier with limits: play for free, but sessions are capped at an hour, you queue behind paying customers, and the stream runs at lower quality. It is a try-before-you-buy funnel, and it is genuinely useful for testing whether your connection can handle cloud gaming at all before you spend anything.
+
+The economics are delicate. Running a high-end graphics card in a data centre for one player costs real money in hardware, electricity, and cooling, and the subscription price has to cover it. That is why some services struggled: the maths only works if the servers stay busy. The survivors are the ones with big existing libraries, big data centre networks, or a parent company that can afford to lose money while the market grows.
+
+## What it does well, and what it cannot do
+
+Cloud gaming shines in specific situations, and it is worth being honest about where it falls short.
+
+**Where it wins:**
+- **Trying games instantly.** Click and play in seconds, with no download, no install, and no patching. Demos stop being a chore.
+- **Playing on anything.** A phone, a cheap laptop, a television, a tablet — if it has a screen and a decoder, it can play.
+- **Playing anywhere.** Your save lives in the cloud, so you can start on the television and finish on the train.
+- **No hardware treadmill.** The server gets upgraded; you never buy a new graphics card.
+
+**Where it struggles:**
+- **Competitive play.** The extra latency is real, and in games decided by milliseconds, local hardware still wins.
+- **Offline play.** No connection means no game, full stop. A plane, a rural cottage, or a network outage ends the session.
+- **Visual quality under pressure.** Busy scenes on a busy network show compression artefacts that local play never has.
+- **Ownership.** You are renting access. If the service closes or a game leaves the catalogue, your library can shrink without warning.
+
+The pattern is clear: cloud gaming is at its best as an addition to local gaming, not a replacement for it. It is the service you use to try a game, to play on a device that could never run it, or to continue a game away from home. The players who love it most are the ones who never expected it to replace their console — they expected it to extend it.
+
+## The network you actually need
+
+The single most useful thing you can do before subscribing is to measure your connection honestly. Advertised speeds are maximums, not promises, and the number that matters for cloud gaming is not the headline speed but the stability of the path to the nearest data centre.
+
+Start with a wired connection if you can. Wi-Fi adds latency and jitter, especially on a crowded network, and a single Ethernet cable can transform the experience. If you must use Wi-Fi, use the 5 GHz band, sit reasonably close to the router, and keep other devices from streaming video at the same time.
+
+Then test the route, not just the speed. A speed test tells you how fast your connection is to the test server. A ping test tells you how quickly packets travel and how much the delay varies. Both matter, but the ping test is the one that predicts whether cloud gaming will feel good. Look for low, steady latency to a server in your region — the kind of number a good connection delivers without trying.
+
+Finally, try a free tier first. Every major service offers one, and an hour of real play on your connection, on your device, in your house, tells you more than any review. If the game feels responsive and the picture stays clean during a busy scene, your connection is ready. If it stutters or smears, no subscription tier will fix it — the problem is the network, not the service.
+
+## FAQ
+
+**Do I need a fast internet connection for cloud gaming?**
+You need a stable one more than a fast one. Around 25 Mbps is enough for 1080p, but a connection that holds a steady 25 ms of latency matters far more than one that advertises 500 Mbps and jitters wildly. Stability beats speed.
+
+**Can I use any controller?**
+Most services support common Bluetooth controllers, and some support keyboard and mouse on PC. Check the service's list before you buy a controller for it — support varies, and a controller that works on one service may not be recognised by another.
+
+**Does cloud gaming use a lot of data?**
+Yes. A 1080p stream at 60 frames a second uses roughly 10 to 15 gigabytes per hour, and 4K uses roughly twice that. On a connection with a monthly data cap, a few evenings of cloud gaming can eat a noticeable share of the allowance.
+
+**Why does the game look blurry during fast action?**
+That is the video encoder running out of bitrate. Fast motion means most of the picture changes every frame, so there is more to compress, and the encoder softens the image to fit the available bandwidth. A higher bitrate tier or a better connection reduces it.
+
+**Will cloud gaming replace consoles?**
+Not soon. It is growing fast as a way to play anywhere and try anything, but local hardware still wins on latency, visual quality, and offline play. The likely future is a mix: local machines for the games that demand the most, and the cloud for everything else.
+
+## The bottom line
+
+Cloud gaming moves the game from your living room into a data centre and streams it back as video, trading a little latency and a little picture quality for the freedom to play anything, anywhere, on any screen. The technology works because broadband, data centres, and video compression all improved at the same time — and it fails when the network between you and the server is slow or unstable, because no amount of server hardware can beat the speed of light. If your connection is steady and the server is near, it feels like the future. If it is not, it feels like a reminder that the internet is still made of real wires, real distances, and real physics.

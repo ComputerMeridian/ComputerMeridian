@@ -1,0 +1,130 @@
+import { Callout} from '@/components/Callout';
+
+You probably spend more hours looking at your monitor than at any other object you own. It is the last stop for everything your computer does — every document, every game, every video, every line of code — and yet most people buy one the way they buy a toaster: pick a size, check the price, plug it in, and never think about it again. That is a shame, because the monitor is doing something quietly extraordinary. It takes a stream of numbers from your graphics card and turns it into light, millions of times a second, with colours accurate enough to fool your eyes into believing a flat rectangle is a window onto another world.
+
+A monitor is not a television that happens to sit on a desk, and it is not a passive piece of glass. It is a precision instrument built around a grid of tiny light valves, a backlight, and a controller that negotiates with your computer dozens of times a second. Understanding how it works changes the way you shop for one — and the way you use the one you already have.
+
+<Callout title="The short version" tone="green">
+A monitor turns digital pixel values into light. A grid of millions of subpixels — red, green, and blue — each lets a controlled amount of light through, and your eyes blend the result into a full-colour image, refreshed dozens of times every second.
+</Callout>
+
+## Why a monitor is more than a screen
+
+It helps to start with what the monitor actually receives. Your computer does not send it a picture. It sends a stream of numbers: for every pixel on the screen, three values that say how bright the red, green, and blue parts of that pixel should be. A 1080p display has 1,920 columns and 1,080 rows of pixels — 2,073,600 pixels in total — and each one gets its three numbers, sixty times a second or more. The monitor's job is to convert that flood of numbers into light, fast enough that you never see it working.
+
+That conversion happens in three stages. First, the monitor's controller chip receives the signal over HDMI or DisplayPort and decodes it into a frame — one complete image. Second, it writes that frame into the panel, telling each subpixel what to do. Third, the panel itself produces the light: either by filtering a backlight, as LCD panels do, or by generating its own light, as OLED panels do. All three stages happen in a few milliseconds, and they happen again for the next frame, and the next, for as long as the monitor is on.
+
+The reason this matters is that every choice a monitor makes — the panel technology, the refresh rate, the colour handling — is a trade-off inside those three stages. A panel that produces beautiful colours may be slow to change them. A panel that changes fast may struggle with deep blacks. There is no perfect monitor, only the right set of trade-offs for what you do with it.
+
+## Pixels, resolution, and pixel density
+
+Resolution is the number of pixels in the grid, usually written as width by height: 1920×1080, 2560×1440, 3840×2160. More pixels means a sharper image, but only in relation to the size of the screen. A 27-inch 1080p monitor and a 24-inch 1080p monitor have exactly the same number of pixels; the larger one simply stretches them further apart, so the image looks softer. What actually determines sharpness is pixel density — how many pixels fit into each inch of screen, measured in PPI.
+
+This is why a phone screen looks impossibly sharp: it packs hundreds of pixels into every inch, far more than your eye can resolve at a normal viewing distance. A desktop monitor sits further from your eyes, so it needs fewer pixels per inch to look sharp, but the principle is the same. At a typical desk distance, a 27-inch 1440p display looks crisp; a 27-inch 1080p display starts to show its pixel structure, especially in text.
+
+Resolution also decides how much fits on screen. A 4K monitor does not just look sharper — it gives you four times the workspace of a 1080p monitor, which is why programmers, video editors, and anyone who lives in spreadsheets loves it. The catch is that everything on screen gets smaller unless the operating system scales the interface up, and scaling is where the experience can get messy: some older applications ignore it entirely and render tiny.
+
+| Resolution | Pixels | Common size | Best for |
+| --- | --- | --- | --- |
+| 1920×1080 (Full HD) | 2,073,600 | 21–24 inch | Everyday use, budget builds, competitive gaming |
+| 2560×1440 (QHD) | 3,686,400 | 27 inch | The sweet spot for most desks |
+| 3840×2160 (4K UHD) | 8,294,400 | 27–32 inch | Photo and video work, huge workspaces |
+| 5120×1440 (ultrawide) | 7,372,800 | 49 inch | Replacing two monitors with one |
+
+## LCD, OLED, and the panels in between
+
+Almost every monitor you can buy today uses one of two technologies: LCD or OLED. They solve the same problem in opposite ways, and the difference explains nearly everything about how each one looks.
+
+An LCD panel does not produce its own light. Behind the liquid-crystal layer sits a backlight — a sheet of white LEDs — shining constantly. Each pixel is a tiny shutter: liquid crystals twist to let more or less of that light through, and colour filters split it into red, green, and blue. The advantage is brightness and price. LCDs can get very bright, they last for years without visible wear, and they are cheap to make at any size. The disadvantage is the black level. Because the backlight is always on, a pixel that is supposed to be black is really a pixel with its shutter mostly closed — and "mostly closed" still leaks light. That is why blacks on an LCD look dark grey in a dark room.
+
+An OLED panel has no backlight at all. Each subpixel is its own tiny light source, an organic compound that glows when current passes through it. To show black, the pixel simply turns off — truly off, emitting nothing. The result is perfect contrast: infinite, in the mathematical sense, because the black level is zero. Colours are vivid, viewing angles are wide, and the panel can switch pixels almost instantly, which gamers love. The trade-offs are price, peak brightness in large bright areas, and the slow, uneven wear of the organic material over years of use — the phenomenon people call burn-in, where a static image left on screen for a very long time can leave a faint ghost.
+
+Within LCDs, there are three main panel types, and the letters on the box tell you which trade-offs you are buying:
+
+- **TN (twisted nematic):** the oldest and fastest. Response times are superb, which is why competitive gamers used TN panels for years, but colours shift when you move your head, and viewing angles are narrow.
+- **IPS (in-plane switching):** the all-rounder. Excellent colour accuracy and wide viewing angles, with response times that have improved enough for most gaming. The weakness is contrast — blacks look greyish, a glow that enthusiasts call IPS glow.
+- **VA (vertical alignment):** the contrast champion of the LCD family. Blacks are far deeper than IPS, which makes VA popular for watching films in a dark room, but pixels change more slowly, so fast motion can smear.
+
+There is no panel that wins everywhere. A photo editor wants IPS for colour accuracy. A film watcher wants VA or OLED for contrast. A competitive gamer wants the fastest response they can afford. Knowing the letters on the box is knowing which compromise you are choosing.
+
+## How an LCD actually makes a picture
+
+The liquid-crystal layer is the clever part. A liquid crystal is a strange material: it flows like a liquid, but its molecules line up like a crystal. Apply a voltage, and the molecules twist. That twist changes how much light passes through, because the panel is sandwiched between two polarising filters set at right angles to each other. With no voltage, the crystals rotate the light so it passes through both filters. With full voltage, they do not rotate it at all, and the second filter blocks it completely. In between, you get every shade of grey.
+
+Each pixel is divided into three subpixels, each covered by a red, green, or blue colour filter. The controller sets the voltage for each subpixel independently, producing 256 levels of brightness per colour in a standard 8-bit panel — 256 × 256 × 256, or about 16.7 million possible colours per pixel. Higher-end panels use 10 bits per colour, which gives 1,024 levels and over a billion colours, mostly to make smooth gradients that do not show visible banding.
+
+The controller does this for every pixel, every frame. At 60 frames per second on a 4K screen, that is roughly 500 million subpixel updates every second. The timing controller, a small chip on the panel itself, handles the scheduling: it writes the frame row by row, top to bottom, in a process called scanning. You never notice it because it happens faster than your eye can follow — but if you have ever filmed a monitor with a phone camera and seen a dark band crawling across the screen, you were watching the scan happen, caught out of sync with the camera's own shutter.
+
+## Refresh rate and response time
+
+Refresh rate is how many times per second the monitor draws a new frame, measured in hertz. A 60 Hz monitor draws 60 frames a second; a 144 Hz monitor draws 144. The difference is immediately visible in motion: the cursor glides instead of stepping, scrolling is smooth instead of juddery, and games feel connected to your hands in a way that is hard to describe until you have felt it.
+
+The maths is simple. At 60 Hz, each frame is on screen for about 16.7 milliseconds. At 144 Hz, each frame lasts about 6.9 milliseconds. That shorter window means less time between the moment your graphics card finishes a frame and the moment you see it, and less smearing while the image moves. For office work the benefit is comfort; for fast games it is a genuine competitive edge, because you see your opponent a few milliseconds sooner.
+
+Response time is a different number, and manufacturers love to confuse the two. Response time is how long a pixel takes to change from one shade to another — usually quoted as grey-to-grey, the time to switch between two mid-tones. A slow pixel cannot keep up with a fast refresh rate: if the pixel needs 12 milliseconds to change but the frame only lasts 7, the old frame is still fading out when the new one arrives, and you see a ghostly trail behind moving objects. That is why a 144 Hz monitor with slow pixels can look worse than a 60 Hz monitor with fast ones.
+
+The number on the box is usually the best-case figure measured in ideal conditions, so treat it as marketing. What matters is the real-world behaviour: a monitor with a quoted 1 ms response time and heavy overdrive — a technique that pushes extra voltage to force pixels to change faster — can overshoot, producing bright halos around moving objects called inverse ghosting. The honest way to judge a monitor is to read a review that photographs its motion performance, not to compare the numbers on two boxes.
+
+## Colour: gamuts, bit depth, and calibration
+
+Colour accuracy is where monitors quietly differ the most. Two monitors can show the same photo and disagree about what shade of red a rose is. The reason is the colour gamut — the range of colours the panel can physically produce — and the factory calibration that maps the incoming numbers onto that range.
+
+The baseline is sRGB, the standard gamut of the web and of most everyday content. A monitor that covers 100% of sRGB shows web pages, videos, and games the way their creators intended. Wider gamuts like DCI-P3 and Adobe RGB cover colours sRGB cannot reach — deeper reds, more vivid greens — and they matter for photo and video work, where the extra range is real information. But a wide gamut is a liability if the monitor does not handle it properly: show ordinary sRGB content on an uncalibrated wide-gamut panel and everything looks oversaturated, like a television in a shop window with the colour turned up too far.
+
+Bit depth decides how smoothly colours blend. An 8-bit panel shows 256 shades per colour channel, which is enough for most content but can show banding — visible steps — in a smooth sky gradient. A 10-bit panel shows 1,024 shades, and the banding disappears. Many affordable monitors cheat with 8-bit panels plus a technique called frame rate control, which flickers rapidly between two adjacent shades to fake the ones in between. It works surprisingly well, but a true 10-bit panel is smoother still.
+
+Calibration is the last step, and it is the one almost nobody does. Monitors leave the factory with settings tuned to look impressive under fluorescent shop lights, not accurate on your desk. A hardware calibrator — a small device that sits on the screen and measures what it actually shows — can build a profile that makes the monitor honest. For anyone who edits photos or grades video, it is the single most valuable accessory they own. For everyone else, switching the monitor from its vivid default mode to its sRGB mode is a free improvement that takes ten seconds.
+
+```text
+A quick monitor health check you can do with your eyes alone:
+
+1. Open a full-screen white image. Look for dark patches, yellow
+   corners, or uneven brightness — signs of a poor backlight.
+2. Open a full-screen black image in a dark room. A uniform dark
+   grey is normal for LCD; bright blotches are backlight bleed.
+3. Open a smooth gradient from black to white. Visible bands mean
+   8-bit colour; a smooth ramp means 10-bit or good dithering.
+4. Drag a window quickly across the screen. A smeary trail means
+   slow pixels; a crisp edge means a fast panel.
+```
+
+## The connection: HDMI, DisplayPort, and the signal chain
+
+The cable matters more than most people think, because the monitor and the computer have to agree on what to send. When you plug in a monitor, the two devices hold a short conversation: the monitor sends a small data block called EDID that lists everything it can do — its resolutions, its refresh rates, its colour capabilities — and the graphics card picks the best combination the cable can carry.
+
+HDMI is the universal connector, the one on televisions and laptops alike, and modern versions carry 4K at high refresh rates without trouble. DisplayPort is the enthusiast's choice: it supports higher refresh rates and resolutions, it can daisy-chain multiple monitors from one port, and its adaptive sync support is broader. USB-C can carry a DisplayPort signal too, along with power, which is why a single cable can drive a monitor and charge a laptop at the same time.
+
+The feature that quietly transformed gaming monitors is adaptive sync — FreeSync and G-Sync. Without it, the graphics card and the monitor run on independent clocks: the card finishes frames whenever it can, and the monitor draws whatever is ready when its refresh comes around. If a frame arrives halfway through a refresh, you see the top half of the old frame and the bottom half of the new one — a tear across the screen. Adaptive sync lets the monitor wait for the card, matching its refresh to the frame rate, so tearing disappears and stutter smooths out. It is the single biggest quality-of-life improvement in monitors in the last decade, and it is now standard on almost every gaming display.
+
+## Choosing the right monitor
+
+There is no universally best monitor, but there is a best monitor for each job. The trick is to decide what you actually do with your screen, then buy the panel that does that thing well and accept its weaknesses elsewhere.
+
+- **Office and everyday use:** a 27-inch 1440p IPS panel is the sweet spot — sharp text, honest colours, comfortable for long days. Spend the money on an adjustable stand and a matte screen rather than on extra hertz you will never notice in a spreadsheet.
+- **Photo and video work:** an IPS panel with a wide gamut, a true 10-bit pipeline, and hardware calibration support. Buy the calibrator too; without it, the wide gamut is a guess.
+- **Competitive gaming:** the fastest refresh rate your graphics card can feed, with fast pixels and adaptive sync. Resolution is secondary — 1080p at 240 Hz beats 4K at 60 Hz when the game moves fast.
+- **Films and single-player games:** VA or OLED, for the deep blacks that make dark scenes work. Accept the slower pixels or the higher price; the picture is worth it.
+- **A second monitor:** almost anything works, but match the height and pixel density of your main screen so windows do not jump in size when you drag them across.
+
+And whatever you buy, change two settings on the first day. Switch the picture mode from the vivid factory default to sRGB or the closest accurate preset, and turn the brightness down to match your room — a monitor blazing at full brightness in a dim room is the fastest route to tired eyes. Your monitor will look less impressive in the first five minutes, and dramatically better after the first hour.
+
+## FAQ
+
+**Is a curved monitor better than a flat one?**
+For a single ultrawide monitor, a gentle curve keeps the edges at a more even distance from your eyes, which reduces distortion and eye strain. For a standard 16:9 monitor, the curve adds little. It is a matter of taste and desk space, not a performance question.
+
+**Does a higher resolution make games slower?**
+Yes — every pixel has to be rendered. A 4K frame has four times the pixels of a 1080p frame, so the graphics card works roughly four times as hard. That is why high-refresh gaming and 4K gaming demand very different graphics cards.
+
+**What is HDR, and is it worth it on a monitor?**
+HDR, or high dynamic range, lets a monitor show brighter highlights and deeper shadows in the same scene, but only if the panel can actually get bright enough and dim enough — which needs local dimming or OLED. Cheap monitors that carry an HDR label without the hardware to back it up look barely different. Real HDR needs a bright panel, so check the peak brightness figure, not the logo.
+
+**Why does my monitor look different from my laptop screen?**
+Because every panel is calibrated differently at the factory, and laptops and external monitors rarely share the same gamut or white point. A hardware calibrator can bring them into agreement; without one, set both to their sRGB modes and accept that they will never match perfectly.
+
+**How long does a monitor last?**
+An LCD monitor typically lasts a decade or more — the backlight dims slowly over the years, but it rarely fails outright. OLED panels wear faster, especially if they show the same static image for years, though modern models mitigate this with pixel shifting and brightness limiting. Either way, you will probably replace a monitor because you want a better one, not because it broke.
+
+## The bottom line
+
+A monitor is a grid of millions of tiny light valves, refreshed dozens of times a second, turning numbers into the light you actually see. LCDs do it by filtering a backlight; OLEDs do it by glowing on their own. Resolution decides how much fits, refresh rate decides how smooth motion feels, panel type decides the trade-off between colour, contrast, and speed — and the right choice depends entirely on what you do with the screen. Buy for your real use, calibrate it once, turn the brightness down, and the rectangle on your desk will quietly do its extraordinary job for years.

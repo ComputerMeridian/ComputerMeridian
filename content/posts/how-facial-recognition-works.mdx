@@ -1,0 +1,136 @@
+import { Callout} from '@/components/Callout';
+
+Your phone recognises your face in the dark, in a fraction of a second, often before you have finished lifting it to look at it. A camera at an airport matches your face to your passport without you stopping. A photo app sorts ten thousand pictures of your family by person, without ever being told who anyone is. None of this feels remarkable any more, which is itself remarkable: teaching a machine to recognise a face — something a human child does effortlessly — was one of the hardest problems in computer science for decades.
+
+It is hard because a face is not a fixed object. The same person looks different in morning light and evening light, smiling and serious, twenty years old and sixty. A photograph flattens a three-dimensional head into two dimensions, and the same face from a slightly different angle produces a completely different pattern of pixels. Early attempts at face recognition tried to solve this with rules — measure the distance between the eyes, the width of the nose, the shape of the jaw — and they failed, because those measurements change with expression, lighting, and angle, and because two different people can share similar measurements.
+
+Modern facial recognition works differently. It does not measure your face the way a ruler would. It feeds the image through a neural network that has looked at millions of faces, and the network produces a list of numbers — an embedding — that captures what makes your face yours. Two photographs of the same person produce embeddings that are close together; photographs of different people produce embeddings that are far apart. Recognition becomes a geometry problem: how far apart are two points in a high-dimensional space?
+
+This post explains how that works: how a machine finds a face in a photograph, how it turns the face into numbers, how it decides whether two faces belong to the same person, and where the whole system works brilliantly — and where it fails, sometimes badly.
+
+<Callout title="The short version" tone="green">
+Facial recognition turns a face into a list of numbers called an embedding. A neural network, trained on millions of faces, learns to produce embeddings that are close together for the same person and far apart for different people. Recognising a face is then a matter of measuring the distance between two embeddings — and deciding whether that distance is small enough to count as a match.
+</Callout>
+
+## Finding the face: detection before recognition
+
+Before a machine can recognise a face, it has to find one. That sounds trivial — you can spot a face in a crowd photograph instantly — but for a computer, a face is just a region of pixels that happens to be arranged in a particular way, and finding it in a busy scene is a serious search problem.
+
+Face detection works by scanning. Early systems used a technique called the Viola-Jones detector, which looked for simple patterns: a dark band where the eyes are, a bright band where the nose bridge is, and so on. It slid a small window across the image at many scales, testing each position, and it was fast enough to run in real time on the hardware of the early 2000s. It powered the first face-detection features in cameras and phones, and it is still a useful reference point.
+
+Modern systems use neural networks for detection too. A detection network is trained on images with faces marked, and it learns to output a box around each face it finds, along with a confidence score. The newest detectors find faces at many sizes and angles in a single pass, and they can find dozens of faces in a crowded photograph at once. Some also locate facial landmarks — the corners of the eyes, the tip of the nose, the corners of the mouth — which the next stage uses to line the face up properly.
+
+Detection also has to answer a question humans never think about: is that actually a face? A detector that cries "face" at every oval object would be useless, so detectors are tuned to balance two kinds of error. Miss a real face, and the system fails to recognise someone who is there. Flag a non-face, and the system wastes time and produces nonsense. The balance depends on the application: a phone unlocking system can afford to be strict, because the user will simply try again; a security camera scanning a crowd cannot afford to miss people, so it accepts more false alarms.
+
+Once a face is found, the system aligns it. Using the landmarks, it rotates, scales, and crops the face so that the eyes are level and the face fills a standard-sized square — typically around 112 by 112 pixels in modern systems. Alignment matters enormously, because the recognition network that follows expects faces in a consistent position. A face tilted by thirty degrees is, to the network, a different-looking input; aligning it first removes a whole class of variation that has nothing to do with identity.
+
+## From a face to a set of numbers: the embedding
+
+The heart of modern facial recognition is the embedding, and it is worth understanding properly, because everything else in the system is built around it.
+
+An embedding is a list of numbers — usually 128 or 512 of them — that summarises a face. You feed an aligned face image into a deep neural network, and the network outputs the embedding. The numbers themselves have no obvious meaning; you cannot look at them and see "blue eyes" or "wide jaw". They are an abstract code, and their only useful property is geometric: embeddings of the same person cluster together, and embeddings of different people sit far apart.
+
+That property does not happen by accident. It is trained into the network. During training, the network is shown triplets of images: an anchor photo of a person, a second photo of the same person, and a photo of a different person. The training process adjusts the network so that the anchor's embedding moves closer to the same person's embedding and further from the different person's. Repeat that millions of times, with millions of faces, and the network learns a mapping from faces to a space where identity is distance. This approach, called triplet loss, was the key idea behind the FaceNet system, and it remains the foundation of most recognition systems today.
+
+What the network actually learns is hard to describe in words, because it is not learning a list of features a human would name. It is learning whatever patterns in the pixels reliably distinguish one person from another across lighting, expression, age, and angle. Those patterns include the shape of the face, the proportions of the features, the texture of the skin, and countless subtler cues that no human could name but that are consistent for a given person. The network discovers them because it has to: the only way to pass the triplet test, millions of times over, is to find genuinely identity-bearing information.
+
+The size of the embedding is a trade-off. A 512-number embedding carries more information than a 128-number one, and it can distinguish between more people — which matters when you are searching a database of millions. But it also takes more storage and more time to compare. Phone unlock systems typically use smaller embeddings, because they only ever compare against one stored face: yours. Airport and law-enforcement systems use larger ones, because they search large databases and need every bit of distinguishing power they can get.
+
+## Verification versus identification: two different jobs
+
+People often talk about "facial recognition" as if it were one thing, but it is really two different jobs, and confusing them causes most of the misunderstandings about the technology.
+
+| Task | Question it answers | How it works |
+| --- | --- | --- |
+| Verification (1-to-1) | Is this the person they claim to be? | Compare the face to one stored embedding |
+| Identification (1-to-many) | Who is this person? | Compare the face to a whole database |
+
+Verification is the easier job. When you unlock your phone, the system compares your face to the single embedding stored when you set the phone up. It only has to decide whether the distance between the two embeddings is below a threshold. The threshold is chosen carefully: too strict, and the phone refuses to recognise you when you are wearing sunglasses; too loose, and it might accept a stranger. Because there is only one comparison, the chance of a random false match is small, and verification systems can be extremely accurate.
+
+Identification is much harder. When a camera at an airport or a police system asks "who is this?", it must compare the face against every embedding in a database — which might contain millions of people — and find the closest match. Now the chance of a false match grows with the size of the database: with a million people to choose from, the odds that some stranger's embedding happens to sit close to yours are far higher. Identification systems therefore need a much stricter threshold, and they still produce more errors than verification systems. The distinction matters whenever anyone quotes an accuracy figure: a system that is 99.9% accurate at verification may be far less accurate at identifying someone from a crowd.
+
+Here is the core comparison, stripped down to its essentials:
+
+```python
+import numpy as np
+
+def cosine_distance(embedding_a, embedding_b):
+    # Embeddings are compared by the angle between them:
+    # small angle = similar faces, large angle = different people
+    dot = np.dot(embedding_a, embedding_b)
+    norms = np.linalg.norm(embedding_a) * np.linalg.norm(embedding_b)
+    return 1.0 - (dot / norms)
+
+def verify(face_embedding, stored_embedding, threshold=0.4):
+    # Verification: one comparison against one stored face
+    return cosine_distance(face_embedding, stored_embedding) < threshold
+
+def identify(face_embedding, database, threshold=0.4):
+    # Identification: compare against every face in the database
+    best_match, best_distance = None, float('inf')
+    for person, stored in database.items():
+        distance = cosine_distance(face_embedding, stored)
+        if distance < best_distance:
+            best_match, best_distance = person, distance
+    if best_distance < threshold:
+        return best_match
+    return None  # no match found
+```
+
+The threshold is the whole game. Lower it, and the system rejects more genuine matches (false rejections); raise it, and it accepts more strangers (false acceptances). There is no threshold that eliminates both kinds of error, so every deployment chooses a balance based on what failure costs more. A phone that occasionally refuses its owner is an annoyance; a border system that occasionally admits the wrong person is a security failure. The same technology, with different thresholds, is effectively a different system.
+
+## Where it works, and where it struggles
+
+Under good conditions, modern facial recognition is astonishingly accurate. On standard benchmarks — controlled photographs, frontal faces, good lighting — the best systems now make fewer errors than humans do. Your phone unlocks in a fraction of a second because the conditions are ideal: the face is close, frontal, well lit by the screen, and the system only has to match one person.
+
+Move away from those conditions, and accuracy falls. The system struggles with:
+
+- **Lighting** — harsh side light, deep shadow, or backlighting change the pattern of pixels dramatically, and the embedding shifts with it. A face photographed at noon and the same face photographed at dusk can look, to the network, like two different people.
+- **Angle** — a face in profile shares little with the same face head-on. Most systems are trained mainly on frontal faces, and their accuracy drops sharply past about thirty degrees of turn.
+- **Occlusion** — sunglasses, masks, scarves, and hands all hide parts of the face, and the network must guess from what remains. Masks were a particular problem during the pandemic, and manufacturers retrained their systems to work with the upper half of the face alone.
+- **Age** — a person's face changes over years, and an embedding made from a ten-year-old photograph may not match the person today. Systems that rely on old photographs, like passport databases, face this problem constantly.
+- **Image quality** — a blurry, low-resolution frame from a security camera contains far less information than a studio portrait. Below a certain resolution, there simply is not enough detail to distinguish one person from another, and no amount of clever software can invent it.
+
+There is also a harder problem, and it is the one that has attracted the most scrutiny: accuracy is not the same for everyone. Study after study has found that recognition systems make more errors on some demographic groups than others — more false matches for darker-skinned faces, more false rejections for women and older people. The cause is not mysterious: the systems are trained on datasets that over-represent some groups and under-represent others, so the network learns the well-represented faces better. A system trained mostly on light-skinned men will be best at recognising light-skinned men. The effect is smaller in the newest systems, which use more balanced training data, but it has not disappeared, and it is the reason independent audits and bias testing matter far more than a manufacturer's headline accuracy figure.
+
+## Uses, and the questions they raise
+
+Facial recognition is now woven into ordinary life. Your phone uses it to unlock. Your photo app uses it to group pictures by person. Airports use it to match travellers to passports, speeding up queues. Banks use it to verify identity for new accounts. Concert venues and stadiums use it to spot banned individuals. Police use it to search for suspects in CCTV footage. Each of these is the same underlying technology, deployed with a different threshold, a different database, and a different answer to the question of what a false match costs.
+
+The benefits are real. Unlocking a phone with your face is faster and, for most people, more secure than a four-digit code. Airport e-gates move travellers through in seconds. Finding a missing child in a crowd of photographs is a job no human could do at scale. But the risks are real too, and they grow with the scale of deployment. A verification system that holds one face on one phone is a very different thing from an identification system that scans everyone who walks past a camera and checks them against a database of millions. The first is a convenience; the second is a form of mass surveillance, and the difference is not technical — it is a choice about how the technology is used.
+
+Three questions are worth asking about any facial-recognition deployment:
+
+- **What happens to the embeddings?** An embedding is a mathematical summary of your face, and unlike a password, you cannot change your face if it leaks. Systems that store embeddings centrally, or share them between organisations, create a permanent record of your identity that you cannot revoke.
+- **Who decides the threshold?** A system tuned for security will reject genuine users; a system tuned for convenience will admit strangers. The threshold is a policy decision dressed up as a technical one, and it should be made openly.
+- **Can you challenge a match?** When a system says "this is the person", that claim should be checkable. In high-stakes uses — law enforcement, border control, employment — a machine match should be the start of an investigation, not the end of one. The history of wrongful arrests based on faulty face matches is a reminder of what happens when a probability is treated as a fact.
+
+The technology itself is neutral about these questions. It will keep getting better at its job — more accurate, faster, more robust to lighting and angle — because the research is moving quickly. Whether it becomes a tool that serves people or a tool that watches them is not a question the neural network can answer. That one is ours.
+
+## Frequently asked questions
+
+### Can facial recognition be fooled by a photograph?
+
+A basic system can be, which is why serious systems check for liveness. A printed photo is flat, it does not blink, and it does not move. Modern phone systems use depth sensing — projecting thousands of infrared dots onto the face and measuring how they deform — so a flat photograph simply does not register as a face at all. Systems without depth sensors use liveness checks instead: asking the user to blink, turn their head, or smile, and watching for the motion. High-quality 3D masks remain a challenge, but they are expensive to make and rarely used outside of research demonstrations.
+
+### Why does my phone sometimes fail to recognise me?
+
+Most failures come from conditions the system was not tuned for: strong backlighting, a face at a sharp angle, sunglasses, or a major change in appearance such as a new beard or heavy makeup. The system is comparing your current face to the embedding made when you enrolled, and if the distance between them crosses the threshold, it refuses — deliberately. That is the safe failure: a false rejection is annoying, but a false acceptance would be a security hole. If failures become frequent, re-enrolling your face usually fixes them, because the stored embedding is then made from your current appearance.
+
+### Does facial recognition work on twins?
+
+Identical twins are the hardest case, because the features that distinguish them are subtle — small differences in face shape, freckles, or the exact spacing of features. Most consumer systems struggle with identical twins, and manufacturers usually warn that a twin may be able to unlock the phone. Research systems trained specifically on twins do better, but telling identical twins apart remains one of the most difficult problems in the field, precisely because the things that make them different are the same things that change with lighting and expression.
+
+### Is my face data stored as a photo?
+
+Usually not. What is stored is the embedding — the list of numbers — not the photograph itself. On a phone, the embedding is stored in a secure part of the chip and never leaves the device. In larger systems, embeddings are stored in a database, and the original photographs may be kept or deleted depending on the operator's policy. An embedding cannot be turned back into a photograph with current technology, but it can be compared against other embeddings, which is why its storage and sharing still matter.
+
+### How is facial recognition different from fingerprint or iris scanning?
+
+All three are biometrics — measurements of the body used for identification — but they differ in how they are captured. A fingerprint requires touch; an iris scan requires the subject to look into a camera from close range. A face can be captured from a distance, without the person's cooperation or even their knowledge. That is what makes facial recognition uniquely useful for surveillance, and uniquely concerning. The other difference is accuracy: iris patterns are more distinctive than faces, and fingerprints are more distinctive still, which is why high-security systems often combine two biometrics rather than relying on one.
+
+## The bottom line
+
+Facial recognition works because it stopped trying to measure faces the way people do, and started letting a neural network discover its own way of telling people apart. The embedding — a list of numbers with no human-readable meaning — turned out to be a better representation of identity than any list of measurements a person could write down. Combined with fast detection and careful alignment, it made a problem that defeated researchers for decades into something your phone does before you have finished lifting it.
+
+That success is worth celebrating, and worth watching carefully. The same system that unlocks your phone in a fraction of a second can also scan a crowd and pick out individuals without their knowledge. The technology does not decide which of those things it is used for — people do, through the thresholds they set, the databases they build, and the laws they pass. Understanding how it works is the first step to having that conversation properly.

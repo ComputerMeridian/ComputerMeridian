@@ -1,0 +1,161 @@
+import { Callout} from '@/components/Callout';
+
+Somewhere on your computer, right now, there is code written by a stranger. It runs every time you open your browser, check your email, or start a project. You did not pay for it. You did not sign a contract for it. And yet it is some of the most reliable software in the world — written, tested, and maintained by people you will never meet, who gave it away for free.
+
+That is open source software: code that anyone can read, use, change, and share. It is the foundation of the modern internet, and most people have no idea how much of their daily life depends on it. The web servers that deliver this page run open source software. The phone in your pocket runs an operating system built on an open source kernel. The tools that programmers use to build everything else are, overwhelmingly, open source. It is the largest collaborative project in human history, and it is mostly invisible.
+
+Open source is often described as "free software", and the word "free" causes endless confusion. Free as in no cost, or free as in freedom? The answer is both, and the distinction matters. Open source software is usually free to download, but its defining quality is not the price. It is the freedom: the freedom to look inside, to understand how it works, to fix it, to improve it, and to share your improvements with everyone else. That freedom is what makes it powerful, and it is what makes it strange.
+
+This post explains what open source software actually is: where it came from, how licences work, how projects are really run, who pays for it all, and how you can take part.
+
+<Callout title="The short version" tone="green">
+Open source software is code released under a licence that lets anyone read it, use it, change it, and share it. It grew out of the hacker culture of the 1980s, was formalised by the free software movement, and exploded with the web: Linux, the Apache web server, and countless libraries now underpin almost everything online. Projects are run by maintainers and communities, funded by companies, foundations, and donations, and secured by the fact that anyone can inspect the code.
+</Callout>
+
+## What open source actually means
+
+The word "open source" has a precise meaning, and it is stricter than most people realise. The Open Source Initiative, the organisation that maintains the definition, requires a licence to meet ten criteria before the software can be called open source. The heart of them is simple: the source code must be available, anyone must be allowed to modify and redistribute it, and no one may be discriminated against — not by who they are, not by what field they work in, and not by what other software they use alongside it.
+
+In practice, the idea is often explained through four freedoms, first set out by Richard Stallman and the free software movement:
+
+- **The freedom to run the program** for any purpose, without asking permission or paying a licence fee.
+- **The freedom to study how it works** and change it, which requires access to the source code.
+- **The freedom to redistribute copies**, so you can share it with a friend or a colleague.
+- **The freedom to distribute your modified versions**, so the whole community benefits from your improvements.
+
+These four freedoms are the test. If a program lets you download it for free but forbids you from looking at the source code, it is freeware, not open source. If you can read the source but not redistribute your changes, it is "source available", not open source. The distinction is not pedantry — it is the whole point. Open source is a legal and social arrangement, not just a price tag.
+
+There is a related term, "free software", which means almost the same thing in practice but comes from a different philosophy. Free software emphasises freedom as a moral issue; open source emphasises the practical benefits of collaboration. The two movements have argued about this for decades. For most users and most projects, the difference is a matter of emphasis rather than substance — and the code, happily, is the same.
+
+## A short history
+
+Open source did not appear out of nowhere. It grew out of the way programmers worked in the early days of computing, when sharing code was simply how things were done.
+
+| Year | Milestone | Why it mattered |
+| --- | --- | --- |
+| 1983 | The GNU Project begins | Richard Stallman announces a free operating system |
+| 1991 | Linux kernel released | Linus Torvalds shares a hobby kernel with the world |
+| 1995 | Apache web server | The web's most popular server is open source |
+| 1998 | The term "open source" is coined | A rebrand to make the idea business-friendly |
+| 2004 | Firefox 1.0 | An open browser takes on Internet Explorer |
+| 2008 | GitHub launches | Code collaboration becomes easy for everyone |
+| 2018 | Microsoft buys GitHub | Open source becomes the industry default |
+
+In the 1960s and 1970s, software was often bundled with hardware, and programmers shared code freely — through journals, tapes, and user groups. The shift came in the late 1970s, when companies began to treat software as a product to be sold and protected. Source code became a trade secret. Programmers who wanted to fix a printer driver, or even understand why their software behaved strangely, were told they were not allowed to look.
+
+Richard Stallman, a programmer at MIT, found this intolerable. In 1983 he announced the GNU Project: an attempt to build a complete operating system made entirely of free software. He founded the Free Software Foundation and wrote the GNU General Public License, a licence with a twist — it used copyright law to guarantee freedom. Anyone could use, modify, and share the code, but they had to pass the same freedoms on to everyone else. This idea, called copyleft, became the legal engine of the free software movement.
+
+The missing piece was a kernel, the core of the operating system. In 1991, a Finnish student named Linus Torvalds posted a message to a newsgroup about a small kernel he had written as a hobby. He invited others to try it and improve it. They did — in numbers nobody expected. Within a few years, the Linux kernel combined with GNU tools formed a complete, free operating system, and it began to spread through universities, then companies, then the world.
+
+The term "open source" arrived in 1998, when a group including Eric Raymond and Bruce Perens decided that "free software" confused businesspeople — free as in cost, or free as in freedom? — and that a new label might win corporate support. The rebrand worked. Within a decade, companies that had once treated open source as a threat were building their products on it. In 2018, Microsoft — once open source's fiercest opponent — bought GitHub, the largest host of open source code, for seven and a half billion dollars. The revolution had been acquired by the establishment it once opposed.
+
+## Licences: the rules of the gift
+
+Every open source project is governed by a licence, a legal document that says what you may and may not do with the code. The licence is the whole deal: it is what turns "code on the internet" into open source software. Choosing the wrong licence is one of the most common mistakes a new project makes, and the differences matter.
+
+| Licence | Can you use it in closed software? | Must you share your changes? | Key feature |
+| --- | --- | --- | --- |
+| MIT | Yes | No | Short, simple, very permissive |
+| Apache 2.0 | Yes | No | Adds a patent grant |
+| BSD (2/3-clause) | Yes | No | Like MIT, with a no-endorsement clause |
+| GPLv3 | Only if you share alike | Yes | Copyleft: changes stay open |
+| LGPL | Yes, as a library | Only for the library itself | A compromise for libraries |
+
+The permissive licences — MIT, Apache, BSD — are the most popular today. They essentially say: do what you like, including using the code in commercial products, as long as you keep the copyright notice. They are short, easy to understand, and impose almost no obligations. Most of the libraries a web developer uses every day are under one of these.
+
+The copyleft licences — the GPL family — take a different approach. They say: you may use and modify the code, but if you distribute your modified version, you must release it under the same licence, with the source code included. The freedom is preserved by making it contagious. This is why Linux is GPL-licensed: nobody can take the kernel, improve it in private, and sell the improved version as a closed product. Improvements must come back to the community.
+
+Neither approach is "better" in the abstract. Permissive licences maximise adoption; copyleft licences maximise the return of improvements to the community. A company choosing a licence for a new project is really choosing what kind of community it wants to build — and what kind of relationship it wants with the companies that will use its code.
+
+## How a project actually works
+
+From the outside, an open source project looks like chaos: thousands of strangers, scattered across time zones, writing code together. From the inside, it is a surprisingly orderly system, held together by conventions that have evolved over thirty years.
+
+At the centre is the maintainer — the person, or small group, who decides what goes into the project. Maintainers review contributions, fix bugs, set direction, and say no far more often than they say yes. Good maintainers are the scarcest resource in open source: they carry enormous responsibility, usually unpaid, and the health of a project depends almost entirely on them. Burnout among maintainers is one of the open source world's most serious problems, and it is talked about far too little.
+
+Contributions usually arrive as pull requests. A contributor copies the project, makes a change, and asks the maintainer to merge it. The change is reviewed — sometimes by the maintainer, sometimes by other contributors — tested automatically, discussed in comments, and either merged or rejected. The whole process is public, which is part of the point: anyone can see how a decision was made.
+
+Here is the shape of a typical first contribution, from a contributor's terminal:
+
+```bash
+# Copy the project to your own account, then clone it
+git clone https://github.com/yourname/project.git
+cd project
+
+# Create a branch for your change
+git checkout -b fix-typo-in-docs
+
+# Make the change, then commit it
+git add .
+git commit -m "Fix typo in installation docs"
+
+# Send it back for review
+git push origin fix-typo-in-docs
+```
+
+Then the contributor opens a pull request on the project's page, describing the change. A maintainer — or an automated test suite — checks it. If it is good, it is merged, and the contributor's name joins the list of people who built the software. That first merged pull request is, for many programmers, a rite of passage.
+
+Communication happens in the open: issue trackers for bugs and feature requests, discussion forums for design debates, chat channels for quick questions. The norm is that decisions are made in public, with reasons given, so that anyone can follow the reasoning and, if they disagree, argue their case. It is slow, it is noisy, and it is the reason open source software tends to be so good: nothing is decided in a closed room.
+
+## Who pays for free software?
+
+If the software is free, who pays the people who write it? This is the question every newcomer asks, and the honest answer is: a messy mix of sources, none of which quite covers the cost.
+
+Many open source developers are paid by companies to work on open source full-time. A company that depends on a database, a web framework, or a programming language has a strong interest in keeping it healthy, so it employs developers to maintain it. This is how most large projects are funded today: not by selling the software, but by companies paying salaries to the people who build the commons they depend on.
+
+Some projects are funded by foundations — non-profit organisations like the Linux Foundation, the Apache Software Foundation, or the Python Software Foundation — which collect donations and membership fees from companies and distribute them as grants, infrastructure, and legal support. Foundations also hold trademarks and manage the unglamorous work that keeps a project alive: servers, domains, conferences, and legal defence.
+
+Some projects survive on donations from users, through platforms that let individuals and companies sponsor a maintainer directly. This works well for a handful of famous developers and poorly for everyone else: the distribution of sponsorship is extremely uneven, and most maintainers earn little or nothing from it.
+
+And some projects are built by volunteers, in evenings and weekends, for the love of it, for the learning, for the reputation, or simply because the tool did not exist and they needed it. This is the romantic image of open source, and it is real — but it is not the whole story, and it is not sustainable as a model for critical infrastructure. The uncomfortable truth is that much of the internet runs on software maintained by a handful of tired volunteers. When a critical library is found to have a serious bug, the question is often not who will fix it, but whether anyone is still watching.
+
+## Security: the many-eyes argument
+
+Open source's most famous claim is about security: given enough eyeballs, all bugs are shallow. The argument is that because anyone can read the code, flaws are found and fixed quickly, while closed software hides its flaws until an attacker finds them. There is real truth in this — many vulnerabilities have been caught by independent reviewers, and the transparency makes backdoors much harder to hide.
+
+But the claim is often overstated. Code is only reviewed if someone actually reads it, and most open source code is never reviewed by anyone except its author. A small library used by millions of applications can sit for years with a serious flaw, because everyone assumed someone else had checked it. The discovery of the Heartbleed bug in 2014 — a critical flaw in OpenSSL, the library that encrypts much of the web — was a shock precisely because the code had been public all along and almost nobody had looked at it closely.
+
+The honest version of the argument is subtler: open source makes security possible, not automatic. It lets anyone inspect the code, it lets independent researchers verify claims, and it lets users fix problems themselves instead of waiting for a vendor. But it still requires someone to do the inspecting. The projects that are genuinely secure are the ones with active reviewers, funded audits, and maintainers who treat security as a first-class concern — not the ones that merely publish their source code and hope for the best.
+
+## How to take part
+
+Open source is not a spectator sport. If you use it, you can contribute to it, and the barrier to entry is much lower than most people think. You do not need to be an expert, and your first contribution does not need to be code.
+
+- **Report bugs well.** A clear bug report — what you did, what you expected, what actually happened — is genuinely valuable, and it is something anyone can do.
+- **Improve the documentation.** Fix a typo, clarify a confusing paragraph, add an example. Documentation is the easiest contribution and one of the most appreciated.
+- **Answer questions.** Helping a newcomer in a discussion forum or chat channel is a real contribution, and maintainers notice who does it.
+- **Test.** Try a new release, run it on your setup, and report what breaks. Testing is unglamorous and essential.
+- **Fix a small bug.** Look for issues labelled "good first issue" — they exist precisely to welcome new contributors.
+- **Sponsor a maintainer.** If a project matters to your work, a small monthly sponsorship is the most direct way to keep it alive.
+
+The first step is the hardest, and the community knows it. Most projects have guides for new contributors, and most maintainers are kinder to beginners than the stereotype suggests. Everyone's first pull request was once a nervous message into the void.
+
+## Frequently asked questions
+
+### Is open source software really free?
+
+Usually, yes — free to download and use. But "open source" is about freedom, not price. A project can charge for support, hosting, or extra features while keeping its code open. Some open source companies make substantial money this way. The code is free; the service around it is not.
+
+### Can I use open source code in my company's product?
+
+Almost always, yes — but read the licence first. Permissive licences like MIT and Apache impose almost no restrictions. Copyleft licences like the GPL require you to share your changes under the same terms. If your company distributes software containing GPL code, it may have to release its own source code too. When in doubt, ask a lawyer, not a blog post.
+
+### Who owns open source software?
+
+The copyright stays with the authors, usually the individual contributors or their employers. The licence is what grants everyone else the right to use it. Some projects ask contributors to sign an agreement assigning copyright to a foundation, which makes it easier to enforce the licence and to change it later if needed.
+
+### Is open source less reliable than commercial software?
+
+There is no simple answer. Some open source projects are superbly engineered and better tested than any commercial alternative; others are abandoned experiments. The difference is the project, not the model. Look for signs of health: recent releases, responsive maintainers, a test suite, and a community that answers questions.
+
+### What happens if a project is abandoned?
+
+This is open source's great safety net. Because the code is public and the licence allows anyone to use it, an abandoned project can be forked — copied under a new name — and continued by someone else. This happens regularly, and it is something closed software can never offer. When a company discontinues a product, it is gone. When an open source project is abandoned, it can live on.
+
+## The bottom line
+
+Open source software is one of the great experiments of the internet age: a system in which strangers build the infrastructure of the modern world together, in public, and give it away. It powers the servers, the phones, the browsers, and the tools that almost every piece of software depends on — and it works, not because of any single brilliant design, but because millions of small contributions accumulate into something no one person or company could build alone.
+
+It is not perfect. Maintainers burn out, critical projects go unfunded, and code that everyone uses can go unreviewed for years. But its core idea has proven remarkably durable: that code is better when it is open, that collaboration beats secrecy, and that the freedom to read, change, and share is not just a nice idea but a practical way to build things that last.
+
+The next time you open a web page, remember that most of what makes it possible was written by people you will never meet, who gave their work away so that you could build on it. The least you can do, when you are ready, is to give a little back.
