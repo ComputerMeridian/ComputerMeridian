@@ -1,0 +1,106 @@
+import { Callout} from '@/components/Callout';
+
+Your hard drive is the closest thing a computer has to a memory that never forgets. Turn the power off and everything you saved is still there — your photos, your documents, your games — sitting patiently on spinning metal discs until the next time you need them. It does this with a trick that is almost a century old: magnetism. Tiny regions of a metal disc are magnetised in one direction to mean a one, and in the opposite direction to mean a zero, and a microscopic head flies over the surface reading those directions without ever touching them. It is one of the great engineering achievements of computing, and it is built on tolerances so fine that they are hard to believe.
+
+Consider what is actually happening inside the metal box. A disc coated in a magnetic film spins at 5,400 or 7,200 revolutions per minute. A read/write head floats above it on a cushion of air thinner than a human hair — about 3 nanometres, roughly the width of a few atoms — held up only by the airflow from the spinning disc. The head moves back and forth across the disc on an arm driven by a voice-coil motor, finding any piece of data in a few thousandths of a second. And it does all of this millions of times, for years, without the head ever once touching the disc. If it did touch, the result would be a head crash: the head gouging the magnetic surface and destroying whatever data was in its path.
+
+The hard drive has been declared dead many times. Solid-state drives are faster, tougher, and getting cheaper every year, and yet the hard drive refuses to leave. The reason is simple arithmetic: for storing huge amounts of data cheaply, nothing beats a spinning disc. A data centre that needs to keep a petabyte of backups, a video editor archiving terabytes of footage, a home user with a lifetime of photos — all of them still reach for hard drives, because the cost per terabyte is a fraction of any alternative. Understanding how they work explains why they are so cheap, why they are so slow compared with flash memory, and why they fail the way they do.
+
+<Callout title="The short version" tone="green">
+A hard drive stores data as tiny magnetic patterns on spinning metal discs called platters. A read/write head floats nanometres above the surface on a cushion of air, flipping the magnetism to write ones and zeroes and sensing it to read them back. A motor swings the head across the disc to find any piece of data in milliseconds.
+</Callout>
+
+## Inside the box: platters, heads, and the actuator
+
+Open a hard drive — something you should only do in a clean room, because a single speck of dust is a boulder at the scale these parts work at — and you will find a stack of round aluminium or glass discs, each coated with a thin magnetic film, mounted on a spindle. These are the platters. A typical 3.5-inch desktop drive has between one and five of them, spinning together on the same motor. Both sides of each platter store data, so a drive with three platters has six surfaces, and each surface has its own read/write head.
+
+The heads sit at the ends of arms that all move together, like the tonearm of a record player — except a record player drags its needle through a groove, while a hard drive head never touches anything. The arms are driven by a voice-coil motor, a strong magnet and a coil of wire that swings the whole assembly with remarkable speed and precision. When the drive needs to read a file, the controller works out which track the data lives on and the actuator swings the heads to that track in a few milliseconds. The motion is so fast and so precise that the head can settle over a track only a few dozen nanometres wide — a track narrower than a wavelength of visible light.
+
+The air bearing is the detail that makes the whole thing possible. The platters spin so fast that they drag a thin layer of air around with them, and the head is shaped like a tiny wing so that this airflow lifts it and holds it steady, a few nanometres above the surface. The gap is so small that a fingerprint is a mountain and a smoke particle is a wrecking ball, which is why the inside of a drive is sealed and fitted with a filter that catches anything that gets in. When the drive powers down, the heads park themselves on a ramp at the edge of the platters — or, on older drives, in a landing zone near the spindle — so they never rest on the data surface. That soft landing click you sometimes hear when a drive spins down is the heads parking themselves for the night.
+
+The electronics live on a circuit board bolted to the bottom of the drive. It holds the drive's own processor, a small amount of cache memory, and the motor controller, and it runs firmware that translates the computer's requests — "read sector 4,821,903" — into physical movements. The firmware also does housekeeping you never see: it keeps a map of bad sectors and silently swaps in spares, it reorders queued requests to minimise head movement, and it runs background checks on the drive's health. A modern hard drive is a computer in its own right, and it spends a surprising amount of its time managing itself.
+
+## How data becomes magnetism
+
+Data on a hard drive is stored as a pattern of magnetisation. The magnetic film on each platter is divided into tiny regions, and each region can be magnetised in one of two directions — one direction means a one, the other means a zero. To write, the head passes a current through a tiny coil, creating a magnetic field strong enough to flip the region beneath it. To read, the head does the reverse: as the magnetised regions pass underneath, they induce a tiny voltage in the head's sensor, and the drive's electronics turn that flickering voltage back into ones and zeroes.
+
+The sensor in a modern head is not a simple coil. It uses a phenomenon called giant magnetoresistance, discovered in 1988 and worth a Nobel Prize in Physics in 2007, in which the electrical resistance of a layered material changes dramatically in the presence of a magnetic field. That sensitivity is what lets a head read regions so small that a trillion of them fit on a single platter. Each new generation of drives has shrunk those regions further, and each time engineers have had to fight the same enemy: the superparamagnetic limit, the point at which a magnetic region becomes so small that room-temperature heat alone can flip it, erasing data by itself. Modern drives push against that limit with heat-assisted recording, which briefly heats a spot with a laser so it can be written, then lets it cool into a stable state — a technique that sounds like science fiction and ships in real products.
+
+The surface of each platter is organised into a hierarchy. The smallest unit the drive deals with is a sector, traditionally 512 bytes, now usually 4,096 bytes on modern drives. Sectors are grouped into tracks — concentric circles around the platter — and tracks are grouped into cylinders, the set of tracks at the same radius across all platter surfaces. Files are stored as collections of sectors, and the file system keeps a map of which sectors belong to which file. When a file grows, the operating system grabs whatever free sectors it can find, which means a single file can end up scattered across the platter in pieces — a condition called fragmentation, which we will come back to.
+
+Density is the number that drives the whole industry. A modern hard drive stores around a terabyte of data on each platter surface, which means the bits are packed so tightly that a single bit occupies an area smaller than a flu virus. The areal density — bits per square inch — has risen roughly a hundred-million-fold since the first hard drive, IBM's RAMAC 305 in 1956, which stored 5 megabytes on fifty 24-inch discs and weighed over a ton. That first drive cost about ten thousand dollars per megabyte. Today a megabyte costs a fraction of a cent, and the reason is almost entirely that relentless shrinking of the magnetic regions.
+
+| Drive | Year | Capacity | Platter size | Cost per MB (approx.) |
+| --- | --- | --- | --- | --- |
+| IBM RAMAC 305 | 1956 | 5 MB | 24 inch | ~$10,000 |
+| IBM 3380 | 1980 | 2.5 GB | 14 inch | ~$40 |
+| Seagate Barracuda | 1995 | 4.3 GB | 3.5 inch | ~$0.30 |
+| Typical desktop HDD | 2015 | 2 TB | 3.5 inch | ~$0.00003 |
+| Typical desktop HDD | 2026 | 8 TB | 3.5 inch | ~$0.00001 |
+
+## Why hard drives feel slow: seek time and spin
+
+If hard drives are so clever, why do they feel slow? The answer is movement. A solid-state drive reads data electronically, with no moving parts, so any piece of data is equally fast to reach. A hard drive has to physically move things. Every read has two mechanical delays: the seek time, the time for the actuator to swing the head to the right track, and the rotational latency, the time for the disc to spin the right sector under the head. Together they add up to around 4 to 10 milliseconds on a typical desktop drive — an eternity in computing terms, roughly a million times slower than reading from memory.
+
+That is why a hard drive's speed depends so much on what you ask it to do. Reading one large file in order is fast, because the head barely moves: the drive streams data off the platter at 150 to 250 megabytes per second, limited mostly by how densely the bits are packed and how fast the disc spins. Reading thousands of tiny files scattered all over the platter is slow, because every file means a new seek, and the head spends most of its time travelling rather than reading. This is why a computer with a hard drive feels fine when you watch a film and sluggish when you boot up, when the operating system has to fetch thousands of small files from all over the disc.
+
+Spindle speed matters, and it is the number printed on the box: 5,400 rpm for laptop drives and quiet desktop drives, 7,200 rpm for performance desktop drives, and 10,000 or 15,000 rpm for enterprise drives built for servers. A faster spin means lower rotational latency and higher transfer rates, because more data passes under the head each second. It also means more noise, more heat, and more power, which is why laptop drives spin slower. The trade-off is the same one that governs the whole technology: speed costs energy and reliability, and most buyers would rather have quiet, cheap, and cool.
+
+The cache on the drive's circuit board helps hide the slowness. Modern drives carry 64 to 256 megabytes of DRAM cache, and the firmware uses it to hold recently read data, to buffer writes, and to prefetch — reading ahead of what you asked for, on the assumption that you will want the next sectors too. Prefetching works well for sequential reads, which is why streaming a video feels fast, and it does almost nothing for random access, which is why a database hammering a hard drive with random reads feels slow no matter how much cache you add. Knowing whether your workload is sequential or random is the single most useful thing you can know about a hard drive's performance.
+
+## Fragmentation: when files fall apart
+
+Fragmentation happens because files are not written once and left alone. You save a document, then edit it, and it grows; the operating system cannot extend it in place because the sectors next to it are already taken by another file, so it puts the extra pieces wherever there is free space. Over months of saving, deleting, and editing, a single file can end up in dozens of fragments scattered across the platter. Reading it then means dozens of seeks instead of one, and the drive slows down — sometimes dramatically, especially on a drive that is nearly full, where free space itself is fragmented into small pieces.
+
+Defragmentation is the fix: the operating system rearranges the sectors so that each file's pieces sit together in one continuous run. On older systems this made a noticeable difference, and it is still worth doing on a hard drive that has been in heavy use for a long time. But there is an important exception: never defragment a solid-state drive. An SSD has no moving head, so fragmentation costs it nothing, and defragmenting only wastes write cycles on memory that wears out with use. Modern operating systems know the difference and defragment hard drives while merely trimming solid-state drives, which is why you should let the operating system decide rather than running a defragmenter by hand. If you are checking how much room your files actually take up before deciding what to move or delete, a [data size converter](https://meridianparagon.com/data-size-converter) turns gigabytes, terabytes, and the rest into each other in one step — handy when a drive reports its capacity in one unit and your backup plan uses another.
+
+## When hard drives fail
+
+Hard drives fail in two ways: gradually, and all at once. Gradual failure gives warnings. The drive starts taking longer to read files, you hear clicking or grinding sounds as the actuator retries a seek it cannot complete, and the operating system reports read errors. Sudden failure gives no warning at all: the motor seizes, the controller board dies, or the heads crash into the platter, and the data is gone in an instant. The clicking sound — often called the click of death — is the sound of the heads swinging back and forth, hunting for a track they cannot find, and it is the sound that tells you to stop using the drive immediately and copy what you can.
+
+Most modern drives watch themselves with a system called SMART, for Self-Monitoring, Analysis and Reporting Technology. The firmware tracks dozens of indicators: how many sectors it has had to remap, how many spin-up attempts failed, how hot the drive runs, how many seek errors it has seen. When one of those numbers crosses a threshold, the drive reports that it is failing, and the operating system can warn you. SMART is not perfect — some drives fail without any warning — but a drive that reports SMART errors is a drive you should replace now, not next month.
+
+The numbers behind drive failure are worth knowing. Backblaze, a cloud storage company that publishes failure statistics for the hundreds of thousands of drives in its data centres, has consistently found an annual failure rate of around one to two percent for most drive models, rising sharply after four or five years of continuous use. That sounds low until you think about it as a fleet: in a data centre with a hundred thousand drives, one to two percent means one to two thousand failures every year, which is why data centres treat drives as disposable and store everything with redundancy. For a home user with one drive, the lesson is simpler: every drive fails eventually, and the only question is whether you have a copy of your data somewhere else when it happens.
+
+That is the real reason hard drives still matter. They are the cheapest way to keep a second copy of everything, and a second copy is the only defence against failure that actually works. A backup on the same drive as the original is not a backup; a backup on a second hard drive, stored somewhere else, is. The technology is old, slow, and mechanical, and that is precisely why it is the right tool for the job: it is cheap enough to buy twice.
+
+## Checking a drive's health from the command line
+
+You do not need special software to ask a drive how it feels. On Linux, the `smartctl` tool reads the SMART data directly and prints it in plain language:
+
+```bash
+# Show the overall health verdict for a drive
+sudo smartctl -H /dev/sda
+
+# Show the full SMART report, including remapped sectors and temperature
+sudo smartctl -a /dev/sda | grep -E "Reallocated|Temperature|Power_On|Seek_Error"
+
+# Run a short self-test (takes a couple of minutes, drive stays usable)
+sudo smartctl -t short /dev/sda
+```
+
+The output you want to see is `PASSED` on the health check, zero or very few reallocated sectors, and a temperature under about 45 degrees Celsius. Reallocated sectors are the number that matters most: each one is a sector the drive found unreadable and silently replaced with a spare, and a count that climbs over time is the clearest early warning of a dying drive. On Windows, the same information is available through the drive manufacturer's own utility, and the built-in `wmic diskdrive get status` command gives a quick pass-or-fail verdict. And if you are ever staring at a partition table wondering whether a number is in bits or bytes, a [binary hex text converter](https://meridianparagon.com/binary-hex-text-converter) will turn a hex dump into readable text — useful when you are reading raw disk output and want to know what you are actually looking at.
+
+## FAQ
+
+**Why is my 1 TB hard drive only 931 GB in Windows?**
+Drive makers count a terabyte as 1,000,000,000,000 bytes, but operating systems count it as 1,099,511,627,776 bytes — a tebibyte. The same physical capacity is 1 TB in the manufacturer's units and about 931 GiB in the operating system's units. No space is missing; the two sides are just using different definitions of the same word.
+
+**Can I recover data from a dead hard drive?**
+Sometimes. If the circuit board failed, a specialist can swap it or read the platters directly. If the heads crashed, recovery means opening the drive in a clean room and transplanting the platters, which costs thousands of dollars. If the platters themselves are scratched, the data in the scratched area is gone for good. This is why backups are cheaper than recovery.
+
+**How long does a hard drive last?**
+Most drives last five to ten years in normal use, but the failure rate climbs steeply after about four years of continuous operation. Heat is the biggest enemy: a drive that runs hot dies young. Keep it cool, keep it still — a running drive dropped even a few centimetres can crash its heads — and keep a backup.
+
+**Is it safe to turn a hard drive off and on a lot?**
+Modern drives are designed for it. The heads park safely when power is removed, and the start-stop cycle is rated in the tens of thousands. What damages drives is heat, vibration, and physical shock while they are spinning, not being switched off.
+
+**Why are hard drives still used in data centres?**
+Cost per terabyte. A hard drive stores a terabyte for a few dollars; a solid-state drive costs several times more for the same capacity. For data that is written once and read rarely — backups, archives, video libraries — the hard drive's slowness does not matter, and its cheapness does. Data centres use SSDs for speed and hard drives for bulk, and that split is not going away soon.
+
+**Should I defragment my drive?**
+If it is a hard drive, yes, occasionally — the operating system usually does it automatically. If it is a solid-state drive, no: defragmenting an SSD wastes write cycles and gains nothing, because an SSD has no moving head to slow down. Let the operating system tell the two apart.
+
+## The bottom line
+
+A hard drive is a triumph of mechanical precision: discs spinning thousands of times a minute, heads floating on air thinner than a hair, magnetic regions smaller than a virus, all working together to remember everything you have ever saved. It is slower than flash memory because it has to move, and it is cheaper than flash memory for exactly the same reason — a spinning disc is a simple thing to make in bulk. It will fail one day, as all mechanical things do, and the SMART data it carries will usually warn you first if you bother to look. Until then, it is the quiet, patient workhorse of computing: the place where your data lives when the power goes off, and the cheapest insurance you can buy against losing it.

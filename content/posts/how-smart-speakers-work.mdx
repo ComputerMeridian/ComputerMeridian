@@ -1,0 +1,150 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title='A tiny computer that waits for its name' tone="green">
+A smart speaker is a small cylinder that sits on your kitchen counter doing nothing at all — until you say its name. Then it wakes, listens, understands, answers, and goes back to sleep. Behind that simple trick is a chain of engineering that spans acoustics, machine learning, networking, and cloud computing: microphones that can hear a whisper across a noisy room, a neural network that spots one word in a river of sound, speech recognition trained on thousands of hours of human voices, and a voice that is itself stitched together by another neural network. This post follows your words from the air in your living room to the answer that comes back out of the speaker.
+</Callout>
+
+## What a smart speaker actually is
+
+Strip away the fabric cover and the marketing, and a smart speaker is a modest computer with three unusual parts: a ring of microphones, a loudspeaker, and a permanent internet connection. Inside is a system-on-a-chip similar to the one in a phone, a small amount of memory and storage, a Wi-Fi radio, and an amplifier. There is no screen, no keyboard, and no mouse. Voice is the entire interface, which is both the appeal and the engineering challenge — a screen can show you a menu, but a speaker has to guess what you mean from sound alone.
+
+The speaker spends almost all of its life in a low-power listening state. A tiny, always-on processor runs one job and one job only: watching the audio stream for the wake word. Everything else — the main processor, the network, the cloud — stays asleep until that word arrives. That division of labour is why a speaker can sit plugged in for months, drawing only a few watts, and still respond within a second of being called.
+
+The pipeline your words travel through has five stages, and each one is a field of research in its own right:
+
+| Stage | What happens | Where it runs |
+| --- | --- | --- |
+| Capture | Microphones pick up sound, cancel echoes and noise | On the speaker |
+| Wake word | A small model spots the wake word in the audio stream | On the speaker |
+| Speech recognition | Audio becomes a text transcript | Mostly in the cloud |
+| Understanding | The transcript becomes an intent and a plan | In the cloud |
+| Response | The plan becomes an answer, spoken aloud | Cloud + speaker |
+
+Most of the intelligence lives in the cloud, which is why a speaker with no internet connection is mostly a paperweight. The on-device part is deliberately small: it only has to hear its name and send the rest away.
+
+## The ears: hearing across a noisy room
+
+A phone only has to hear the person holding it. A smart speaker has to hear someone across a room, over a television, a kettle, and a conversation — a problem engineers call far-field speech recognition. The solution starts with hardware: instead of one microphone, a speaker has an array of four to seven microphones arranged in a ring around its body.
+
+Each microphone hears the same sound at a slightly different time, because sound travels at about 343 metres per second and the microphones are centimetres apart. By measuring those tiny delays, the speaker can work out which direction a sound came from. That technique is called beamforming, and it lets the device do something remarkable: it can listen in one direction and partly ignore the others, the way you can focus on one voice at a crowded dinner table.
+
+Beamforming is only the first filter. The speaker also has to remove its own voice from what it hears. When it plays music or speaks an answer, that sound bounces off the walls and comes straight back into its own microphones. The device knows exactly what it is playing, so it subtracts a copy of that signal from the microphone input — a technique called acoustic echo cancellation. Without it, the speaker would hear itself and try to answer its own questions.
+
+Then there is noise suppression. A neural network trained on countless hours of noisy audio learns to separate human speech from everything else: the dishwasher, the dog, the television. It does not remove noise perfectly — nothing does — but it cleans the signal enough that the next stage can work with it. The cleaned audio is what gets sent onward, and it is why a speaker can often understand you even when you are mumbling from the sofa while the news plays in the background.
+
+## The wake word: always listening, rarely recording
+
+The most misunderstood part of a smart speaker is the phrase "always listening". The microphones are always on, in the sense that sound is always flowing through the wake-word detector. But that detector is a tiny model, a few hundred kilobytes in size, running on a low-power chip. It does not record, store, or transmit anything. It holds only a second or two of audio in a rolling buffer, analyses it, and throws it away. Only when it recognises the wake word does it open the channel to the cloud and start streaming.
+
+The wake word model is a keyword spotter, a neural network trained to recognise one specific pattern of sounds — "Alexa", "Hey Google", "Hey Siri" — and reject everything else. It is trained on recordings of thousands of different people saying the word in different accents, at different volumes, with different background noise, so it can spot the word whether it is shouted by a child or mumbled by someone half asleep. It is also trained on near-misses: words that sound similar, like "election" or "Alex", so it does not wake up every time someone says something that merely rhymes.
+
+It still gets it wrong sometimes. A false wake — the speaker lighting up when nobody called it — usually happens because a word on television or in conversation sounded close enough to the trigger. Manufacturers tune the detector to balance two mistakes: waking too often, which feels creepy, and missing the wake word, which feels broken. Most people would rather say the word twice than have the speaker butt into their conversations, so the balance leans toward caution.
+
+Once the wake word is detected, the speaker records what follows — usually until you stop speaking — and streams it to the cloud. A small chime or light tells you recording is happening. That recording, and the transcript made from it, is the raw material for everything that follows.
+
+## From sound to words: speech recognition
+
+Speech recognition — automatic speech recognition, or ASR — is the job of turning a waveform into text. A human does this effortlessly, but a machine has to solve a genuinely hard problem: the same word sounds different from every speaker, in every accent, at every speed, in every room.
+
+Modern systems solve it with deep neural networks, and the pipeline has three ideas at its core. First, the audio is sliced into tiny frames, each about 25 milliseconds long, and each frame is converted into a set of numbers describing its frequencies — a spectrogram, essentially a fingerprint of the sound at that instant. If you have ever recorded your own voice with a [Voice Recorder](https://meridianparagon.com/voice-recorder), you have handled the same raw material: a waveform, sampled thousands of times a second. The speaker's job is to read meaning out of those samples.
+
+Second, an acoustic model — a neural network trained on tens of thousands of hours of transcribed speech — maps those fingerprints onto phonemes, the smallest units of sound in a language. English has around forty-four phonemes, and every word is a sequence of them. The network does not hear words; it hears probabilities. For each slice of audio, it outputs something like "70 percent likely this is the sound 'k', 20 percent 'g', 10 percent something else".
+
+Third, a language model cleans up the result. It knows which sequences of words are plausible in English and which are not, so when the acoustic model is unsure between "recognise speech" and "wreck a nice beach", the language model picks the one a person would actually say. It is the same principle that powers autocomplete on your phone, scaled up to the whole language.
+
+The two models work together in a search: the system explores many possible transcripts and scores each one, then returns the most likely. The whole process takes a fraction of a second in a data centre, and the result is a line of text — what you said, as the machine understood it.
+
+One detail matters for anyone curious about formats: the audio sent to the cloud is compressed, usually into a compact codec, because raw audio would waste bandwidth. Different devices use different codecs, and converting between them is exactly what an [Audio Converter](https://meridianparagon.com/audio-converter) does — the same idea, applied to the files on your own computer.
+
+## From words to meaning: understanding intent
+
+A transcript is not understanding. "Turn off the kitchen lights" and "kill the lights in the kitchen" mean the same thing but share almost no words. The next stage, natural language understanding (NLU), has to bridge that gap.
+
+The system first works out the intent — what the user wants to happen. Intents are categories the assistant knows about: play music, set a timer, turn off a light, answer a question, tell a joke. A classifier, another neural network, reads the transcript and picks the most likely intent, along with a confidence score. If the confidence is low, the assistant asks for clarification instead of guessing — "Did you mean the kitchen lights or the bedroom lights?" — which is usually less annoying than doing the wrong thing.
+
+Then it extracts the entities: the slots that fill in the details. In "set a timer for ten minutes", the intent is "set timer" and the entity is "ten minutes". In "play the new album by Haim", the intent is "play music" and the entities are the artist and the album. Entity extraction is its own model, trained to spot names, numbers, dates, places, and device names inside ordinary sentences.
+
+With intent and entities in hand, the assistant has a plan. Here is what the understanding stage produces for a single command, in the structured form the rest of the system consumes:
+
+```json
+{
+  "transcript": "set a timer for ten minutes",
+  "intent": "set_timer",
+  "confidence": 0.97,
+  "entities": [
+    { "type": "duration", "value": 600, "unit": "seconds" }
+  ]
+}
+```
+
+Some plans are handled by built-in skills: timers, alarms, weather, unit conversions, simple questions. Others are handed to third-party services: a music service gets the artist name, a smart-home platform gets the device and the action, a shopping service gets the item. The assistant is less a single brain than a switchboard, routing your request to the service that can actually do it.
+
+The hardest part of understanding is context. "Turn it up" means nothing on its own — it means the volume, the heating, or the lights, depending on what you were just talking about. Good assistants keep a short memory of the conversation, so a follow-up like "and make it warmer" resolves to the thermostat you mentioned a moment ago. That memory is deliberately short-lived; it exists to make the conversation feel natural, not to build a profile of you.
+
+## The answer: a voice made of numbers
+
+Once the plan is executed — the timer is set, the song is found, the lights are off — the assistant has to tell you. The answer starts as text, and a text-to-speech (TTS) system turns it into sound.
+
+Early computer voices were built by cutting up recordings of a human speaker into tiny fragments and stitching them together. If the system needed a word it had never recorded, it had to assemble it from syllables, and the joins were audible — the robotic quality everyone remembers from old sat-nav systems. Modern systems use neural TTS instead: a model trained on many hours of a voice actor's speech learns to generate the waveform directly from text, predicting the pitch, rhythm, and emphasis a human would use.
+
+The result is a voice that breathes, pauses, and stresses the right words. It can read a weather forecast, pronounce an unfamiliar name, and even sound faintly cheerful when it tells you a joke. The voice you hear is not a recording being played back; it is a waveform synthesised on the fly, a few milliseconds at a time, in a data centre, then streamed to the speaker and played through its driver.
+
+The speaker itself matters here too. A small driver in a small cabinet cannot reproduce deep bass, so manufacturers use digital signal processing to make the sound feel fuller than the physics would allow, and some speakers add a passive radiator — a cone that moves with the air inside the enclosure — to extend the low end. The result will never rival a proper hi-fi system, but it is surprisingly good for a device the size of a coffee mug.
+
+## The cloud round trip
+
+Put the stages together and the whole interaction looks like this: you speak, the microphones clean the audio, the wake-word detector fires, the audio streams to a data centre, speech recognition produces a transcript, understanding produces a plan, a service executes the plan, text-to-speech produces audio, and the speaker plays it back. The round trip typically takes one to two seconds, most of it spent in the network and in the models.
+
+That latency is the reason smart speakers feel slightly slower than talking to a person, and it is also the reason manufacturers are pushing more processing onto the device itself. Simple commands — "stop", "turn off the lights", "what time is it" — can now be handled by on-device models on some speakers, which answers faster and works even when the internet is down. The trend is toward a hybrid: the easy stuff local, the hard stuff in the cloud.
+
+The cloud is also where the assistant learns. When the system misunderstands you, that failure — the audio, the transcript, the correction — can be used to retrain the models, so the next person who mumbles the same phrase gets a better answer. Manufacturers say this training data is anonymised and that you can opt out; the details vary by company and are worth reading in the privacy settings rather than assuming.
+
+## The smart home: the speaker as a remote control
+
+The most popular thing people do with smart speakers has nothing to do with asking questions — it is controlling the house. Lights, thermostats, locks, cameras, plugs, and blinds all answer to voice commands, and the speaker is the remote control that never gets lost down the side of the sofa.
+
+Behind the scenes, the speaker talks to those devices through one of several routes. Some devices connect directly over Wi-Fi; the speaker sends a command to the manufacturer's cloud, which relays it to the device. Others use a local hub or a protocol like Zigbee or Thread, where the speaker (or a hub it talks to) speaks to the device over a low-power radio mesh in your home, without the round trip to the internet. The newest standard, Matter, is an attempt to end the fragmentation: one common language so that a light bulb from any brand works with any assistant.
+
+The voice interface hides all of this complexity, which is the point. You do not say "send an HTTP request to the Philips Hue bridge to set bulb three to 2700 kelvin at 60 percent brightness" — you say "dim the living room lights". The assistant translates, the platform routes, and the bulb dims. When it works, it feels like the house itself is listening. When it does not — when the assistant answers "I couldn't find a device called living room lights" — it is usually because a device was renamed in one app but not the other, and the names have drifted apart. Keeping device names short, distinct, and consistent across apps prevents most of those failures.
+
+## Privacy: what happens to your recordings
+
+No honest post about smart speakers can skip privacy, because the device is a microphone in your home. The facts that matter are these:
+
+- **The wake-word detector runs locally.** Audio is buffered for a second or two and discarded unless the wake word is detected. Nothing is uploaded in the idle state.
+- **After the wake word, audio is recorded and sent to the cloud.** That is how the service works — the models that understand speech are too large to run entirely on the speaker. The recording and its transcript are stored on the company's servers, typically until you delete them.
+- **Humans sometimes review recordings.** Companies have used small samples of anonymised recordings to improve their models, and in some cases contractors listened to them. Most companies now let you opt out of human review, and some have stopped it for ordinary users.
+- **You can delete your history.** Every major assistant has a voice history page where you can review, listen to, and delete recordings, and a setting to delete them automatically after a few months. The mute button on top of the speaker cuts power to the microphones entirely — the most reliable privacy control ever shipped.
+- **False wakes happen.** A word on television can trigger a recording. The recordings are usually short and harmless, but they are a reminder that the boundary between "listening" and "recording" is a software decision, not a physical one.
+
+None of this is a reason to panic, and none of it is a reason to ignore the settings either. A smart speaker is a trade: you give a company your voice commands, and in return you get a house that answers back. The trade is worth it for millions of people, but it should be a conscious one — check the voice history page once, set auto-deletion, and use the mute button when you want the room to yourself.
+
+## Frequently asked questions
+
+### Does a smart speaker record everything I say?
+
+No. The microphones are always on, but the device only starts recording and uploading after it hears the wake word. Before that, audio sits in a rolling buffer of a second or two and is discarded. False wakes do happen, so the occasional stray sentence can be recorded — which is why the voice history page and the mute button exist.
+
+### Why does my speaker sometimes answer the television?
+
+Because the wake-word detector is a pattern matcher, not a mind reader. A word on television that sounds close to the wake word — a name, a place, a brand — can trigger it. Changing the wake word to a less common option, if your speaker allows it, usually reduces false wakes dramatically.
+
+### Can a smart speaker work without the internet?
+
+Barely. The wake-word detector and some simple commands can run on the device, but speech recognition, understanding, music, and answers all live in the cloud. Without a connection, most speakers can do little more than tell you they are offline. On-device processing is improving, but the cloud is still where the intelligence lives.
+
+### How does the speaker know which device I mean?
+
+By name. When you set up a smart light or plug, you give it a name and a room, and the assistant matches your words to that name. Short, distinct names work best — "kitchen light" beats "the Philips Hue White Ambiance bulb in the kitchen". If two devices share a name, the assistant will ask you to clarify, or pick the wrong one.
+
+### Is my voice used to train the assistant?
+
+Possibly, depending on your settings. Companies use anonymised recordings and transcripts to improve their models, and most offer an opt-out in the privacy settings. The training data is separated from your account, but if the idea bothers you, turn the option off and set your recordings to auto-delete.
+
+### Why is there a delay before the speaker answers?
+
+Because your words take a round trip: up to a data centre, through speech recognition and understanding, to a service, and back as synthesised audio. The whole journey usually takes one to two seconds. A slow Wi-Fi connection, a busy network, or a complex request can stretch it further — which is why the speaker sometimes feels instant and sometimes feels like it is thinking.
+
+## The bottom line
+
+A smart speaker works because five hard problems were each solved just well enough: microphones that can hear across a room, a tiny model that can spot one word in a river of sound, speech recognition that can turn any voice into text, understanding that can turn text into a plan, and a synthetic voice that can read the answer back. None of those pieces is magic on its own — each is a neural network trained on an enormous amount of human speech, running on hardware that costs less than a dinner out. The magic is the combination: a device that sits quietly for hours, wakes on a single word, and makes the whole house answer back. The next time you ask it to turn off the lights, remember the journey your words just took — from the air in your kitchen, through a beam of microphones, across the internet, and back again, in about the time it takes to blink.

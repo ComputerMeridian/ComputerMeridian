@@ -1,0 +1,164 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Every review is a vote, and machines learned to count them" tone="green">
+Millions of people leave reviews, post complaints, and praise products online every single day. No human team could ever read them all, yet buried inside that flood of words is the answer to the most important question a business can ask: how do people actually feel about us? Sentiment analysis is the branch of natural language processing that teaches computers to read a piece of text and answer that question — positive, negative, or somewhere in between — at a scale no human ever could.
+</Callout>
+
+## What sentiment analysis actually is
+
+Sentiment analysis, sometimes called opinion mining, is the task of determining the emotional attitude expressed in a piece of text. At its simplest, a system reads a sentence and assigns it a label: positive, negative, or neutral. More advanced systems go further, scoring the intensity of the feeling on a scale, or detecting specific emotions such as joy, anger, fear, and surprise.
+
+The idea is older than most people think. Researchers were classifying the tone of text in the early 2000s, when the rise of blogs and review sites first created large collections of opinionated writing. What changed everything was the combination of two forces: an explosion of public text from social media, and machine learning models that could learn patterns from examples instead of following hand-written rules.
+
+Today sentiment analysis sits quietly behind many things you use every day. When a support team answers the angriest customers first, a sentiment model probably sorted the queue. When a brand dashboard shows a sudden spike in negative mentions, a sentiment model raised the flag. When a streaming service seems to know which shows people love and which they merely tolerate, sentiment analysis of reviews helped it decide.
+
+But the task is much harder than it looks. Human language is full of traps: sarcasm, negation, slang, irony, and context. "Yeah, great, another update that breaks everything" is not a compliment, no matter how many positive words it contains. Understanding how machines cope with that — and where they still fail — is the real story of this field.
+
+## The three generations of sentiment analysis
+
+Sentiment analysis has evolved through three distinct generations, and each one is still in use today, because each has strengths the others lack.
+
+**The lexicon generation** came first. A lexicon is simply a dictionary of words with sentiment scores attached: "wonderful" might score +4, "terrible" −4, "okay" +1. The system splits a sentence into words, looks each one up, and adds up the scores. Tools built on this idea, such as VADER, were designed specifically for social media text and handle things like exclamation marks, capital letters, and emoticons as intensity boosters. Lexicon systems are fast, transparent, and need no training data — you can always explain exactly why a sentence scored the way it did. Their weakness is context blindness: they cannot tell that "sick" means something wonderful in slang and something awful in a hospital review.
+
+**The machine learning generation** treated sentiment as a classification problem. Engineers turned text into numerical features — word counts, word pairs, the presence of certain phrases — and trained classifiers such as logistic regression, support vector machines, and Naive Bayes on thousands of labelled examples. These models learned which words actually predict sentiment in a particular domain, so "unpredictable" could be positive for a thriller novel and negative for a car. They were a big step up in accuracy, but they needed labelled training data, and they still treated words as isolated tokens, missing word order and long-range meaning.
+
+**The deep learning generation** changed the game again. Recurrent networks and then transformer models such as BERT read whole sentences at once, learning how the meaning of each word depends on its neighbours. A transformer understands that in "the battery life is not great, but the camera is superb", the negation belongs to the battery and the praise belongs to the camera. Modern large language models can even perform sentiment analysis with no task-specific training at all, simply by being asked. The trade-off is cost and opacity: these models are expensive to run and hard to explain.
+
+| Generation | How it works | Strengths | Weaknesses |
+| --- | --- | --- | --- |
+| Lexicon-based | Word scores from a dictionary | Fast, transparent, no training data | Blind to context and slang |
+| Machine learning | Classifiers trained on labelled text | Learns domain-specific patterns | Needs labelled data, ignores word order |
+| Deep learning | Transformers read whole sentences | Understands context and negation | Expensive, hard to explain |
+
+Most production systems today are hybrids. A fast lexicon model handles the easy cases and flags uncertainty, while a transformer model handles the hard ones. Choosing the right mix is an engineering decision, not a fashion choice.
+
+## How a modern sentiment pipeline works
+
+A production sentiment system is a pipeline, not a single model. Each stage solves one small problem, and the stages chain together.
+
+**1. Collection.** Text arrives from reviews, support tickets, social media, surveys, or chat transcripts. The source matters enormously: a tweet and a product review are written in different registers, and a model trained on one will stumble on the other.
+
+**2. Cleaning.** Raw text is messy. The pipeline strips HTML, normalises whitespace, expands common contractions, and decides what to do with emojis, hashtags, and links. Emojis carry real sentiment — a 😡 is often the strongest signal in a short message — so good pipelines translate them into words rather than deleting them.
+
+**3. Tokenisation.** The text is split into pieces the model can process. Modern models use subword tokenisation, which breaks rare words into familiar chunks, so "unbelievable" becomes "un", "believ", "able". This lets the model handle words it has never seen before.
+
+**4. Feature extraction or encoding.** A lexicon system looks up word scores; a transformer converts tokens into dense vectors that capture meaning in context. This is where the heavy computation happens.
+
+**5. Classification.** The model outputs a label and usually a confidence score: positive with 0.92 confidence, for example. Low-confidence results can be routed to a human reviewer, which is how the system keeps improving.
+
+**6. Aggregation and action.** Individual scores are rolled up into trends: sentiment by product, by region, by week. A dashboard shows the line going up or down, and alerts fire when it moves suddenly. The analysis only matters if someone acts on it — a product team fixing the feature everyone complains about, or a support team reaching out to an unhappy customer.
+
+One practical detail is easy to overlook: labelled data is the fuel of the whole system. If you are building a sentiment model for your own product, you will need examples of your own customers' language, labelled by humans. Exporting those labels as a spreadsheet and converting them for training is routine plumbing — a [CSV to JSON converter](https://meridianparagon.com/csv-to-json) is the kind of small utility that quietly sits in that workflow, turning a spreadsheet of labelled reviews into the format a training script expects.
+
+## A tiny sentiment scorer in Python
+
+To make the lexicon idea concrete, here is a miniature sentiment scorer. It is deliberately simple — a real system would be far more sophisticated — but it shows the core mechanics: a word list, a negation rule, and an intensity rule.
+
+```python
+LEXICON = {
+    "love": 3, "great": 3, "excellent": 4, "amazing": 4,
+    "good": 2, "okay": 1, "fine": 1,
+    "bad": -2, "terrible": -4, "awful": -4, "hate": -3, "broken": -3,
+}
+NEGATORS = {"not", "never", "no", "isn't", "wasn't", "don't"}
+
+def score(text: str) -> float:
+    words = text.lower().replace("!", " !").split()
+    total, negate = 0.0, False
+    for word in words:
+        if word in NEGATORS:
+            negate = True
+            continue
+        if word == "!":
+            total *= 1.5  # exclamation boosts whatever came before
+            continue
+        value = LEXICON.get(word, 0)
+        if value:
+            total += -value if negate else value
+            negate = False
+    return total
+
+print(score("I love this phone, the camera is amazing!"))   # strongly positive
+print(score("The battery is not great"))                    # negative
+print(score("It is okay, nothing terrible"))                # mildly positive
+```
+
+Run this and you will immediately see both the appeal and the limits. It handles "not great" correctly, and the exclamation rule adds a nice touch. But feed it "Yeah, great, another update that breaks everything" and it will cheerfully call it positive — sarcasm defeats a word list every time. That gap is exactly what the later generations of models exist to close.
+
+## The hard parts: where sentiment models stumble
+
+If sentiment analysis were easy, every model would be perfect. The field is interesting precisely because language keeps fighting back. These are the classic failure modes, and they are worth knowing whether you build models or just buy them.
+
+**Sarcasm and irony.** "Oh wonderful, my flight is delayed again." A human hears the eye-roll instantly; a model sees "wonderful" and scores it positive. Sarcasm detection is an active research area, and even the best models get it wrong often, because sarcasm depends on shared context and world knowledge, not on the words alone.
+
+**Negation and scope.** "Not bad" is faint praise, "not good" is criticism, and "not the best, but far from the worst" is a puzzle. Negation flips meaning, but only for the words it actually governs. Getting the scope right — which words the "not" applies to — is a genuine parsing problem.
+
+**Aspect-based sentiment.** A single review often contains several opinions at once: "The screen is gorgeous but the battery is dreadful and the price is fair." A document-level label of "mixed" tells you almost nothing useful. Aspect-based sentiment analysis extracts a separate opinion for each feature — screen positive, battery negative, price neutral — which is what product teams actually need. It is harder, because the model must link each opinion word to the right aspect.
+
+**Domain shift.** A model trained on movie reviews will misread restaurant reviews, because the same words mean different things. "The plot was cold and the characters were raw" is a film critique; "the food was cold and the meat was raw" is a health hazard. Models must be retrained or fine-tuned for each new domain, and the performance drop when they are not is often dramatic.
+
+**Multilingual and code-switched text.** Most research and most ready-made models are English-first. A review that mixes English and Spanish, or one written in a language with little training data, will be analysed poorly or not at all. Multilingual models help, but the gap remains large.
+
+**Emojis, slang, and new words.** Language moves fast. New slang appears monthly, and yesterday's neutral word is today's insult. Lexicons go stale; trained models drift. Any sentiment system that is not retrained regularly will slowly get worse, a phenomenon known as model drift.
+
+None of this means sentiment analysis is useless — far from it. It means the honest way to use it is with confidence scores, human review of the uncertain cases, and regular checks against reality. A model that is right 85 percent of the time on millions of documents is enormously valuable, as long as nobody pretends it is right 100 percent of the time.
+
+## Where sentiment analysis is actually used
+
+The technology is most visible in customer experience. Support teams route tickets by sentiment so that furious customers reach a human quickly instead of waiting behind routine questions. Product teams watch sentiment by feature to decide what to fix next. Marketing teams measure the reaction to a launch in hours instead of waiting for quarterly surveys.
+
+It also shows up in less obvious places. Financial firms analyse the tone of earnings calls and news articles, looking for signals about a company's prospects — though the evidence that this reliably predicts markets is mixed, and any firm claiming certainty is selling something. Political campaigns track public mood on issues. Public health agencies monitor social media for vaccine hesitancy and misinformation. Film studios test audience reactions to trailers.
+
+A related and very practical use is inside the documents themselves. Long reviews and feedback threads are hard to read in bulk, so teams often condense them first: a [text summarizer](https://meridianparagon.com/text-summarizer) can shrink a hundred long reviews into a page of key points, and sentiment analysis can then score those points, giving a team both the headline feeling and the reasons behind it. The two techniques complement each other nicely.
+
+## Measuring quality: how do you know the model is right?
+
+A sentiment model is only as good as its evaluation, and evaluation in this field has some traps of its own.
+
+The standard approach is to hold out a set of labelled examples the model has never seen, run the model on them, and compare its predictions with the human labels. Accuracy — the share of correct predictions — is the simplest metric, but it can mislead badly when the classes are unbalanced. If 90 percent of your reviews are positive, a model that always answers "positive" scores 90 percent accuracy while learning nothing at all.
+
+That is why practitioners report precision and recall per class, and the F1 score that balances them. Precision answers "when the model says negative, how often is it right?" Recall answers "of all the truly negative reviews, how many did the model catch?" For a support team, recall on the negative class matters most — missing an angry customer is worse than mislabelling a happy one.
+
+A confusion matrix makes the error pattern visible: it shows which classes get confused with each other. In sentiment work, the most common confusion is between neutral and mildly positive, or between neutral and mildly negative — the borderline cases where even human annotators disagree. In fact, human agreement on sentiment labels is itself only around 80 to 85 percent in many datasets, which sets a realistic ceiling: a model cannot be more consistent than the humans who labelled its training data.
+
+| Metric | What it tells you | When it matters most |
+| --- | --- | --- |
+| Accuracy | Overall share correct | Balanced datasets only |
+| Precision (negative) | How trustworthy negative flags are | Avoiding false alarms |
+| Recall (negative) | How many real complaints are caught | Support triage |
+| F1 score | Balance of precision and recall | Comparing models fairly |
+| Confusion matrix | Which classes get mixed up | Debugging error patterns |
+
+The honest evaluation also includes a slice-by-slice check: performance on short texts versus long ones, on slang versus formal language, on each product category. A single overall number hides the fact that the model may be excellent on reviews and terrible on tweets.
+
+## Sentiment analysis in the age of large language models
+
+Large language models have changed what is possible in sentiment analysis, and also what is worth doing by hand. A modern model can read a review and, with no task-specific training at all, tell you not only whether it is positive but why — quoting the exact phrase that tipped the balance, and noting the sarcasm in "oh great, another delay". This zero-shot ability is genuinely new: earlier generations needed thousands of labelled examples before they could do anything at all.
+
+That does not make the older approaches obsolete. A large model is expensive to run on millions of documents, slow compared with a lexicon lookup, and its answers can vary from run to run. It can also be confidently wrong in ways that are hard to predict, because its reasoning is not inspectable in the way a word list is. In practice, teams now use a tiered design: a fast, cheap model handles the bulk of the traffic, and the large model is called in for the ambiguous cases, the high-value customers, and the samples used to audit the cheap model.
+
+There is also a subtle shift in what the task means. When a model can explain its judgement in plain language, sentiment analysis stops being a black-box score and becomes a source of insight: not just "sentiment fell 12 percent this week" but "sentiment fell because customers are angry about the new checkout flow, specifically the forced account creation step". That explanation is often worth more than the number. The skill is shifting from building classifiers to asking good questions, validating the answers against human judgement, and knowing when the model's confidence is misplaced. The fundamentals have not changed — clean data, honest evaluation, and a healthy respect for sarcasm — but the ceiling of what is possible has moved considerably higher.
+
+## Frequently asked questions
+
+**Is sentiment analysis the same as emotion detection?**
+Not quite. Sentiment analysis usually answers a simpler question — positive, negative, or neutral — while emotion detection tries to name the specific feeling: joy, anger, fear, sadness, surprise, disgust. Emotion detection is harder and less reliable, because emotions are more subjective and the labels are fuzzier.
+
+**Can sentiment analysis understand sarcasm?**
+Partially, and unreliably. Modern transformer models catch some sarcasm from context, especially when trained on sarcastic examples, but sarcasm remains one of the field's hardest problems. If sarcasm matters for your use case — and on social media it usually does — plan for human review of flagged cases.
+
+**How much training data do I need?**
+It depends on the approach. A lexicon system needs none. A classical machine learning classifier can work with a few thousand labelled examples. Fine-tuning a transformer model typically wants thousands to tens of thousands, though large language models can now do reasonable zero-shot sentiment analysis with no training examples at all, simply by being asked.
+
+**Does sentiment analysis work in languages other than English?**
+Yes, but with a gap. Multilingual models cover dozens of languages, and performance is strongest in widely spoken ones with large training corpora. For less common languages, accuracy drops, and you may need to build your own labelled dataset.
+
+**Is it a privacy risk?**
+It can be. Analysing the sentiment of public reviews is generally fine, but analysing employees' private messages or customers' private communications raises serious ethical and legal questions. Consent, purpose limitation, and data minimisation apply here just as they do to any other data processing.
+
+**What is aspect-based sentiment analysis?**
+It is the version of the task that extracts opinions about specific features rather than the document as a whole. Instead of "this review is mixed", you get "screen: positive, battery: negative, price: neutral". It is the most useful form for product teams, and also the hardest to build well.
+
+## The bottom line
+
+Sentiment analysis is the art of teaching machines to hear the feeling behind the words. It began with dictionaries of happy and sad words, grew up with classifiers trained on labelled reviews, and now runs on transformer models that read whole sentences in context. None of these generations is perfect: sarcasm, negation, mixed opinions, and domain shift still trip models up, and human annotators themselves only agree about four times in five. But used honestly — with confidence scores, human review of the uncertain cases, and regular retraining — it turns an unreadable flood of opinions into something a team can act on. The machines do not feel what your customers feel. They just count it, at a scale no human could match, and that counting is often enough to know what to do next.

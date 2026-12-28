@@ -1,0 +1,144 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Your internet travels as light, not electricity" tone="green">
+Somewhere under your street, a thread of glass thinner than a human hair is carrying your video call, your game, and this very article — as pulses of light. Fiber optic internet is the fastest mainstream way to connect a home to the internet, and it works on a principle so elegant it feels like a trick: light that refuses to escape its own tunnel. This post explains how that trick works, why fiber beats copper so decisively, and what actually happens between the exchange and your router.
+</Callout>
+
+## From copper wires to glass threads
+
+For most of the internet's history, the last stretch of the journey into your home travelled over copper: first telephone lines for dial-up and DSL, then coaxial cable for cable broadband. Copper carries information as electrical signals, and electricity in a wire has limits. The signal weakens with distance, picks up interference from nearby wires and appliances, and can only carry so much data at once. Engineers squeezed remarkable performance out of copper — modern cable broadband can reach gigabit speeds under good conditions — but they were fighting physics every step of the way.
+
+Fiber optic cable replaces electricity with light. A fiber is a strand of extremely pure glass, typically 125 micrometres across including its cladding — about the width of a human hair. A laser or LED at one end flashes on and off billions of times per second, encoding data in those flashes. At the other end, a photodetector turns the light back into electrical signals your devices understand. Because light in glass loses far less energy than electricity in copper, a fiber signal can travel tens of kilometres without needing a boost, and because light can be modulated at enormous frequencies, a single fiber carries vastly more data than a copper wire of the same size.
+
+The idea is not new. Physicists demonstrated light guiding through glass rods in the 19th century, and the first practical low-loss fiber was made in 1970. What took decades was the infrastructure: manufacturing pure glass cheaply, laying it under streets and oceans, and building the electronics at each end. Today, fiber forms the backbone of the entire internet — the submarine cables crossing oceans are all fiber — and it is steadily reaching more homes as the final link too.
+
+## Total internal reflection: the trick that makes it work
+
+The core physics of fiber is total internal reflection, a phenomenon you have seen without realising it. When light travels from a dense medium like glass into a less dense one like air, and hits the boundary at a shallow enough angle, it reflects completely instead of passing through. The light is trapped, bouncing along inside the glass like a ball down a hallway of mirrors.
+
+A fiber exploits this with a two-layer design:
+
+- **The core** is the inner glass strand, about 8 to 10 micrometres across in single-mode fiber, where the light actually travels.
+- **The cladding** is a second layer of glass wrapped around the core, with a slightly lower refractive index — meaning light travels slightly faster in it. The difference in refractive index is what makes total internal reflection happen at the core-cladding boundary.
+- **The coating** is a protective plastic jacket that keeps the fragile glass safe from moisture, scratches, and bending.
+
+Light enters the core at one end, and as long as it strikes the boundary at an angle greater than the critical angle, it bounces along the fiber for kilometres, losing only a tiny fraction of its energy at each bounce. Bend the fiber too sharply, though, and the angle changes enough for light to leak out — which is why installers are careful about bend radius, and why a kinked fiber cable can silently degrade a connection.
+
+The purity of the glass matters enormously. Early fibers lost so much light that a signal faded within metres. Modern fiber is so pure that a signal can travel roughly 100 kilometres before it needs amplification, and the theoretical limit is set not by the glass but by the wavelength of light used.
+
+## Single-mode vs multi-mode: two kinds of fiber
+
+Not all fiber is the same. The two main types differ in the size of the core, and that difference decides how far the light can travel and how much data it can carry.
+
+**Single-mode fiber** has a tiny core, about 9 micrometres across — so narrow that only one path, or mode, of light can travel down it. The laser light goes straight through with almost no spreading, which means the pulses stay sharp over very long distances. Single-mode is what carries internet across cities and oceans, and it is what most fiber-to-the-home installations use today. Its downside is precision: the tiny core needs precisely aligned connectors and more expensive lasers.
+
+**Multi-mode fiber** has a much wider core, around 50 or 62.5 micrometres, which lets light take many different paths. It is cheaper to connect and works with inexpensive LEDs, which is why it is common inside buildings and data centres for short runs. But the different paths arrive at slightly different times, smearing the pulses together — a problem called modal dispersion — so multi-mode is limited to distances of a few hundred metres at high speeds.
+
+| Feature | Single-mode fiber | Multi-mode fiber |
+| --- | --- | --- |
+| Core diameter | ~9 micrometres | 50 or 62.5 micrometres |
+| Light source | Laser | LED or VCSEL laser |
+| Typical distance | Tens of kilometres | Up to ~500 metres |
+| Bandwidth | Extremely high | High, but dispersion-limited |
+| Cost | Higher (precise connectors) | Lower (easier to connect) |
+| Main use | Long-haul, fiber to the home | Data centres, buildings |
+
+For a home connection, the distinction rarely matters to the customer — the provider chooses — but it explains why the same technology shows up in a transatlantic cable and in the short link between two racks in a data centre.
+
+## Wavelengths and multiplexing: many conversations on one thread
+
+A single fiber strand can carry far more than one stream of data at a time, thanks to a technique called wavelength-division multiplexing, or WDM. Different data streams are assigned different colours — different wavelengths — of infrared light, all travelling down the same fiber simultaneously without interfering with each other. At the far end, a prism-like device splits the colours apart again.
+
+The wavelengths used are in the infrared range, typically around 1310 and 1550 nanometres, because glass is most transparent there. Dense WDM systems used in long-haul networks can pack 80 or more wavelengths onto a single fiber, each carrying its own high-speed signal. Multiply that by the number of fibers in a cable — a submarine cable can contain dozens — and the total capacity becomes almost hard to imagine.
+
+There is a second, quieter trick: light travels through fiber at roughly two-thirds of the speed of light in a vacuum, about 200,000 kilometres per second. That sounds fast, and it is, but it is also the reason latency has a floor. A signal from London to New York through a fiber cable takes roughly 30 milliseconds one way, because the light itself needs that long to make the trip. No amount of engineering can beat the speed of light — the only way to cut latency further is a shorter path.
+
+## The journey from the exchange to your router
+
+Knowing the physics is one thing; knowing what is actually in the ground outside your house is another. A fiber-to-the-home connection typically follows this path:
+
+**1. The central office or exchange.** This is where your provider's network meets the wider internet. Powerful routers and optical equipment live here, converting between the provider's core network and the access network that reaches homes.
+
+**2. The feeder fiber.** A bundle of fibers runs from the exchange toward your neighbourhood, often through underground ducts or along poles. These are usually single-mode fibers carrying many customers' traffic at once.
+
+**3. The splitter.** In a passive optical network — the architecture most fiber-to-the-home deployments use — a passive splitter divides one feeder fiber's light among 16, 32, or 64 homes. The splitter needs no power, which is why the network is called passive. The trade-off is sharing: the feeder's capacity is divided among the homes on it, though in practice the sharing is managed so each home still gets its advertised speed.
+
+**4. The drop fiber.** A single thin fiber runs from the splitter to your home, entering through a small box on the wall. This is the part you might actually see: a white cable, thinner than a phone charger lead, with a delicate connector at the end.
+
+**5. The ONT.** The optical network terminal is the small box inside your home that converts light back into electricity. It is the fiber equivalent of a modem. The ONT's Ethernet port connects to your router, and from there your Wi-Fi takes over. If your fiber connection ever dies, the first thing a technician checks is the ONT's lights — they tell the whole story of whether light is arriving at all.
+
+**6. Your router and devices.** From the ONT onward, everything is ordinary home networking: Ethernet cables, Wi-Fi, and your devices. The fiber part of the journey is over, and the speed you actually experience now depends on your router, your Wi-Fi, and the device in your hand.
+
+When something goes wrong with a fiber connection, the diagnosis follows this same path. A [speed test](https://meridianparagon.com/speed-test) is usually the first check — it tells you whether the problem is speed or something else entirely, and whether the slowdown is on the download side, the upload side, or both. If the speed test is fine but a specific site will not load, a [ping port checker](https://meridianparagon.com/ping-port-checker) can tell you whether the site's server is reachable at all. These two checks, done in order, separate "my connection is slow" from "that website is down" in about a minute.
+
+## Why fiber beats copper: the numbers that matter
+
+The advantages of fiber are not subtle. Here is how the two technologies compare on the measures that affect everyday use:
+
+- **Speed.** Fiber-to-the-home plans commonly offer 1 gigabit per second, and multi-gigabit plans are increasingly available. Copper-based DSL tops out far below that, and even the best cable connections rarely match fiber's consistency at peak hours.
+- **Symmetry.** This is the difference most people notice first. Fiber typically offers the same speed up and down — 1 Gbps down, 1 Gbps up — while cable and DSL are heavily asymmetric, often offering an upload speed one tenth of the download. Symmetric upload matters the moment you back up photos to the cloud, join a video call, or stream your own gameplay.
+- **Latency.** Fiber connections typically show lower latency than copper, often under 10 milliseconds to a nearby server, because the signal path is cleaner and the equipment is newer. For gaming and video calls, that difference is felt, not just measured.
+- **Reliability.** Glass does not conduct electricity, so fiber is immune to electromagnetic interference from power lines and appliances, and to lightning-induced surges travelling along the line. It does not corrode, and it is not affected by rain in the way copper can be.
+- **Distance.** A fiber signal travels kilometres without help; a DSL signal degrades noticeably within a few kilometres of the exchange. This is why fiber can serve rural homes that copper never could, once the cable is actually laid.
+
+The one real disadvantage of fiber is fragility during installation. Glass is strong in tension but brittle when bent sharply or crushed, so the cable needs careful handling, and a damaged fiber usually has to be re-spliced by a technician with specialised equipment rather than fixed with a twist of wire.
+
+## What affects your real-world fiber speed
+
+A fiber connection rated at 1 Gbps does not guarantee that every download runs at 1 Gbps. Several factors sit between the rating and your experience:
+
+**Your router.** Many people keep an old router when they upgrade to fiber, and the router becomes the bottleneck. A router needs a gigabit WAN port and enough processing power to route at line speed; older models top out well below a gigabit, and their Wi-Fi may be slower still.
+
+**Wi-Fi itself.** Wi-Fi 5 typically delivers a few hundred megabits per second in real conditions, even on a gigabit fiber line. Wi-Fi 6 and 6E do better, but only with a matching router and device, and only in the same room. The fastest way to use a fiber connection is a wired Ethernet cable — which is why gamers and video editors still plug in.
+
+**The server at the other end.** A download can only go as fast as the slowest link in the chain. If the server you are downloading from is busy or rate-limited, your gigabit line will sit mostly idle. This is the most common reason a speed test shows full speed while a specific download crawls.
+
+**Shared infrastructure.** In a passive optical network, the feeder fiber is shared among neighbours. Providers engineer this generously, but at peak evening hours, heavy usage in your area can still shave the top off your speed.
+
+**The device.** An old laptop with a slow processor or a 100-megabit Ethernet port cannot use a gigabit connection, no matter how good the fiber is. The chain is only as fast as its weakest link.
+
+There is also a psychological factor worth naming: once you have used symmetric gigabit fiber for a while, the old asymmetry of cable starts to feel broken. Uploading a 4K video to share with family, backing up a whole photo library overnight, or joining a video call while someone else in the house streams a film — these are the moments when a fiber connection earns its keep. The download speed is what providers advertise, but the upload speed is often what changes daily life. It is also the reason remote workers and creators tend to notice the upgrade most: their work flows outward as much as inward, and fiber is the first mainstream home technology that treats both directions as equals.
+
+## A quick hands-on check: measuring your own fiber link
+
+You do not need special equipment to see your fiber connection in action. A few commands, available on almost every computer, reveal the path your data takes and how long each hop needs.
+
+```bash
+# How long does a round trip to a nearby server take?
+ping -c 4 1.1.1.1
+
+# Which hops does your traffic pass through on the way?
+traceroute example.com
+
+# How fast is the link, in practice, right now?
+curl -o /dev/null -w "Download: %{speed_download} bytes/sec\n" \
+  https://speed.cloudflare.com/__down?bytes=100000000
+```
+
+On a healthy fiber connection, the ping to a nearby server should come back in single-digit milliseconds, and the traceroute should show a short, stable path with no hop suddenly adding tens of milliseconds. If the ping is fine but downloads are slow, the bottleneck is almost certainly not your fiber — it is the server, your Wi-Fi, or your device. That simple elimination is the most useful troubleshooting skill a fiber customer can have, and it takes about a minute.
+
+One more check worth doing: compare a wired test with a Wi-Fi test from the same spot. If the wired result is close to your plan speed and the Wi-Fi result is far below it, you have just proved the fiber is fine and the Wi-Fi is the limit. The fix is a better router placement, a newer Wi-Fi standard, or an Ethernet cable — not a call to the provider.
+
+## Frequently asked questions
+
+**Is fiber internet really faster than cable?**
+In most cases, yes — and more importantly, it is faster in both directions. Cable can match fiber on download speed under good conditions, but its upload speed is usually a fraction of fiber's. For video calls, cloud backup, and anything you send rather than receive, the difference is large.
+
+**Does weather affect fiber internet?**
+Almost never. Glass is unaffected by rain, and because fiber carries light rather than electricity, it is immune to lightning surges travelling along the line. The equipment at either end can still be affected by power cuts, but the cable itself is one of the most weather-proof parts of the network.
+
+**Can fiber cables break?**
+Yes, though it takes more than you might think. The glass is protected by cladding and a tough outer jacket, and it is surprisingly strong when pulled straight. What damages it is sharp bending, crushing, or a careless digger cutting through a buried duct. A broken fiber is usually repaired by fusion splicing — melting the two glass ends back together — which is a job for a trained technician.
+
+**Do I need a special router for fiber?**
+You need a router with a gigabit WAN port, and ideally Wi-Fi 6 or better, to make full use of a gigabit fiber plan. The provider usually supplies an ONT that converts the light signal to Ethernet; your router then plugs into the ONT like any other broadband modem.
+
+**Why is my fiber speed slower over Wi-Fi than wired?**
+Wi-Fi is a shared radio medium with overhead, interference, and distance losses, so real-world Wi-Fi speeds are always well below the wired speed of the same connection. This is normal. If you want the full speed, use an Ethernet cable.
+
+**Will fiber replace all other broadband?**
+Eventually, in most places, it is likely to. Fiber's capacity headroom is enormous — the same installed cable can be upgraded to higher speeds simply by changing the equipment at each end. But laying fiber everywhere takes time and money, so copper, fixed wireless, and satellite will keep serving some areas for years to come.
+
+## The bottom line
+
+Fiber optic internet is what happens when you stop fighting physics and start using it. Instead of pushing electricity through copper and battling interference and distance, fiber traps light inside a thread of glass and lets it bounce along for kilometres, carrying many conversations at once on different colours of infrared. The result is a connection that is faster, more symmetric, lower latency, and more reliable than anything copper can offer — and one whose capacity can keep growing simply by upgrading the boxes at each end. If fiber is available where you live, the cable in the ground is not just a faster version of what you had. It is a different technology altogether, and it is the one the entire internet already runs on.

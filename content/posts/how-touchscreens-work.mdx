@@ -1,0 +1,133 @@
+import { Callout} from '@/components/Callout';
+
+You touch your phone screen hundreds of times a day and never think about it. You tap, swipe, pinch, scroll, and the glass responds as if it could read your mind. It feels like magic, but it is not magic — it is physics, measured thousands of times a second by a grid of invisible sensors hiding just beneath the glass. Your finger never actually touches the display itself. It touches a sensing layer, and that layer figures out exactly where you are, how hard you are pressing, and whether you meant it at all.
+
+That distinction matters more than it sounds. A touchscreen is really two devices fused into one: a display that shows you pictures, and a sensor that listens for your fingers. The two layers are laminated together so tightly that they feel like a single sheet of glass, but they work on entirely different principles, and understanding both explains almost everything about why touchscreens behave the way they do — why they ignore your palm, why they fail when your hands are wet, why gloves usually do not work, and why some screens feel instant while others feel sluggish.
+
+The modern touchscreen did not arrive all at once. Resistive touchscreens — the kind you pressed with a stylus on early PDAs and cash machines — worked by squeezing two flexible layers together. They were cheap and they worked with anything, including a gloved finger or a pen, but they needed real pressure, they only tracked one point at a time, and the soft plastic surface scratched easily. The capacitive touchscreen, the technology in every smartphone today, works on a completely different idea: it does not wait for you to press anything. It notices the tiny electrical field of your finger before you even make firm contact, and that sensitivity is what makes multi-touch gestures possible.
+
+<Callout title="The short version" tone="green">
+A capacitive touchscreen is a grid of tiny electrodes under the glass. Your finger is slightly conductive, so when it comes near the grid it steals a tiny amount of electrical charge from the electrodes nearby. The screen's controller measures that change, works out exactly where it happened, and reports the position to the software — hundreds of times every second.
+</Callout>
+
+## The electric field under the glass
+
+Everything starts with capacitance, which is the ability of two conductors separated by an insulator to store an electrical charge. In a capacitive touchscreen, the conductors are rows and columns of a transparent material called indium tin oxide, printed in a fine grid on a sheet of glass. The insulator is the glass itself, plus the thin layers laminated above it. The controller chip sends a tiny alternating current through the rows and measures what comes back through the columns. At rest, every intersection of a row and a column has a known, stable capacitance — a baseline the controller learns when the screen is idle.
+
+Your body is conductive. It is mostly salty water, and salty water carries charge very well. When your finger approaches the glass, it acts like a third conductor joining the circuit. Some of the electric field that would normally travel from a row electrode to a column electrode gets diverted into your finger instead, and the capacitance at that intersection drops. The change is minuscule — measured in picofarads, trillionths of a farad — but the controller is built to notice exactly that. It scans the whole grid many times a second, compares every intersection against its baseline, and finds the spots where the numbers moved. The centre of the disturbance is your touch point.
+
+This is why a touchscreen responds to a bare finger and not to a plastic pen. The pen is an insulator; it does not steal any charge, so the grid sees nothing. It is also why a very dry finger can feel slightly less responsive on a cold day, and why a screen can behave oddly when it is covered in a thick layer of dust or a poorly fitted screen protector that holds the finger too far from the grid. The sensing works through glass, but distance matters: the field weakens quickly as the gap grows, which is why most screen protectors are kept thin.
+
+There are two ways to build the grid, and the difference explains a lot about modern screens. In a self-capacitance design, each electrode is measured on its own, like a single sensor reporting how much charge it lost. It is simple and sensitive, but it struggles to tell two simultaneous touches apart, because two fingers on the same row can blur into one another. In a mutual-capacitance design, the controller measures the capacitance between each row-column pair — every crossing point is its own sensor. A typical phone screen has more than a thousand of these intersections, and the controller reads all of them, so it can track ten fingers at once and still know exactly where each one is. Every modern smartphone uses mutual capacitance, and that is what makes pinch-to-zoom and multi-finger gestures work.
+
+## What happens between your finger and the app
+
+Sensing the touch is only the first step. The raw data from the grid is noisy — electrical interference from the display itself, from the charger, from your own body — so the controller runs it through several stages before the operating system ever hears about it. First it filters the noise, smoothing out readings that jump around. Then it finds the peaks, the local maxima where the capacitance change is strongest, and calculates a precise centre point for each one, often to a fraction of a pixel. Then it tracks those points over time, assigning each one an identity so the software can follow a finger as it moves, even when it crosses paths with another finger.
+
+The controller reports all of this to the operating system as a stream of touch events: touch down, touch move, touch up, each stamped with a position, a timestamp, and an estimate of the contact area. The operating system adds its own layer of interpretation. It decides whether a quick tap was a tap or the start of a scroll, whether two fingers moving apart mean pinch-to-zoom, whether a long press should open a menu. None of that logic lives in the glass. The glass only reports positions; the meaning is assigned by software, which is why the same screen can feel different after a software update that changes gesture timing.
+
+Speed matters here, and it is measured in two numbers people often confuse. The touch sampling rate is how often the controller scans the grid — commonly 120 or 240 times per second on modern phones, and up to 480 on gaming phones. The display refresh rate is how often the screen draws a new frame — 60, 90, or 120 times per second. A high sampling rate means the phone notices your finger sooner and tracks it more smoothly; a high refresh rate means what you see keeps up with what you do. When both are high, scrolling feels glued to your finger. When the sampling rate is low, the phone lags behind your movements and the screen feels floaty, even if the display itself is fast.
+
+Latency — the delay between your finger moving and the screen responding — is the number that decides whether a touchscreen feels instant or sluggish. On a good modern phone it is around 30 to 50 milliseconds from touch to visible response. That sounds fast, but your eyes and hands can notice delays well below that, especially when dragging something directly under your finger. Engineers shave latency everywhere: faster scanning, faster processing, higher refresh rates, and software that predicts where your finger is heading and starts drawing the next frame before the touch data even arrives. Touch prediction sounds like cheating, and in a way it is — but when it works, it makes the screen feel faster than physics alone would allow.
+
+## Resistive screens and why they still exist
+
+Capacitive screens won the phone, but resistive screens never fully went away, and understanding them explains why. A resistive touchscreen is a sandwich: two flexible, electrically conductive layers separated by a tiny air gap and held apart by microscopic spacer dots. Press down and the layers touch at that point, changing the resistance, and the controller measures the voltage to work out the coordinates. It is a beautifully simple idea, and it has one big advantage: it responds to pressure from anything — a gloved finger, a stylus, a fingernail, a pen. It does not care about conductivity at all.
+
+That is why you still find resistive screens on industrial equipment, medical devices, point-of-sale terminals, and anything used outdoors in the cold or in a factory where workers wear gloves. They are also cheap, which matters when a device needs a screen but does not need multi-touch. The trade-offs are real, though: the soft top layer scratches and clouds over time, the screen needs a firm press rather than a light touch, it can only track one point at a time, and the extra layers sitting on top of the display dim the picture slightly. For a phone, those are deal-breakers. For a warehouse terminal, they are irrelevant.
+
+| Technology | How it senses | Works with | Multi-touch | Best for |
+| --- | --- | --- | --- | --- |
+| Capacitive (mutual) | Your finger changes the electric field | Bare finger, conductive stylus | Yes, 5–10 points | Phones, tablets, laptops |
+| Capacitive (self) | Each electrode measures its own charge | Bare finger | Limited | Simple buttons, sliders |
+| Resistive | Pressure squeezes two layers together | Anything — gloves, pens, nails | No | Industrial, medical, POS |
+| Infrared | Beams of light broken by your finger | Anything, even hovering | Yes | Large displays, kiosks |
+| Surface acoustic wave | Sound waves absorbed by touch | Soft objects, gloves | Limited | Kiosks, ATMs |
+
+Infrared and surface acoustic wave screens round out the family. An infrared touchscreen frames the display with LEDs on two sides and light sensors on the other two, creating an invisible grid of beams; your finger breaks the beams and the sensors work out where. Because nothing sits on top of the display, the picture stays perfectly clear, which is why infrared is popular on huge interactive whiteboards. Surface acoustic wave screens send ultrasonic waves rippling across the glass and listen for the places where a touch absorbs them. Both are niche compared with capacitive, but they show the same lesson: there are many ways to notice a finger, and each one trades sensitivity, cost, and durability differently.
+
+## Why your palm does not count
+
+One of the hardest problems in touchscreen design is not sensing touches — it is ignoring the ones you did not mean. When you write on a tablet with a stylus, your palm rests on the screen. When you hold a phone one-handed, the edge of your thumb brushes the display. When the phone is in your pocket, fabric presses against the glass. A touchscreen that reported every contact would be unusable, so the controller and the software work together to decide which touches are real.
+
+Palm rejection starts with shape. A fingertip makes a small, roughly circular contact patch; a palm makes a large, irregular one. The controller measures the size and shape of every contact, and anything too large or too oddly shaped gets filtered out before it ever reaches the app. The stylus helps too: when an active stylus is near the screen, it tells the controller to ignore everything else, a trick called palm rejection by stylus proximity. The operating system adds context — a touch that starts at the very edge of the screen while you are holding the phone is probably a thumb, and a touch that appears while the proximity sensor says the phone is against your face during a call is definitely not a tap.
+
+Water is the enemy of all of this, because water is conductive. A drop of rain on the screen changes the capacitance just like a finger does, and a wet screen can register phantom touches all over the place. Modern phones fight back in several ways: they raise the detection threshold when they sense moisture, they look for the characteristic signature of a water drop — small, round, unmoving — and ignore it, and some use a separate algorithm that treats scattered, simultaneous contacts as noise rather than input. It is not perfect, which is why a rainy day can still make your phone misbehave, but it is far better than the early capacitive screens, which would go haywire at the first drop.
+
+Gloves are the opposite problem. A normal glove is an insulator, so your finger's charge never reaches the grid. Touchscreen gloves solve it by weaving conductive thread into the fingertips, bridging the gap between your skin and the glass. Some phones also offer a glove mode that boosts the sensor's sensitivity, accepting more noise in exchange for detecting touches through thin fabric. The physics is the same either way: the screen needs a conductive path to your body, and anything that breaks that path breaks the touch.
+
+## The display underneath: how the picture gets there
+
+The touch sensor is only half the stack. Underneath it sits the display itself — usually an OLED or LCD panel — and the two layers are laminated together with optically clear adhesive, so there is no air gap to scatter light or collect dust. The order of the layers matters: in older designs the touch sensor sat on top of the display as a separate sheet, which made the screen thicker and dimmer. In modern in-cell designs, the touch electrodes are built directly into the display panel itself, sharing layers with the pixels. In-cell screens are thinner, brighter, and cheaper to make, which is why almost every flagship phone uses them now.
+
+The display has its own timing to worry about. An OLED panel lights each pixel individually, so it can switch a pixel on or off almost instantly. An LCD panel relies on a backlight and liquid crystals that twist to let light through, which takes a little longer. That difference is part of why OLED phones tend to feel snappier, though the touch controller and the software matter at least as much. The panel also has to deal with the touch sensor's electrical noise: the display's own signals can interfere with the tiny capacitance readings, so the controller schedules its scans in the quiet moments between display refreshes, like listening for a whisper between drumbeats.
+
+Colour and brightness play a role too. A touchscreen is also a window, and the glass has to let the picture through while keeping reflections down. Manufacturers add anti-reflective coatings, and some add oleophobic coatings — a thin layer that repels the oils from your skin, so fingerprints wipe off easily and your finger glides smoothly instead of sticking. That coating wears down over months of use, which is why an old phone can feel draggy compared with a new one, and why a fresh screen protector sometimes feels better than the worn glass beneath it.
+
+## Haptics: the fake click that feels real
+
+A touchscreen has no buttons, so it cannot click. Yet when you type on a phone keyboard, you feel a tiny tap under your finger with every key. That sensation is manufactured by a haptic motor — a small linear actuator that shakes the phone in a precisely controlled way, timed to the exact moment your finger lands. Your brain interprets the shake as a click, and the illusion is so convincing that most people never question it.
+
+Early phones used a spinning eccentric mass, the same buzzing motor that made old phones vibrate, and it felt like what it was: a buzz. Modern phones use linear resonant actuators, which move a small mass back and forth along one axis with far more precision. They can produce a sharp, short tap that feels like a physical key, or a soft thud, or a textured rumble that changes as you scroll through a list. The best haptic engines are tuned so carefully that the tap feels like it is coming from the exact spot your finger touched, even though the motor sits somewhere else inside the phone. Apple calls its version the Taptic Engine; Android phones use similar hardware under different names. The principle is the same: since the screen cannot move, the phone moves instead, and your nervous system fills in the rest.
+
+Haptics do more than fake buttons. They confirm actions — a soft click when you toggle a switch, a double tap when you delete something — and they warn you, with a pattern of pulses, when something needs attention. Game developers use them to make a virtual gun kick or a car rumble over rough ground. Accessibility features use them to give feedback to people who cannot see the screen clearly. All of it depends on timing: a haptic tap that arrives even a few milliseconds late feels wrong, like an echo, so the touch controller, the software, and the motor are synchronised to fire together.
+
+## How developers listen for your finger
+
+Underneath every app, the operating system turns touch events into something programmers can use. On the web, that means the Touch Events API: when your finger lands on a page, the browser fires a `touchstart` event, then `touchmove` as you drag, then `touchend` when you lift. Each event carries a list of active touch points with coordinates, so a web page can track several fingers at once. A simple handler looks like this:
+
+```javascript
+// Track a single finger dragging across the screen
+const screen = document.querySelector('#canvas');
+
+screen.addEventListener('touchstart', (event) => {
+  const touch = event.touches[0];
+  console.log('Finger down at', touch.clientX, touch.clientY);
+});
+
+screen.addEventListener('touchmove', (event) => {
+  event.preventDefault(); // stop the page from scrolling
+  const touch = event.touches[0];
+  drawLineTo(touch.clientX, touch.clientY);
+});
+
+screen.addEventListener('touchend', () => {
+  console.log('Finger lifted — stroke finished');
+});
+```
+
+The `preventDefault()` call in that example is doing something important: by default, the browser interprets a drag as a scroll, so a page that wants to handle touches itself — a drawing app, a game, a map — has to tell the browser to step aside. Getting that handshake right is half the art of building touch-friendly web pages. Too eager, and the page stops scrolling when the user wanted to scroll; too lazy, and the app feels unresponsive. Modern browsers also support Pointer Events, a unified API that treats mouse, pen, and touch as the same kind of input, which is why many developers now write one handler for all three.
+
+Testing touch behaviour is part of the job, and it is where the tooling matters. If you are checking how a page responds to fast swipes or multi-finger gestures, recording the screen while you test gives you a frame-by-frame record of what happened and when — a [screen recorder](https://meridianparagon.com/screen-recorder) is the simplest way to capture that evidence. And when you are designing layouts that have to work on screens of every size, from a small phone to a huge tablet, resizing your test images to match each device keeps the layout honest — an [image resizer](https://meridianparagon.com/image-resizer) handles that in seconds, so you can see exactly how a design holds up at each resolution.
+
+## The future: pressure, hovering, and screens that feel texture
+
+The touchscreen is still evolving. The next step is pressure sensitivity: not just where you touched, but how hard. Apple tried this with 3D Touch, using strain gauges under the display to measure force, and although the feature itself was retired, the idea lives on in Android's long-press gestures and in styluses that report pressure levels for drawing. Force sensing adds a whole new dimension to input — press lightly to preview, press firmly to open — but it needs extra hardware and careful calibration, so it has stayed a premium feature.
+
+Hover detection is another frontier. Some styluses can be sensed a centimetre above the glass, letting the screen show a cursor or a preview before you touch. A few phones experimented with hovering fingers too, using the same capacitive grid at higher sensitivity, but the range is short and the false positives are many, so it has stayed mostly in the stylus world. Ultrasonic fingerprint sensors, hidden under the display, use sound waves to map the ridges of your fingertip through the glass — a cousin of the touchscreen's own sensing, turned into a security feature.
+
+Further out, researchers are working on screens that can change how they feel. Electrostatic friction — varying the charge on the glass to make your finger stick or slide — can simulate the texture of a button, a ridge, or rough paper. Ultrasonic vibrations can create the sensation of a raised edge where there is only flat glass. Neither is ready for a phone you can buy today, but both show the direction of travel: the touchscreen started as a way to point at things, and it is slowly becoming a way to feel them too.
+
+## FAQ
+
+**Why does my touchscreen stop working when my hands are wet?**
+Water is conductive, so drops on the screen change the capacitance just like fingers do. The controller sees dozens of phantom touches at once and cannot tell which one is real. Most modern phones filter out the characteristic signature of water, but a very wet screen can still confuse them. Wiping it dry is the fastest fix.
+
+**Why do normal gloves not work on a phone screen?**
+A capacitive screen needs a conductive path to your body. A normal glove is an insulator, so your finger's charge never reaches the sensor grid. Touchscreen gloves weave conductive thread into the fingertips to bridge that gap, and some phones have a glove mode that boosts sensor sensitivity.
+
+**Why does my phone sometimes tap things by itself in my pocket?**
+Fabric pressing against the glass can change the capacitance, and if the phone wakes up, those changes register as touches. Phones fight this with proximity sensors that keep the screen off when it is covered, and with pocket-detection software that ignores touches when the light sensor is blocked. A lock screen with a short timeout helps too.
+
+**What is the difference between touch sampling rate and refresh rate?**
+Sampling rate is how often the touch controller scans the grid for your finger — 120 or 240 times per second on modern phones. Refresh rate is how often the display draws a new frame — 60, 90, or 120 times per second. Both matter: sampling rate decides how quickly the phone notices you, refresh rate decides how smoothly it shows the result.
+
+**Can a cracked screen still sense touch?**
+Often, yes — if the crack is only in the outer glass and the sensor layer underneath is intact. But a deep crack can sever the thin electrode traces, creating dead zones where touches go unregistered, and moisture getting into the crack can cause phantom touches. A screen protector can slow the damage, but it cannot repair a broken grid.
+
+**Why does my old phone's screen feel draggy?**
+The oleophobic coating — the thin layer that repels skin oil and lets your finger glide — wears down over months of use. Once it is gone, friction increases and swipes feel sticky. A new screen protector restores a fresh coating, which is why a protected screen often feels smoother than bare, worn glass.
+
+## The bottom line
+
+A touchscreen is a conversation between your body and a grid of invisible electrodes, mediated by a controller that scans for tiny changes in charge hundreds of times a second. Your finger is the input device — slightly conductive, always carrying a small electric field — and the screen is listening for it, filtering out palms and raindrops, tracking ten fingers at once, and handing the results to software that turns positions into meaning. The display underneath shows you the picture; the haptic motor adds the feeling of a click that was never really there. Put together, it is one of the most successful illusions in computing: a flat sheet of glass that feels like it understands you. The next time it does not — when a wet screen misbehaves or a glove fails — you will know exactly which part of the trick broke down.

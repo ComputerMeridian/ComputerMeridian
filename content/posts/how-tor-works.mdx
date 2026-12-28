@@ -1,0 +1,139 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title='The internet, wrapped in layers' tone="green">
+Every time you visit a website, you leave a trail: your internet address, the site you asked for, and the network in between watching both. Tor is a tool built to break that trail apart. It bounces your traffic through three relays run by volunteers around the world, wrapping it in layers of encryption — like an onion — so that no single relay knows both who you are and where you are going. This post explains how those layers work, who runs them, what Tor can and cannot hide, and why a network designed for privacy is also one of the most misunderstood tools on the internet.
+</Callout>
+
+## The problem Tor solves
+
+To understand Tor, start with what happens on an ordinary connection. When you open a website, your computer sends a request to the site's server. That request carries your IP address — the number that identifies your connection on the internet — and it passes through your internet provider, which can see both your address and the address of the site you are visiting. Anyone watching the network, whether a provider, a public Wi-Fi operator, or a government, can build a picture of who visits what.
+
+Encryption fixed part of this. With HTTPS, the contents of your traffic are encrypted: an observer can see that you visited a site, but not which page you read or what you typed. What HTTPS cannot hide is the metadata — the fact of the visit itself, the timing, and the size of the data. Metadata is often enough. Knowing that someone visited a particular site every evening at the same time can be as revealing as knowing what they read there.
+
+Tor hides the metadata too. It does not make you invisible — nothing does — but it separates the "who" from the "where" so thoroughly that no single observer can put them back together. The idea is old: onion routing was first proposed by researchers at the US Naval Research Laboratory in the 1990s, and Tor — short for The Onion Router — grew out of that work into a public network run by volunteers, funded by donations and grants, and maintained by a nonprofit.
+
+## The onion: layers of encryption
+
+The core idea is simple enough to explain with an envelope analogy. Imagine you want to send a letter to a friend, but you do not want the post office to know who the letter is for, and you do not want your friend to know where it came from. You put the letter in an envelope addressed to a middleman, then put that envelope inside another envelope addressed to a second middleman, and that inside a third. Each middleman opens only the outer envelope they receive and forwards what is inside. The first middleman knows where the letter came from but not its final destination. The last one knows the destination but not the sender. Nobody in the chain sees both.
+
+Tor does the same thing with encryption. When you connect, your Tor client builds a circuit — a path through three relays — and wraps your data in three layers of encryption, one for each relay:
+
+| Layer | Who removes it | What that relay learns |
+| --- | --- | --- |
+| Outer layer | Guard relay (entry) | Your IP address, and that you use Tor — but not your destination |
+| Middle layer | Middle relay | Only that traffic is passing through — neither your address nor your destination |
+| Inner layer | Exit relay | Your destination, and the contents if unencrypted — but not your address |
+
+Each relay peels off exactly one layer, using a key it negotiated with your client, and forwards the rest. The exit relay removes the final layer and sends your request to its destination as ordinary traffic. The reply travels back along the same circuit, gaining a layer of encryption at each relay, until it reaches you.
+
+The keys matter. Your client negotiates a separate secret key with each relay using public-key cryptography, so even if two relays were run by the same attacker, they could not combine their knowledge without the third. The circuit lasts about ten minutes, then your client builds a fresh one through different relays, so a long browsing session does not leave one long, linkable trail.
+
+## The three relays, and who runs them
+
+A Tor circuit always has exactly three hops, and each hop has a specific job.
+
+**The guard relay** is your entry point. It is the only relay that ever sees your real IP address, which is why your client picks its guards carefully: it uses the same small set of guards for weeks at a time, rather than a random new one for every circuit. That sounds counterintuitive, but it is a defence. If you picked a new guard every time, you would eventually stumble onto a malicious one; by sticking with a few guards you have used before, you limit your exposure. Guard relays are also required to be stable and fast, because they carry all of your traffic.
+
+**The middle relay** is the most boring and the most important. It knows neither your address nor your destination — it only knows that it received encrypted traffic from one relay and passed it to another. It exists so that the guard and the exit never talk to each other directly, and so that no single relay sits in the middle of everything. Middle relays do the bulk of the network's work, and most volunteers run them, because they carry no legal exposure: they never see destinations or content.
+
+**The exit relay** is where your traffic leaves the Tor network and enters the ordinary internet. It sees your destination and, if the connection is not encrypted with HTTPS, the contents of your traffic. Exit relays are the ones that attract attention: if someone uses Tor to send spam or attack a website, the complaint goes to the exit relay's operator, because that is the address the website sees. Running an exit relay is a commitment, and far fewer volunteers do it — which is why exits are the scarcest and most valuable part of the network.
+
+All of these relays are run by volunteers: universities, privacy organisations, and individuals who donate bandwidth and server time. The network's capacity is the sum of what volunteers provide, which is why Tor is slower than a direct connection. Your traffic is sharing relays with thousands of other people, and every hop adds delay.
+
+## How you actually connect
+
+In practice, nobody configures circuits by hand. The Tor Browser — a modified version of Firefox — handles all of it. When you open it, the client contacts the directory authorities, a small set of trusted servers that publish the list of available relays, their addresses, and their capabilities. The client picks three relays, builds the circuit, and starts routing your traffic through it.
+
+The browser also changes how you browse. It blocks trackers, disables some browser features that could identify you, and routes everything — including DNS lookups — through Tor. That last point matters: on an ordinary connection, your DNS lookups go to your provider's resolver, which can see every site you ask about. If you checked them with a [DNS Lookup](https://meridianparagon.com/dns-lookup) tool, you would see the records themselves, but the lookup would still pass through whoever runs the resolver. Tor sends its DNS requests through the circuit instead, so your provider never sees them.
+
+You can watch the exit relay at work from a terminal, too. This command asks a service for your public address twice — once directly, once through Tor — and the two answers will be different:
+
+```bash
+curl https://ifconfig.me        # your real IP address
+torsocks curl https://ifconfig.me  # the exit relay's IP address
+```
+
+Once connected, your traffic emerges from the exit relay with a different IP address — the exit's address, not yours. If you want to see what the internet thinks your address is, a [What Is My IP](https://meridianparagon.com/what-is-my-ip) check while on Tor will show the exit relay's location, which could be a different country entirely. That is the visible proof that the separation works: the site you visit sees the exit, and the exit never sees you.
+
+## Onion services: websites that never leave Tor
+
+Tor also hosts a kind of website that never touches the ordinary internet at all: onion services, recognisable by their `.onion` addresses. An onion service is a server that connects to the Tor network itself, so both the visitor and the site meet inside Tor, and neither learns the other's location.
+
+The handshake is clever. The service picks some relays as introduction points and publishes its address — a long string of letters and numbers derived from its public key — in a distributed directory. When you visit, your client picks a rendezvous point, a relay where you and the service will meet. The service connects to that relay, you connect to it, and the two of you talk through it. At no point does either side learn the other's IP address, and the traffic never exits to the ordinary internet, so there is no exit relay to trust.
+
+Onion services are used by newsrooms that want sources to contact them safely, by companies that want a secure way to reach internal systems, and by anyone who needs a service that cannot be located or taken down by seizing a server. They are also used by marketplaces and forums that prefer to stay hidden, which is where much of Tor's reputation comes from. The technology itself is neutral — it hides the location of whatever it carries, good or bad.
+
+## Bridges, censorship, and the cat-and-mouse game
+
+In some countries, Tor itself is blocked. Internet providers can identify Tor traffic — the connection to a known guard relay is visible — and simply refuse it. Tor's answer is bridges: relays whose addresses are not published in the public directory, so censors cannot easily list and block them.
+
+Bridges are handed out sparingly, a few at a time, through the Tor Project's website and email, precisely so that a censor cannot collect the whole list. And because even an unpublished bridge can be recognised by the shape of its traffic, Tor adds pluggable transports — wrappers that disguise Tor traffic as something ordinary. One transport makes Tor look like a video call; another makes it look like random noise; a third tunnels it through a domain front, so the connection appears to go to a popular cloud service. The censor and the network have been playing this game for years, and neither side has won it permanently.
+
+## What Tor cannot hide
+
+Tor is powerful, but its limits are as important as its strengths, and misunderstanding them is how people get hurt.
+
+- **Tor does not encrypt your traffic to the destination.** The exit relay sees whatever you send in the clear. HTTPS is what protects the contents beyond the exit — Tor and HTTPS do different jobs, and you need both. If a site offers no HTTPS, the exit relay can read and even modify your traffic.
+- **Tor does not make you anonymous to the sites you log into.** If you sign into your email or social media account over Tor, the site knows exactly who you are. Tor hides your network address, not your identity. Logging into a personal account through Tor is like wearing a mask and then showing your passport.
+- **Tor does not protect you from malware or phishing.** A malicious download is just as malicious over Tor, and a fake login page will steal your password just as happily. The network protects the path, not the endpoints.
+- **Tor is slow, and that is by design.** Three hops through volunteer relays, with encryption at each step, means noticeably slower browsing, especially for video. Circuits change every ten minutes, and a slow relay anywhere in the chain slows everything down.
+- **Tor does not hide the fact that you use Tor.** Your internet provider can see that you connected to a guard relay, even if it cannot see where you went after that. In places where using Tor itself attracts attention, bridges and pluggable transports are the answer — not pretending the connection is invisible.
+- **Timing and traffic analysis can still work.** A powerful adversary watching both ends of a connection — the guard and the exit — can correlate the timing and size of packets to link a user to a destination. This is hard, expensive, and requires a view of both ends, but it is the known weakness of every low-latency anonymity system, and the Tor Project is open about it.
+
+A useful way to think about it: Tor hides the relationship between you and the sites you visit from everyone watching the network in the middle. It does not hide you from the sites themselves, from the software on your computer, or from an adversary who can watch the entire network at once.
+
+## How Tor compares to a VPN
+
+People often ask whether Tor is just a free VPN. The two solve different problems, and the table shows why:
+
+| | Tor | VPN |
+| --- | --- | --- |
+| Hops | Three, run by different volunteers | One, run by a company you pay |
+| Who knows your IP | Only the guard relay | The VPN provider |
+| Who knows your destination | Only the exit relay | The VPN provider |
+| Trust model | No single party sees both ends | You trust the provider completely |
+| Speed | Slow — volunteer relays | Fast — commercial servers |
+| Cost | Free | Usually a subscription |
+| Best for | Hiding who visits what from the network | Hiding your traffic from local Wi-Fi or your provider |
+
+A VPN moves your trust from your internet provider to the VPN company: the provider sees everything you do, and you have to believe their promise not to log it. Tor removes the need for that trust by splitting the knowledge across three relays, none of which sees the whole picture. The price is speed and convenience. Some people use both — Tor over a VPN — but that combination has its own trade-offs, and it does not make you more anonymous than Tor alone in most threat models.
+
+## Who uses Tor, and why
+
+Tor's public image is dominated by its darkest corners, but its users are far more ordinary than the headlines suggest. Journalists use it to research sensitive stories and to receive tips from sources who cannot be identified. Activists in countries with heavy censorship use it to reach blocked news and to organise. People in abusive relationships use it to look for help without leaving a trace on a shared computer. Researchers use it to study the internet without their institution's address following them around. And millions of ordinary people use it simply because they do not want their browsing history sold, profiled, or filed away.
+
+The Tor Project itself is a nonprofit, funded by donations and by grants from governments and foundations — including, ironically, the same US government whose agencies have sometimes been accused of trying to break it. The network's code is open source, its design is published in research papers, and its weaknesses are discussed in public. That openness is the point: an anonymity tool you cannot inspect is not one you should trust.
+
+## Frequently asked questions
+
+### Is using Tor illegal?
+
+In most countries, no. Tor is legal software, and using it is legal in the United States, the European Union, and most of the world. A few countries restrict or block it, and in those places the legal situation is murkier. The law cares about what you do with a tool, not the tool itself — visiting an ordinary website over Tor is no more illegal than visiting it directly.
+
+### Does Tor make me completely anonymous?
+
+No tool does. Tor hides your IP address and the link between you and the sites you visit from network observers, but it does not hide your identity from sites you log into, does not protect you from malware, and does not stop a powerful adversary who can watch both ends of a circuit. Think of it as strong privacy against the network, not invisibility.
+
+### Why is Tor so slow?
+
+Because your traffic travels through three volunteer-run relays, each adding encryption and delay, and because those relays are shared with thousands of other users. Tor prioritises anonymity over speed: the extra hops and the shared bandwidth are the cost of making your traffic indistinguishable from everyone else's.
+
+### Can my internet provider tell I am using Tor?
+
+Yes, usually. Your provider can see that you connected to a guard relay, which is a known Tor entry point. It cannot see where you go after that, or what you do there. If you need to hide even the fact that you use Tor, bridges with pluggable transports disguise the connection so it does not look like Tor at all.
+
+### What is the difference between Tor and the dark web?
+
+Tor is a network; the dark web is a collection of sites that are only reachable through Tor, mostly onion services. The dark web is a small part of what Tor carries. Most Tor traffic is ordinary browsing — people visiting regular websites through the network for privacy.
+
+### Can I be tracked if I use Tor and log into my accounts?
+
+Yes. Logging into an account tells the site who you are, regardless of how you connected. Tor hides your network address, not your identity. If you want to stay anonymous to a site, do not log into an account that identifies you.
+
+### Who pays for Tor?
+
+Nobody charges you, because the relays are run by volunteers who donate their bandwidth, and the Tor Project — the nonprofit that maintains the software — is funded by donations and grants. That is also why the network is slower than a commercial service: its capacity is whatever volunteers choose to give.
+
+## The bottom line
+
+Tor works because of a simple, elegant idea: split the knowledge about a connection into three pieces, give each piece to a different volunteer relay, and wrap the whole thing in layers of encryption so no one piece reveals the rest. The guard knows who you are but not where you are going. The exit knows where you are going but not who you are. The middle knows neither. The result is not invisibility — Tor will not protect you from the sites you log into, the files you download, or an adversary watching the whole network — but it is the strongest practical privacy tool ordinary people have against the quiet, constant observation of the network in between. The next time you open the Tor Browser and watch the circuit build, remember what is happening: your request is being wrapped in three layers, handed from one stranger's server to another's, and unwrapped only at the far end, where a website sees a relay in another country and has no idea it was ever you.
