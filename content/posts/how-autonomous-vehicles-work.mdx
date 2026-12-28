@@ -1,0 +1,131 @@
+import { Callout} from '@/components/Callout';
+
+Picture yourself driving home on a rainy evening. Your eyes scan the road, your brain tracks the car ahead, the pedestrian hesitating at the kerb, the traffic light turning amber, and the cyclist weaving through the lane beside you. Without thinking about it, you predict what each of them will do next, decide how fast to go, and move your hands and feet to make it happen. You do all of this while listening to the radio and thinking about dinner. Driving feels effortless — until you try to teach a machine to do it.
+
+An autonomous vehicle is a computer on wheels that must do everything you do, and do it without the benefit of a human lifetime of experience. It has to see the world through sensors, understand what it is looking at, guess what everyone else is about to do, choose a safe path, and steer, brake, and accelerate — all in a fraction of a second, over and over again, for hours on end. This post explains how that actually works: the sensors that replace your eyes, the maps that replace your memory of the road, the software that replaces your judgement, and the hard problems that still keep engineers awake at night.
+
+<Callout title="The short version" tone="green">
+A self-driving car perceives its surroundings with cameras, lidar, radar, and ultrasonic sensors, fuses those readings into a single model of the world, pinpoints its own position on a detailed map, predicts what nearby road users will do, plans a safe route through traffic, and controls the steering, throttle, and brakes to follow it. The pipeline runs many times a second. The hardest parts are not the sensors or the steering — they are the unpredictable edge cases, the rare situations no one programmed for, and proving the system is safe enough to trust with human lives.
+</Callout>
+
+## The levels: what 'self-driving' actually means
+
+The phrase "self-driving car" covers a wide range of abilities, and the confusion causes most of the arguments about the technology. The industry uses a scale from the Society of Automotive Engineers, from Level 0 to Level 5, and knowing where a car sits on it tells you exactly who is responsible when things go wrong.
+
+| Level | Name | Who drives | What it means |
+|-------|------|-----------|---------------|
+| 0 | No automation | You | Warnings only — blind-spot alerts, lane-departure beeps. The car never steers or brakes for you. |
+| 1 | Driver assistance | You | One job at a time: adaptive cruise control holds your speed, or lane keeping holds your lane. Never both together. |
+| 2 | Partial automation | You | Steering and speed together, on highways. You must watch the road and take over instantly. |
+| 3 | Conditional automation | The car, sometimes | The car drives itself in defined conditions — a traffic jam, a mapped highway — and you can look away, but you must be ready to take over when asked. |
+| 4 | High automation | The car | No driver needed inside a defined area and conditions, such as a city centre in good weather. Outside that area, it will not drive. |
+| 5 | Full automation | The car | No steering wheel, no pedals, anywhere, in any weather. No car on sale today is Level 5. |
+
+Most cars sold today with "driver assistance" are Level 2, and the gap between Level 2 and Level 4 is enormous. At Level 2 the human is the safety system; the car is a helpful assistant that must be supervised every second. At Level 4 the car itself must handle everything, including its own failures — a sensor breaking, a tyre blowing out, a road suddenly closed. That jump, from "help the driver" to "be the driver", is where almost all the engineering difficulty lives.
+
+The robotaxis already operating in a handful of cities are Level 4, but only inside carefully mapped areas and in conditions they were designed for. They are real, they carry paying passengers, and they also reveal how much work remains: they slow down for things a human would ignore, they stop when confused, and they stay inside their comfort zone. That caution is deliberate. A car that admits it does not know what to do is far safer than one that guesses.
+
+## Seeing the world: the sensor suite
+
+A human driver uses two eyes and a brain trained over millions of years. A self-driving car uses several kinds of sensor at once, because no single sensor is good at everything. Each type covers the weaknesses of the others, and the car combines them into one picture of the world.
+
+**Cameras** are the car's eyes. A typical robotaxi carries eight or more, covering every direction, and they do the jobs cameras are best at: reading traffic lights and road signs, seeing lane markings, recognising pedestrians, cyclists, and other vehicles, and noticing the brake lights of the car ahead. Cameras are cheap and rich in detail, but they struggle in the dark, in heavy rain, and in direct sunlight, and a single photograph gives no direct measure of distance.
+
+**Lidar** — light detection and ranging — is the sensor most people picture when they think of self-driving cars: the spinning bucket on the roof. It fires millions of laser pulses every second and times how long each one takes to bounce back, building a precise three-dimensional map of everything around the car, accurate to a few centimetres, at distances of a hundred metres or more. Lidar sees in the dark and measures distance directly. Its weaknesses are cost, moving parts, and poor performance in heavy rain, snow, and fog, when the laser light scatters.
+
+**Radar** uses radio waves instead of light. It is worse at detail — it cannot read a road sign or tell a person from a post — but it is superb at measuring speed directly, because the frequency of the returning wave shifts with the target's motion, an effect called the Doppler shift. Radar works in rain, fog, and darkness, and it can see through the car ahead to the one in front of that. It is the sensor that tells the car "that truck ahead is slowing down, fast."
+
+**Ultrasonic sensors** are the short-range specialists. The same technology as a parking sensor, they measure distances of a few metres with sound waves. They handle the jobs right next to the car: parking, creeping past a tight gap, and detecting a kerb or a bollard that the other sensors might miss.
+
+Some companies bet on cameras alone, arguing that if humans can drive with two eyes, a car can drive with many cameras and enough computing power. Others insist that lidar's direct depth measurement is essential for safety. The debate is really about redundancy: when one sensor is blinded by sun glare or rain, what is left to keep the car safe? Every serious design answers that question with more than one kind of sensor.
+
+## Sensor fusion: one world from many eyes
+
+Raw sensor data is not a picture of the world — it is a pile of numbers. A camera gives millions of coloured pixels. Lidar gives a cloud of millions of points, each with a position in space. Radar gives a handful of blips with speeds attached. The car's first job is to turn that pile into a single, consistent model: there is a van 30 metres ahead moving at 40 kilometres per hour, a cyclist to the right moving at 20, a pedestrian on the pavement standing still, and the road curves left in 80 metres.
+
+This step is called sensor fusion, and it is harder than it sounds. The sensors disagree. The camera says the thing ahead is a truck; the radar says it is moving at the same speed as the car; the lidar says it is 28 metres away, not 30. The fusion software must weigh each sensor by how much it can be trusted in the current conditions — radar is more reliable in rain, cameras are better at classification in daylight — and keep track of objects over time, so a car that disappears behind a bus for two seconds is remembered, not forgotten and then rediscovered as a brand-new obstacle.
+
+The output is a list of tracked objects, each with a position, a speed, a direction, a size, and a category. The car updates this list many times a second, because the world changes that fast. A child chasing a ball can go from standing on the pavement to running into the road in under a second. The fusion layer also has to deal with false alarms: a plastic bag blowing across the road looks, to a radar, like something solid. Slamming the brakes for every plastic bag would make the car undriveable, so the system learns which signals are real and which are noise — and gets it wrong sometimes, in both directions.
+
+## Where am I: localisation and maps
+
+Knowing what is around you is only half the job. The car also needs to know exactly where it is, to within a few centimetres. Satellite navigation alone is not enough: consumer GPS is accurate to a few metres at best, and it fails entirely in tunnels and between tall buildings. A car that is two metres off its lane is a car in the wrong lane.
+
+Self-driving cars solve this with two tools. The first is localisation against a high-definition map. Before a robotaxi ever carries a passenger in a city, survey vehicles drive every street and record a centimetre-accurate three-dimensional map: the exact position of every lane line, kerb, traffic light, sign, and building. The car then matches what its sensors see right now against that map — the shape of the buildings, the position of the lamp posts — and works out where it must be. It is the same trick you use when you recognise a street by the shop on the corner, except the car does it with geometry, dozens of times a second.
+
+The second tool is the map itself, which tells the car things its sensors cannot see: that the road ahead narrows, that there is a school zone around the next corner, that this lane becomes a turn-only lane in 200 metres. The map is the car's memory of the road, and it is why robotaxis only operate where they have been mapped in detail. Drive outside the mapped area and the car loses one of its main senses. Keeping those maps up to date — roadworks, new signs, repainted lanes — is itself a large ongoing operation, and a stale map is a genuine hazard.
+
+## Thinking: perception, prediction, planning
+
+Once the car knows where it is and what is around it, it has to think. Engineers split this thinking into three stages, and each one is a research field in its own right.
+
+**Perception** is recognising what things are and what they are doing. Modern systems use deep neural networks — the same family of models behind image recognition — trained on millions of labelled examples: this is a pedestrian, this is a cyclist, this is a stop sign. Perception also tracks motion: not just where the cyclist is, but that they are wobbling, looking over their shoulder, and probably about to turn left. The network does not understand the scene the way you do; it recognises patterns. That distinction matters, because patterns can be fooled by things the training data never contained: a person in a dinosaur costume, a truck carrying a picture of a road, a stop sign with a sticker on it.
+
+**Prediction** is guessing what everyone will do next. The car projects each tracked object a few seconds into the future: the van ahead will probably keep going straight; the pedestrian at the kerb might step out; the car in the next lane is drifting towards the line and may change lanes. Prediction uses the object's history, the layout of the road, the traffic lights, and learned patterns of human behaviour. Humans do this instinctively — you slow down when you see a ball roll into the street, because you know a child may follow it. Teaching a machine that kind of common sense is one of the hardest problems in the field, because the rules are unwritten and the exceptions are endless.
+
+**Planning** is choosing what the car itself will do. Given the predicted futures of everyone else, the planner searches for a path that is safe, legal, comfortable, and efficient: stay in lane, slow down for the cyclist, wait for the gap, then overtake. It plans at two scales at once — a route through the city over minutes, and a trajectory through the next few seconds, updated constantly as the world changes. A good planner is boring: smooth acceleration, gentle braking, generous following distances. If the ride feels uneventful, the planner is doing its job.
+
+The whole pipeline — sense, fuse, localise, perceive, predict, plan — runs in a loop, typically ten times a second or more. Here is a simplified sketch of what that loop looks like in code:
+
+```python
+while driving:
+    sensor_data = read_sensors()          # cameras, lidar, radar, ultrasonic
+    world_model = fuse(sensor_data)       # one list of tracked objects
+    position = localise(world_model, hd_map)
+    predictions = predict(world_model, position, hd_map)
+    trajectory = plan(position, predictions, route, traffic_rules)
+    control(trajectory)                   # steering, throttle, brakes
+    if confidence_too_low(trajectory):
+        slow_down_and_pull_over()         # the safe fallback
+```
+
+The last two lines are the most important part of the whole system. A self-driving car must always have a safe fallback — a minimal-risk manoeuvre — for the moment it does not understand the situation. Usually that means slowing down, stopping in a safe place, and asking for help. A car that knows when it is confused is far safer than one that presses on regardless.
+
+## Acting: steering, braking, and the physics of comfort
+
+Planning produces a trajectory — a smooth path through space and time. The control layer turns that path into physical action: how far to turn the steering wheel, how hard to press the accelerator, when to brake. This sounds like the easy part, and mechanically it is: modern cars already have electronic steering and braking that a computer can command directly. The subtlety is in doing it smoothly and safely.
+
+A human driver adjusts constantly, feeling the road through the wheel and the seat. A controller does the same thing with mathematics: it compares where the car is with where the planned path says it should be, and corrects the difference, hundreds of times a second. Too aggressive and the car jerks and swerves; too gentle and it drifts off course. The controller must also respect the physics of the car — how much grip the tyres have, how weight shifts when braking, how a wet road changes everything — and it must do all of this while keeping the ride comfortable enough that passengers do not feel seasick.
+
+There is also a safety layer underneath the main software, a separate, simpler system whose only job is to watch for danger. If the main planner freezes, or a sensor fails, or the car detects something directly in its path, this layer can brake on its own. It is deliberately dumb: it does not understand the scene, it just knows that an object is too close and the car is moving too fast towards it. Redundancy like this — a simple backup watching over the clever system — is a standard pattern in safety engineering, and it is one reason self-driving cars carry far more computing hardware than a laptop.
+
+## The hard parts: edge cases and the long tail
+
+If driving were only about motorways in good weather, self-driving cars would have been finished years ago. The difficulty is the long tail of rare, strange situations — the edge cases. Engineers call them the long tail because individually each one is rare, but together there are thousands of them, and a car that drives millions of kilometres will meet them all eventually.
+
+Some edge cases are about the road itself: a traffic light hanging sideways after a storm, a lane marking that vanishes under roadworks, a police officer directing traffic with hand signals, a road that floods in heavy rain. Some are about other people: a pedestrian in a wheelchair, a dog off its lead, a child in a Halloween costume, a cyclist carrying a ladder. Some are about the car's own hardware: a camera splashed with mud, a lidar unit iced over, a tyre slowly losing pressure.
+
+And some are genuinely ambiguous, the kind of situation where even humans disagree about the right answer. A ball rolls into the road — do you brake hard and risk being rear-ended, or swerve and risk the pavement? An ambulance approaches from behind on a narrow street — where exactly do you pull over? There is no rulebook for these moments, only judgement, and judgement is the thing machines find hardest to copy.
+
+This is why the industry measures progress in miles driven without a safety driver, and why the numbers are so large: tens of millions of kilometres, because only at that scale do the rare events show up often enough to learn from. It is also why many companies now use simulation, driving billions of virtual kilometres through computer-generated cities, including scenarios too dangerous or too rare to stage in real life. A simulated child running into the road costs nothing; a real one costs everything.
+
+## Safety, testing, and who is responsible
+
+How safe is safe enough? That question has no agreed answer, and it is the central argument around self-driving cars. Human drivers are, statistically, dangerous: road crashes kill more than a million people worldwide every year. A self-driving system does not have to be perfect to save lives — it has to be better than the average human driver. But "better on average" is cold comfort to the family of someone hurt in a crash a human would have avoided, and the public judges machine mistakes far more harshly than human ones.
+
+Testing reflects that. Before a robotaxi carries passengers, it goes through closed-course testing, public-road testing with a safety driver, and finally driverless operation in a limited area, with remote operators watching and ready to help. Every mile is logged, every intervention is reviewed, and the software is updated in response. Regulators in different countries take different approaches — some demand detailed safety cases before a single driverless mile, others let companies operate and intervene after incidents — and the rules are still being written.
+
+Responsibility is the other unresolved question. When a human driver crashes, the driver is usually at fault. When a Level 4 car crashes with no driver at all, who is responsible — the company that built it, the company that operates it, the software, or nobody? Insurance, product liability law, and criminal law are all catching up, and the answers will shape the industry as much as any technical breakthrough. What is already clear is that the company operating the car, not the passenger, carries the responsibility — which is why operators are so cautious about where and when their cars drive.
+
+## Frequently asked questions
+
+**Can a self-driving car drive in the rain?**
+Light rain, yes — cameras and radar cope, and lidar degrades gradually rather than failing outright. Heavy rain, snow, and fog are harder: sensors lose range, lane markings disappear, and the car's confidence drops. Most systems respond by slowing down, increasing following distance, or, if conditions get bad enough, pulling over safely. Bad weather is one of the main reasons robotaxis limit their operating areas.
+
+**Why do some self-driving cars have a spinning thing on the roof?**
+That is a lidar unit. It spins to sweep laser pulses in a full circle around the car, building a three-dimensional map of everything nearby. Newer designs use solid-state lidar hidden in the bodywork, so the spinning bucket is disappearing — but the job it does, measuring distance precisely in every direction, remains essential for most designs.
+
+**Do self-driving cars use GPS?**
+Yes, but only as a rough guide. GPS tells the car which street it is on; the high-definition map and sensor matching tell it which centimetre of that street it occupies. GPS alone is far too imprecise for driving, and it fails in tunnels and parking garages, so the car must be able to localise itself without it.
+
+**What happens if the car gets confused?**
+It falls back to a minimal-risk manoeuvre: slow down, stop somewhere safe — ideally out of traffic, such as a side street or a parking bay — and call for help from a remote operator. It does not guess, and it does not keep driving at full speed into a situation it does not understand. Knowing when to stop is a designed behaviour, not a failure.
+
+**Will self-driving cars replace human drivers entirely?**
+Not soon, and perhaps never completely. The realistic future is a mix: driverless vehicles handling well-mapped routes in suitable conditions — city robotaxis, highway trucks, delivery vehicles — while humans keep driving everywhere else. Full Level 5 automation, anywhere in any weather, remains an unsolved research problem, and the last few percent of driving situations are the hardest of all.
+
+## The bottom line
+
+A self-driving car is not a car with a clever autopilot bolted on. It is a system that replaces the whole act of driving: eyes made of cameras, lidar, radar, and ultrasonic sensors; memory made of high-definition maps; judgement made of perception, prediction, and planning software; and hands made of electronic steering and braking. The pieces work together in a loop that runs many times a second, and the system's defining feature is not its confidence but its caution — its willingness to slow down, stop, and ask for help when it does not understand.
+
+The technology is real and already carrying passengers, but it is also honest about its limits. It works best where the world is mapped, the weather is kind, and the situations are familiar. The long tail of strange, rare, ambiguous moments is where the remaining work lives, and it is measured not in features added but in millions of kilometres driven without harm. When self-driving cars finally become ordinary, it will not be because they learned to drive like us. It will be because they learned to drive more carefully than us — and to know, always, when to stop.

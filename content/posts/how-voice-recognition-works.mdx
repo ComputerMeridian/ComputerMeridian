@@ -1,0 +1,125 @@
+import { Callout} from '@/components/Callout';
+
+Say the words "call Mom" to your phone and, a fraction of a second later, it starts dialling. It feels like magic, and in a sense it is — but it is a very explainable kind of magic. Your voice is a stream of air pressure wiggles, messy and continuous, shaped by your lungs, your vocal cords, your tongue, your teeth, and the room you happen to be standing in. Somewhere inside that wiggly line, a machine has to find words. This post explains how voice recognition works, from the physics of sound to the neural networks that turn it into text, and why it still gets things wrong in exactly the ways it does.
+
+<Callout title="The short version" tone="green">
+Voice recognition turns sound into text in three stages. First, the microphone samples your voice tens of thousands of times a second and the system extracts acoustic features — compact fingerprints of the sound in short slices of time. Second, an acoustic model estimates which speech sounds, called phonemes, those features most likely represent. Third, a language model and a search process combine those guesses with knowledge of which words and sentences are plausible, picking the most likely transcript. Modern systems do all three with a single neural network trained on thousands of hours of labelled speech, which is why a phone today can transcribe ordinary conversation almost as accurately as a human can.
+</Callout>
+
+## Sound becomes numbers: sampling and features
+
+Everything starts with a microphone, and a microphone is a remarkably dumb device: it measures air pressure and turns it into an electrical signal that goes up and down as the pressure changes. That signal is continuous — it has a value at every instant — but computers need numbers in neat rows, so the first step is sampling. The system measures the pressure at regular intervals, typically 16,000 times a second for speech, and stores each measurement as a number. Each second of speech becomes 16,000 numbers, and a minute of talking becomes nearly a million — far too many to feed directly into a model.
+
+So the system compresses. It chops the stream into short overlapping slices, usually about 25 milliseconds long, stepping forward 10 milliseconds at a time. Each slice is short enough that the sound inside it is roughly stable — a single vowel held steady, or the burst of a consonant — and the system summarises each slice with a handful of numbers called features. The classic features are called MFCCs, or Mel-frequency cepstral coefficients, and they work by mimicking the human ear: the slice is analysed for how much energy it contains at different frequencies, the frequencies are warped onto the Mel scale, which matches how humans perceive pitch, and the result is compressed into about thirteen numbers. A second of speech becomes roughly a hundred feature vectors, each a compact fingerprint of what the sound was like in that 25-millisecond window.
+
+This is already a small miracle of engineering judgement. The raw waveform carries everything — the speaker's identity, the room's echo, the hum of the air conditioner — and the feature extraction throws most of it away, keeping the parts that distinguish one speech sound from another. A good feature representation is one where the same word spoken by two different people, in two different rooms, looks similar, while two different words look different. Modern neural systems sometimes skip the hand-designed MFCCs and learn their own features from the raw waveform instead, but the idea is the same: turn a million numbers a minute into a sequence of compact summaries that a model can reason about.
+
+## Phonemes: the atoms of speech
+
+The next question is what those feature vectors mean, and the answer starts with phonemes. A phoneme is the smallest unit of sound that can change the meaning of a word in a language. English has roughly 40 to 44 of them, depending on the dialect. The words "cat", "bat", and "mat" differ by a single phoneme each — the first sound — and that single sound is the difference between a pet, a piece of sports equipment, and a floor covering. The word "pin" and "bin" differ by one phoneme too: the difference between a voiceless "p" and a voiced "b", which is really just whether your vocal cords are vibrating when you release the sound.
+
+Phonemes are the alphabet of speech recognition, but they are a slippery alphabet. The same phoneme sounds different depending on its neighbours — the "t" in "top" is a sharp burst of air, while the "t" in "butter" in American English is a soft flap that sounds almost like a "d" — and different speakers pronounce the same phoneme differently. A child, a person with a cold, and a fast talker all produce different feature vectors for what a listener would call the same sound. This variation, called coarticulation, is why a system cannot simply match sounds against a fixed template. It has to learn the range of ways each phoneme can appear, and it has to use context — the sounds before and after — to decide which phoneme it is hearing.
+
+Most languages also have sounds that do not exist in others, which is why a system trained only on English struggles with other languages. Mandarin has tones that change a word's meaning entirely, so the same syllable with a rising tone and a falling tone are different words. A truly multilingual recogniser has to learn the phoneme inventory of each language it supports, and many modern systems handle this by learning a shared representation of sound and then fine-tuning for each language's sounds.
+
+## Acoustic models: from sound to probabilities
+
+Given a sequence of feature vectors, the acoustic model's job is to answer one question for each moment in time: which phoneme was being spoken? The answer comes as probabilities, not certainties — the model might say the slice is 70 percent likely to be the vowel in "cat", 20 percent likely to be the vowel in "cut", and 10 percent something else — and those probabilities are the raw material everything else is built from.
+
+For most of the history of speech recognition, the acoustic model was a Hidden Markov Model, or HMM, combined with Gaussian mixture models. The HMM captured a simple and powerful idea: speech is a sequence of states, and you move through them in order. Each phoneme was modelled as a small chain of states — beginning, middle, end — and the system worked out the most likely path through those states given the features it observed. HMMs powered the first useful dictation systems in the 1990s and 2000s.
+
+That replacement came in the 2010s, when deep neural networks took over the acoustic model. A deep neural network — first a feed-forward network, then a recurrent network, and today usually a transformer — takes the feature vectors as input and outputs phoneme probabilities directly. The network is trained on thousands of hours of speech that humans have transcribed, adjusting its internal parameters until its phoneme guesses match the labels as closely as possible. The advantage of the neural approach is that it learns the messy reality of speech — coarticulation, accents, background noise, fast talkers — from data, rather than relying on a human engineer to write down rules for how sounds behave. A network trained on ten thousand hours of speech has heard more variation than any human expert could ever catalogue.
+
+| Approach | How it works | Strengths | Weaknesses |
+| --- | --- | --- | --- |
+| Template matching | Compare sounds to stored examples | Simple, works for tiny vocabularies | Breaks with new speakers and noise |
+| HMM + Gaussian mixtures | States with probability distributions | Principled, worked for decades | Hand-built features, limited context |
+| Deep neural networks | Learned layers map features to phonemes | Learns variation from data, very accurate | Needs huge labelled datasets |
+| End-to-end transformers | One network maps audio straight to text | Simplest pipeline, best accuracy today | Data-hungry, hard to inspect |
+| On-device small models | Compressed networks run locally | Private, works offline, low latency | Smaller vocabulary, less accurate |
+
+## Language models: guessing the likely sentence
+
+Phoneme probabilities alone are not enough, because speech is genuinely ambiguous. The sounds in "recognise speech" and "wreck a nice beach" are nearly identical. The sounds in "ice cream" and "I scream" are exactly identical. A system that only listened to sounds would have no way to choose — and humans have the same problem, which is why we sometimes mishear song lyrics. What saves us, and what saves the machine, is knowledge of the language: some sequences of words are far more likely than others.
+
+That knowledge lives in the language model. A language model assigns a probability to a sequence of words, learned from enormous amounts of text. It knows that "recognise speech" is a plausible phrase in a technology article and "wreck a nice beach" is not, that "I scream" usually appears near ice cream trucks rather than in discussions of desserts, and that after the words "the capital of France is", the word "Paris" is overwhelmingly likely. Modern language models are themselves neural networks, trained on billions of words, and they capture not just which words follow which, but grammar, idiom, and even a rough sense of the topic of the conversation.
+
+The language model also fixes errors the acoustic model makes. If the acoustic model is unsure whether it heard "their", "there", or "they're", the language model can look at the surrounding words — "over there by the car" — and settle it. If a word is mumbled or drowned out by a passing truck, the language model can fill the gap from context, the same way you can understand a friend on a bad phone line. This is why dictation systems ask you to speak in full sentences rather than isolated words: the more context, the more the language model can help.
+
+## Decoding: putting it together
+
+The acoustic model says what the sounds probably are. The language model says what the words probably are. Decoding is the search that combines both into a single best transcript, and it is harder than it sounds, because the number of possible transcripts is astronomical. A ten-second sentence might contain fifty phonemes, each with several plausible identities, and each phoneme sequence could correspond to many different word sequences. Checking them all is impossible, so the decoder searches smartly instead of exhaustively.
+
+The classic technique is beam search. The decoder walks through the audio slice by slice, maintaining a shortlist — the beam — of the most promising partial transcripts so far. At each step it extends every hypothesis on the list by one word or sound, scores the extensions using both the acoustic and language models, and keeps only the best few, discarding the rest. The beam width is the number of hypotheses kept alive at once, and it is a direct trade-off: a wider beam explores more possibilities and makes fewer mistakes, but it costs more computation. Too narrow, and the correct transcript may be thrown away early because it looked unlikely in its first few sounds — imagine a sentence that starts with an unusual name. Too wide, and the phone's processor cannot keep up with real time.
+
+There is a subtlety in decoding that trips up many newcomers: the alignment problem. The system does not know in advance which slice of audio corresponds to which phoneme. A speaker might draw out a vowel, rush through a syllable, or pause mid-word, so the same sentence can stretch or compress in time. Modern end-to-end systems use a trick called CTC, or connectionist temporal classification, which lets the network output a phoneme or a blank for each time slice and then collapse the repeats, learning the alignment itself during training.
+
+## End-to-end: one network, audio in, text out
+
+For decades, speech recognition was a pipeline of separate pieces built by separate teams: a feature extractor, an acoustic model, a pronunciation dictionary that mapped words to phonemes, a language model, and a decoder. Each piece was trained and tuned on its own, and errors compounded — a mistake in the acoustic model could not be corrected downstream, because the next stage only ever saw the mistake, not the sound that caused it.
+
+Modern systems increasingly collapse the whole pipeline into a single neural network, trained end to end on pairs of audio and transcripts. The network takes in the audio — sometimes raw samples, sometimes features — and outputs text directly, learning everything in between: what features matter, which sounds are which, how words are spelled, and which sentences are likely. The most successful architecture today is the transformer, the same design that powers large language models, adapted so that its attention mechanism can look across the whole utterance and use context from both directions. A word at the end of a sentence can inform how the network interprets a sound at the beginning, which is something a left-to-right pipeline could never do.
+
+The practical breakthrough that made these systems good was scale, and it came from an unexpected direction: self-supervised learning. Labelling speech is expensive — a human has to listen and type out every word, and a thousand hours of labelled speech can cost a fortune. But unlabelled speech is everywhere: podcasts, videos, phone calls, audiobooks. Systems like wav2vec 2.0 learn the structure of speech from unlabelled audio first, by hiding parts of the waveform and learning to predict them, and only then get fine-tuned on a smaller amount of labelled data. This is why your phone can now transcribe dozens of languages reasonably well, including ones with very little labelled training data.
+
+## Why it still gets things wrong
+
+If the technology is so good, why does your voice assistant still misunderstand you? The errors are not random, and they cluster in exactly the places where speech is hardest.
+
+- **Accents and dialects.** A system trained mostly on one accent will systematically mishear others. The vowel sounds of Scottish English, the dropped consonants of some American dialects, the rhythm of Indian English — all of these shift the features in ways the model has seen less often, so its probabilities get flatter and its guesses get worse. Training on more diverse speech is the fix, and it is an ongoing one, but no dataset covers every accent equally well.
+- **Background noise.** A cafe, a car, a windy street — noise adds energy across the frequencies the model uses to identify sounds, smearing the features. Humans cope by using context and by separating the voice from the noise, a skill called the cocktail party effect. Machines do it less well, though microphone arrays that focus on the speaker's direction and noise-suppression networks that clean the audio first have narrowed the gap.
+- **Homophones and rare words.** "Their", "there", and "they're" sound identical, and only context can separate them. Proper names, drug names, technical terms, and words from other languages are often rare in the training data, so the language model assigns them low probability and the system substitutes a more common word that sounds similar — turning a surname into a common noun, or a brand name into a random phrase.
+- **Fast, overlapping, and hesitant speech.** People do not speak like newsreaders. They run words together, swallow syllables, say "um" and "uh", restart sentences halfway, and talk over each other. Each of these breaks the clean assumptions the models were trained on. Spontaneous conversation is still measurably harder to transcribe than read speech, and it is the main reason a meeting transcription will always have more errors than a dictated email.
+- **Children and older voices.** Children's vocal tracts are shorter, so their voices are higher-pitched and their formants — the resonant frequencies that distinguish vowels — sit in different places. Older voices change too, with tremor and breathiness. Systems trained mostly on adult voices in their prime systematically do worse on both ends of the age range.
+
+## On-device vs cloud: where the listening happens
+
+When you speak to a voice assistant, your audio goes somewhere to be processed, and where it goes matters for privacy, speed, and reliability. Cloud recognition sends the audio to a data centre, where a large model — too big to fit on a phone — transcribes it and sends the text back. The advantage is accuracy: the biggest models, with the most parameters and the widest training, live in the cloud. The costs are latency, a network dependency, and privacy: your voice, which is biometric data, leaves your device.
+
+On-device recognition runs a smaller, compressed model on the phone itself, so it fits in a few hundred megabytes and runs in real time. The advantages are privacy, since the audio never leaves the device, and reliability: it works in a tunnel or on a plane. The cost is accuracy, though the gap has narrowed sharply. Most phones today use a hybrid: a small on-device model handles the wake word and simple commands instantly, and the cloud takes over for harder transcription when the network is available.
+
+## Try it yourself: a tiny recogniser in Python
+
+The code below uses two standard libraries to load an audio file and extract MFCC features — the same kind of features described earlier — so you can see what the acoustic model actually receives.
+
+```python
+import librosa
+import numpy as np
+
+# Load an audio file at the standard 16 kHz speech rate
+audio, sr = librosa.load("hello.wav", sr=16000)
+
+# Extract 13 MFCC features, one vector per 10 ms slice
+mfccs = librosa.feature.mfcc(y=audio, sr=sr, n_mfcc=13)
+
+print("Audio length:", len(audio) / sr, "seconds")
+print("Feature matrix shape:", mfccs.shape)
+# Shape is (13, frames): 13 numbers per slice, ~100 slices per second
+
+# Normalise each feature so quiet and loud speakers look similar
+mean = mfccs.mean(axis=1, keepdims=True)
+std = mfccs.std(axis=1, keepdims=True)
+mfccs = (mfccs - mean) / (std + 1e-8)
+
+print("First slice:", np.round(mfccs[:, 0], 2))
+```
+
+A real recogniser would feed these normalised feature vectors into a neural network, combine the network's phoneme probabilities with a language model, and run a beam search to produce a transcript. But the first step — turning a wiggly line of air pressure into a tidy grid of numbers — is the foundation everything else stands on.
+
+## Frequently asked questions
+
+**How accurate is voice recognition today?**
+On clean, read English speech, the best systems now make errors on roughly 2 to 5 words in every 100 — close to human performance on the same task. On spontaneous conversation with accents and background noise, the error rate is noticeably higher, and it varies a lot by speaker.
+
+**Does my voice assistant record everything I say?**
+The wake-word detector listens continuously on the device, but it only starts recording and sending audio after it hears its wake word. Recordings are typically kept to improve the service unless you delete them or turn history off. On-device processing avoids sending audio to the cloud at all, which is one reason phone makers have been moving more recognition onto the device.
+
+**Can voice recognition work for languages with very little training data?**
+Increasingly, yes. Self-supervised models pre-trained on unlabelled audio from many languages learn a shared representation of speech, and they can be fine-tuned for a new language with only a few hours of labelled recordings. This has brought usable recognition to languages that previously had none, though accuracy still lags behind the big languages with thousands of hours of data.
+
+**Will voice recognition ever be perfect?**
+Probably not, because speech itself is ambiguous. Even humans mishear each other, especially in noise, and some sentences are genuinely impossible to resolve from sound alone. What will keep improving is the handling of accents, noise, and spontaneous speech — the hard cases — and the range of languages covered. The frontier is less about raw accuracy on clean speech, where machines are already near human level, and more about robustness in the messy conditions where people actually talk.
+
+## The bottom line
+
+Voice recognition works because it turns an impossible problem into three solvable ones: extract compact features from the sound, estimate which speech sounds those features represent, and choose the most plausible sentence using knowledge of the language. Deep learning did not change that structure — it changed how well each stage is done, by learning from thousands of hours of real speech instead of relying on hand-written rules, and by collapsing the stages into a single network that can be trained end to end. The result is a technology that feels like magic precisely because it is doing something genuinely hard: recovering discrete words from a continuous, noisy, accented, mumbled stream of air. It will keep getting better at the messy edges — the accents, the cafes, the overlapping conversations — but the core idea will stay the same. Your voice is a wave; the machine samples it, fingerprints it, and asks, at every slice, what sound this most likely is and what sentence it most likely belongs to.

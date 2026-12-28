@@ -1,0 +1,140 @@
+import { Callout} from '@/components/Callout';
+
+Almost everything you do online is protected by a bet: that some mathematical problems are so hard that no computer, now or in any reasonable future, can solve them fast enough to matter. Your bank login, your messages, your medical records — all of them are encrypted with keys that an attacker could in principle compute, but in practice cannot, because the maths is too slow. Quantum cryptography replaces that bet with something stronger: security guaranteed not by the limits of computers, but by the laws of physics themselves. This post explains how it works, from the quantum computer that threatens today's encryption to the strange properties of light that let two strangers share a secret key with provable security — and where the real world limits the dream.
+
+<Callout title="The short version" tone="green">
+Quantum cryptography, in its most practical form, is quantum key distribution, or QKD. Two parties exchange single photons — particles of light — encoded with random bits, using the rules of quantum mechanics to guarantee that any eavesdropper who tries to read the photons will disturb them and reveal themselves. The photons carry a random key, not the message itself, and that key is then used with ordinary symmetric encryption. Separately, post-quantum cryptography is a different answer to the same threat: new classical algorithms designed to resist quantum computers. The physics-based approach is provably secure in theory but hard to deploy; the maths-based approach is easier to deploy but relies, as always, on problems staying hard.
+</Callout>
+
+## Why today's encryption is living on borrowed time
+
+To understand why anyone would rebuild cryptography on quantum physics, start with what protects your data today. There are two kinds of encryption in common use, and they rely on two very different kinds of hardness.
+
+Symmetric encryption, like AES, uses one shared secret key to lock and unlock data. It is fast, it is used for the bulk of encrypted traffic, and it is not seriously threatened by quantum computers: the best known quantum attack roughly halves the effective key length, so moving from AES-128 to AES-256 restores the safety margin. The hard problem in symmetric encryption is not the maths — it is getting the shared key to the other side securely in the first place.
+
+Asymmetric encryption, like RSA and elliptic-curve cryptography, solves that key-distribution problem with a pair of keys: a public key anyone can use to encrypt, and a private key only the owner holds. The security rests on mathematical problems — factoring large numbers for RSA, the discrete logarithm problem for elliptic curves — that are easy in one direction and, for classical computers, practically impossible in reverse. Factoring a 2,048-bit number with the best known classical algorithm would take longer than the age of the universe. That asymmetry is the foundation of the modern internet: it is how your browser agrees on a session key with a website it has never met.
+
+The threat is an algorithm published in 1994 by Peter Shor. Shor's algorithm, run on a sufficiently powerful quantum computer, factors large numbers and solves discrete logarithms exponentially faster than any classical method — turning a problem that takes billions of years into one that takes hours. No quantum computer today is anywhere near large enough: breaking RSA-2048 would need millions of stable, error-corrected qubits, while today's machines have hundreds to a few thousand noisy ones. But the threat has a time dimension that makes it urgent anyway. An attacker can record encrypted traffic today and decrypt it later, when a quantum computer exists — a strategy called harvest now, decrypt later. If your data must stay secret for twenty years, and a quantum computer arrives in fifteen, the encryption protecting it today is already broken in effect. That is why governments and standards bodies are moving now, years before the machines exist.
+
+## Qubits and superposition, briefly
+
+A quantum computer is not just a faster classical computer. It is a different kind of machine, and its power comes from two properties of quantum mechanics that have no classical analogue: superposition and entanglement.
+
+A classical bit is either 0 or 1. A qubit, the quantum equivalent, can be in a superposition — a combination of 0 and 1 at the same time, with weights that determine the probability of each outcome when you measure it. Measure the qubit and it collapses to a definite 0 or 1, and the superposition is gone. This is not a metaphor or a limitation of our instruments; it is how the world works at small scales, confirmed by a century of experiments. A register of 300 qubits can be in a superposition of more states than there are atoms in the observable universe, and a quantum algorithm manipulates that superposition as a whole, letting wrong answers cancel out and right answers reinforce — a phenomenon called interference — before a final measurement reveals the answer.
+
+Entanglement is the second property, and the stranger one. Two qubits can be entangled so that their states are correlated in a way that has no classical explanation: measure one, and the result instantly constrains the result of measuring the other, no matter how far apart they are. Einstein called it spooky action at a distance and spent years trying to argue it could not be real. Experiments have settled the argument in entanglement's favour, and it is now a resource engineers use deliberately — including in quantum cryptography, where entangled photon pairs let two parties share correlations that no eavesdropper can fake.
+
+## BB84: the first quantum key distribution protocol
+
+The first and most important quantum cryptography protocol is called BB84, after its inventors Charles Bennett and Gilles Brassard and the year 1984. It is elegant, it is simple enough to explain in full, and it remains the reference point for the whole field. It does not send messages. It sends a random key, one photon at a time, and it uses quantum mechanics to guarantee that nobody else could have read it.
+
+Here is how it works. Alice wants to share a secret key with Bob. For each bit of the key, she picks a random bit — 0 or 1 — and a random basis. A basis is a way of encoding the bit onto a photon's polarisation, the direction in which the light wave oscillates. There are two bases, and they are incompatible with each other: the rectilinear basis, where 0 is horizontal polarisation and 1 is vertical, and the diagonal basis, where 0 is 45 degrees and 1 is 135 degrees. The crucial quantum fact is that measuring a photon in one basis gives no information about its state in the other basis — and measuring it destroys the original encoding.
+
+Alice sends the photon to Bob over a quantum channel, usually an optical fibre or a free-space laser link. Bob, who does not know which basis Alice used, picks a basis at random and measures the photon. If he guessed the basis correctly, his measurement gives him Alice's bit. If he guessed wrong, his measurement gives him a random bit — 0 or 1 with equal probability — and the photon's original state is destroyed. After sending many photons, Alice and Bob talk over an ordinary public channel and announce, for each photon, which basis they used — but never the bit value itself. They keep only the bits where their bases matched, roughly half of them, and discard the rest. Those kept bits are their raw key.
+
+Now consider Eve, the eavesdropper. She wants to learn the key, so she intercepts the photons. But she faces the same problem Bob faces: she does not know which basis Alice used for each photon. If she guesses the basis correctly, she reads the bit and can send a fresh photon to Bob with the same encoding, and nobody notices. But she will guess wrong about half the time, and when she does, her measurement gives her a random bit and destroys the photon — so the replacement photon she sends to Bob carries the wrong state. Later, when Alice and Bob compare a sample of their key bits over the public channel, they find errors: bits where their bases matched but their values disagree. In a clean channel with no eavesdropper, the error rate should be near zero. With Eve intercepting every photon, the error rate jumps to about 25 percent. That jump is the alarm. The laws of quantum mechanics guarantee that Eve cannot learn the key without disturbing it, and the disturbance is measurable. Alice and Bob detect her, discard the key, and try again.
+
+## Why eavesdropping fails: no-cloning and measurement
+
+The security of BB84 rests on two theorems of quantum mechanics, and both are worth stating plainly, because they are what make the guarantee different from anything classical cryptography can offer.
+
+The first is the no-cloning theorem: it is impossible to make a perfect copy of an unknown quantum state. Eve cannot simply duplicate Alice's photon, keep one copy to measure at her leisure, and forward the other to Bob untouched. Any attempt to copy the state will introduce errors, and those errors show up in the error rate Alice and Bob measure. In classical cryptography, an attacker can always copy the ciphertext perfectly and attack it offline at their leisure; in quantum cryptography, the message itself resists being copied. This is a physical fact, not an assumption about the attacker's computing power, and it does not expire when computers get faster.
+
+The second is the measurement disturbance principle: measuring a quantum system in the wrong basis randomises it. Eve's problem is not that she lacks computing power — it is that the information she wants does not exist in a form she can extract without destroying it. The photon carries the bit in one of two incompatible encodings, and there is no measurement that reads both. This is not a limitation of her instruments. It is a property of the photon.
+
+Together, these two facts give BB84 its security proof: if the error rate is below a threshold, then Eve's information about the key is bounded, and Alice and Bob can use classical techniques — error correction to fix the remaining mismatches, and privacy amplification, a kind of hashing that squeezes Eve's partial knowledge out of the key — to produce a final key that is, for all practical purposes, secret. The proof does not assume anything about Eve's technology. It assumes only the laws of quantum mechanics and that Alice and Bob's equipment behaves as modelled. That last assumption is where the real-world complications live, as we will see.
+
+## Entanglement-based QKD: the E91 protocol
+
+BB84 is not the only way to distribute a quantum key. In 1991, Artur Ekert proposed a protocol, E91, that uses entangled photon pairs instead of single photons prepared by Alice. A source — it can be operated by Alice, by Bob, or by an untrusted third party — creates pairs of entangled photons and sends one member of each pair to Alice and the other to Bob. Each of them measures their photon in a randomly chosen basis, and, as in BB84, they later announce their bases and keep the results where the bases matched.
+
+The advantage of entanglement is subtle but deep. With BB84, the security proof assumes that Alice's photon source does what it claims — that it really sends single photons in the states she intends. If her equipment is flawed, or has been tampered with, the proof weakens. With E91, the security can be certified by the correlations themselves: Alice and Bob can test whether their measurement results violate a Bell inequality, a statistical test that no classical system can pass. If the inequality is violated, their photons really were entangled, and no eavesdropper could have predetermined the results. In principle, E91 can be made device-independent — secure even if you do not trust the devices that produced the photons, as long as the Bell test passes. In practice, device-independent QKD is extremely demanding, because it requires very high detection efficiency and very low noise, but it is the direction the most ambitious research is heading.
+
+There is also a practical variant called measurement-device-independent QKD, which removes trust in the detectors — historically the most attacked part of QKD systems — by having Alice and Bob both send photons to an untrusted middle station that performs the measurement. Even if the middle station is controlled by Eve, the protocol remains secure, because the measurement result reveals only the correlation between Alice's and Bob's photons, not their individual bits.
+
+| Approach | Security basis | Key rate | Distance | Maturity |
+| --- | --- | --- | --- | --- |
+| RSA / elliptic curves | Hard maths problems | Very high | Unlimited | Universal today |
+| BB84 (single photons) | No-cloning, measurement disturbance | Moderate | ~100 km fibre | Commercial products exist |
+| E91 (entanglement) | Bell inequality violation | Lower | ~100 km fibre | Research and pilots |
+| Satellite QKD | Entanglement or BB84 via space | Low | Thousands of km | Demonstrated, limited |
+| Post-quantum crypto | New hard maths problems | Very high | Unlimited | Standardising now |
+| Quantum repeaters | Entanglement swapping | Future | Continental | Research stage |
+
+## Post-quantum cryptography: the other answer
+
+Quantum key distribution is not the only response to the quantum threat, and it is not the one most organisations will use. The other answer is post-quantum cryptography, or PQC: new classical algorithms, designed to run on ordinary computers, that are believed to resist quantum attacks. The US National Institute of Standards and Technology has been running a standardisation process since 2016, and in 2024 it published the first standards: ML-KEM, a key-encapsulation mechanism based on lattice mathematics, and ML-DSA and SLH-DSA, digital signature schemes.
+
+The difference between the two approaches matters. QKD's security comes from physics and is provable, but it needs special hardware — single-photon sources, sensitive detectors, and a quantum channel, usually a dedicated fibre or a line-of-sight laser link. It works over tens to a hundred kilometres of fibre before the photons are mostly lost, and it needs trusted relay nodes to go further. PQC's security comes from mathematics and is assumed, not proved — lattice problems have resisted attack for decades, but a clever new algorithm could change that overnight, just as Shor's algorithm changed factoring. Its advantage is deployment: it is software, it runs on existing networks, it costs almost nothing to adopt, and it scales to the whole internet. Most experts expect the practical answer to be PQC for the vast majority of uses, with QKD reserved for the highest-security links where provable security is worth the cost and complexity — government backbones, inter-bank links, and critical infrastructure.
+
+## Real-world deployments and limits
+
+Quantum cryptography has already left the laboratory. China operates a 2,000-kilometre QKD backbone between Beijing and Shanghai, with trusted relay nodes along the route, and the Micius satellite has distributed entangled photons between ground stations more than a thousand kilometres apart, demonstrating intercontinental QKD. Banks, telecom operators, and governments in Europe, the United States, and Asia run pilot networks, and commercial QKD products are available from several vendors. The technology is real, and it works.
+
+But the limits are equally real, and they are the reason QKD will not replace ordinary cryptography any time soon. The first is distance: photons are lost in optical fibre at a rate that makes direct QKD impractical beyond roughly a hundred kilometres without a relay, and relays must be trusted, because they hold the key in classical form. Quantum repeaters, which would extend the range using entanglement swapping, are still research devices. The second is key rate: QKD generates keys far more slowly than the data rates of modern networks, so the keys are used to encrypt session keys rather than the data itself. The third is cost and complexity: photon sources, detectors cooled to near absolute zero, and dedicated fibre are expensive. And the fourth, most sobering, is implementation: the security proof assumes ideal equipment, but real equipment has flaws, and researchers have repeatedly demonstrated attacks that exploit detector quirks — blinding a detector with bright light, for example — to extract the key without raising the error rate. Each attack has been patched, and the patches have been attacked again, in a cycle familiar from classical security. The physics is provably secure; the engineering is not.
+
+## Try it yourself: simulating BB84 in Python
+
+The BB84 protocol is simple enough to simulate in a few dozen lines. The code below runs the whole exchange — Alice's random bits and bases, Eve intercepting a fraction of the photons, Bob's random measurements, and the error-rate check — so you can see the eavesdropper alarm in action.
+
+```python
+import random
+
+def measure(bit, alice_basis, measure_basis):
+    """Return the measured bit. Correct basis -> true bit; wrong -> random."""
+    if alice_basis == measure_basis:
+        return bit
+    return random.randint(0, 1)
+
+def run_bb84(n=1000, eve_present=True):
+    alice_bits = [random.randint(0, 1) for _ in range(n)]
+    alice_bases = [random.randint(0, 1) for _ in range(n)]
+    bob_bases = [random.randint(0, 1) for _ in range(n)]
+
+    errors = 0
+    kept = 0
+    for i in range(n):
+        bit = alice_bits[i]
+        if eve_present:
+            # Eve measures in a random basis and resends what she saw
+            eve_basis = random.randint(0, 1)
+            bit = measure(bit, alice_bases[i], eve_basis)
+            bit = bit if eve_basis == alice_bases[i] else bit
+            # The resent photon now carries Eve's basis, not Alice's
+            measured = measure(bit, eve_basis, bob_bases[i])
+        else:
+            measured = measure(bit, alice_bases[i], bob_bases[i])
+
+        if alice_bases[i] == bob_bases[i]:
+            kept += 1
+            if measured != alice_bits[i]:
+                errors += 1
+
+    print(f"Kept bits: {kept}, errors: {errors}, "
+          f"error rate: {errors / kept:.1%}")
+
+print("No eavesdropper:")
+run_bb84(eve_present=False)
+print("Eve intercepting every photon:")
+run_bb84(eve_present=True)
+```
+
+Run it and you will see the pattern the protocol relies on: with no eavesdropper, the error rate on the kept bits is zero; with Eve intercepting everything, it jumps to roughly 25 percent. That gap is the whole security argument in one number, and it comes from physics, not from an assumption about how clever Eve is.
+
+## Frequently asked questions
+
+**Does quantum cryptography mean my messages are sent as quantum signals?**
+No. QKD distributes a random key, not the message. The message itself is encrypted with an ordinary symmetric cipher like AES, using the quantum-distributed key. The quantum part solves the key-distribution problem; the classical cipher does the bulk encryption, because it is fast and well understood.
+
+**Can a quantum computer break AES?**
+Not in a way that matters if you use long enough keys. Grover's algorithm gives a quantum computer a quadratic speedup against symmetric ciphers, which roughly halves the effective key length: AES-128 behaves like a 64-bit key against a quantum attacker, but AES-256 still behaves like a 128-bit key, which is far beyond reach. The serious quantum threat is to asymmetric cryptography, not to AES.
+
+**If QKD is provably secure, why is everyone standardising post-quantum cryptography instead?**
+Because deployment matters as much as proof. PQC is software that runs on existing networks at internet scale, while QKD needs special hardware, dedicated channels, and trusted relays, and it is slow and short-range. For most organisations, a well-chosen PQC algorithm is the practical answer, and QKD is reserved for links where provable security justifies the cost.
+
+**Has anyone actually broken a QKD system?**
+Yes — several times, in the laboratory, by attacking the implementation rather than the physics. The most famous attacks blind the single-photon detectors with bright light, forcing them to behave classically and revealing the key without raising the error rate. Each attack led to countermeasures, and the cycle continues. It is a reminder that a security proof covers the protocol as modelled, not the device as built.
+
+## The bottom line
+
+Quantum cryptography is one of the rare technologies where the promise and the limitation come from the same source. The laws of quantum mechanics really do allow two strangers to share a secret key with provable security: the no-cloning theorem stops an eavesdropper from copying the photons, and measurement disturbance guarantees that any attempt to read them leaves a measurable trace. That is a kind of security classical cryptography cannot offer, because classical security always rests on a bet that a problem stays hard. But the same physics that makes QKD secure also makes it hard to deploy: photons get lost in fibre, detectors are imperfect, keys are generated slowly, and the security proof covers an idealised protocol, not the real hardware. So the future is almost certainly a mix: post-quantum algorithms, which are ordinary software with new mathematics, will carry the internet's encryption, while quantum key distribution guards the small number of links where provable, physics-based security is worth the price. The quantum computer is coming for RSA, and the clock on harvest now, decrypt later is already running. The good news is that the defences — both the mathematical and the physical kind — are being built now, before the threat arrives, which is exactly how cryptography is supposed to work.

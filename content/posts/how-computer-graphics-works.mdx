@@ -1,0 +1,163 @@
+import { Callout} from '@/components/Callout';
+
+Every image you have ever seen on a screen — the photo of your friend, the map in your navigation app, the dragon in the film you watched last night — is a lie told well enough that your eyes believe it. A screen is a flat grid of tiny coloured lights. It has no depth, no texture, no dragon. Computer graphics is the art and science of deciding, millions of times a second, exactly which colour each of those little lights should be so that a flat grid looks like a world.
+
+That decision is harder than it sounds. A modern game renders a new image sixty times every second, and each image can contain millions of pixels. Behind every frame sits a pipeline of mathematics: geometry that describes shapes as triangles, lighting models that fake the behaviour of photons, and clever shortcuts that trade perfect accuracy for speed your eyes will never notice. This post explains how computer graphics works, from the triangles everything is built from to the photorealism that makes you forget you are looking at a screen.
+
+<Callout title="The short version" tone="green">
+Computer graphics turns 3D descriptions of a scene into a 2D grid of coloured pixels. Nearly everything starts as triangles, because triangles are the simplest shape a computer can process quickly. A pipeline transforms those triangles into screen space, decides which pixels each triangle covers, shades each pixel by simulating light, and writes the result into a frame buffer that the display shows. Real-time graphics cheats with approximations like rasterization and baked lighting; film graphics can afford the slower, more accurate path tracing that simulates light rays properly. The magic is not in any single trick but in the whole pipeline working together fast enough that you never see the seams.
+</Callout>
+
+## The screen is a grid, and everything is triangles
+
+A display is a rectangular grid of pixels, and each pixel is just three numbers: how much red, green, and blue light to emit. There is nothing else to work with. So the first question of computer graphics is: given a description of a 3D world, what colour should each pixel be?
+
+The world itself is almost always described as a mesh of triangles. A character's face might be 50,000 triangles. A city in an open-world game might be millions. Triangles are chosen for a simple reason: any three points define a flat plane, so a triangle is always flat, never bent or ambiguous. A square can fold along its diagonal into two different shapes; a triangle cannot. That makes the mathematics of triangles fast, predictable, and easy to run in parallel on thousands of cores at once.
+
+A 3D model is really just a long list of vertices — points in space with x, y, and z coordinates — plus a list saying which triples of vertices form triangles. The vertices often carry extra information too: a normal vector that says which way the surface faces, and texture coordinates that say which part of an image to paste onto the surface. A smooth-looking sphere on screen is not a sphere at all; it is hundreds of flat triangles arranged so cleverly, with lighting smoothed across their edges, that your eye reads a curve.
+
+There is a trade-off hiding here. More triangles mean a smoother, more detailed model, but also more work. A film character might have millions of triangles, far too many to render sixty times a second. Games solve this with level of detail: the same object exists in several versions, and the engine swaps in a simpler one when the object is far away, where you could not see the detail anyway.
+
+## The pipeline: from 3D world to 2D pixels
+
+Turning a triangle mesh into a finished image happens in a series of stages called the graphics pipeline. Each stage does one job and hands its output to the next, like an assembly line. The pipeline is built into the graphics processing unit, the GPU, which is designed to run the same small program on thousands of triangles or pixels at the same time.
+
+The stages, in order, are roughly these:
+
+- **Vertex processing.** A small program called a vertex shader runs once per vertex. It moves each vertex from its position in the model's own local space into its position in the world, then into the camera's view, and finally into screen space. It can also bend the model — a vertex shader is what makes a flag wave or a character's cloak ripple.
+- **Clipping and culling.** Triangles behind the camera, or entirely outside the frame, are thrown away before they cost any more work. A triangle facing away from the camera is discarded too, since you can never see its back. This culling is one of the cheapest wins in graphics: most of a game world is not on screen at any moment.
+- **Rasterization.** Each surviving triangle is converted into pixels. The rasterizer works out exactly which pixels the triangle covers, and for each one it interpolates the data from the triangle's corners — depth, texture coordinates, normals — across the surface. This is where the 3D world becomes a 2D grid.
+- **Fragment shading.** A fragment shader runs once per pixel the triangle covered. It decides the pixel's final colour by combining the surface's texture, its material properties, and the light falling on it. This is where most of the visual richness comes from, and where most of the GPU's time goes.
+- **Depth testing and blending.** If two triangles cover the same pixel, the depth buffer remembers which one is closer, and the farther one is discarded. Transparent surfaces are blended with what is already there. The surviving colour is written into the frame buffer, and once every triangle is done, the frame buffer is shown on screen.
+
+The whole pipeline runs in about 16 milliseconds for a game at 60 frames per second. Miss that budget and the frame stutters; hit it, and the illusion holds.
+
+| Stage | Runs per | Main job | What goes wrong if it is skipped |
+| --- | --- | --- | --- |
+| Vertex shader | Vertex | Move and deform geometry | Models appear in the wrong place or frozen stiff |
+| Clipping and culling | Triangle | Discard what cannot be seen | Wasted work, slower frames |
+| Rasterization | Triangle | Find covered pixels | No image at all |
+| Fragment shader | Pixel | Compute the colour | Flat, unlit, textureless surfaces |
+| Depth test and blend | Pixel | Resolve overlap and transparency | Near and far objects in the wrong order |
+
+## Light is the hard part
+
+Geometry is the easy half of graphics. Light is the hard half. In the real world, what you see is light that left a source, bounced off surfaces, and arrived at your eye. A physically correct simulation would trace those paths, but a scene can have billions of light paths, and most of them never reach the camera. Real-time graphics therefore fakes light with models that capture the look of the real thing at a fraction of the cost.
+
+The simplest useful model is the Phong reflection model, which splits the light at a surface into three parts: ambient light, a flat base level that stops shadows from being pure black; diffuse light, which depends on the angle between the surface and the light and gives matte objects their soft shading; and specular light, a bright highlight that depends on the viewing angle and gives plastic and metal their shine. It is not physically correct, but it is cheap and it looks plausible, which is why it dominated games for decades.
+
+Modern engines use physically based rendering, or PBR, which replaces those ad-hoc terms with models grounded in real optics. A PBR material is described by a few maps: albedo, the base colour; roughness, how smooth or matte the surface is; and metalness, whether it behaves like a metal or a dielectric. The shading equation conserves energy — a surface can never reflect more light than it receives — which sounds obvious but is exactly what makes PBR scenes look consistent under different lighting. The same material looks right in sunlight, moonlight, and a neon-lit street, without an artist retuning it for each scene.
+
+Shadows deserve a mention of their own, because they are surprisingly expensive. The standard trick is a shadow map: the scene is rendered once from the light's point of view, recording only depth, and then during the main render each pixel checks that depth map to ask whether anything stands between it and the light. It works, but it produces the hard-edged shadows and the shimmering artefacts that careful players learn to spot.
+
+## Textures: painting detail onto triangles
+
+A triangle mesh alone looks like grey clay. Textures are what make it look like wood, stone, skin, or fabric. A texture is an image pasted onto a surface using the texture coordinates stored at each vertex, and the rasterizer interpolates those coordinates across the triangle so every pixel knows which part of the image to sample.
+
+Textures do far more than add colour. A normal map is a texture that stores a fake surface direction per pixel, letting a flat wall look as if it has bricks, cracks, and bumps without adding a single triangle. A roughness map varies how shiny each part of a surface is. An environment map stores a panorama of the surroundings so that shiny objects can reflect the world around them. A single low-poly model with good maps can look better than a high-poly model with none, which is why texture artists are as important to a game as the modellers.
+
+There is a catch: textures eat memory and bandwidth. A 4K texture is 16 million pixels, and a game may hold thousands of them. Mipmaps solve part of the problem — each texture is stored at several resolutions, and the GPU picks the smallest one that still looks right at the current distance, which also removes the shimmering that appears when a detailed texture is viewed from far away. Texture compression squeezes the rest, trading a little quality for a large saving in memory.
+
+```glsl
+// A tiny fragment shader: texture, diffuse light, and a specular highlight
+#version 330 core
+in vec2 TexCoord;
+in vec3 Normal;
+in vec3 FragPos;
+out vec4 FragColor;
+
+uniform sampler2D albedoMap;
+uniform vec3 lightPos;
+uniform vec3 viewPos;
+
+void main() {
+    vec3 albedo = texture(albedoMap, TexCoord).rgb;
+    vec3 normal = normalize(Normal);
+    vec3 lightDir = normalize(lightPos - FragPos);
+
+    // Diffuse: how directly the light hits the surface
+    float diff = max(dot(normal, lightDir), 0.0);
+
+    // Specular: the shiny highlight, seen from the camera
+    vec3 viewDir = normalize(viewPos - FragPos);
+    vec3 reflectDir = reflect(-lightDir, normal);
+    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32.0);
+
+    vec3 colour = albedo * (0.1 + diff) + vec3(0.5) * spec;
+    FragColor = vec4(colour, 1.0);
+}
+```
+
+A shader like this runs once per pixel, millions of times per frame, on thousands of GPU cores in parallel. That parallelism is the whole point of the GPU: the same small program, applied to a mountain of independent pixels.
+
+## Rasterization vs ray tracing: two ways to draw a picture
+
+There are two fundamentally different ways to turn a 3D scene into an image, and the history of graphics is the story of their rivalry.
+
+**Rasterization** is the fast way. It works forward: take each triangle, project it onto the screen, and fill in its pixels. It is what every real-time game uses, because it is blindingly fast — the GPU can process millions of triangles in parallel, and it only ever does work for triangles that are actually visible. Its weakness is light: rasterization has no natural way to know that a red wall is bouncing red light onto the floor next to it, or that a glass of water bends the scene behind it. Every such effect has to be faked with a separate trick — shadow maps for shadows, environment maps for reflections, screen-space tricks for the rest. The tricks are good, but an expert eye can spot them.
+
+**Ray tracing** works backwards. For each pixel, it shoots a ray out of the camera into the scene and follows what the ray hits. When the ray hits a surface, it can bounce: towards a light to check for shadows, off a mirror at the reflection angle, through glass with refraction. This is how light actually behaves, so the results look right without special cases — soft shadows, true reflections, and light that bleeds colour from one surface to another all fall out of the same algorithm. The cost is enormous: a single pixel may need dozens or hundreds of rays, and a frame has millions of pixels. For decades ray tracing was reserved for films, where a single frame could take hours to render on a render farm.
+
+That boundary is now blurring. Modern GPUs have dedicated ray tracing cores, and games use a hybrid: rasterization draws the bulk of the scene, and ray tracing is switched on for the effects that matter most — reflections on a wet street, shadows from a single strong light. Denoising algorithms clean up the noisy result of shooting too few rays, guessing what the full picture should look like. The result is not perfect, but it is close enough that the difference between a game and a film keeps shrinking.
+
+| Approach | How it works | Speed | Light quality | Used for |
+| --- | --- | --- | --- | --- |
+| Rasterization | Triangles projected to pixels | Very fast, real-time | Faked with separate tricks | Games, apps, interfaces |
+| Ray tracing | Rays shot from the camera | Slow, needs many rays | Physically accurate | Films, product renders |
+| Hybrid (RTX style) | Rasterize, then trace key rays | Real-time with help | Best of both, with denoising | Modern AAA games |
+
+## Animation: making still pictures move
+
+A still image is only half the job. Graphics has to move, and movement means changing the scene slightly and re-rendering it, over and over, fast enough that your brain reads it as continuous motion. At 60 frames per second, each new image must be ready in about 16 milliseconds.
+
+The simplest motion is transformation: moving, rotating, or scaling whole objects by changing the matrices in the vertex shader. A spinning coin, a rolling ball, a camera gliding through a scene — all of these are matrix multiplications applied to vertices before rasterization.
+
+Characters are harder, because they deform. A walking person is not a rigid object; their knees bend, their shoulders twist, their clothes follow. The standard solution is skeletal animation: an invisible skeleton of bones is posed by the animator, and each vertex of the skin is attached to one or more bones with weights. When a bone moves, the vertices follow, blended smoothly where two bones meet. The skeleton for a game character might have fifty bones; a film character can have hundreds, including bones for individual fingers and facial muscles.
+
+Facial animation gets its own techniques. Blend shapes store several versions of a face — smiling, frowning, blinking — and the final face is a weighted mix of them. Motion capture records real actors with cameras and markers, then maps their movement onto the digital skeleton. The uncanny valley, that uneasy feeling when a digital face looks almost human but not quite, is largely a failure of facial animation: our brains are exquisitely tuned to faces, and the smallest wrongness in an eye movement or a lip sync breaks the illusion.
+
+## The GPU: a machine built for repetition
+
+All of this would be impossible without hardware designed for the job. A CPU is a generalist: a few powerful cores that can do anything, one step at a time. A GPU is a specialist: thousands of small cores that all run the same program on different data at the same time. That design matches graphics perfectly, because shading a million pixels is a million copies of the same small job.
+
+The GPU's memory is built for the same pattern. Textures, frame buffers, and geometry live in high-bandwidth memory that can feed thousands of cores at once. The trade-off is latency: getting any single piece of data takes longer than on a CPU, but the GPU hides that by always having other work ready while it waits.
+
+Modern GPUs are no longer just for graphics. The same parallel architecture turns out to be ideal for machine learning, scientific simulation, and video encoding — which is why the chips that draw your games also train the AI models that write your emails. The shader cores that once only computed light now run neural networks, and the tensor cores added for AI are now used to upscale game frames in real time, letting a game render at a lower resolution and then intelligently sharpen the result.
+
+## Anti-aliasing: hiding the grid
+
+There is one flaw in the whole pipeline that no amount of triangles can fix: the screen is a grid, and diagonal lines drawn on a grid have jagged, stair-step edges. This is aliasing, and your eye notices it instantly on a straight edge or a thin wire.
+
+The classic fix is multisample anti-aliasing, or MSAA: render each pixel several times at slightly different positions inside the pixel and average the results. An edge that cuts through half a pixel comes out half-covered, a grey in between, and the stair-step softens into a smooth line. It costs performance, so modern games often use cheaper tricks instead: temporal anti-aliasing reuses the previous frame's pixels to average over time, and deep learning upscalers rebuild a clean high-resolution image from a lower-resolution render.
+
+A related problem is texture shimmering, where a detailed surface flickers as the camera moves, because each pixel samples a slightly different part of the texture every frame. Mipmaps and anisotropic filtering calm this down by choosing the right level of detail for the viewing angle and distance. These fixes are invisible when they work — which is the point. Good graphics engineering is measured by what you never notice.
+
+## Where graphics is going
+
+Three trends are reshaping the field. The first is real-time ray tracing becoming ordinary rather than a luxury, as hardware ray tracing cores spread from flagship cards into consoles and laptops. The second is neural rendering: using AI models to generate, upscale, and complete images, from the frame generation that doubles a game's apparent frame rate to the radiance fields that reconstruct a 3D scene from a handful of photographs. The third is the move towards unified rendering, where the same scene description serves a game, a film, and a virtual reality headset, with the renderer choosing the right trade-offs for each.
+
+None of this changes the core idea. A screen is still a grid of lights, a world is still made of triangles, and the pipeline still has to answer the same question sixty times a second: what colour should this pixel be? The answers keep getting better, the fakes keep getting harder to spot, and the worlds on the other side of the glass keep getting harder to distinguish from the real one.
+
+## Frequently asked questions
+
+**Why is everything made of triangles?**
+Because a triangle is the only polygon that is always flat, no matter where its three corners sit in space. That makes the math simple and fast: the GPU can process triangles in parallel without worrying about bent or twisted surfaces. Every smooth-looking object on screen is really a mesh of many small flat triangles.
+
+**What is the difference between a GPU and a CPU?**
+A CPU has a few powerful cores built to do any task quickly, one after another. A GPU has thousands of simpler cores built to run the same small program on lots of data at the same time. Graphics is exactly that kind of work — the same shading calculation repeated for millions of pixels — so the GPU is the right tool for it.
+
+**Why do games look worse than films?**
+Time. A film frame can take hours to render on a farm of computers, using full ray tracing with thousands of rays per pixel. A game has about 16 milliseconds per frame, so it must use rasterization and clever approximations. The gap is closing as ray tracing hardware and AI upscaling improve.
+
+**What is ray tracing, in one sentence?**
+Instead of projecting triangles onto the screen, ray tracing shoots rays out of the camera for each pixel and follows them as they bounce around the scene, which simulates light the way it actually behaves — at the cost of far more computation.
+
+**Do I need a powerful graphics card to see good graphics?**
+It helps, but good graphics is mostly good art and good engineering. A well-optimized game on modest hardware can look better than a poorly optimized one on a flagship card, because most of what you notice — lighting, composition, animation — comes from the artists and the pipeline, not from raw power.
+
+**What is a shader?**
+A small program that runs on the GPU. A vertex shader processes vertices, deciding where geometry goes; a fragment shader processes pixels, deciding what colour they should be. Modern games are built from hundreds of shaders, each tuned for a specific material or effect.
+
+## The bottom line
+
+Computer graphics is a long chain of approximations, each one good enough that your eye accepts it as real. Triangles stand in for smooth surfaces, rasterization stands in for light transport, shadow maps stand in for real shadows, and sixty still images a second stand in for motion. The pipeline — vertex processing, rasterization, fragment shading, and the frame buffer — is the assembly line that makes it all happen in milliseconds. Ray tracing and AI are pushing the fakes closer to reality than ever, but the fundamental trick has not changed since the first shaded triangle: decide the colour of every pixel, fast enough that nobody sees the machinery. The next time a game makes you forget you are staring at a grid of lights, that is the pipeline doing its job.
