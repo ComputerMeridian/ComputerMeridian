@@ -1,0 +1,152 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title='A supercomputer that fits in your pocket' tone="green">
+A modern smartphone is a supercomputer, a camera, a radio station, a GPS receiver, and a telephone, all sharing one slab of glass and a battery the size of a chocolate bar. It does all of this while sipping power so gently that it can run all day. This post explains how the pieces fit together — the chip, the screen, the radios, the sensors, and the software — and why a device with no fan and no moving parts can do so much.
+</Callout>
+
+## The computer inside the phone
+
+Every smartphone is built around a single chip called a system-on-a-chip, or SoC. Unlike a desktop computer, where the processor, graphics chip, memory controller, and modem are separate components on a motherboard, a phone squeezes nearly all of them onto one piece of silicon about the size of a postage stamp. That integration is the whole trick: short distances between parts mean faster communication and far less wasted energy.
+
+The SoC contains several specialised blocks, each doing one job well:
+
+- **The CPU** — the general-purpose brain, usually with eight cores. A few fast cores handle demanding work like opening apps and editing photos, while several efficient cores handle background chores like checking email. The phone switches between them hundreds of times a second.
+- **The GPU** — the graphics processor, which draws everything on screen and accelerates games, photo filters, and video. Modern phone GPUs can render millions of triangles per frame while using less power than a night light.
+- **The NPU** — the neural processing unit, a block designed for machine-learning maths. It powers face unlock, voice recognition, photo enhancement, and live translation, running models on the device instead of sending your data to a server.
+- **The ISP** — the image signal processor, which turns raw sensor data from the cameras into a finished photograph in a fraction of a second, combining multiple exposures, reducing noise, and adjusting colour.
+- **The modem** — the radio brain that speaks the languages of cellular networks, Wi-Fi, and Bluetooth, translating radio waves into data and back.
+- **The memory controller and storage controller** — the traffic managers for RAM and flash storage, keeping data flowing to the right place at the right time.
+
+All of these blocks share the same memory and talk over an internal network on the chip. When you tap the camera icon, the CPU wakes the ISP, the ISP pulls data from the camera sensor, the NPU enhances the image, the GPU draws the preview, and the storage controller saves the result — a relay race that finishes before your finger leaves the screen.
+
+## Why a phone chip is different from a laptop chip
+
+A laptop processor can draw 15 to 45 watts and has a fan to carry the heat away. A phone SoC typically draws 3 to 5 watts at full tilt and has no fan at all — the metal frame and the glass back are its heatsink. That single constraint shapes everything about phone design.
+
+Phone chips are built on the most advanced manufacturing processes available, with transistors measured in a few nanometres, because smaller transistors switch faster and leak less power. They also use a trick called heterogeneous computing: instead of one big engine running all the time, the chip has many small engines, and only the ones needed for the current task are switched on. Reading a text message might use a single efficient core at low speed; recording 4K video wakes the ISP, the GPU, and the encoder at once.
+
+Heat is the enemy. When a phone gets hot — during a long gaming session, for example — the chip deliberately slows itself down, a process called thermal throttling. It is not a defect; it is the phone protecting itself. A chip that ran at full speed forever would cook its own battery.
+
+| Component | Job | Power behaviour |
+| --- | --- | --- |
+| CPU (fast cores) | Apps, web pages, heavy tasks | On only when needed, sleeps instantly |
+| CPU (efficient cores) | Background tasks, music, notifications | Runs most of the time at low speed |
+| GPU | Screen drawing, games, photo effects | Bursts for frames, idles between them |
+| NPU | Face unlock, voice, photo AI | Short bursts, very efficient per task |
+| Modem | Cellular, Wi-Fi, Bluetooth | Always partly awake, listening for signals |
+| Display | The screen itself | Often the single biggest power draw |
+
+## Memory and storage: fast, small, and solid-state
+
+A phone has two kinds of memory, and confusing them is the most common misunderstanding about how phones work.
+
+**RAM** is the working memory — fast, volatile, and erased when the phone restarts. A typical phone has 8 or 12 gigabytes of it. When you open an app, its code and data are copied into RAM, where the CPU can reach them in nanoseconds. When you switch to another app, the old one stays in RAM, frozen, so switching back is instant. When RAM fills up, the operating system quietly closes the least recently used apps. That is why a phone with more RAM feels smoother when you juggle many apps.
+
+**Storage** is the long-term memory — flash memory chips that keep your photos, apps, and files even when the power is off. There are no spinning disks in a phone; flash memory has no moving parts, which is why a phone survives being dropped far better than a laptop hard drive ever did. Modern phones use a storage standard called UFS, which can read and write several gigabytes per second — fast enough that installing a large game takes seconds rather than minutes.
+
+The two work together constantly. Opening a photo means reading it from flash into RAM, decoding it, and handing it to the GPU to display. Saving a photo reverses the journey. The storage controller manages wear levelling, spreading writes evenly across the flash cells so no single part of the chip wears out first.
+
+## The screen: a grid of tiny lights
+
+The display is the part of the phone you actually touch, and it is one of the most sophisticated components in the device. Most modern phones use OLED screens, where each pixel is its own tiny light source. Unlike older LCD screens, which needed a backlight shining through the whole panel, an OLED pixel that is showing black is simply switched off. That is why dark mode genuinely saves battery on an OLED phone, and why the blacks look so deep.
+
+A typical phone screen packs more than two million pixels into a rectangle the size of your palm. Each pixel is made of red, green, and blue sub-pixels, and the phone controls their brightness thousands of times a second to produce millions of colours. The screen refreshes 60 to 120 times per second — at 120 hertz, motion looks smoother because the image updates twice as often, though it costs more battery.
+
+Above the pixels sits the touch layer, a transparent grid of electrodes that detects the faint electrical charge of your fingertip. The controller scans this grid hundreds of times a second, tracking up to ten simultaneous touch points, distinguishing a tap from a swipe from a pinch, and ignoring the palm resting on the edge of the screen. When you type, the keyboard you see is software; the touch layer is the hardware that makes it feel like a real button.
+
+Under the screen, many phones hide a fingerprint sensor. Optical sensors shine light through the display and photograph your fingerprint; ultrasonic sensors send sound waves through the glass and read the echoes. Either way, the sensor produces a pattern that the phone compares against a stored mathematical template — your actual fingerprint image is never stored, only a one-way mathematical summary of it.
+
+## The radios: talking to the world without wires
+
+A smartphone is a radio station with at least five different radios, all sharing a crowded slice of the electromagnetic spectrum without interfering with each other:
+
+- **Cellular (4G/5G)** — connects to towers up to several kilometres away, carrying calls, texts, and mobile data. 5G adds higher frequencies that carry more data over shorter distances, which is why cities need many more small antennas.
+- **Wi-Fi** — connects to nearby routers at much higher speeds over short distances, using the 2.4 and 5 gigahertz bands.
+- **Bluetooth** — connects to headphones, watches, and cars over a few metres, using very little power by hopping between frequencies 1,600 times a second to dodge interference.
+- **GPS** — listens to signals from satellites 20,000 kilometres overhead, timing them with atomic-clock precision to work out your position to within a few metres.
+- **NFC** — works only over a few centimetres, which is exactly what makes it safe for contactless payments: the phone and the terminal have to be practically touching.
+
+The antennas for all of these are printed into the phone's frame and back panel, often as thin metal strips along the edges. The modem constantly negotiates with networks — measuring signal strength, switching towers as you move, and dropping to a low-power state between transmissions. A surprising share of a phone's battery goes to the radios, which is why turning on airplane mode makes such a visible difference to battery life.
+
+```text
+Your tap on an app icon, step by step:
+
+1. Touch layer detects the tap and reports coordinates
+2. CPU wakes the efficient core and asks the OS what lives there
+3. OS reads the app from flash storage into RAM
+4. CPU runs the app's startup code; GPU draws the first frame
+5. Modem fetches fresh data (if the app needs the network)
+6. Display shows the app — typically in under a second
+```
+
+## The cameras: small lenses, enormous computation
+
+A phone camera lens is a few millimetres across — far too small, by the laws of physics, to gather as much light as a dedicated camera. Phones close that gap with computation. When you press the shutter, the phone does not take one photo; it takes several, at different exposures, in a fraction of a second, and merges them.
+
+This technique, called computational photography, is why phone photos look so good in difficult light. The ISP aligns the frames, keeps the sharpest details from each, reduces noise by averaging, and fills in shadows from the brighter exposures. Night mode is the same idea stretched further: the phone holds the shutter open longer, captures a burst of frames, and stacks them into one bright, clean image.
+
+Most phones now have several cameras, each with a different job:
+
+- **Main camera** — the largest sensor and best lens, used for most photos.
+- **Ultrawide camera** — a wider field of view for landscapes and tight rooms.
+- **Telephoto camera** — a longer lens for zooming without losing detail.
+- **Front camera** — optimised for faces, video calls, and face unlock.
+
+Switching between them feels instant, but behind the scenes the phone is powering one sensor down and another up, adjusting exposure and focus, and handing the preview to the GPU — all while you are still framing the shot.
+
+## Sensors: the phone's senses
+
+Beyond the cameras, a phone carries a small orchestra of sensors that tell it about the world and about itself:
+
+- **Accelerometer** — measures acceleration, which is how the phone knows it is being shaken, tilted, or dropped, and how it counts your steps.
+- **Gyroscope** — measures rotation, which is how games know you tilted the phone and how the camera stabilises video.
+- **Magnetometer** — a digital compass that senses the Earth's magnetic field and tells the maps app which way you are facing.
+- **Barometer** — measures air pressure, which changes with altitude, helping the phone work out which floor of a building you are on.
+- **Proximity sensor** — detects when the phone is against your ear during a call and switches the screen off so your cheek does not press buttons.
+- **Ambient light sensor** — measures the light around you so the screen can dim in a dark room and brighten in sunlight.
+
+The operating system fuses these readings together. Step counting, for example, is not one sensor's job: the accelerometer detects the rhythm of your stride, the gyroscope confirms the motion pattern, and software filters out the bumps from a car ride. The result feels like magic, but it is pattern recognition on a stream of numbers.
+
+## The battery: chemistry in a flat pouch
+
+A phone battery is a lithium-ion pouch — a flat, sealed bag containing layers of chemicals that store energy by moving lithium ions between two electrodes. Charging pushes the ions one way; using the phone lets them flow back, and that flow is the electric current that powers everything.
+
+Battery capacity is measured in milliamp-hours (mAh). A typical phone battery holds 4,000 to 5,000 mAh, which sounds abstract until you translate it: the phone's electronics draw, on average, a few hundred milliamps, so a full charge lasts roughly a day of ordinary use. The display and the radios take the largest shares; the processor takes less than most people assume, because it sleeps so aggressively.
+
+Batteries age. Every charge cycle slightly degrades the chemistry, and after a few hundred cycles the battery holds noticeably less than it did when new. Heat accelerates the ageing, which is why fast charging generates warmth and why phones slow their charging rate as they approach full. Modern phones manage this with software: they learn your routine and hold the charge at 80 percent overnight, topping up to 100 percent just before you wake, because a battery sitting at full charge ages faster than one sitting partly charged.
+
+## The operating system: the conductor
+
+All of this hardware would be useless without the operating system — the software that turns a pile of chips into a phone. The OS does three jobs that matter most:
+
+1. **It manages resources.** It decides which app gets CPU time, how much RAM each app may use, and when the radios wake and sleep. It enforces permissions, so a torch app cannot silently read your messages.
+2. **It provides the interface.** The home screen, the notifications, the settings, the keyboard — all of these are the OS presenting the hardware to you in a form you can use without knowing anything about it.
+3. **It keeps the phone safe.** It verifies software updates cryptographically before installing them, isolates apps from each other in sandboxes so a malicious app cannot reach your banking app's data, and encrypts the storage so your files are unreadable without your passcode.
+
+When you press the power button, the phone runs a chain of trust: a tiny piece of read-only code checks the bootloader, the bootloader checks the operating system, and the operating system checks every app before it runs. If any link fails the check, the phone refuses to start. That chain is the reason a stolen phone is so hard to wipe and reuse — and the reason your data stays yours.
+
+## Frequently asked questions
+
+### Why does my phone slow down when it gets hot?
+
+The chip is protecting itself. Without a fan, the only way to shed heat is through the body of the phone, and there is a limit to how fast that can happen. When temperatures rise, the processor deliberately lowers its speed — thermal throttling — until things cool down. It feels like a slowdown, but it is the alternative to permanent damage.
+
+### How does face unlock work in the dark?
+
+Most face unlock systems do not use the ordinary camera at all. They project thousands of tiny infrared dots onto your face and read the pattern with an infrared camera, building a depth map of your features. Infrared light is invisible to you, so it works in complete darkness — and a photograph cannot fool it, because a flat photo has no depth.
+
+### Why does the battery drain faster in a weak signal area?
+
+Because the phone has to shout. In a weak signal area the modem increases its transmit power and retries failed transmissions, sometimes several times. It also scans more often for a better tower. All of that is radio work, and radio work is one of the biggest battery costs in the phone. Airplane mode helps precisely because it silences the radios.
+
+### Can a phone really replace a computer?
+
+For most everyday tasks — email, browsing, photos, video, messaging, navigation — yes, and that is because a phone is a computer. It has the same ingredients: processor, memory, storage, input, output, and network. What it lacks is a large screen, a physical keyboard, and sustained cooling, which is why heavy work like video editing or software development still feels easier on a laptop. The gap keeps shrinking as chips get faster and screens get bigger.
+
+### Why do phones have no removable battery any more?
+
+Sealed designs let manufacturers pack more battery into the same space, because there is no need for a removable casing, contacts, and latches. A sealed body is also easier to waterproof. The trade-off is that replacing a worn battery is a repair-shop job rather than a thirty-second swap — one reason battery health features and software charging limits matter so much now.
+
+## The bottom line
+
+A smartphone works because dozens of specialised parts share one chip, one battery, and one screen, coordinated by an operating system that wakes each part only when it is needed and puts it back to sleep the instant it is not. The processor, the radios, the cameras, and the sensors are all ordinary ideas from desktop computing, radio engineering, and photography — miniaturised, integrated, and tuned to run on a few watts. The next time your phone unlocks with a glance, navigates you across a city, and takes a beautiful photo in near darkness, remember what is happening inside: a supercomputer the size of a postage stamp, running a relay race a thousand times a second, on a battery you charged while you slept.

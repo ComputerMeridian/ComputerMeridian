@@ -1,0 +1,151 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title='Your email is a postcard, not a sealed letter' tone="green">
+Email was invented in an era when the internet was a small club of researchers who trusted each other. Messages travelled as plain text, readable by anyone along the way — and in many ways, they still do. Email encryption changes that, turning a postcard into a sealed letter that only the intended reader can open. This post explains how it works, why ordinary email is so exposed, and what the different kinds of encryption actually protect.
+</Callout>
+
+## How email travels — and who can read it
+
+To understand email encryption, you first need to see the journey a message takes. When you press send, your email does not fly directly to the recipient. It hops through a chain of servers: from your mail app to your provider's outgoing server, across the internet through relay servers, to the recipient's provider, and finally to their inbox. At each hop, the message is stored, copied, and forwarded.
+
+Ordinary email is written in plain text. Anyone with access to any server along that chain — a system administrator, a hacker who breaks into a server, a government agency with a court order, or anyone sniffing an unsecured Wi-Fi network — can read the message, the subject line, and the attachments. It is the digital equivalent of a postcard: the contents are visible to every postal worker who handles it.
+
+This is not a theoretical risk. Email servers store messages for years. Backups multiply the copies. A single compromised account can expose a decade of correspondence. Encryption exists to make that exposure useless: even if someone intercepts or steals the message, all they get is scrambled data.
+
+There are two different things that can be encrypted, and confusing them is the most common misunderstanding in this subject:
+
+- **Encryption in transit** protects the message while it is moving between servers. It is like putting the postcard in an armoured van between post offices — but the letter is still readable inside each office.
+- **End-to-end encryption** protects the message from the moment it leaves your device until it arrives on the recipient's device. Only the two of you can read it. The servers in between handle a locked box they cannot open.
+
+Most email today has the first kind. Only a small fraction has the second. The rest of this post explains both, and why the difference matters.
+
+## Encryption in transit: TLS, the armoured van
+
+When two mail servers talk to each other, they usually use a protocol called TLS — Transport Layer Security, the same technology that puts the padlock in your browser. The sending server and the receiving server perform a handshake: they agree on a secret key, verify each other's identity with certificates, and then encrypt everything that flows between them.
+
+TLS protects against eavesdropping on the wire. Someone watching the network traffic between the servers sees only scrambled data. It also protects against tampering: if anyone alters a message in transit, the encryption fails and the receiving server knows something is wrong.
+
+But TLS has limits that matter:
+
+- It only protects one hop at a time. If any server in the chain does not support TLS, that hop travels in plain text.
+- It does not protect the message at rest. Once the message arrives at a server, it is decrypted and stored in plain text, readable by the provider and by anyone who gains access to the server.
+- It depends on trust. A server can claim to support TLS and then quietly accept plain-text connections, or present a certificate the other side does not properly check.
+
+The major email providers now use TLS for nearly all server-to-server traffic, and many publish policies that refuse to deliver mail to servers that do not support it. That is real progress — it closed the easiest eavesdropping hole in email. But it leaves the biggest one open: the message itself, sitting readable on a server, often for years.
+
+| Protection | What it covers | Who can still read the message |
+| --- | --- | --- |
+| None (plain text) | Nothing | Anyone on the network, any server operator |
+| TLS in transit | The wire between servers | Every server operator, anyone with server access |
+| End-to-end encryption | The message itself, everywhere | Only the sender and the recipient |
+| Full-disk encryption | The server's hard drive if stolen | The server operator, anyone with the running server |
+
+## End-to-end encryption: the sealed letter
+
+End-to-end encryption works differently. The message is encrypted on the sender's device, before it ever touches the network, using a key that only the recipient holds. The servers carry ciphertext — scrambled data that looks like random noise. When the message arrives, the recipient's device decrypts it. The provider never sees the readable message at all.
+
+This relies on public-key cryptography, an idea that sounds like magic the first time you meet it. Every person has a pair of keys that are mathematically linked:
+
+- **A public key**, which anyone may know. It is used to lock a message — to encrypt it.
+- **A private key**, which only its owner holds, guarded by a passphrase or stored in a secure part of the device. It is used to unlock a message — to decrypt it.
+
+Anyone can encrypt a message for you using your public key, but only you, with your private key, can read it. The two keys are linked by mathematics that is easy in one direction and practically impossible in reverse: multiplying two large prime numbers is trivial, but factoring the result back into the original primes would take a supercomputer longer than the age of the universe. Modern systems use elliptic-curve mathematics, which achieves the same one-way property with far smaller keys.
+
+The practical flow looks like this:
+
+```text
+Alice wants to send an encrypted email to Bob:
+
+1. Alice looks up Bob's public key (from a key server or from Bob himself)
+2. Alice's mail app encrypts the message with Bob's public key
+3. The encrypted message travels through the servers as unreadable ciphertext
+4. Bob's mail app receives it and decrypts it with Bob's private key
+5. Bob reads the message; nobody in between could
+```
+
+There is one more piece: signing. Encryption keeps a message secret, but it does not prove who sent it. A digital signature solves that. The sender signs the message with their own private key, and anyone can verify the signature with the sender's public key. If the message was altered in transit, the signature fails. If the signature checks out, the recipient knows the message really came from the claimed sender and was not modified. Good encrypted email does both: it signs with the sender's private key and encrypts with the recipient's public key.
+
+## PGP and S/MIME: the two classic systems
+
+End-to-end email encryption has two long-established standards, and they differ mainly in how keys are managed.
+
+**PGP (Pretty Good Privacy)**, created by Phil Zimmermann in 1991, is the older system. It uses a web of trust: users exchange public keys directly, verify each other's identities in person or through mutual contacts, and publish keys on key servers. It is decentralised and free, which is why journalists, activists, and privacy-conscious users have relied on it for decades. Its weakness is usability: setting it up, exchanging keys, and keeping private keys safe requires care and technical confidence, and if the recipient does not use PGP, the message cannot be encrypted at all.
+
+**S/MIME (Secure/Multipurpose Internet Mail Extensions)** is the corporate standard. Instead of a web of trust, it uses certificates issued by trusted certificate authorities — the same authorities that issue the certificates for secure websites. An organisation buys or issues certificates for its employees, and their mail apps encrypt and sign automatically. It is smoother inside a company, but it depends on trusting the certificate authority, and certificates cost money and expire.
+
+Both systems share the same core weakness, and it is a social one rather than a technical one: encryption only works if both sides use it. An encrypted message to someone who has no key is impossible; the sender must fall back to plain text or not send at all. Email encryption has always been held back by this network effect — the value of the system depends on how many people use it, and most people do not.
+
+## The key problem: trust and key management
+
+Public-key cryptography is elegant mathematics wrapped around a hard human problem: how do you know a public key really belongs to the person it claims to belong to? If an attacker can substitute their own public key for your correspondent's, they can read every message you think is private. This is called a man-in-the-middle attack, and preventing it is the central challenge of all encryption.
+
+There are three common answers:
+
+- **Verify in person.** Compare key fingerprints — short strings derived from the key — over a channel you trust, such as reading them aloud on a phone call or scanning a QR code in person. This is the most secure approach and the least convenient.
+- **Trust a central authority.** Certificate authorities vouch for identities, as in S/MIME and the web's TLS system. It is convenient, but it concentrates trust: if an authority is compromised or coerced, it can issue false certificates.
+- **Trust on first use.** Some systems remember the first key they see for a contact and warn you if it later changes. This stops casual interception but cannot protect the very first exchange.
+
+Private keys bring their own problems. Lose your private key and you lose access to every encrypted message ever sent to you — there is no password reset, because no one else has the key. Let someone copy your private key and they can read your mail and impersonate you. Good practice means storing the private key encrypted with a strong passphrase, backing it up somewhere safe, and ideally keeping it on a hardware key that never lets the key leave the device. These are habits most people never develop, which is why encrypted email remains a tool for the motivated few rather than the default for everyone.
+
+## Why encryption alone is not enough: metadata
+
+Even perfectly encrypted email leaks information — the metadata. The subject line, the sender and recipient addresses, the time of sending, the size of the message, and the servers it passed through are usually not encrypted, because the servers need that information to deliver the mail. An observer who cannot read your messages can still learn a great deal: who you talk to, how often, when, and how much.
+
+This is not a minor leak. Traffic analysis — studying patterns of communication without reading content — has been used to map organisations, identify sources, and predict events throughout history. Modern metadata can reveal a journalist's sources, a company's merger talks, or a patient's medical correspondence, all without a single message being read.
+
+Some systems try to hide metadata too. Encrypted messaging apps can hide more of it because they control the whole system. Email, as an open federation of independent servers, cannot easily do the same — every server in the chain needs the routing information. The practical lesson is to treat the subject line as public: never put sensitive details in it, and remember that the fact you emailed someone at 3 a.m. is itself information.
+
+## Modern approaches: encrypted providers and automatic encryption
+
+Because classic PGP and S/MIME are hard to use, a new generation of email services has tried to make encryption the default rather than an add-on:
+
+- **Encrypted email providers** host mailboxes where messages are encrypted on the server with keys the provider does not hold, or where encryption between users of the same service is automatic. Messages to outside addresses can still be sent encrypted, usually by sharing a password or a link.
+- **Automatic key discovery** lets mail apps find a contact's public key from a directory or from previous messages, removing the manual key-exchange step that stops most people from ever starting.
+- **Password-protected messages** wrap an encrypted message in a link; the recipient opens it in a browser and enters a password the sender shared separately. It is not true end-to-end encryption, but it is far better than plain text and works with any recipient.
+
+These approaches trade some security for usability, and that trade is usually worth making. An encryption system that people actually use protects far more messages than a perfect system that nobody can set up.
+
+There is also a quieter revolution happening behind the scenes: the major providers have adopted strict transport policies, refusing to deliver mail over unencrypted connections, and domain owners can publish policies — known as MTA-STS and DANE — that tell sending servers to require encryption and to verify the receiving server's certificate. These do not make email end-to-end encrypted, but they are steadily closing the gaps in the transit layer.
+
+## The quiet progress: encryption is becoming the default
+
+The history of email encryption is a story of slow, grinding improvement rather than sudden revolution. In 2014, the major providers began encrypting nearly all server-to-server traffic after revelations about large-scale surveillance; within a few years, unencrypted mail between the big providers had become rare. Around the same time, the web moved decisively to HTTPS, and the padlock became the norm rather than the exception. Email is following the same path, just more slowly, because email is a federation of thousands of independent servers rather than a single system that one company can upgrade overnight.
+
+The most promising change is that encryption is disappearing into the background. Modern mail apps can find keys automatically, encrypted providers handle the hard parts for you, and strict transport policies close the gaps without the user ever noticing. The goal is a world where encryption is not a feature you turn on but a property of the system — where sending a private message is as easy as sending an ordinary one, and the mathematics happens silently underneath. We are not there yet, but each year the default gets a little safer, and the number of messages travelling as readable postcards gets a little smaller.
+
+## What you should actually do
+
+Perfect email security is not achievable, but large improvements are cheap. Here is what matters most, in order:
+
+1. **Use a provider that supports TLS everywhere**, and check that your mail app uses an encrypted connection. This is now the default for the major providers, but older setups and smaller hosts sometimes still send plain text.
+2. **Turn on two-factor authentication** for your email account. Most email breaches are not caused by broken encryption; they are caused by stolen passwords. A second factor stops the vast majority of account takeovers.
+3. **Encrypt sensitive messages end-to-end** when the recipient can receive them that way — using PGP, S/MIME, or an encrypted provider's built-in encryption. For a message that must stay private, this is the only option that truly works.
+4. **Keep subjects boring.** Assume the subject line, the sender, the recipient, and the time are visible to the world. Put the sensitive details in the body — and encrypt the body.
+5. **Be careful with attachments.** Attachments are part of the message and travel with it. An unencrypted attachment in an encrypted message is a contradiction; most mail apps encrypt attachments together with the body, but forwarded copies and cloud backups often are not.
+6. **Mind the backup.** Encrypted mail that gets backed up to a cloud service in decrypted form is no longer encrypted. Check what your provider and your devices do with backups, and assume anything stored on someone else's server is readable by them unless you hold the keys.
+
+## Frequently asked questions
+
+### Does the padlock in my browser mean my email is encrypted?
+
+Not exactly. The padlock means your connection to your provider's website is encrypted — nobody can eavesdrop on the traffic between your browser and the server. It says nothing about how the message travels after that, or how it is stored. Your email can show a padlock and still travel between servers in plain text, though that is increasingly rare.
+
+### If I use Gmail or Outlook, is my email encrypted?
+
+In transit, yes — both use TLS between servers and encrypt messages at rest on their servers. But the providers hold the keys, which means they can read your messages, and so can anyone with legal access to their systems. That is a very different guarantee from end-to-end encryption, where only you and the recipient hold the keys.
+
+### Can the police or a government read encrypted email?
+
+End-to-end encrypted email cannot be read by intercepting it in transit — the mathematics makes that infeasible. But encryption does not protect the endpoints: if a device is seized and unlocked, or a password is obtained, the messages can be read there. Metadata is also available without breaking any encryption. Encryption raises the cost of surveillance enormously; it does not make surveillance impossible.
+
+### What happens to encrypted email if I lose my private key?
+
+You lose the ability to read any message encrypted with the corresponding public key, permanently. There is no recovery, because no one else has the key — that is the point of the system. This is why backups of private keys, stored securely, matter so much. Many people learn this lesson the expensive way.
+
+### Is email encryption worth it for ordinary people?
+
+For most everyday messages, transit encryption plus a strong password and two-factor authentication is enough. But for anything genuinely sensitive — medical information, legal matters, financial details, confidential work, or journalism — end-to-end encryption is the only protection that actually keeps the content private from everyone except the recipient. The cost is a little setup and a little discipline; the benefit is that your private words stay private.
+
+## The bottom line
+
+Email encryption works by replacing trust with mathematics. Transit encryption, through TLS, stops eavesdroppers on the wire but leaves messages readable on every server they pass through. End-to-end encryption, through public-key cryptography, keeps a message secret from everyone except its intended recipient — at the cost of managing keys and convincing the other side to use it too. The system is imperfect, it leaks metadata, and it has never quite become the default. But the direction of travel is clear: encryption is getting easier, more automatic, and more widespread every year. The postcard era of email is slowly ending — and for anything you would not write on the back of a postcard, that cannot happen fast enough.

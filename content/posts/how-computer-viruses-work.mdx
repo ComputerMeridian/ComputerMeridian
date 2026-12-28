@@ -1,0 +1,164 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title='A virus is software that copies itself' tone="green">
+A computer virus is a piece of code that attaches itself to a legitimate program or file and spreads by making copies of itself. It does not appear out of thin air, and it is not magic — it is ordinary software written to do an extraordinary thing: reproduce. This post explains how viruses work, from the first floppy-disk infections of the 1980s to the ransomware and fileless malware of today, and what actually stops them.
+</Callout>
+
+## What a computer virus actually is
+
+The word "virus" gets used for almost every kind of malicious software, but in the strict sense it means something specific. A virus is self-replicating code: it needs a host — a program, a document, a boot sector — and it spreads by copying itself into other hosts. That is the property that gave it the name, borrowed from biology. Like a biological virus, it cannot reproduce on its own; it hijacks a host's machinery to do the copying.
+
+That definition matters because it separates viruses from their cousins. A worm also self-replicates, but it does not need a host file; it spreads across networks on its own. A Trojan does not replicate at all; it pretends to be something useful and waits for you to run it. Ransomware is not a replication method at all but a payload — what the malware *does* once it is running, namely encrypting your files and demanding payment. One piece of malware can combine several of these traits, which is why the boundaries feel blurry in practice.
+
+At its core, though, every virus has the same three jobs. First, it must get onto a machine. Second, it must copy itself to new hosts. Third, it must do whatever it was written to do — its payload — which may be anything from showing a joke message to stealing passwords or deleting files. The first two jobs are the virus part. The third is the criminal part.
+
+## A short history of self-replicating code
+
+The idea of self-replicating programs predates personal computers. In the late 1940s, the mathematician John von Neumann described a theoretical machine that could build copies of itself, and in the 1970s researchers at Xerox PARC experimented with programs that moved between machines. But the first viruses most people encountered arrived with the floppy disk.
+
+In 1986, two brothers in Lahore, Pakistan — Basit and Amjad Farooq Alvi — wrote a program called Brain. It infected the boot sector of floppy disks, and it was, remarkably, not meant to destroy anything: it carried the brothers' names, address, and phone number, and it was written to protect their medical software from piracy. Brain spread widely because floppy disks were shared constantly, and because it was one of the first viruses to use stealth techniques, hiding from the operating system when asked about disk contents. It was also the first time many computer users discovered that software could be "sick".
+
+Two years later, in 1988, a graduate student named Robert Morris released the Morris worm, one of the first programs to spread across the early internet. It was meant to measure the size of the internet, but a bug made it copy itself far more aggressively than intended, and it brought down thousands of machines — at a time when the entire internet had only about 60,000 computers. The incident was serious enough that Morris became the first person convicted under the US Computer Fraud and Abuse Act, and it led directly to the creation of the first computer emergency response team, CERT.
+
+The 1990s brought macro viruses. Programs like Microsoft Word let documents contain small programs called macros, and viruses such as Concept (1995) and Melissa (1999) hid inside ordinary documents. Melissa spread by emailing itself to the first fifty contacts in a victim's address book, and it moved so fast that it overwhelmed corporate mail servers. The lesson was that the host did not have to be a program at all — a document could be a carrier.
+
+The year 2000 brought ILOVEYOU, a worm that arrived as an email attachment with the subject line "ILOVEYOU". Curiosity did the rest: millions of people opened it, and it overwrote files and spread to every address in the victim's contact list. It caused damage estimated in the billions of dollars and became a textbook case of social engineering — the virus did not need to break any security; it needed people to click.
+
+Then came the era of the targeted attack. Stuxnet, discovered in 2010, was a worm of extraordinary sophistication that targeted industrial control systems — specifically, the centrifuges used in Iran's nuclear program. It used multiple previously unknown vulnerabilities, spread by USB stick, and quietly sabotaged equipment while reporting that everything was normal. Stuxnet proved that malware could be a weapon of statecraft, not just a nuisance or a crime.
+
+And in 2017, WannaCry showed how fast modern malware moves. It combined a stolen NSA exploit for a Windows file-sharing vulnerability with ransomware, and within a day it had infected hundreds of thousands of computers in more than 150 countries, locking hospitals, railways, and factories out of their own data. The outbreak was stopped almost by accident, when a security researcher registered a domain name that the malware checked before running. WannaCry's victims were mostly machines that had missed a security update Microsoft had released two months earlier — a reminder that the simplest defence is often the most neglected one.
+
+## Anatomy of a virus: three parts
+
+Strip away the details and most viruses have the same internal structure. Understanding these parts helps you understand how antivirus software fights them.
+
+**The infection mechanism.** This is the code that finds a host and copies the virus into it. A classic file infector opens an executable file, appends the virus code, and rewrites the file so that the virus runs first and then hands control back to the original program. The user notices nothing — the program still works — but every time it runs, the virus gets another chance to spread. Boot-sector viruses work differently: they replace the small program the computer runs when it starts, so the virus loads before the operating system does.
+
+**The trigger.** Many viruses do nothing at all until a condition is met — a date, a number of infections, a specific file being opened. This is partly camouflage: a virus that acts immediately gets caught quickly, while one that waits can spread far before anyone notices. The famous Michelangelo virus, for example, was designed to activate on March 6, the birthday of the Renaissance artist, and the panic it caused in 1992 was a lesson in how fear spreads faster than code.
+
+**The payload.** This is what the virus actually does when triggered. Payloads range from the harmless to the catastrophic: displaying a message, corrupting files, stealing credentials, encrypting data for ransom, or opening a back door that lets an attacker in later. Modern malware often separates the payload from the spreading mechanism entirely — the virus is just the delivery van, and the payload is whatever the operator decides to load into it.
+
+## The main families of malware
+
+Not every piece of malicious code is a virus, and the family tree has grown complicated. Here is a practical map of the main types you will actually encounter:
+
+| Family | Does it self-replicate? | Needs a host file? | What it typically does |
+| --- | --- | --- | --- |
+| Virus | Yes | Yes | Copies itself into programs and documents |
+| Worm | Yes | No | Spreads across networks on its own |
+| Trojan | No | No | Pretends to be useful software; opens a back door |
+| Ransomware | Sometimes | Sometimes | Encrypts files and demands payment |
+| Spyware | No | No | Quietly records keystrokes, screens, or browsing |
+| Rootkit | No | No | Hides other malware from the operating system |
+| Fileless malware | Sometimes | No | Lives in memory, using built-in system tools |
+| Adware | No | No | Floods you with ads, sometimes hijacking the browser |
+
+In practice, modern threats are hybrids. A typical attack today might arrive as a Trojan in a phishing email, download a worm-like component that spreads through the local network, and finish by installing ransomware. Security researchers still use the family names because they describe *how* the code behaves, which is what matters for defence.
+
+## How a virus gets in
+
+A virus cannot infect a machine that never runs untrusted code, which is why infection is almost always a story about a human decision — or a human mistake. The delivery routes have changed over the decades, but they rhyme.
+
+**Email attachments and phishing.** Still the most common route. A message that looks like an invoice, a delivery notice, or a message from your boss carries an attachment — a document with a malicious macro, a compressed file, or a program disguised with a double extension like `invoice.pdf.exe`. Windows hides file extensions by default, so the victim sees only `invoice.pdf` and clicks. The ILOVEYOU worm worked this way, and so do most ransomware campaigns today.
+
+**Malicious downloads.** A "free" version of paid software, a cracked game, a video codec a website insists you need — these are classic Trojan carriers. The download works, which is the point: if the program did nothing, the victim would get suspicious. The malware rides along silently, installed with the thing you actually wanted.
+
+**USB drives and removable media.** Stuxnet spread this way, and so did Brain before it. A USB stick left in a parking lot is a remarkably effective attack: curiosity does the rest. Windows once ran programs from USB drives automatically, and although that behaviour is now disabled by default, a drive can still carry infected documents and shortcut files that trick users into running code.
+
+**Compromised websites and malvertising.** A legitimate website can be hacked to serve a malicious file, or an advertising network can be tricked into showing an ad that redirects visitors to an exploit kit — a page that probes the visitor's browser and plugins for known vulnerabilities and installs malware automatically. Keeping a browser updated closes most of these holes, which is why exploit kits mostly target people who have fallen behind on updates.
+
+**Software supply chains.** The most insidious route of all: the attacker compromises a legitimate piece of software *before* it reaches users. The SolarWinds attack, discovered in 2020, hid malicious code inside a routine update of a widely used network-management tool, and it was distributed to thousands of organisations through the vendor's own update channel. When the update mechanism itself is the carrier, the usual advice — "only install updates from trusted sources" — stops working.
+
+## What happens when it runs
+
+Let us follow a classic file infector step by step, because the sequence is surprisingly elegant.
+
+1. The user runs an infected program — say, a game they downloaded.
+2. The operating system loads the program, but the virus code runs first, because the infection rewrote the program's entry point.
+3. The virus looks for new hosts: other executable files in the same folder, or files the program touches.
+4. For each target, it copies itself in, carefully preserving the original program so it still works.
+5. Finally, it hands control back to the game. The game starts, the user plays, and nothing looks wrong.
+
+The whole sequence takes milliseconds. The virus has now spread to several new files, and every one of them will repeat the process when it runs. This is exponential growth in the most literal sense: one infected file becomes two, two become four, and a single careless download can contaminate a whole system in an afternoon.
+
+Modern malware often adds a twist: it checks its surroundings before doing anything. It might look for signs that it is running inside a security researcher's sandbox — a virtual machine, a debugger, a suspiciously small number of files — and if it finds them, it stays quiet. It might check the system language or timezone and refuse to run on machines in certain countries. These are the fingerprints of organised crime and state actors, who treat detection as a design problem.
+
+Some malware never touches the disk at all. "Fileless" malware lives only in memory, using tools that are already installed on the machine — PowerShell, Windows Management Instrumentation, the registry — to do its work. There is no infected file for an antivirus scanner to find, which is why behavioural detection matters more than it used to.
+
+## The EICAR test file: a harmless virus
+
+Security researchers need a safe way to test whether antivirus software is working, and they cannot use real malware for that. So in the early 1990s, the European Institute for Computer Antivirus Research (EICAR) agreed on a standard test file — a short string of text that every antivirus product agrees to treat as if it were a virus, even though it is completely harmless.
+
+```text
+X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*
+```
+
+If you save that line in a text file, your antivirus should immediately flag it and quarantine the file. It is a useful check: if your antivirus ignores the EICAR file, something is wrong with your protection. But be careful — save it somewhere safe, and delete it afterwards, because your antivirus will react as if it were the real thing.
+
+The EICAR file exists because testing with real malware is reckless. Never download a "sample virus" from the internet to see what happens. The security community maintains controlled collections for researchers; ordinary users should never touch them.
+
+## How antivirus software actually works
+
+Antivirus software is often imagined as a wall, but it is better understood as a layered set of tripwires. No single technique catches everything, so modern products combine several.
+
+**Signature scanning.** The oldest method: the antivirus keeps a database of fingerprints — short, distinctive byte sequences — from known malware. When it scans a file, it compares the file's contents against the database. Signatures are fast and precise, but they only catch what has been seen before. A virus that changes a single byte can dodge a signature, which is why malware authors constantly repackage their code.
+
+**Heuristic analysis.** Instead of looking for a known fingerprint, heuristics look for suspicious behaviour in the code itself: a program that tries to modify other executables, disable security software, or hide its own process. Heuristics catch new variants of old malware, but they can also flag legitimate software — the classic false positive.
+
+**Behavioural monitoring.** This watches what a program *does* while it runs, not what it looks like on disk. A word processor has no business encrypting thousands of files in a minute; a browser has no business launching PowerShell. When a running process crosses a behavioural line, the antivirus can kill it mid-act. This is the technique that most often stops ransomware before it finishes encrypting a drive.
+
+**Sandboxing.** Suspicious files can be run in an isolated virtual environment — a sandbox — where they can do no harm, while the antivirus watches what they try to do. If the file behaves like malware, it never reaches the real system.
+
+**Cloud reputation.** Modern antivirus products also ask a cloud service: has anyone else seen this file? A file that appeared five minutes ago on a thousand machines and is already flagged is easy to condemn. A file that millions of people have run safely for years is easy to trust. Reputation turns the experience of every user into a shared immune system.
+
+None of these layers is perfect, and attackers design around each of them. That is why security is a process, not a product: the software helps, but the habits matter more.
+
+## Why viruses still work
+
+After forty years of antivirus software, why do viruses still succeed? The honest answer is that the weakest link in most systems is not the software — it is the person sitting in front of it.
+
+Social engineering is the art of getting a human to do the attacker's work: opening the attachment, disabling the security warning, typing the password into a fake login page. Technical defences have improved enormously, so attackers invest in the human layer instead. A phishing email that perfectly mimics your company's IT department does not need to defeat your antivirus; it needs to defeat your attention for five seconds.
+
+There is also the update gap. WannaCry's victims had two months to install a patch that would have stopped it, and most had not. Software updates are boring, they interrupt work, and they sometimes break things — so people postpone them. Attackers know this, and they specifically target vulnerabilities that have already been patched, betting that a large fraction of the world is still running the old version.
+
+Finally, there is the sheer scale of the problem. Millions of new malware samples appear every year, and the economics favour the attacker: writing a virus costs little, while defending against it costs a lot. The balance only shifts when defence becomes automatic — updates that install themselves, browsers that block known-bad sites by default, email services that filter phishing before it reaches the inbox.
+
+## Protecting yourself: what actually works
+
+Security advice is usually a long list of chores, so here is the short version — the five habits that prevent the overwhelming majority of infections:
+
+- **Keep everything updated, and turn on automatic updates.** Operating system, browser, and the applications you use most. Most successful attacks exploit vulnerabilities that already have patches.
+- **Use antivirus software and leave it on.** The built-in protection in modern operating systems is genuinely good. Third-party products add value, but the biggest risk is not which product you use — it is disabling the one you have.
+- **Be suspicious of attachments and links, especially urgent ones.** Urgency is the attacker's favourite tool. If a message demands immediate action, slow down and verify through a separate channel.
+- **Back up your files, and keep one copy offline.** A backup you cannot reach from the infected machine is the one defence ransomware cannot defeat. Test the restore occasionally — a backup you have never restored is a hope, not a plan.
+- **Use strong, unique passwords and two-factor authentication.** A stolen password is the most common way attackers get in after the malware does its job, and two-factor authentication stops most of those attempts cold.
+
+A few more habits help: show file extensions so `invoice.pdf.exe` cannot pretend to be a PDF, avoid "free" versions of paid software, and be wary of USB drives you find lying around. None of this requires technical skill — it requires a little scepticism, applied consistently.
+
+## Frequently asked questions
+
+### Can a virus infect my phone?
+
+Yes. Phones run software too, and Android in particular has a large malware ecosystem, mostly from apps installed outside the official store. iPhones are harder to infect because of the App Store's review process and the operating system's sandboxing, but they are not immune — especially if the phone has been jailbroken. The same rules apply: install apps only from official stores, keep the phone updated, and be suspicious of links in messages.
+
+### Can a virus infect a Mac or a Linux machine?
+
+Yes, although it is less common. Macs and Linux systems are targeted less often because there are fewer of them, which makes them less profitable for attackers — but the malware exists, and Mac malware has grown steadily as Apple's market share has grown. No operating system is immune; some are simply less popular targets.
+
+### Can just visiting a website infect my computer?
+
+It used to be common, through "drive-by downloads" that exploited browser vulnerabilities. Modern browsers have made this much harder: they sandbox web pages, block known-bad sites, and update themselves automatically. The risk is highest on an out-of-date browser visiting a compromised site, which is another reason updates matter.
+
+### Should I pay the ransom if I am hit by ransomware?
+
+Security agencies and most experts advise against it. Paying does not guarantee you get your files back — a significant fraction of victims who pay never receive a working decryption key — and it funds the next attack. Restore from backup instead, and report the incident to the authorities. If there is no backup, a professional incident-response firm is a better call than the attacker's payment page.
+
+### Is my antivirus enough on its own?
+
+No single product is. Antivirus is one layer; updates, backups, and careful habits are the others. Think of it like a seatbelt: essential, but not a substitute for driving carefully.
+
+## The bottom line
+
+A computer virus is not a mysterious force of nature. It is code — code that copies itself, code that someone wrote, code that follows rules you can understand and defences you can build. The history of viruses is a history of clever tricks meeting clever defences: boot-sector infections met by secure boot, macro viruses met by disabling macros by default, ransomware met by backups and behavioural detection.
+
+The pattern that matters most is this: viruses succeed when people are rushed, curious, or out of date, and they fail when systems are updated, backed up, and watched. You do not need to understand every technique in this post to stay safe. Keep your software updated, be sceptical of unexpected attachments, back up what matters, and let your antivirus do its job. The virus writers are counting on you doing none of those things — so do all of them, and most of their work becomes pointless.

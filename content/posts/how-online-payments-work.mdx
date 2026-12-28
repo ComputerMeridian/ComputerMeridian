@@ -1,0 +1,152 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="You click 'pay' and money moves in two seconds" tone="green">
+An online payment feels instantaneous: you tap a button, a spinner turns, and a confirmation appears. Behind that spinner is one of the most complex systems in computing — a chain of banks, card networks, gateways, and fraud detectors that must agree, in real time, that the money is real, the card is yours, and nobody is stealing it. This post traces the whole journey.
+</Callout>
+
+## The cast of characters
+
+Every online payment involves more parties than most people realise. Knowing who they are makes everything else in this post fall into place.
+
+The **cardholder** is you, the person paying. The **merchant** is the shop or service receiving the money. The **issuing bank** is the bank that gave you your card and holds your money. The **acquiring bank** is the merchant's bank, which receives the money on the merchant's behalf. Between them sit the **card network** — Visa, Mastercard, or a local scheme — which sets the rules and moves the money between banks, and the **payment gateway**, the software that carries the payment details from the merchant's website to the banking system.
+
+There are also the quiet specialists. A **payment processor** does the technical work of routing transactions. A **payment service provider** like Stripe or PayPal bundles the gateway, the processor, and the acquiring relationship into one product, so a small shop can accept cards without negotiating with a bank. And a **fraud detection system** watches every transaction for signs of theft, usually in under a second.
+
+When you pay with a digital wallet like Apple Pay or Google Pay, one more character joins: the **token service provider**, which replaces your real card number with a stand-in token so the merchant never sees your actual details.
+
+| Party | Role | Example |
+| --- | --- | --- |
+| Cardholder | The person paying | You |
+| Merchant | Sells the goods or service | An online shop |
+| Issuing bank | Holds your money, issued your card | Your bank |
+| Acquiring bank | Receives money for the merchant | The shop's bank |
+| Card network | Rules and rails between banks | Visa, Mastercard |
+| Payment gateway | Carries payment data securely | Stripe, Adyen |
+| Fraud system | Scores each transaction for risk | Built into the gateway or bank |
+
+## The journey of a single payment
+
+A payment happens in two phases that are often confused: **authorisation**, which happens in seconds while you wait, and **settlement**, which happens later, usually overnight. Understanding the split explains why a payment can be "approved" but the money does not arrive immediately, and why refunds take days.
+
+**Step 1: you enter your details.** On a checkout page you type your card number, expiry date, and security code, or you tap a wallet button. A good checkout page never sends those details to the merchant's own server in plain form. Instead, the card fields are hosted by the payment gateway inside an iframe, or the wallet supplies a token directly, so the merchant's servers never touch your raw card number. This matters enormously for security, as we will see.
+
+**Step 2: the gateway encrypts and forwards.** The gateway takes your details, encrypts them, and sends an authorisation request to the acquiring bank, which forwards it to the card network, which routes it to your issuing bank. The request carries the amount, the merchant, and enough information for the bank to decide.
+
+**Step 3: the issuing bank decides.** Your bank checks three things: is the card valid and not reported stolen, is there enough money or credit, and does the transaction look fraudulent? The fraud check runs in milliseconds and weighs dozens of signals: the amount, the merchant's category, the location, the device, the time of day, and your spending history. If everything checks out, the bank approves and **places a hold** on the funds — the money is reserved, but it has not moved yet.
+
+**Step 4: the answer travels back.** The approval flows back through the network, the acquirer, and the gateway to the merchant, which shows you the confirmation screen. The whole round trip typically takes one to three seconds.
+
+**Step 5: settlement, later.** At the end of the day, the merchant's transactions are batched and sent to the acquirer, which sends them to the network, which nets them out and moves the money between banks. Settlement is where the money actually changes hands, and it is why merchants see the funds a day or two after the sale. The delay is also why refunds take time: a refund is a new transaction that must go through the same settlement process in reverse.
+
+```text
+You ──► Merchant checkout ──► Payment gateway ──► Acquiring bank
+                                                        │
+                                              Card network (Visa/Mastercard)
+                                                        │
+                                                Issuing bank (your bank)
+                                                        │
+                                          Checks: valid card? funds?
+                                          fraud signals? → APPROVE + hold
+                                                        │
+You ◄── Confirmation ◄── Merchant ◄── Gateway ◄── Acquirer ◄──┘
+
+Later, overnight: batch settlement moves the money between banks.
+```
+
+## How a card number is built
+
+A card number is not random. It follows a standard called ISO/IEC 7812, and each part means something. The first digit identifies the network: 4 is Visa, 5 is Mastercard, 3 is American Express. The first six to eight digits are the **Bank Identification Number (BIN)**, which identifies the issuing bank and the card type. The middle digits are your account number, and the final digit is a **check digit** computed by the Luhn algorithm, which catches typos and transcription errors.
+
+The Luhn algorithm is a small piece of elegant engineering. It doubles every second digit from the right, sums the digits, and checks that the total is a multiple of ten. It catches every single-digit error and almost every transposition of two adjacent digits. That is why a checkout form can tell you instantly that you mistyped a digit, before it ever talks to a bank. The three-digit code on the back of the card — the **CVV** — is not part of the card number at all. It is derived from the card number, the expiry date, and a secret key held by the bank, and it exists to prove that you physically hold the card, since the CVV is not stored in the magnetic stripe or the chip.
+
+Cards also carry an **expiry date**, which limits the damage if a card number leaks: a stolen number stops working when the card expires. And modern cards carry a **chip** (EMV) that generates a unique cryptogram for each transaction, so a stolen chip transaction cannot simply be replayed. Online, where there is no chip, the CVV and 3-D Secure take over that role.
+
+## 3-D Secure: the extra step that stops fraud
+
+If you have ever been asked to confirm a payment with a code from your bank, a fingerprint, or a push notification, you have met **3-D Secure** — the protocol behind brand names like Visa Secure and Mastercard Identity Check. The "3-D" stands for the three domains involved: the merchant's domain, the acquirer's domain, and the issuer's domain.
+
+Here is how it works. When you pay, the merchant's system asks your issuing bank whether the transaction needs extra verification. The bank runs a risk assessment in the background, looking at your device, location, and spending pattern. For a low-risk transaction — your usual shop, your usual device, a normal amount — the bank approves silently and you never notice. This is called **frictionless flow**, and it is the reason most payments still feel instant.
+
+For a higher-risk transaction — a new device, an unusual location, a large amount — the bank triggers a **challenge**: a one-time code by text message, a push notification to your banking app, or a biometric check. You confirm, the bank approves, and the payment goes through. The challenge is annoying, but it is the single most effective defence against card-not-present fraud, because a thief who stole your card number usually does not have your phone.
+
+The latest version, 3-D Secure 2, is designed to make the frictionless path the default. It sends the bank far more context — device information, browser details, and your history with the merchant — so the bank can approve most legitimate payments without a challenge and reserve the challenge for genuinely suspicious ones. The result is less fraud and fewer abandoned checkouts, which is why regulators in Europe have made strong customer authentication a legal requirement for most online payments.
+
+## Tokens: the card number you never see
+
+Digital wallets like Apple Pay and Google Pay solve the card-number problem in a different way: they make sure the merchant never sees your real card number at all. The technique is called **tokenisation**, and it is one of the most important ideas in modern payments.
+
+When you add a card to a wallet, the wallet asks your bank for a **token** — a random-looking number that stands in for your real card number. The token is stored on your phone, and it only works when combined with a **cryptogram**, a one-time code generated by your phone's secure hardware for each transaction. The merchant receives the token and the cryptogram, the network maps the token back to your real card, and the payment proceeds.
+
+The beauty of tokens is that they are useless to a thief. A token stolen from a merchant's database cannot be used anywhere else, because it is bound to one device and requires a fresh cryptogram for every payment. Even if a shop is breached, your real card number was never there to steal. Tokenisation is also why "click to pay" buttons and stored cards at large retailers are safer than they look: in most cases, what is stored is a token, not your card.
+
+There are two kinds of tokenisation worth distinguishing. **Network tokenisation**, described above, is run by the card networks and replaces the card number everywhere. **Gateway tokenisation** is run by a payment provider and replaces the card number only inside that provider's system, so a merchant can charge a returning customer without storing the card itself. Both reduce the merchant's exposure, but network tokens are stronger because they work across every merchant.
+
+## Fraud detection: the invisible argument
+
+Fraud detection is an argument that happens in milliseconds, and it is fought with data. Every transaction is scored, and the score decides whether the payment goes through, gets challenged, or is blocked outright.
+
+The signals fall into a few groups. **Identity signals** ask whether the buyer looks like the cardholder: the device fingerprint, the browser, the IP address, and whether the account has a history. **Behavioural signals** ask whether the purchase fits the pattern: the amount, the merchant category, the time of day, and how this purchase compares with the cardholder's usual spending. **Velocity signals** ask how fast things are happening: ten purchases in five minutes from different merchants is a classic sign of a stolen card being tested. And **network signals** look for connections to known fraud: the card number, the device, or the shipping address may have appeared in earlier fraud cases.
+
+Machine learning models weigh these signals together and produce a risk score. The models are trained on billions of past transactions, labelled as legitimate or fraudulent, and they are updated constantly because fraudsters adapt. A common trick is **card testing**: a thief with a list of stolen card numbers makes tiny purchases — a dollar here, a dollar there — to find which cards are still active, then uses the live ones for large purchases. Fraud systems watch for exactly this pattern: many small transactions from one source in a short window.
+
+No system is perfect, and the imperfection cuts both ways. A **false positive** blocks a legitimate customer and costs the merchant a sale; a **false negative** lets a fraudulent payment through and costs the merchant the money plus a chargeback fee. The industry's constant tension is between catching fraud and not annoying real customers, and the best systems are the ones that make the trade-off invisibly.
+
+## Chargebacks: when a payment is reversed
+
+A **chargeback** is a payment reversed at the cardholder's request, and it is the merchant's worst nightmare. If you dispute a charge with your bank — because the goods never arrived, the charge was fraudulent, or the product was not as described — the bank can pull the money back from the merchant, often months after the sale. The merchant loses the sale, the goods, and a chargeback fee on top.
+
+Chargebacks exist for a good reason: they protect consumers from fraud and from merchants who take money and disappear. But they are also abused. **Friendly fraud** is the name for chargebacks filed by the actual cardholder for a legitimate purchase — a subscription they forgot about, a purchase made by a family member, or a case of buyer's remorse dressed up as fraud. Friendly fraud now accounts for a large share of all chargebacks, and it is hard for merchants to fight because the evidence is often ambiguous.
+
+Merchants defend themselves with evidence: delivery confirmations, IP addresses, device fingerprints, and communication records. Payment providers help by flagging risky transactions before they happen and by automating the evidence-gathering when a dispute arrives. For shoppers, the lesson is simpler: a chargeback is a powerful tool, but it is a last resort. Contacting the merchant first usually resolves the problem faster and does not damage the merchant's standing with the card networks.
+
+## The rules that keep it safe: PCI DSS
+
+The reason your card number does not leak from every shop you visit is a standard called **PCI DSS** — the Payment Card Industry Data Security Standard. It is a set of rules that any business handling card data must follow, covering how data is stored, transmitted, and protected.
+
+The standard's most important rule is simple: **do not store sensitive card data you do not need**. The full card number, if stored, must be encrypted. The CVV must never be stored at all, even in encrypted form. The magnetic stripe data must never be stored. And the systems that handle card data must be segmented from the rest of the network, patched, monitored, and audited.
+
+Compliance is graded by level, based on how many transactions a merchant processes. The largest merchants face annual on-site audits; the smallest fill in a self-assessment questionnaire. But the cleverest compliance strategy is to avoid handling card data in the first place: by using a hosted checkout page or a gateway's card fields, a merchant can reduce its PCI scope to almost nothing, because the card data never touches its servers. That is why so many checkout pages look slightly different from the rest of the shop — the card fields belong to the payment provider, not the merchant.
+
+## Fees: where the money goes
+
+Every online payment costs the merchant money, and the fee is split in ways that surprise people. The headline figure is the **merchant discount rate**, typically around 2 to 3 percent of the transaction plus a small fixed fee, but that total is divided among several parties.
+
+The largest share is the **interchange fee**, paid to the issuing bank — your bank — for taking the risk and providing the credit. The card network takes a smaller **scheme fee** for running the rails. The acquirer and the payment processor take their cut for doing the work. When you use a service like Stripe, the 2.9 percent plus 30 cents you see is the bundle of all of these, which is why it looks expensive compared with a bank's raw interchange rate: the bundle includes the gateway, the fraud tools, and the acquiring relationship.
+
+Fees vary by card type, by country, and by how the payment is made. A premium rewards card costs the merchant more than a basic debit card, because the interchange fee funds the rewards. A card-present transaction at a shop counter costs less than a card-not-present transaction online, because the fraud risk is lower. And cross-border payments cost more, because currency conversion and extra intermediaries are involved.
+
+## New ways to pay: wallets, buy now pay later, and beyond
+
+Cards are no longer the only way to pay online, and the alternatives are growing fast. **Digital wallets** — Apple Pay, Google Pay, PayPal — are the most popular, because they combine tokenisation with a single tap and, in the wallet's case, biometric confirmation. **Bank transfers** are popular in some countries: in the Netherlands, iDEAL routes payments directly from bank to bank; in India, UPI moves money instantly between accounts; in Brazil, Pix does the same. These systems skip the card networks entirely, which makes them cheaper for merchants and often faster for customers.
+
+**Buy now, pay later** services like Klarna and Afterpay split a purchase into instalments, usually interest-free for the buyer, with the merchant paying a higher fee in exchange for higher conversion. They are popular with younger shoppers and for larger purchases, but they carry real risks: missed payments can damage credit scores, and the ease of splitting payments can encourage overspending.
+
+**Cryptocurrency payments** remain a niche, held back by price volatility, slow settlement, and tax complexity in most countries. Stablecoins — cryptocurrencies pegged to a fiat currency — solve the volatility problem, but they still face regulatory uncertainty. For now, they matter mostly for cross-border payments and for users without access to traditional banking.
+
+The common thread is that every new method must solve the same problems cards already solve: proving identity, moving money, handling fraud, and reversing mistakes. The winners are the methods that solve those problems with less friction or lower cost, not the ones with the flashiest technology.
+
+## Frequently asked questions
+
+**Why does my payment sometimes ask for a code and sometimes not?**
+Your bank runs a risk assessment on every transaction. Low-risk payments — your usual shop, your usual device — go through silently. Higher-risk ones trigger a challenge. The system is designed to be invisible when it can be and strict when it must be.
+
+**Why do refunds take days when the payment was instant?**
+The payment was not instant — only the authorisation was. The money moves during overnight settlement, and a refund is a new transaction that must settle in reverse. That is why a refund typically takes three to five business days, even though the original charge appeared immediately.
+
+**Is it safe to save my card on a website?**
+Usually yes, if the site is reputable. What is stored is normally a token, not your card number, and the merchant cannot see your full details. The main risk is account takeover: if someone gets into your account on that site, they could spend using your saved card. Use a strong unique password and two-factor authentication on shopping accounts.
+
+**What should I do if I see a charge I do not recognise?**
+Check first whether it is a subscription, a family member's purchase, or a merchant trading under a different name — the name on your statement is often the payment processor, not the shop. If it is genuinely unfamiliar, contact your bank immediately to dispute it and, if needed, freeze the card.
+
+**Are digital wallets safer than typing in a card number?**
+Yes. Wallets use tokenisation, so the merchant never sees your real card number, and they require biometric or device confirmation. Typing a card number into a checkout page is safe on a legitimate site with proper encryption, but it exposes the real number to more parties.
+
+**Why do some shops charge extra for card payments?**
+In many countries, merchants are allowed to pass on the cost of card acceptance as a surcharge, though the European Union banned surcharges on most consumer cards. The surcharge covers the interchange and processing fees the merchant pays on your payment.
+
+## The bottom line
+
+An online payment is a choreography of banks, networks, gateways, and fraud systems, compressed into two seconds of spinner. Authorisation holds the money, settlement moves it, tokens keep your card number out of merchants' hands, 3-D Secure challenges the transactions that look wrong, and PCI DSS sets the rules that keep the whole system honest.
+
+The practical lessons for anyone who pays online are short: use a wallet or a reputable checkout when you can, because tokenisation protects your real card number; keep two-factor authentication on your banking and shopping accounts; check your statements, and report unfamiliar charges quickly; and remember that the instant confirmation is only the beginning — the money itself moves overnight. The system is complex, but once you know the cast of characters and the two phases of a payment, it stops being mysterious and starts being a piece of engineering you can trust — and, when necessary, question.

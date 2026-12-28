@@ -1,0 +1,166 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Your files live on someone else's hard drives" tone="green">
+Cloud storage feels like magic: you drop a file into a folder and it is suddenly on your phone, your laptop, and your colleague's screen. Underneath that simplicity is a small army of data centres, replication protocols, encryption schemes, and billing meters working together. This post opens the box and explains how it all fits together.
+</Callout>
+
+## What cloud storage actually is
+
+Cloud storage is, at its most honest, a hard drive that belongs to someone else and that you reach over the internet. When you upload a photo to a service like Google Drive, Dropbox, or iCloud, the file travels from your device to a data centre, where it is written to physical disks, copied to several other disks in different places, indexed in a database, and made available to you through an app or a web page whenever you ask for it.
+
+That sounds simple, and the idea is. The engineering that makes it feel instant, reliable, and safe is anything but. A serious cloud storage service has to solve five hard problems at the same time: storing exabytes of data cheaply, keeping every file safe from disk failure and data centre fires, serving files back to millions of users in milliseconds, making sharing and collaboration feel like magic, and doing all of it at a price people will pay. Each of those problems has a different answer, and the combination is what makes cloud storage interesting.
+
+It helps to start by separating three ideas that people often blur together. The first is **file sync**, which keeps a folder identical on all your devices — change a document on your laptop and the same change appears on your phone. The second is **cloud backup**, which copies your data to a remote location so you can recover it after your laptop is stolen or your hard drive dies. The third is **cloud storage** itself, the underlying service that holds the files. Many products do all three at once, but they are different jobs with different trade-offs, and understanding the difference explains why some services are fast at syncing and others are cheap at archiving.
+
+## The three kinds of storage: block, file, and object
+
+Under the hood, cloud providers offer three fundamentally different ways to store data, and each one is built for a different job.
+
+**Block storage** is the closest thing to a physical hard drive. It presents a raw volume of fixed-size blocks that an operating system can format with a file system. Virtual machines in the cloud boot from block storage, and databases run on it, because it behaves like a local disk: fast, low-latency, and addressable block by block. The downside is that it is expensive and tied to one machine at a time.
+
+**File storage** is what most people picture when they think of a shared drive. It organises data into a hierarchy of folders and files and speaks protocols like NFS or SMB, the same protocols offices have used for shared drives for decades. It is convenient for teams working on the same documents, but it struggles at very large scale because every file lookup has to walk a directory tree.
+
+**Object storage** is the workhorse of the cloud, and it is what your files actually become when you upload them to a service like Dropbox or Google Drive. Instead of a hierarchy, object storage keeps every file as a self-contained *object* in a flat namespace, addressed by a unique key. Each object carries its own metadata — who owns it, when it was created, what type it is — and the storage system does not care about folders at all. Folders in your cloud drive are an illusion maintained by the app; underneath, everything is objects.
+
+Object storage scales because there is no tree to walk. A system can hold billions of objects and still find any one of them quickly, because lookup is a hash of the key, not a walk through directories. That is why services built on object storage can grow almost without limit, and why the price per gigabyte keeps falling.
+
+| Storage type | How data is organised | Best for | Typical example |
+| --- | --- | --- | --- |
+| Block storage | Fixed-size blocks, like a raw disk | Virtual machine disks, databases | Amazon EBS, Azure Managed Disks |
+| File storage | Folders and files in a hierarchy | Shared team drives, home directories | Amazon EFS, Azure Files |
+| Object storage | Flat namespace of objects with metadata | Photos, backups, archives, web content | Amazon S3, Google Cloud Storage |
+
+## What happens when you upload a file
+
+Uploading a file to the cloud is a small journey with more steps than you would guess. Understanding it explains almost every behaviour you have ever noticed: why big uploads are slow, why a file sometimes appears on one device before another, and why deleting something does not always free space immediately.
+
+First, your app or browser **chunks** the file. Instead of sending one giant blob, it splits the file into pieces — often a few megabytes each — and uploads them in parallel. Chunking has three advantages: a failed chunk can be retried without restarting the whole upload, parallel chunks use your bandwidth better, and the service can verify each chunk independently. If your connection drops halfway through a two-gigabyte video, only the unfinished chunks need to be sent again.
+
+Each chunk is **hashed** — run through a cryptographic function like SHA-256 that produces a short fingerprint of its contents. The fingerprint serves two purposes. It lets the server verify that the chunk arrived intact, and it enables a trick called **deduplication**: if the service already has a chunk with the same fingerprint, it does not need to store yours at all. That is why uploading a file you already uploaded once can feel instant, and why two users uploading the same viral video do not double the provider's storage bill.
+
+Once the chunks arrive, the storage system writes them to disk and **replicates** them. A serious service keeps at least three copies of your data, spread across different servers and often different buildings or regions. Some systems use **erasure coding** instead of plain copying: they split the data into, say, ten fragments, add four parity fragments, and spread all fourteen across different machines. Any ten of the fourteen are enough to reconstruct the original, so the system survives the loss of four machines at once while storing only 1.4 times the data instead of three times. Erasure coding is the reason cloud storage can be both durable and cheap.
+
+Finally, the service updates its **metadata database** — the record of what the file is called, where its chunks live, who owns it, and which version it is. The metadata is the file's identity; without it, the chunks are anonymous blobs. That is also why metadata is usually stored in a replicated, strongly consistent database even when the file contents themselves live in a more relaxed system.
+
+```text
+Your device                          Cloud data centre
+    │                                       │
+    │  1. Split file into chunks            │
+    │  2. Hash each chunk (SHA-256)         │
+    ├──────────────────────────────────────►│
+    │  3. Upload chunks in parallel         │
+    │     (retry only failed chunks)        │
+    │                                       │  4. Write chunks to disk
+    │                                       │  5. Replicate or erasure-code
+    │                                       │  6. Update metadata database
+    │◄──────────────────────────────────────┤
+    │  7. Confirmation: file stored         │
+```
+
+## Sync: keeping every device in step
+
+Syncing is where cloud storage earns its reputation for magic, and it is also where the hardest problems live. The goal sounds easy — every device should show the same files — but the reality involves conflicts, partial states, and devices that go offline for weeks.
+
+The classic design is the **sync folder**: a folder on your device that the app watches continuously. When you create, change, or delete a file, the app notices, uploads the change, and tells the server. Other devices poll the server or receive a push notification, download the change, and apply it locally. The folder on your laptop and the folder on your phone converge on the same state.
+
+The tricky part is **conflicts**. If you edit the same document on your laptop and your phone while both are offline, neither device knows about the other's change. When both come back online, the service has to decide what to do. Most consumer services take the simple route: keep both versions, rename one of them "conflicted copy", and let you sort it out. Collaboration tools like Google Docs take the harder route: they use **operational transformation** or **conflict-free replicated data types (CRDTs)** to merge edits character by character, so two people typing in the same document at the same time both see a merged result instead of a conflict. Merging text is a solved problem; merging a binary file like a spreadsheet is not, which is why binary files get conflicted copies and text documents get live collaboration.
+
+Sync services also use a clever trick called **delta sync** or **block-level sync**. Instead of re-uploading a whole file when you change one paragraph, the app compares the file's chunks against the server's copy and uploads only the chunks that changed. For a large document that changes daily, this can cut upload traffic by 90 percent or more. It is the same chunking idea from the upload path, applied to everyday editing.
+
+## Durability, availability, and the numbers behind them
+
+Cloud providers make bold promises about your data, and they express them in a language of nines. **Durability** is the promise that your data will not be lost; **availability** is the promise that you can reach it when you want it. They sound similar, but they measure different things, and the numbers are worth understanding.
+
+A common durability figure for object storage is **eleven nines: 99.999999999%**. That means the expected loss rate is one object in a hundred billion per year. Providers reach that number through the replication and erasure coding described earlier, plus constant background **scrubbing** — processes that read stored data, check it against its hash, and repair any corruption they find before it becomes a problem. Disks fail all the time in a data centre; durability comes from noticing and fixing those failures faster than they accumulate.
+
+Availability figures are more modest. **99.9% availability** — three nines — means the service can be down for about 8 hours and 45 minutes per year. **99.99%** — four nines — allows about 52 minutes of downtime per year. These are service-level agreement numbers, and they come with credits or refunds if the provider misses them. The difference between three and four nines is not marketing: it is the difference between a service that can take a data centre offline for maintenance and one that cannot.
+
+- **Durability** answers: will my file still exist in a year? (Replication, erasure coding, scrubbing.)
+- **Availability** answers: can I reach my file right now? (Redundant servers, load balancing, failover.)
+- **Consistency** answers: if I just uploaded a file, will the next read see it? (Strong vs eventual consistency.)
+- **Latency** answers: how long does a download take to start? (Distance, caching, edge locations.)
+
+Consistency deserves a word of its own. Early object storage systems offered **eventual consistency**: after you uploaded a file, a read from another region might briefly return the old version or nothing at all, until the change propagated. That was acceptable for backups but confusing for syncing. Modern services have largely moved to **strong consistency** for new objects, so a successful upload is immediately visible everywhere. The trade-off is real — strong consistency is harder to build at planetary scale — but users expect it, and providers have paid the engineering cost.
+
+## Encryption: who can read your files
+
+Encryption in cloud storage comes in layers, and knowing which layer does what tells you who can read your files and when.
+
+**Encryption in transit** protects your file while it travels from your device to the data centre, using TLS — the same protocol that puts the padlock in your browser. Without it, anyone on your network could intercept the upload. Every reputable service uses it.
+
+**Encryption at rest** protects your file while it sits on the provider's disks, using a standard like AES-256. The provider encrypts the data before writing it and decrypts it when you download. The crucial question is **who holds the key**. In the standard model, the provider holds the key, which means the provider can read your files if it wants to — or if a court orders it to. The files are protected from a stolen disk, but not from the provider itself.
+
+**Client-side encryption**, also called **zero-knowledge encryption**, flips that around: your device encrypts the file before it ever leaves your machine, and only you hold the key. The provider stores an unreadable blob. Even if the provider is hacked or subpoenaed, your files stay private. The trade-off is sharp: if you lose your key or password, nobody can recover your files — not even the provider. Services like Tresorit and Proton Drive are built on this model, and it is the right choice for genuinely sensitive data.
+
+A related question is **where your data physically lives**. Providers let you choose a region — your files might be stored in a data centre in Frankfurt, Virginia, or Singapore — and that choice has legal consequences. Data stored in the European Union is subject to European privacy law; data stored elsewhere may be subject to other governments' access rules. For most personal files this barely matters, but for businesses handling customer data it is a decision with real legal weight.
+
+## Sharing, permissions, and the link that leaked
+
+Sharing is cloud storage's most loved feature and its most common source of embarrassment. A link that was meant for one colleague ends up forwarded to the whole internet; a folder shared "for editing" gets its contents deleted by someone who misunderstood. The mechanics are simple, but the defaults matter enormously.
+
+Most services offer three levels of access: **viewer** (can read and download), **commenter** (can read and add comments), and **editor** (can change and delete). A shared link can also be scoped: anyone with the link, anyone in your organisation, or only named people. The safest default is named people only, with an expiry date — but many services default to "anyone with the link" because it is frictionless, and frictionless is what makes sharing feel magical.
+
+A few practical rules prevent most sharing disasters:
+
+- Share the smallest scope that works: a single file beats a folder, and named people beat "anyone with the link".
+- Set an expiry date on links to sensitive files.
+- Use view-only access unless the other person genuinely needs to edit.
+- Audit your shared items regularly — every major service has a "shared with me" or "sharing" view that shows what you have exposed.
+- Remember that a download is a copy: once someone downloads your file, revoking the link does not delete their copy.
+
+Version history is the safety net underneath all of this. Most services keep earlier versions of your files for 30 days or more, so an accidental overwrite or a ransomware attack can be undone by restoring a previous version. Some services keep deleted files in a trash folder for the same period. Version history is one of the most underrated features in cloud storage — it is the reason a bad day rarely becomes a catastrophe.
+
+## The economics: why a gigabyte costs almost nothing
+
+Cloud storage is priced in a way that surprises people: the storage itself is cheap, and the expensive part is often moving data out. Understanding the pricing model explains why providers push certain behaviours and why your bill looks the way it does.
+
+Storage is billed per gigabyte per month, and the price depends on how quickly you need the data back. **Hot storage** — data you access constantly — costs the most per gigabyte. **Cool storage** is cheaper but charges a small fee per retrieval and assumes you will wait a little. **Cold storage** and **archive storage** are dramatically cheaper per gigabyte, but retrieving data can take hours and cost a meaningful fee per request. The tiers exist because the underlying hardware differs: hot data lives on fast SSDs, cold data lives on tape or on disks that are powered down most of the time.
+
+The hidden cost is **egress**: the fee for downloading data out of the cloud. Uploading is usually free; downloading is metered. For a personal user syncing a few gigabytes, egress is invisible. For a business moving terabytes between providers, it can dwarf the storage bill. This is the main reason switching cloud providers is expensive, and it is worth knowing before you commit to one.
+
+| Storage tier | Relative cost per GB | Retrieval speed | Best for |
+| --- | --- | --- | --- |
+| Hot | Highest | Milliseconds | Files you open daily |
+| Cool | Lower | Milliseconds, small fee per request | Backups accessed occasionally |
+| Cold | Much lower | Minutes to hours | Archives, compliance copies |
+| Archive | Lowest | Hours | Data you hope never to need |
+
+## Choosing a service: what actually matters
+
+With dozens of services competing, the choice comes down to a handful of questions, and the right answer depends on what you value most.
+
+**How much space do you need, and what does it cost?** Free tiers typically offer a few gigabytes; paid plans start around a few dollars a month for a hundred gigabytes or a terabyte. Compare the price per terabyte, not the headline price, and check whether the plan includes the whole family or just one person.
+
+**What devices and platforms do you use?** A service that works beautifully on Windows may be mediocre on Linux. If you live in the Apple ecosystem, iCloud's integration is hard to beat; if you live in Google's, Drive is the natural fit. Cross-platform users often prefer Dropbox, which treats every operating system as a first-class citizen.
+
+**Do you need collaboration or just storage?** If you edit documents with other people in real time, Google Drive and OneDrive are the strongest choices, because their document editors are built for it. If you mostly store and share finished files, almost any service will do.
+
+**How much do you care about privacy?** If the answer is "a lot", look for client-side encryption and a provider based in a jurisdiction with strong privacy law. If the answer is "not much", the mainstream services are fine — just remember the provider holds the keys.
+
+**What happens if the service dies?** Cloud providers are businesses, and businesses fail. Keep a local copy of anything irreplaceable, or use a second provider as a backup. The 3-2-1 rule is still the best advice in storage: three copies of your data, on two different kinds of media, with one copy off-site.
+
+## Frequently asked questions
+
+**Is my data safe in the cloud?**
+Safer than on a single hard drive, yes — replication and erasure coding protect against hardware failure far better than any home setup. But "the cloud" is not a guarantee: your account can be compromised by a weak password, and a provider can have an outage. Use a strong unique password, turn on two-factor authentication, and keep a local backup of anything irreplaceable.
+
+**What happens to my files if I stop paying?**
+Most services give you a grace period — typically 30 to 90 days — during which your files stay readable but you cannot upload more. After that, the provider may delete your data. Download your files before the grace period ends, and never let a paid plan lapse without a plan.
+
+**Can the provider read my files?**
+With standard encryption at rest, yes — the provider holds the keys and can technically access your data. With client-side (zero-knowledge) encryption, no — only you hold the key. If privacy is a priority, choose a service that offers the latter, and accept that losing your password means losing your files.
+
+**Why is my upload so slow?**
+Home internet is usually asymmetric: downloads are much faster than uploads. Your upload speed is the hard limit, and chunking plus parallel uploads can help you reach it, but they cannot exceed it. Large files also take longer because of hashing, encryption, and the round trips involved in each chunk.
+
+**Is cloud storage the same as a backup?**
+Not quite. Sync services mirror your changes — including deletions and ransomware encryption — to the cloud, so a mistake on your laptop can propagate. A true backup keeps historical versions and is isolated from your live files. Use version history and, for anything critical, a separate backup service as well.
+
+**What is the difference between Google Drive, Dropbox, and iCloud?**
+The storage mechanics are similar; the differences are ecosystem and emphasis. Drive is strongest at real-time collaboration, Dropbox at cross-platform syncing, and iCloud at deep integration with Apple devices. Pick the one that fits the devices and apps you already use.
+
+## The bottom line
+
+Cloud storage works because it hides an enormous amount of engineering behind a folder that looks ordinary. Files become objects, objects are chunked, hashed, replicated, and erasure-coded across data centres, and a metadata database ties it all together. Sync keeps your devices in step, encryption decides who can read what, and version history quietly saves you from your own mistakes.
+
+The practical takeaway is simple: choose a service that fits your devices and your privacy needs, turn on two-factor authentication, understand the sharing defaults before you send a link, and keep a local copy of anything you cannot afford to lose. The cloud is an excellent place to keep your files — as long as you remember that it is a place, with an owner, a price, and rules, and not a magic box that can never fail.
