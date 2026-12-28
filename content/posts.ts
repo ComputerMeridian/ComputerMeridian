@@ -23,7 +23,7 @@ import HowCssWorks from './posts/how-css-works.mdx';
 import HowSqlWorks from './posts/how-sql-works.mdx';
 import HowContainersWork from './posts/how-containers-work.mdx';
 import HowToSpotPhishing from './posts/how-to-spot-phishing.mdx';
-import HowGpusWork from './posts/how-gpus-works.mdx';
+import HowGpusWork from './posts/how-gpus-work.mdx';
 import WhatIsLinux from './posts/what-is-linux.mdx';
 import HowReactWorks from './posts/how-react-works.mdx';
 import HowNeuralNetworksLearn from './posts/how-neural-networks-learn.mdx';
