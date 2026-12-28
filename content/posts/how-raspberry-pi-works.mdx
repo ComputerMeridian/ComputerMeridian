@@ -1,0 +1,158 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A full computer the size of a credit card" tone="green">
+A Raspberry Pi is a complete computer — processor, memory, graphics, USB ports, Wi-Fi, and a row of pins you can wire to the real world — shrunk onto a board barely larger than a credit card, and sold for the price of a pizza. It was designed to put a programmable computer into the hands of every student, but it escaped the classroom long ago. Today Raspberry Pis run home servers, weather stations, robots, retro game consoles, industrial controllers, and satellites. This post explains how the little green board works, from the chip at its heart to the pins that let your code touch the physical world.
+</Callout>
+
+## What a Raspberry Pi actually is
+
+A Raspberry Pi is a single-board computer: every part of a working computer is soldered onto one printed circuit board. There is no separate motherboard, power supply unit, or case in the box — the board is the computer. You add a power supply, a microSD card with an operating system, and whatever screen, keyboard, and peripherals you want, and it boots into a full desktop, just like a laptop.
+
+The project began at the University of Cambridge, where the Raspberry Pi Foundation — a UK charity — wanted to fix a problem: fewer students were arriving at university knowing how computers work, because the machines they grew up with had become sealed boxes. The first Raspberry Pi launched in 2012, aimed at schools, and it sold out almost immediately. Since then, tens of millions of units have been sold, and the board has grown from a teaching tool into a general-purpose platform used by hobbyists, engineers, and businesses.
+
+The key design decision is that nothing is hidden. On a laptop, the processor, the memory, and the storage are sealed away and the only way in is through software. On a Pi, the processor is a visible chip in the middle of the board, the memory sits next to it, and the GPIO header — a double row of 40 pins along one edge — gives your programs direct access to electricity. That openness is the whole point: a Pi is a computer you can poke.
+
+## Anatomy of the board
+
+Pick up a Raspberry Pi 5, the current flagship model, and you can read its design like a map. In the centre sits the main chip, the Broadcom BCM2712 system-on-a-chip. Around it are the memory chips, the power circuitry, and the connectors that make the board useful.
+
+- **The SoC (system-on-a-chip):** one chip that contains the CPU, the graphics processor, and the memory controller. On the Pi 5 this is a quad-core Arm Cortex-A76 running at 2.4 GHz — the same kind of processor architecture that powers most smartphones.
+- **RAM:** soldered memory, available in several sizes. The Pi 5 comes in 2, 4, 8, and 16 GB variants, and the memory is shared between the CPU and the GPU.
+- **GPIO header:** 40 pins that carry power, ground, and general-purpose input/output lines. This is the board's connection to the physical world.
+- **USB ports:** four USB ports for keyboards, mice, drives, and cameras, plus a USB-C port that supplies power and, on newer models, can also carry data.
+- **Video outputs:** two micro-HDMI ports, each able to drive a 4K display.
+- **Storage:** a microSD card slot. The operating system and your files live on the card, which means you can swap the whole personality of the Pi by swapping a card.
+- **Networking:** built-in Wi-Fi, Bluetooth, and a gigabit Ethernet port.
+- **Camera and display connectors:** dedicated ribbon-cable ports for the official camera module and touchscreen display.
+- **Power:** a 5-volt supply over USB-C, with an on-board power-management chip that distributes clean power to every part of the board.
+
+Everything on the board is chosen to be cheap, standard, and replaceable. The connectors are the same ones you find on phones and laptops, the power supply is a phone charger, and the storage is a camera memory card. That is why a Pi costs so little: it rides on the enormous scale of the mobile-phone supply chain.
+
+## The chip at the heart: the system-on-a-chip
+
+The most important idea in the Raspberry Pi is the system-on-a-chip, or SoC. In a desktop computer, the processor, the graphics chip, the memory controller, and the input/output controllers are separate chips on a motherboard, talking to each other over buses. In a phone — and in a Pi — all of that is integrated into a single piece of silicon.
+
+Integration is what makes the Pi possible. A single chip is cheaper to manufacture than a dozen, it uses less power, and it takes up far less space. The trade-off is flexibility: you cannot upgrade the processor or add more RAM later, because both are baked into the board. The Pi trades upgradability for price and simplicity, and for most of its jobs that is the right trade.
+
+The Pi uses Arm processors, the same architecture family found in nearly every smartphone. Arm chips are designed for efficiency: they do less work per clock cycle than a desktop x86 chip, but they use far less power doing it. A Pi 5 draws a few watts under load — a desktop draws a hundred or more. That is why a Pi can run off a phone charger and why it can sit in a weatherproof box on a roof for years without a fan, though the Pi 5 does benefit from active cooling when it is working hard.
+
+Each generation of the Pi has moved to a newer Arm core. The original Pi used a single-core Arm11. The Pi 2 moved to a quad-core Cortex-A7, the Pi 3 to a Cortex-A53 with 64-bit support, the Pi 4 to a Cortex-A72, and the Pi 5 to a Cortex-A76. Each step roughly doubled the performance while keeping the price and the power draw in the same ballpark. The Pi 5 also introduced the RP1, a second chip designed by the Raspberry Pi team itself, which handles most of the input and output — USB, Ethernet, the camera, and the GPIO pins — freeing the main processor to do real work.
+
+## Memory: fast, small, and shared
+
+The Pi's RAM is soldered directly to the board, and on most models it is a single chip (or a pair) sitting next to the SoC. The memory is shared between the CPU and the GPU, which means the graphics processor does not have its own dedicated video memory — it borrows from the same pool. You can adjust the split in software, giving the GPU more memory if you are doing graphics-heavy work, or keeping it all for the CPU if you are running a server.
+
+The amount of RAM defines what a Pi can comfortably do. The 2 GB model is fine for a single-purpose device — a sensor hub, a print server, a retro game console. The 4 GB and 8 GB models handle a desktop, a web browser with several tabs, or a small home server running several services at once. The 16 GB model, introduced with the Pi 5, is aimed at people running heavier workloads like local AI models or large databases.
+
+There is no hard drive inside a Pi. Instead, the microSD card acts as the disk. This is both a strength and a weakness. It is a strength because storage is cheap and swappable — you can keep one card for a media centre, another for a robot, and switch between them in seconds. It is a weakness because microSD cards are slower and less durable than SSDs: they wear out after many write cycles, and a cheap card can bottleneck the whole system. That is why many serious Pi users boot from a USB SSD instead, which the newer models support directly.
+
+## How a Pi boots
+
+When you plug in the power, the Pi does not immediately start loading the operating system. Like every computer, it goes through a boot sequence, and on the Pi the sequence is handled in stages.
+
+First, a tiny piece of code burned into the SoC itself — the boot ROM — wakes up and looks for a bootloader. On modern Pis, the bootloader lives in a small EEPROM chip on the board, a piece of flash memory that can be updated. The bootloader's job is to find the operating system: it checks the microSD card (or a USB drive, or the network) for a boot partition, loads the firmware files, and hands control to the Linux kernel.
+
+The kernel then takes over, mounts the filesystem, and starts the first user-space process, which brings up the services, the desktop, and the login screen. The whole process takes seconds on a Pi 5, a little longer on older models with slower cards.
+
+One detail matters for anyone who has ever had a Pi fail to boot: the Pi is picky about power. If the power supply cannot deliver enough current, the board will show a lightning-bolt warning (or a red LED pattern) and may behave erratically — crashing, corrupting the SD card, or refusing to boot at all. The official power supply exists for a reason: a Pi 5 under load can draw more current than a random phone charger provides, and a brown-out during a write to the SD card is the classic way to corrupt a filesystem. Good power is the cheapest insurance a Pi owner can buy.
+
+## GPIO: where software meets the physical world
+
+The feature that makes a Raspberry Pi different from any other cheap computer is the GPIO header — General-Purpose Input/Output. It is a double row of 40 pins, and it is the reason the Pi is the default choice for physical computing.
+
+The 40 pins carry several kinds of signals. Some are power pins: 5 volts and 3.3 volts, plus several ground pins. Some are GPIO lines that your code can switch on and off, or read as high or low. Others are dedicated to standard protocols: I2C and SPI for talking to sensors and displays, UART for serial communication, and PWM pins that can dim an LED or drive a motor by varying the width of their pulses.
+
+The numbering can be confusing at first, because there are two ways to count the pins: the physical position on the header (1 to 40) and the Broadcom channel number used by the chip (the BCM numbering). A pin that sits at physical position 11 is GPIO 17 in BCM numbering, for example. Most libraries let you choose which scheme to use, but you have to be consistent — mixing them up is the most common beginner mistake, and it is why a pin-number diagram is the first thing any Pi project prints out. If you are working out which pin is which, a [binary hex text converter](https://meridianparagon.com/binary-hex-text-converter) is handy for translating between the numbering schemes and the binary values the registers actually hold.
+
+Here is the classic first GPIO program, in Python, using the modern gpiozero library. It blinks an LED connected to GPIO 17:
+
+```python
+from gpiozero import LED
+from time import sleep
+
+led = LED(17)  # LED on GPIO 17, through a resistor to ground
+
+while True:
+    led.on()
+    sleep(1)
+    led.off()
+    sleep(1)
+```
+
+Three lines of code, and a physical light blinks. That immediacy is the point. On a laptop, a program can only affect the screen and the speakers. On a Pi, a program can turn on a light, read a temperature sensor, spin a motor, or ring a bell. The gap between writing code and changing the world collapses to almost nothing, which is why the Pi is the standard first step into electronics and robotics.
+
+The pins work at 3.3 volts, and that is a rule you must respect: feeding 5 volts into a GPIO pin can permanently damage the board. Sensors and modules designed for the Pi expect 3.3-volt logic, and anything else needs a level shifter. It is a small detail, but it is the one that kills the most boards.
+
+## The operating system: Raspberry Pi OS and beyond
+
+A Pi is hardware; the operating system is what makes it a computer. The official system is Raspberry Pi OS, a version of Debian Linux optimised for the board. It comes in a full desktop edition with a graphical interface, a web browser, and programming tools preinstalled, and a Lite edition with no desktop at all — just a command line, for servers and embedded projects.
+
+Because the Pi runs Linux, the entire world of open-source software is available: Python, Node.js, web servers, databases, media centres, and home-automation platforms all run unmodified. The package manager installs thousands of programs with a single command, and the Pi's huge community means that almost any problem you hit has already been solved and written up by someone else.
+
+But Raspberry Pi OS is not the only option. The same board can run Ubuntu, a retro-gaming distribution like RetroPie, a media centre like LibreELEC, a home-automation system like Home Assistant, or a bare-metal program with no operating system at all. Because the operating system lives on a removable card, trying a new one costs nothing — you just write a different image to a different card and reboot.
+
+## What people actually build with a Pi
+
+The list of Pi projects is almost endless, but most of them fall into a few families:
+
+- **Home servers:** a Pi can run a file server, a Pi-hole ad blocker for the whole home network, a personal cloud, or a VPN gateway, quietly and cheaply, using less electricity than a light bulb.
+- **Media centres:** plugged into a TV, a Pi plays video, music, and photos, and with a camera module it becomes a security camera or a wildlife camera.
+- **Robots and automation:** the GPIO pins drive motors, read sensors, and control relays, so Pis power line-following robots, automated greenhouses, smart doorbells, and garage-door openers.
+- **Retro gaming:** a Pi with a game emulator turns a television into an arcade machine with thousands of classic games.
+- **Education:** in classrooms, the Pi is the machine students can take apart, reprogram, and break without consequence — the low price makes failure cheap, and cheap failure is how people learn.
+- **Industry:** the Compute Module — a Pi without the connectors, designed to be soldered into a product — is used in commercial devices from digital signage to industrial controllers.
+
+The pattern is always the same: the Pi is cheap enough to dedicate to one job, small enough to hide anywhere, and open enough to adapt to anything.
+
+## Raspberry Pi models compared
+
+| Model | Year | CPU | RAM | Key feature |
+|---|---|---|---|---|
+| Raspberry Pi 1 Model B | 2012 | Single-core Arm11 | 512 MB | The original, built for schools |
+| Raspberry Pi 2 | 2015 | Quad-core Cortex-A7 | 1 GB | First quad-core model |
+| Raspberry Pi 3 Model B | 2016 | Quad-core Cortex-A53 | 1 GB | Built-in Wi-Fi and Bluetooth |
+| Raspberry Pi 4 Model B | 2019 | Quad-core Cortex-A72 | 2–8 GB | USB-C, dual 4K HDMI, gigabit Ethernet |
+| Raspberry Pi 5 | 2023 | Quad-core Cortex-A76 | 2–16 GB | RP1 I/O chip, PCIe connector |
+| Raspberry Pi Zero 2 W | 2021 | Quad-core Cortex-A53 | 512 MB | Tiny, cheap, Wi-Fi built in |
+
+The older models are still useful: a Pi Zero 2 W is perfect for a small sensor project, and a Pi 3 still makes a fine media centre. The Pi 5 is the fastest by a wide margin, but it also draws the most power and benefits from a fan or a heatsink case. Choosing a model is mostly about matching the board to the job, not buying the fastest one.
+
+## Power, heat, and keeping a Pi alive
+
+A Pi is a real computer, and like any computer it has physical limits. The two that matter most are power and heat.
+
+Power first: the Pi 5 wants a 5-volt, 5-amp supply — 27 watts at full load. Older models are happy with less. An undersized supply causes the classic symptoms: random crashes, corrupted SD cards, and USB devices that disconnect for no reason. If a Pi misbehaves, the power supply is the first suspect.
+
+Heat second: the Pi 5's processor can throttle — slow itself down to stay cool — when it gets hot under sustained load. A simple heatsink helps; a small fan or a case with airflow solves it for most uses. For a Pi running in a hot attic or a sealed outdoor box, thermal management is part of the design, not an afterthought. If you are comparing boards or checking how a workload performs, running a quick [speed test](https://meridianparagon.com/speed-test) on the Pi's network connection helps separate a slow network from a slow computer.
+
+Storage is the third limit. A microSD card wears out: every write cycle ages its flash cells, and a Pi that logs data constantly can kill a cheap card in months. The fixes are simple — use a high-endurance card, move the logs to a USB drive or a network share, or boot from an SSD. A Pi that writes little can run for years on the same card.
+
+## Why the Pi matters
+
+The Raspberry Pi matters for a reason that has nothing to do with its specifications. Before the Pi, a computer was something you bought finished, sealed, and expensive — a machine you used, not a machine you understood. The Pi reversed that: a computer cheap enough to own several of, open enough to take apart, and connected enough to the physical world that a program could do something you could see and touch.
+
+That is why it shows up in classrooms, in makerspaces, in factories, and in space — a Pi has flown on the International Space Station as part of the Astro Pi programme, where students' code ran experiments in orbit. A board that costs less than a textbook has become the default answer to the question "how do I make a computer do this?" And the answer, most of the time, starts with the same three words: get a Pi.
+
+## Frequently asked questions
+
+**Do I need a screen and keyboard to use a Raspberry Pi?**
+No. Most Pi projects run headless: you set up the Pi once with a screen, enable SSH, and then control it over the network from another computer. Many images can even be configured to connect to Wi-Fi on first boot, so you never need a display at all.
+
+**Can a Raspberry Pi replace a desktop computer?**
+For light work, yes. A Pi 5 with 8 GB of RAM runs a web browser, email, documents, and video playback comfortably. It struggles with heavy multitasking, large spreadsheets, or video editing — those are jobs for a machine with a faster processor and more memory.
+
+**What is the difference between a Raspberry Pi and an Arduino?**
+A Pi is a full computer running Linux; an Arduino is a microcontroller that runs one program at a time. The Pi is better for anything involving a network, a screen, or complex software. The Arduino is better for simple, timing-critical, always-on tasks, and it uses far less power. Many projects use both: the Pi as the brain, the Arduino as the hands.
+
+**Why does my Pi corrupt its SD card?**
+Almost always power or cheap cards. An inadequate power supply can brown out during a write, and a low-quality card wears out quickly. Use the official supply (or a known-good one), a high-endurance card, and shut the Pi down cleanly instead of pulling the plug.
+
+**Can I run Windows on a Raspberry Pi?**
+Not the desktop Windows you know. Windows 10 IoT Core, a cut-down version for embedded devices, ran on older Pis, but it was discontinued. The Pi is a Linux machine, and the software ecosystem around it is built for Linux.
+
+**Is the Raspberry Pi open source?**
+The software is — Raspberry Pi OS is Linux, and the schematics for the boards are published. The hardware design itself is not fully open: the SoC is a Broadcom chip, and the board layouts are proprietary. The GPIO pinout, the documentation, and the software stack, however, are all public.
+
+## The bottom line
+
+A Raspberry Pi is a complete Linux computer on a board the size of a credit card, built around an efficient Arm system-on-a-chip, with its operating system on a removable microSD card and a 40-pin GPIO header that lets your code control lights, motors, and sensors. It boots like any computer, runs the full world of open-source software, and costs little enough that you can dedicate one to a single job or break one while learning. From classrooms to the International Space Station, it has become the default small computer — not because it is the fastest, but because it is the most open, the most adaptable, and the most forgiving machine you can own.

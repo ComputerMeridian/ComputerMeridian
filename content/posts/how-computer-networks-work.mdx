@@ -1,0 +1,194 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Every message you send takes a road trip" tone="green">
+You click a link, and in less than a blink a page appears — a page that lives on a computer thousands of kilometres away, in a building you will never visit. Nothing about that is automatic. Your message was chopped into numbered pieces, wrapped in layers of addressing, handed from one machine to the next across a chain of strangers, reassembled, and answered — all before your finger left the mouse. A computer network is the system that makes that journey boringly reliable. This post explains how networks actually work, from the cable in your wall to the protocols that let billions of devices agree on anything at all.
+</Callout>
+
+## What a network actually is
+
+A computer network is simply two or more devices that can exchange data with each other. That is the whole definition, and it covers an astonishing range: two laptops sharing a file over a cable, the Wi-Fi in your home, the corporate network of a bank with a hundred thousand machines, and the internet itself, which is a network of networks.
+
+Every network, at every scale, answers the same four questions:
+
+- **How do devices find each other?** Every device needs an address — a way for others to say "this message is for you".
+- **How does data get from A to B?** A message usually cannot travel in one hop, so something must carry it along the way.
+- **How do devices agree on the rules?** Two machines built by different companies, in different decades, must still understand each other.
+- **What happens when something goes wrong?** Cables get cut, packets get lost, devices go offline — and the network is expected to cope.
+
+The answers to those questions are the subject of this post. And the beautiful thing is that the answers are the same whether the network spans a desk or the planet: the internet is not a different kind of thing from your home Wi-Fi. It is the same ideas, repeated at a scale that makes them feel magical.
+
+## The journey of a single click
+
+Before the theory, it helps to follow one message. You type `example.com` into your browser and press Enter. Here is what happens, in the order it happens:
+
+1. **Your browser asks for an address.** A name like `example.com` is for humans; machines use numbers. Your computer sends a DNS query — usually to a resolver run by your internet provider or a public service — and gets back an IP address, something like `93.184.216.34`. If you have visited recently, the answer may already be cached, and this step takes no time at all.
+2. **Your computer opens a connection.** It sends a packet to that IP address, starting a TCP handshake: a short three-step greeting (SYN, SYN-ACK, ACK) that agrees on the rules of the conversation — which port, which sequence numbers, how much data can be sent before waiting for an acknowledgement.
+3. **The request travels hop by hop.** Your packet does not go straight to the server. It goes to your router, then to your internet provider, then across a series of backbone routers, each one reading the destination address and forwarding the packet toward the next hop. Ten to twenty hops is normal for a cross-continent request.
+4. **The server answers.** The web server reads your HTTP request — "give me the homepage" — and sends the page back as a stream of packets, which travel the same kind of journey in reverse.
+5. **Your browser reassembles and renders.** The packets arrive out of order, sometimes duplicated, sometimes not at all; TCP sorts them, asks for the missing ones again, and hands your browser a complete page. The browser parses the HTML, fetches the images and stylesheets, and paints the result on your screen.
+
+The whole trip typically takes well under a second. The remarkable part is not the speed but the fact that none of the machines along the way needed to know anything about your request except where to send it next. That indifference — each router doing one small job well — is what lets the network scale.
+
+## The layers: how the internet thinks about itself
+
+The most important idea in networking is **layering**: the network is built as a stack of layers, each one solving one problem and hiding its details from the layers above it. When you send a message, it passes down through the layers on your machine, across the wire, and back up through the layers on the other machine. Each layer adds its own envelope — its own header — around the data, like nested envelopes in a parcel.
+
+The model most people learn is the OSI model, with seven layers. In practice the internet runs on the simpler TCP/IP model, with four:
+
+| Layer | What it does | Examples |
+| --- | --- | --- |
+| Application | What the user actually wants — web pages, email, files | HTTP, DNS, SMTP, FTP |
+| Transport | Reliable (or fast) delivery between programs | TCP, UDP |
+| Internet | Addressing and routing between networks | IP, ICMP, routing protocols |
+| Link | Moving bits across one physical hop | Ethernet, Wi-Fi, cables, fibre |
+
+The power of layering is that each layer can change without the others noticing. When your home upgraded from copper phone lines to fibre, only the link layer changed — your browser, your email, and every application above it worked exactly as before. When the web moved from HTTP/1.1 to HTTP/2, only the application layer changed — the cables and routers did not care. Layering is what lets a network built in the 1970s still carry traffic from phones designed last year.
+
+A useful way to remember it: the application layer worries about *meaning*, the transport layer about *reliability*, the internet layer about *addressing*, and the link layer about *physics*. If something goes wrong, knowing which layer is responsible is half the diagnosis.
+
+## IP addresses: the postal system of the internet
+
+An IP address is the network equivalent of a postal address: it tells routers where a packet is going. The internet currently runs on two versions at once. IPv4 addresses look like `93.184.216.34` — four numbers, each 0 to 255, giving about 4.3 billion possible addresses. That sounded like plenty in the 1980s and ran out in the 2010s, which is why IPv6 exists: addresses like `2606:2800:220:1:248:1893:25c8:1946`, with so many possible addresses that every grain of sand on Earth could have several.
+
+Your home devices mostly use **private addresses** — ranges like `192.168.x.x` that are not routable on the public internet. Your router performs **Network Address Translation (NAT)**: it rewrites your devices' private addresses to its single public address on the way out, and remembers which reply belongs to which device on the way back. It is why a dozen devices in your home can share one public address, and why the internet survived the IPv4 shortage as long as it did.
+
+Addresses come in two flavours that people often confuse:
+
+- **Static addresses** never change. Servers use them, because clients need a stable place to find them.
+- **Dynamic addresses** are handed out on loan, usually by DHCP — the protocol your router uses to give each device an address, a gateway, and a DNS server when it joins the network. Your phone's address at home today is probably not the one it had yesterday, and nobody cares, because the phone is a client, not a server.
+
+One more distinction matters: an IP address identifies a device *on a network*, not a person. Your public address is shared by everyone in your household, and it changes when your provider feels like it. It is a routing label, not an identity card.
+
+## How routing actually works
+
+Routing is the network's central trick: getting a packet from any device to any other device without any single machine knowing the whole map. Each router keeps a **routing table** — a list of destinations and the next hop that gets a packet closer to each one. When a packet arrives, the router looks at its destination address, finds the best matching entry, and forwards the packet to the next hop. That is the entire job. The router does not know the full path; it only knows the next step. A packet crossing the world is like a relay race where each runner only knows who to hand the baton to next.
+
+Routing tables are built in two ways. Small networks use **static routes**, typed in by hand. The internet uses **dynamic routing protocols**: routers talk to each other, announcing which networks they can reach, and each one builds its table from what its neighbours tell it. Inside a single organisation, protocols like OSPF spread this information quickly and precisely. Between organisations — between internet providers, for instance — the Border Gateway Protocol (BGP) does the job. BGP is the protocol that decides, for every packet on the internet, which provider's network it should travel through next. It is also, famously, the protocol whose misconfigurations have occasionally taken large parts of the internet offline, because when BGP is wrong, routers confidently send traffic in the wrong direction.
+
+Two details make routing work at scale:
+
+- **Longest-prefix matching.** A router does not need an entry for every destination. It matches the destination address against its table and picks the *most specific* entry that fits — the longest prefix. A single entry can cover an entire provider's network, so a table of a few hundred thousand entries can route traffic to billions of devices.
+- **Convergence.** When a link fails, routers tell each other, and the tables update. This takes seconds to minutes, during which some packets take a longer path or get dropped. The internet's resilience comes from this constant, automatic re-planning — there is no central controller, just thousands of routers gossiping about what they can reach.
+
+If you have ever wondered how to see the path your own packets take, a traceroute does exactly that: it sends packets with deliberately short lifetimes and listens for the routers that report them as expired. Each reply reveals one hop, and the round-trip time tells you how far away it is. When your connection feels slow, a [speed test](https://meridianparagon.com/speed-test) tells you the headline number, but a traceroute tells you *where* the slowness lives — which is the information you actually need to fix it.
+
+```bash
+$ traceroute example.com
+ 1  192.168.1.1        1.2 ms    # your home router
+ 2  203.0.113.1        8.4 ms    # your internet provider
+ 3  198.51.100.17     22.1 ms    # backbone router
+ 4  192.0.2.45        41.7 ms    # exchange point
+ 5  93.184.216.34     48.9 ms    # the destination server
+```
+
+Each line is one hop, and the time is how long the round trip to that hop took. A sudden jump between two lines is where your delay lives; a line of asterisks is a router that chose not to answer, which is normal and not, by itself, a problem.
+
+## TCP vs UDP: reliable or fast, pick one
+
+The transport layer offers two very different deals, and almost every application chooses one of them.
+
+**TCP (Transmission Control Protocol)** is the reliable one. It guarantees that your data arrives, in order, without duplicates, and without errors — or it tells you it failed. It does this with sequence numbers on every segment, acknowledgements from the receiver, retransmission of anything lost, and flow control that slows the sender when the receiver cannot keep up. The cost is overhead and delay: every lost packet waits for a timeout and a resend. TCP is the right choice for web pages, email, file downloads — anything where a missing byte is worse than a late byte.
+
+**UDP (User Datagram Protocol)** is the fast one. It sends packets and forgets about them: no handshake, no acknowledgements, no retransmission, no ordering. A lost packet is simply lost. That sounds reckless until you consider what UDP is used for — live video calls, online games, DNS queries — where a late packet is worthless anyway. In a video call, you would rather drop a frame than wait for it to be re-sent; by the time it arrived, the conversation would have moved on. UDP trades reliability for speed, and lets the application decide what matters.
+
+| | TCP | UDP |
+| --- | --- | --- |
+| Reliability | Guaranteed delivery, in order | Best effort — packets may be lost or reordered |
+| Setup | Three-way handshake before data flows | None — send immediately |
+| Speed | Slower, more overhead | Faster, minimal overhead |
+| Best for | Web pages, email, files, APIs | Video calls, games, DNS, live streaming |
+
+Most real applications use TCP. But the fastest-growing protocol on the internet, QUIC — the foundation of HTTP/3 — is built *on top of UDP*, borrowing UDP's speed while re-implementing TCP's reliability in user space, where it can be improved without waiting for operating systems to update. It is a neat illustration of layering: when a layer's rules become a bottleneck, you can build a better version one layer up.
+
+## DNS: the internet's phone book
+
+DNS, the Domain Name System, translates names humans remember into addresses machines use. It is a distributed database, and it is one of the oldest pieces of the internet still in daily use — which is why it is also one of the most attacked.
+
+A lookup is a chain of questions. Your computer asks a **recursive resolver** (usually your provider's, or a public one). If the resolver has the answer cached, it replies immediately. If not, it asks the **root servers** — "who handles `.com`?" — then the `.com` servers — "who handles `example.com`?" — then `example.com`'s own authoritative servers, which give the final address. The answer is cached at each step, so the next lookup is fast. The whole chain usually takes tens of milliseconds, and most of the time it takes none at all, because the answer is already cached.
+
+DNS has two properties worth knowing:
+
+- **It is hierarchical, not centralised.** No single organisation controls DNS. The root is coordinated by ICANN, top-level domains are run by registries, and every domain owner runs (or rents) their own authoritative servers. That distribution is why DNS survives outages that would kill a centralised system.
+- **It was built without security, and security was bolted on later.** Classic DNS has no authentication: anyone who can answer your query first can lie about it. DNSSEC adds cryptographic signatures so resolvers can verify answers, and DNS over HTTPS (DoH) encrypts queries so eavesdroppers cannot see which names you look up. If a website will not load, or loads the wrong site, DNS is a good place to start looking — a [DNS lookup](https://meridianparagon.com/dns-lookup) shows you exactly what the internet thinks a name points to, which is often the fastest way to tell a DNS problem from a server problem.
+
+## The hardware: what a network is made of
+
+Protocols are the rules; hardware is the road. A typical network is built from a small cast of devices, each with one job:
+
+- **Network interface cards (NICs)** connect a device to a network — the Wi-Fi chip in your phone, the Ethernet port on your laptop. Every NIC has a MAC address, a hardware identifier burned in at the factory, which the link layer uses to deliver frames on a local network.
+- **Switches** connect devices within one network. A switch learns which MAC address lives on which port, and forwards each frame only to the port where its destination lives — unlike the old hubs, which shouted every frame at every port. Switches are why a busy office network does not collapse under its own chatter.
+- **Routers** connect networks to each other. A router reads IP addresses, consults its routing table, and forwards packets toward their destination. Your home router is also a switch, a Wi-Fi access point, a DHCP server, and a NAT device, all in one plastic box — which is why it is the most overloaded device in most homes.
+- **Access points** provide Wi-Fi. They are radios that translate between wireless frames and wired Ethernet, and the reason your phone works in the kitchen.
+- **Modems and ONTs** translate between your home network and your provider's network — copper phone lines, coaxial cable, or fibre, depending on what reaches your street.
+
+The cables matter more than people think. Twisted-pair Ethernet (the familiar Cat5e/Cat6 cable) carries a gigabit over short distances and is still the most reliable connection in most buildings. Fibre carries light instead of electricity, which is why it crosses oceans: no interference, enormous bandwidth, and signals that travel for kilometres without repeating. And Wi-Fi, for all its convenience, is a shared, half-duplex medium — only one device on a channel can transmit at a time, which is why a crowded café's Wi-Fi feels slower than a quiet home's, even at the same headline speed.
+
+## LANs, WANs, and the networks in between
+
+Networks are usually described by their size, and the categories are worth knowing because the engineering changes at each scale:
+
+- **PAN (Personal Area Network):** your phone talking to your watch over Bluetooth. Metres.
+- **LAN (Local Area Network):** your home or office. One building, one organisation, fast and cheap. Ethernet and Wi-Fi live here.
+- **MAN (Metropolitan Area Network):** a city-wide network, often linking a university's campuses or a city's services.
+- **WAN (Wide Area Network):** anything bigger — a company's offices across continents, or the internet itself. WANs are slower, more expensive per bit, and far less reliable than LANs, which is why so much of networking is about coping with distance.
+
+Between LANs sit the internet's backbone: the high-capacity fibre links, undersea cables, and exchange points where providers hand traffic to each other. When you send a message across the world, it probably travels through an **Internet Exchange Point (IXP)** at some point — a building where dozens of providers plug into the same switches and exchange traffic directly, instead of paying a third party to carry it. The internet's physical shape is surprisingly concentrated: a few hundred exchange points and a few hundred undersea cables carry most of the world's traffic.
+
+## How networks stay secure
+
+A network that connects everything also exposes everything, so security is not an add-on — it is part of how networks are designed. The main defences, in the order an attacker meets them:
+
+- **Firewalls** filter traffic by rules: which ports are open, which addresses are trusted, which packets look wrong. A home router's firewall is the reason the internet cannot simply connect to your laptop uninvited.
+- **Segmentation** divides a network into zones, so a breach in one part does not reach the rest. A guest Wi-Fi network that cannot see your printers or file shares is segmentation at home; a bank's network is the same idea at enormous scale.
+- **Encryption** protects data in transit. TLS encrypts web traffic; VPNs encrypt everything leaving a device; WPA3 encrypts Wi-Fi traffic. Encryption does not stop an attacker from seeing that you are communicating — it stops them from reading what you say.
+- **Authentication and access control** decide who may join and what they may do. Enterprise Wi-Fi uses per-user credentials rather than one shared password; servers require keys, not just addresses.
+- **Monitoring** watches for the abnormal: a device suddenly sending gigabytes at 3 a.m., a login from a country no employee has visited, a flood of DNS queries to a domain registered yesterday. Most breaches are found by noticing that something is *unusual*, not by recognising a specific attack.
+
+None of these is perfect, and the history of networking is a long argument between convenience and security. The lesson that survives every era is the simplest one: the most secure network is the one that is not connected to anything, which is also the most useless. Real security is about choosing which risks to accept, and making the rest expensive for an attacker.
+
+## When networks break: the common failures
+
+Networks fail in recognisable ways, and knowing the pattern saves hours of guessing:
+
+- **Nothing loads at all.** Check the physical layer first: is the cable in, is the Wi-Fi connected, is the router's light on? Most outages are physical, and the fanciest diagnosis in the world will not fix an unplugged cable.
+- **Some sites load, others do not.** That smells like DNS — one resolver answering and another failing — or like a routing problem to a particular network. Try a different DNS server before blaming the website.
+- **Everything is slow.** Congestion, or a failing link that drops packets and forces endless retransmissions. A speed test shows the symptom; the pattern of *which* sites are slow shows the cause.
+- **It works, then stops, then works again.** Intermittent faults are usually hardware: a dying cable, an overheating router, interference on a Wi-Fi channel. Swap the simplest component first.
+- **One device cannot connect, the rest can.** The problem is on that device: wrong password, expired DHCP lease, a firewall rule, a stale cached address.
+
+The discipline is always the same: start at the bottom of the stack and work up. Physical, then link, then network, then transport, then application. It is unglamorous, and it finds the fault faster than any other method.
+
+## Why networks keep changing
+
+Networking never stands still, because the demands never stop growing. A few directions matter most right now:
+
+- **IPv6 adoption** continues its slow climb, driven by the simple fact that there are more devices than IPv4 addresses. Every phone, sensor, and smart bulb needs an address, and only IPv6 has enough.
+- **Software-defined networking (SDN)** moves routing decisions from individual devices into centralised software, so a whole data centre's network can be reconfigured in seconds instead of by logging into hundreds of switches.
+- **Edge computing** pushes processing closer to users, because some applications — self-driving cars, augmented reality, industrial robots — cannot wait for a round trip to a distant data centre.
+- **Satellite internet** brings connectivity to places cables cannot reach, at the cost of latency and capacity that fibre does not have.
+
+None of these changes the fundamentals. Addressing, routing, layering, and the trade-off between reliability and speed will still be the job, whatever the hardware looks like.
+
+## FAQ
+
+**What is the difference between the internet and the World Wide Web?**
+The internet is the network — the cables, routers, and protocols that move packets. The Web is one application that runs on it, alongside email, video calls, file sharing, and thousands of others. The Web is the most famous tenant, not the building.
+
+**Why does my Wi-Fi slow down when my neighbour gets home?**
+Wi-Fi is a shared medium: devices on the same channel take turns transmitting. More devices means more waiting, and more interference from neighbouring networks on overlapping channels. A wired connection does not have this problem, which is why gamers and video editors still plug in.
+
+**What does a router actually do that a switch does not?**
+A switch forwards frames inside one network using MAC addresses; a router forwards packets *between* networks using IP addresses. Your home box does both, which is why the two are easy to confuse.
+
+**Do I need a static IP address at home?**
+Almost certainly not. Dynamic addresses from DHCP work fine for everything a household does, and your provider's address changes rarely enough that nothing breaks. Static addresses matter for servers that others must find reliably.
+
+**Why do packets take different routes to the same destination?**
+Routers make independent, local decisions, and the network changes constantly — a link gets congested, a route fails, a cheaper path appears. Two packets to the same place may take different roads, and TCP reassembles them correctly anyway. It is a feature, not a bug: it is what keeps the internet working when parts of it break.
+
+**Is the internet running out of addresses?**
+IPv4 ran out of unallocated addresses years ago; the internet kept growing through NAT, which lets many devices share one public address. IPv6, with its effectively unlimited address space, is the long-term answer, and adoption grows every year.
+
+## The bottom line
+
+A computer network is a set of agreements — about addressing, about routing, about what to do when things go wrong — implemented in hardware and software, repeated at every scale from a living room to the planet. The agreements are layered so that each part can evolve independently, the routing is distributed so that no single failure can stop the whole thing, and the trade-offs are explicit: reliability or speed, centralisation or resilience, convenience or security. The next time a page appears in less than a second from a server you will never see, remember what happened in between: a name became a number, a message became numbered packets, and a chain of strangers who each knew only the next step delivered it home. That is the whole trick, and it is enough to run the world.

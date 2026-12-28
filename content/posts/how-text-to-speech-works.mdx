@@ -1,0 +1,140 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Teaching a machine to read out loud" tone="green">
+Every time a navigation app says 'turn left in two hundred metres', a phone reads your messages aloud, or an audiobook is narrated by a voice that never existed, you are hearing text-to-speech. It is the technology that turns written words into spoken sound — and in the last decade it has gone from robotic and flat to so natural that many listeners cannot tell a synthetic voice from a human one. This post explains how it works: how a machine reads text, decides how it should sound, and builds the sound wave, one tiny slice at a time.
+</Callout>
+
+## What text-to-speech actually does
+
+Text-to-speech, or TTS, is the reverse of speech recognition. Speech recognition listens to sound and writes down the words; TTS reads the words and produces the sound. The input is plain text — an article, a message, a set of directions — and the output is an audio waveform that a speaker can play.
+
+That sounds simple, but written language is full of traps. The letters 'ough' are pronounced differently in 'through', 'rough', 'cough', and 'though'. The number 12 can be 'twelve', 'December', or 'twelve o'clock' depending on context. The abbreviation 'Dr.' might be 'doctor' or 'drive'. A sentence's meaning changes with its rhythm: 'I didn't say she stole the money' means seven different things depending on which word you stress. A TTS system has to solve all of this before it makes a single sound, which is why the pipeline has several stages, each solving a different piece of the puzzle.
+
+The classic pipeline has three stages. First, text analysis: the system cleans up the text, expands numbers and abbreviations, and works out how each word is pronounced. Second, prosody prediction: it decides the rhythm, the pitch, and the pauses — the melody of the sentence. Third, waveform generation: it turns those decisions into actual sound, sample by sample. Modern neural systems blur the boundaries between these stages, but the problems they solve are the same.
+
+## A short history of talking machines
+
+People have been trying to make machines speak for almost a century. In 1939, Bell Labs demonstrated the VODER at the World's Fair in New York — an operator played a keyboard of keys that shaped buzzes and hisses into rough speech. It was a performance, not a product, but it proved that speech could be built from a small set of sounds.
+
+The first computer speech came in the 1950s and 60s, when researchers at Bell Labs and MIT built formant synthesisers: machines that produced speech by simulating the resonances of the human vocal tract. The most famous early voice was the one in the 1980s — the robotic voice of the Speak & Spell toy, and later of Stephen Hawking's communication device. Anyone who heard those voices remembers them: intelligible, but flat, metallic, and unmistakably artificial.
+
+The 1990s brought concatenative synthesis: instead of building speech from rules, systems stitched together tiny recorded fragments of a real human voice — a few milliseconds of sound for each phoneme, the smallest unit of speech. With enough recordings, the result was much more natural, and this approach powered most commercial voices for two decades, including the early voices of phone assistants.
+
+Then came deep learning. In 2016, DeepMind published WaveNet, a neural network that generated raw audio waveforms directly, one sample at a time, and sounded dramatically more human than anything before it. A year later, Google's Tacotron showed that a neural network could learn the whole mapping from text to sound with far less hand-engineered machinery. Since then, neural TTS has become the standard, and the voices in your phone, your car, and your audiobooks are almost all neural.
+
+## Stage one: reading the text like a human
+
+Before a TTS system can speak, it has to understand what the text says — not the meaning, but the mechanics. This stage is called text normalisation and linguistic analysis, and it is mostly careful, unglamorous engineering.
+
+First comes tokenisation: splitting the text into words, punctuation, and numbers. Then normalisation: expanding the things that are written in shorthand into the words a person would say. '£12.50' becomes 'twelve pounds fifty'. '10:30' becomes 'ten thirty' — unless it is a time in a timetable, in which case it might be 'ten thirty in the morning'. 'St.' could be 'saint' or 'street', and the system has to guess from context. '2026' is a year, '3,000' is a quantity, and '3.5' is a decimal. Every one of these decisions is a small act of judgement, and getting them wrong is the fastest way to make a voice sound stupid.
+
+Next, the system works out pronunciation. The core problem is that English spelling is not a reliable guide to sound. The standard solution is a pronunciation dictionary — a large table mapping words to their phonemes — combined with a grapheme-to-phoneme model, a machine-learning system that guesses the pronunciation of words it has never seen, like names or new technical terms. The dictionary handles the common words; the model handles the rest.
+
+The system also marks up the structure of the text: where the sentences end, which words are questions, where the commas suggest a pause. A good TTS system treats a question mark as a signal to raise the pitch at the end of the sentence, just as a human would. This stage produces a sequence of phonemes — the sounds to make — along with notes about emphasis and phrasing.
+
+## Stage two: prosody — the melody of speech
+
+If you read a sentence in a flat monotone, every word is understandable and none of it sounds human. What makes speech sound alive is prosody: the rhythm, the pitch, the loudness, and the pauses. Prosody carries meaning — it tells you whether a sentence is a question or a statement, which word matters most, and whether the speaker is excited, bored, or angry.
+
+Prosody prediction is the hardest part of TTS to get right, because the rules are subtle and mostly unwritten. Consider the sentence 'I didn't say she stole the money.' Stress 'I' and it means someone else said it. Stress 'stole' and it means she did something else with it. Stress 'money' and it means she stole something else. The words are identical; the meaning lives entirely in the melody.
+
+Early systems used hand-written rules for prosody: raise the pitch at the end of a question, pause after a comma, stress the first content word. The results were understandable but wooden. Modern neural systems learn prosody from data — they are trained on hours of recorded speech, and they learn the patterns of pitch and timing that humans use, including the small hesitations and variations that make a voice sound alive. Some systems let you control prosody explicitly with a markup language called SSML, Speech Synthesis Markup Language, which lets a developer say 'pause here', 'say this louder', or 'speak this slowly':
+
+```xml
+<speak>
+  Welcome to the station.
+  <break time="500ms"/>
+  The next train departs in <emphasis level="strong">five minutes</emphasis>.
+  <prosody rate="slow" pitch="+10%">Please stand behind the yellow line.</prosody>
+</speak>
+```
+
+That short snippet shows the three main SSML controls: a pause, an emphasis, and a change of speaking rate and pitch. Behind the scenes, the TTS system turns those instructions into a plan for the sound: how long each phoneme should last, how high or low the pitch should be at each moment, and how loud each syllable should sound.
+
+## Stage three: making the sound
+
+The final stage is the vocoder: the part that turns the plan into an audio waveform. A waveform is a long list of numbers, typically 24,000 of them per second of audio, each one describing the position of a speaker cone at one instant. The vocoder's job is to produce that list so that it sounds like a human voice saying the right words with the right melody.
+
+There are three main approaches, and they mark three eras of the technology:
+
+- **Formant synthesis:** the vocoder simulates the vocal tract as a set of resonators, or formants, and drives them with a buzzing source for voiced sounds and noise for unvoiced ones. It needs almost no recorded data, runs on tiny hardware, and sounds robotic. It is still used where a voice must run on very limited hardware, like a talking calculator.
+- **Concatenative synthesis:** the vocoder stitches together short recorded fragments of a real voice — a diphone here, a syllable there — and smooths the joins. It sounds much more natural, because the sound is genuinely human, but it needs hours of recordings of one voice, it can only say things that sound like the recordings, and the joins sometimes produce audible glitches.
+- **Neural vocoders:** a neural network generates the waveform directly, sample by sample, learning from data what a voice sounds like. WaveNet was the first famous example; later models like HiFi-GAN and BigVGAN generate the waveform in parallel, fast enough to run in real time on a phone. Neural vocoders sound the most natural of all, because the network learns the fine detail of real speech — the breath, the slight roughness, the way one sound slides into the next.
+
+The quality jump from concatenative to neural synthesis is the reason modern synthetic voices are hard to distinguish from human ones. The network does not just assemble sounds; it has learned the texture of a voice.
+
+## How modern neural TTS works end to end
+
+A modern neural TTS system is usually two networks working together. The first, the acoustic model, reads the phoneme sequence and predicts a mel-spectrogram — a picture of the sound, showing how energy is distributed across frequencies over time. The spectrogram is a compact, forgiving representation: it captures the pitch, the rhythm, and the character of the voice, without the overwhelming detail of the raw waveform.
+
+The second network, the vocoder, takes the spectrogram and turns it into the waveform — the actual numbers a speaker needs. Splitting the job this way makes training easier: the acoustic model learns language and prosody, and the vocoder learns sound.
+
+The most widely used architecture today is based on a design called VITS, which trains the two stages together as one system, and on large models trained on thousands of hours of speech in many languages. Some of these models can clone a voice from a few seconds of audio: they extract a compact representation of the voice — its timbre, its pitch range, its speaking style — and use it to make the same voice say new things. That capability is powerful, and it is also the reason voice cloning raises questions about consent and fraud, which is why responsible systems require a speaker's permission before cloning their voice.
+
+One practical consequence of neural TTS is that it runs everywhere. A few years ago, high-quality synthesis needed a server. Today, compact neural models run on a phone, in a browser, or on a Raspberry Pi — the whole pipeline, from text to sound, in a device that fits in your hand. If you want to experiment with the input side of voice, a [voice recorder](https://meridianparagon.com/voice-recorder) is the simplest way to capture clean speech samples to listen to, and an [audio converter](https://meridianparagon.com/audio-converter) can turn those recordings into whatever format your project needs.
+
+## Speaking more than one language
+
+A voice that only speaks English is of limited use in a world with thousands of languages, and multilingual TTS is one of the most active areas of the field. The naive approach is to build a separate system for each language, with its own pronunciation dictionary and its own training data. That works for the big languages, but it is expensive, and it leaves smaller languages behind.
+
+Modern systems take a different route. A single multilingual model is trained on many languages at once, and it learns a shared representation of speech sounds — the idea being that the sound 'a' in Spanish and the sound 'a' in Italian are close enough to share most of their machinery. This cross-lingual transfer means a model trained mostly on English can learn a new language from a much smaller amount of data than a model trained from scratch. It also enables code-switching: a voice that can read a sentence that mixes English and Hindi, switching pronunciation mid-sentence, which is how millions of people actually speak.
+
+The hard part of multilingual TTS is not the sounds but the writing systems. English uses an alphabet, Mandarin uses characters, Arabic is written right to left, and Hindi mixes scripts. The text-analysis stage has to handle all of this, and for languages with little training data, the pronunciation guesses are rougher. That is why the quality gap between languages is still large — and why building good datasets for low-resource languages is one of the most valuable things happening in speech research today.
+
+## The three eras of speech synthesis compared
+
+| Approach | How it makes sound | Quality | What it needs |
+|---|---|---|---|
+| Formant synthesis | Simulates the vocal tract with resonators | Robotic, flat, but clear | Rules, almost no data |
+| Concatenative synthesis | Stitches recorded fragments of a real voice | Natural, but with audible joins | Hours of recordings of one voice |
+| Neural synthesis | A network generates the waveform from learned patterns | Near-human, expressive | Large training data and computing power |
+
+Each era solved the previous era's problem and created a new one. Formant synthesis was cheap and flexible but sounded artificial. Concatenative synthesis sounded human but was rigid and storage-hungry. Neural synthesis sounds human and flexible, but it needs data, compute, and care about misuse.
+
+## Where text-to-speech is used
+
+TTS is one of those technologies that disappears into the background, which is why most people underestimate how much of it they hear:
+
+- **Accessibility:** screen readers let blind and low-vision users navigate phones and computers by listening, and TTS gives a voice to people who cannot speak.
+- **Navigation and assistants:** the voice that reads your directions, answers your questions, and reads your messages aloud is TTS, usually generated on a server or on the device.
+- **Audiobooks and learning:** publishers now produce audiobooks with synthetic narration for books that would never justify a human recording session, and language learners use TTS to hear correct pronunciation.
+- **Announcements and customer service:** stations, airports, and call centres use TTS for announcements and automated responses, because the text changes constantly and re-recording a human voice every time is impractical.
+- **Content creation:** video makers, podcasters, and game developers use synthetic voices for narration, dialogue, and prototyping, sometimes as a placeholder and sometimes as the final product.
+
+In each case, the value is the same: text is cheap to write and easy to change, and TTS turns it into speech on demand, in any language, at any hour, without a recording studio.
+
+## The limits: what TTS still gets wrong
+
+For all its progress, TTS still has weaknesses, and they are instructive, because they show what is hard about speech.
+
+The first is emotion. A neural voice can sound cheerful or sad when it is trained to, but it does not feel anything, and it cannot improvise. A human narrator reading a story changes their tone as the story changes; a synthetic voice follows the script. Long-form narration — an audiobook, a documentary — still benefits from a human's judgement about where the feeling lives.
+
+The second is conversation. Real dialogue is full of interruptions, half-finished sentences, laughter, and filler words like 'um' and 'you know'. TTS is trained on clean, read speech, so it handles scripted text far better than the mess of real conversation.
+
+The third is rare words and names. A grapheme-to-phoneme model guesses the pronunciation of unfamiliar words, and it guesses wrong often enough that names — especially names from languages the system was not trained on — are a persistent problem. Many systems let developers add custom pronunciations, but it is manual work.
+
+The fourth is misuse. A voice that can be cloned from a few seconds of audio can be used to impersonate someone, and the technology is now good enough that the impersonation can fool people. The defences are technical (watermarking synthetic audio, detection tools) and social (consent requirements, laws about impersonation), and both are still catching up with the capability.
+
+## Frequently asked questions
+
+**Is text-to-speech the same as a voice assistant?**
+No. TTS is one component: it turns text into sound. A voice assistant adds speech recognition (listening), language understanding (working out what you want), and a dialogue system (deciding what to say back). TTS is the voice; the assistant is the brain behind it.
+
+**Can TTS speak any language?**
+In principle, yes, but quality varies. Languages with large amounts of recorded training data — English, Mandarin, Spanish — sound excellent. Languages with little data sound rougher, and some low-resource languages have no good TTS at all. Multilingual models are closing the gap, but data is still the limiting factor.
+
+**Why do some synthetic voices sound robotic while others sound human?**
+Almost always, it is the age of the technology. The robotic voices are formant or early concatenative systems; the natural ones are neural. The difference is also in the data: a neural voice trained on a few hours of one speaker sounds better than one trained on noisy, mixed recordings.
+
+**Can I make a TTS voice sound like me?**
+Yes, with voice cloning — but only with your own consent and, in responsible systems, a verification step. A few seconds of clean audio is enough for modern models to capture the basics of a voice, and a few minutes produces a convincing clone.
+
+**Does TTS work offline?**
+Yes. Compact neural models now run on phones and small computers without an internet connection. The quality is slightly lower than the large server models, but for navigation, accessibility, and announcements, it is more than good enough — and it keeps your text private.
+
+**What is SSML?**
+Speech Synthesis Markup Language, an XML-based standard that lets developers control how TTS speaks: pauses, emphasis, speaking rate, pitch, and pronunciation of specific words. It is the closest thing TTS has to stage directions for an actor.
+
+## The bottom line
+
+Text-to-speech turns written words into spoken sound in three stages: text analysis works out how each word should be pronounced, prosody prediction decides the rhythm and melody, and a vocoder generates the audio waveform. The technology has moved from rule-based formant synthesis, through concatenative systems that stitched together recordings of a real voice, to neural models that learn the texture of speech from data and generate it directly — which is why today's synthetic voices can sound almost human. It powers accessibility tools, navigation, audiobooks, and announcements, and its remaining challenges are emotion, conversation, rare names, and the responsible use of voice cloning. The next time a machine reads to you, listen for the melody: that is where the intelligence lives.

@@ -1,0 +1,141 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="One hundred keys, one matrix, and a lot of tiny springs" tone="green">
+You press a key, and a letter appears. It feels instant and obvious — but between your fingertip and that letter is a small engineering marvel. A keyboard has to notice exactly which of a hundred keys you pressed, how hard you pressed it, and in what order, even when you press several at once. It does all of this with a grid of wires, tiny switches, and a chip that scans the whole grid hundreds of times a second. This post explains how keyboards detect your keystrokes, why different keyboards feel so different, and how a layout designed in the 1870s still decides where every letter sits.
+</Callout>
+
+## What a keyboard actually does
+
+A keyboard's job sounds simple: when you press a key, send the right character to the computer. But the details are trickier than they look. A keyboard has more than a hundred keys, and the computer needs to know not just which key you pressed, but when you pressed it, when you released it, and what happens when you hold it down.
+
+When you hold a key down, your operating system starts repeating the character after a short delay — that is why holding the "e" key fills the screen with eeeeee. The keyboard itself is not doing the repeating; it just keeps reporting that the key is held down, and the operating system decides when to start repeating. The keyboard also has to handle several keys at once. A fast typist's fingers overlap: the next key goes down before the previous one comes up. A keyboard that could only report one key at a time would drop characters constantly.
+
+The keyboard talks to the computer over USB, sending short messages called HID reports. Each report says which keys are currently held down — up to six ordinary keys at once in the standard USB keyboard report, plus modifier keys like Shift, Control, and Alt, which get their own special field. That six-key limit is why very fast typists and gamers sometimes hit a wall: press seven ordinary keys at once, and the seventh may not register. Keyboards that support "N-key rollover" get around this by sending a different kind of report that can list every key individually.
+
+Underneath all of this is the key matrix, which is the clever trick that makes a hundred-key keyboard possible without a hundred wires running to the chip.
+
+## The key matrix: how a hundred keys share a few wires
+
+If every key had its own wire to the keyboard's chip, a full-size keyboard would need more than a hundred input pins on the chip, which would be expensive and impractical. Instead, keyboards arrange their keys in a grid of rows and columns — the key matrix.
+
+Imagine a grid with, say, 18 rows and 8 columns. Each key sits at the crossing of one row wire and one column wire, with a switch connecting them. The chip scans the grid continuously: it sends a signal down one row at a time and checks which columns report a connection. If the key at row 3, column 5 is pressed, then when the chip activates row 3, it sees a signal on column 5 — and it knows exactly which key that is, because only one key lives at that crossing.
+
+Scanning the whole grid takes less than a millisecond, and the chip repeats the scan hundreds of times per second, so no keystroke is ever missed. This is the same idea used in elevator buttons and old telephone keypads: a matrix turns a lot of inputs into a few wires.
+
+The matrix has one weakness, called ghosting. When you press three keys that form three corners of a rectangle in the grid, current can flow through the pressed switches and create a phantom signal at the fourth corner — a key that nobody pressed. The keyboard might report a key you never touched. The fix is a small component called a diode, placed in series with each switch, which only lets current flow in one direction. Diodes block the sneak paths that cause ghosting, and keyboards that have one diode per key can report any combination of keys correctly. That is what N-key rollover really means: every key has its own diode, so every combination works.
+
+## The switch: where the feel comes from
+
+The part of the keyboard you actually touch is the switch — the mechanism under each keycap that registers the press and gives it its feel. There are three main families of switches, and they feel completely different.
+
+The cheapest and most common is the membrane switch. Under the keycap is a rubber dome sitting on top of a three-layer plastic membrane. When you press the key, the dome collapses and pushes two conductive traces on the membrane together, closing the circuit. The dome also provides the spring that pushes the key back up. Membrane keyboards are quiet, cheap, and spill-resistant, which is why almost every laptop and most office keyboards use them. Their weakness is feel: the dome collapses all at once, so the keypress has a mushy, indistinct bottom, and the domes wear out over time, making the keyboard feel different after a year or two of heavy use.
+
+The second family is the scissor switch, used in most laptops. A scissor switch is a membrane switch with an extra mechanism: two small plastic arms crossed like a pair of scissors, linking the keycap to the base. The scissor keeps the keycap stable and level, so it does not wobble, and it allows a very short key travel — the key only moves a millimetre or two before it registers. That is why laptop keyboards feel flat and crisp, and why they are so thin.
+
+The third family is the mechanical switch, and it is where keyboard enthusiasm lives. A mechanical switch is a self-contained unit with a metal spring, a metal contact, and a stem that the keycap sits on. When you press the key, the stem pushes the spring down until the contacts meet and the circuit closes. The spring then pushes the key back up. Mechanical switches come in many varieties, each with its own feel and sound, and they last far longer than membrane domes — typically rated for 50 million keypresses or more, compared with about 5 million for a membrane keyboard.
+
+## Mechanical switches: linear, tactile, and clicky
+
+The most famous mechanical switches are made by Cherry, a German company, and their colour-coded names have become the standard way to describe switch feel. Understanding the three main types tells you almost everything about how a keyboard feels.
+
+A linear switch, like the Cherry MX Red, moves straight down with smooth, even resistance. There is no bump and no click — just a clean press from top to bottom. Linear switches are popular with gamers, because the smooth travel lets you press keys quickly and repeatedly without the bump getting in the way. The key registers about halfway down, at the actuation point, which is typically 2 millimetres into a 4-millimetre travel. You do not have to press the key all the way to the bottom — but most people do anyway, out of habit.
+
+A tactile switch, like the Cherry MX Brown, has a small bump partway down. You can feel the bump with your fingertip, and it tells you the key has registered, without any sound. Tactile switches are popular with typists, because the bump gives feedback that the keypress counted, which lets you type lighter and faster — you learn to stop pressing as soon as you feel the bump, instead of bottoming out every key. The bump comes from a small nub on the switch stem that pushes past a metal leaf inside the switch.
+
+A clicky switch, like the Cherry MX Blue, adds sound to the bump. Inside the switch is a small plastic piece called a click jacket that snaps when the key actuates, producing a sharp, high-pitched click. Clicky switches are satisfying to type on and give the clearest feedback of all — you hear and feel every keystroke — but they are loud enough to annoy everyone in the room. That is why offices tend to ban them, and why typists who love them often work from home.
+
+Beyond Cherry, there are many other switch makers — Gateron, Kailh, Razer, Logitech — each with their own colours and feels, and a whole hobbyist community that swaps switches, lubricates springs, and tunes keyboards the way car enthusiasts tune engines. The important thing to understand is that the switch determines the feel, the sound, and the lifespan, and that you can choose a keyboard by its switches almost as much as by its layout.
+
+## QWERTY: the layout that refused to die
+
+The arrangement of letters on your keyboard — QWERTY — was designed in the 1870s for mechanical typewriters, and it has survived every attempt to replace it. Understanding why tells you a lot about how technology standards work.
+
+The QWERTY layout was designed by Christopher Latham Sholes, who built one of the first commercially successful typewriters. The popular story is that QWERTY was designed to slow typists down, because fast typing jammed the typewriter's metal arms. That story is mostly a myth. The real reason was mechanical: on an early typewriter, each key was connected to a metal arm, called a typebar, that swung up to strike the paper. If two neighbouring typebars were struck in quick succession, they could collide and jam. Sholes arranged the letters so that commonly used pairs of letters were on typebars that were far apart, reducing the chance of a collision.
+
+That was a solution to a problem that no longer exists — computers do not have typebars — but the layout stayed, because everyone had already learned it. Millions of typists knew QWERTY, every typewriter and then every computer used it, and retraining the world was not worth the effort. Alternative layouts exist, and some of them are measurably faster. The Dvorak layout, designed in the 1930s, puts the most common letters on the home row, where your fingers rest, so your fingers travel less. Studies have shown that Dvorak can be a little faster and a little more comfortable, but the advantage is small, and the cost of relearning is large. So QWERTY persists, not because it is the best layout, but because it is the layout everyone already knows.
+
+The rest of the keyboard has its own history. The Escape key, the function keys along the top, and the number pad on the right all come from different eras of computing, bolted together over decades. The Windows key and the Command key are newer additions. The layout is a fossil record of computing history, and every key is there because some machine, at some point, needed it.
+
+## Debounce, rollover, and the journey of a keystroke
+
+When you press a key, the switch does not close cleanly. Like the mouse button switch, the metal contacts bounce — they open and close several times over a few microseconds before settling. The keyboard's chip waits a few milliseconds and ignores the bouncing, a process called debouncing. The debounce delay is typically 5 milliseconds, which is far too short for a human to notice, but it is one of the small delays that add up between your finger and the character on the screen.
+
+After debouncing, the chip works out which key was pressed from the matrix scan, adds it to the current list of held keys, and sends a USB report to the computer. The computer's operating system receives the report, looks up the key in the active keyboard layout, and turns it into a character — applying Shift for capitals, Control for shortcuts, and so on. The application then displays the character. The whole journey, from fingertip to screen, typically takes under 20 milliseconds.
+
+If you want to see the raw journey, you can watch the keyboard's USB reports on Linux. The `evtest` tool prints every event the kernel receives from an input device, including the key code, whether the key went down or up, and a timestamp accurate to the microsecond:
+
+```bash
+# Watch raw keyboard events on Linux (needs the device path from /proc/bus/input/devices)
+sudo evtest /dev/input/event3
+
+# Example output for pressing and releasing the letter A:
+# Event: time 1780000000.123456, type 1 (EV_KEY), code 30 (KEY_A), value 1
+# Event: time 1780000000.234567, type 1 (EV_KEY), code 30 (KEY_A), value 0
+```
+
+The `value 1` line is the key going down, and `value 0` is the key coming up. Between those two lines is the entire story of a keystroke — a switch closing, a matrix scan, a debounce filter, and a USB report — compressed into a tenth of a second.
+
+If you want to measure your own typing, a [keyboard tester](https://meridianparagon.com/keyboard-tester) shows every key as you press it and highlights any key that does not respond — a quick way to find a dead switch. And a [typing speed test](https://meridianparagon.com/typing-speed-test) measures your words per minute and accuracy, which is the most honest feedback you can get about whether a new keyboard is actually making you faster.
+
+## Membrane vs scissor vs mechanical: a comparison
+
+| Feature | Membrane | Scissor (laptop) | Mechanical |
+|---|---|---|---|
+| How it registers | Rubber dome collapses onto a membrane | Scissor mechanism + rubber dome | Metal spring and contacts in a self-contained switch |
+| Key travel | About 3–4 mm | About 1–2 mm | About 4 mm |
+| Feel | Soft, mushy | Flat, crisp | Distinct, varies by switch type |
+| Sound | Quiet | Quiet | Quiet to very loud, depending on switch |
+| Lifespan | About 5 million presses | About 5–10 million presses | About 50–100 million presses |
+| Cost | Cheapest | Built into laptops | Most expensive |
+| Best for | Office work on a budget | Thin laptops | Typing enthusiasts and gamers |
+| Weakness | Domes wear out and feel changes | Hard to repair or replace | Loud, heavy, expensive |
+
+## Layouts and sizes: why keyboards come in so many shapes
+
+A full-size keyboard has 104 or 105 keys, including the number pad on the right. But not everyone wants a number pad, so smaller layouts exist. A tenkeyless keyboard, usually called TKL, drops the number pad and keeps everything else, which brings the mouse closer to your body and saves desk space. A 75% keyboard is a little smaller still, squeezing the function keys and navigation keys into a tighter arrangement. A 60% keyboard drops the function row, the navigation keys, and the number pad entirely, leaving only the letters, numbers, and modifiers — everything else is reached through a function key combination.
+
+Smaller keyboards are popular with gamers and minimalists, but they have a learning curve. If you use the arrow keys a lot, a 60% keyboard will frustrate you, because the arrows are hidden behind a function layer. A TKL is usually the sweet spot: it saves space without hiding anything important.
+
+There are also ergonomic keyboards, which split the keyboard into two halves angled to match the natural position of your hands, so your wrists do not have to bend sideways. Some are fully split into two separate pieces you can place wherever you like. Ergonomic keyboards take a few days to get used to, but for people who type all day, they can reduce wrist strain significantly.
+
+And then there are the layout variations by language. A US keyboard has a wide Enter key and a backslash above it; a UK keyboard has a taller Enter key and an extra key for the pound sign. A German keyboard swaps Y and Z, because Z is more common in German than Y. A French AZERTY keyboard rearranges the top row entirely. The physical grid is the same — only the labels and the software layout change.
+
+## Wireless keyboards and the battery problem
+
+Like a mouse, a keyboard can be wired or wireless. A wired keyboard draws power from USB and never needs charging. A wireless keyboard uses a 2.4 GHz receiver or Bluetooth, and it has the same trade-offs as a wireless mouse: the 2.4 GHz link is faster and more reliable, Bluetooth is more convenient because it needs no receiver and can switch between several devices.
+
+The battery problem is easier for a keyboard than for a mouse, because a keyboard's chip does very little work. It scans the matrix a few hundred times a second, and that is all. A wireless keyboard can last months on a pair of AA batteries, and a rechargeable one can last weeks between charges. Some keyboards now charge over USB-C, and a few can charge wirelessly on a charging pad.
+
+Latency matters less for keyboards than for mice. A few milliseconds of delay between pressing a key and seeing a character is invisible to a typist, and even a competitive gamer rarely notices keyboard latency. What gamers do notice is the keypress itself — the actuation point, the debounce delay, and the feel of the switch. That is why gaming keyboards focus on fast optical switches and low debounce times, rather than on the radio link.
+
+## Taking care of a keyboard
+
+A keyboard collects dust, crumbs, and skin oil faster than almost any other part of a computer, and a dirty keyboard types worse. The simplest maintenance is to turn the keyboard upside down and shake it gently once a month, which dislodges most crumbs. A can of compressed air blows dust out from under the keys. For a deeper clean, the keycaps on most mechanical keyboards can be pulled off with a small plastic tool, revealing the switches underneath, which you can wipe with a damp cloth.
+
+Spills are the real enemy. Water on a membrane keyboard can short the traces on the membrane and kill keys permanently. The first thing to do after a spill is to unplug the keyboard and turn it upside down, so the liquid drains out instead of soaking in. Do not use a hair dryer — the heat can warp the plastic. Let it dry for a day or two before plugging it back in. Some keyboards are rated spill-resistant, with drainage channels that guide liquid out of the bottom, but no ordinary keyboard survives a full glass of coffee without damage.
+
+If a single key stops working, the cause is usually the switch or the membrane under that key. On a mechanical keyboard with hot-swappable switches, you can pull the faulty switch out and push a new one in without any soldering. On a membrane keyboard, a dead key usually means the keyboard is finished — which is another reason mechanical keyboards last longer in the long run, despite costing more up front.
+
+## Frequently asked questions
+
+**Why do mechanical keyboards cost so much more?**
+Each key has its own self-contained switch with a spring and metal contacts, and those switches cost far more to make than a sheet of rubber domes. A mechanical keyboard also tends to have a heavier case, a detachable cable, and better keycaps. You are paying for the switches, the build quality, and the lifespan.
+
+**What is the difference between Cherry MX Red, Brown, and Blue?**
+Red is linear — smooth, no bump, no click. Brown is tactile — a small bump you can feel, no click. Blue is clicky — a bump plus a sharp click sound. Red suits gamers, Brown suits typists who want feedback without noise, and Blue suits people who love the sound and work alone.
+
+**Do I need N-key rollover?**
+If you type fast or play games that need several keys held at once, yes. N-key rollover means the keyboard can report every key you press, no matter how many. Most modern keyboards have it, but some cheap membrane keyboards only support six keys at once, which can drop keystrokes during fast typing.
+
+**Why does my keyboard type the wrong characters?**
+The most common cause is the wrong keyboard layout selected in the operating system — for example, a US layout selected when you have a UK keyboard, which swaps several symbols. Check the language settings first. If only one key is wrong, the keycap may have been swapped, or the switch may be faulty.
+
+**Is a split ergonomic keyboard worth it?**
+If you type for many hours a day and your wrists ache, yes — a split keyboard lets your hands rest in a natural position instead of bending inward. It takes a few days to adjust, and it is not a substitute for good posture and regular breaks, but many heavy typists swear by it.
+
+**How do I clean a keyboard safely?**
+Unplug it first. Shake out crumbs, blow out dust with compressed air, and wipe the keycaps with a slightly damp cloth. For a mechanical keyboard, pull the keycaps off and clean underneath. Never pour liquid on a keyboard, and never use a vacuum cleaner — the static can damage the electronics.
+
+## The bottom line
+
+A keyboard is a grid of wires, a set of switches, and a chip that never stops scanning. Press a key, and a switch closes a circuit at one crossing of the matrix; the chip finds that crossing, filters out the electrical bounce, and sends a short report to the computer; the operating system turns the report into a letter on your screen. The feel of the keyboard comes from the switch — a rubber dome, a scissor mechanism, or a mechanical spring — and the layout comes from a typewriter built in the 1870s, kept alive by the simple fact that everyone already knows it. A keyboard is the oldest part of a modern computer, and it is also the part you touch most. That is why it is worth understanding: every word you type passes through that little grid, one keystroke at a time.

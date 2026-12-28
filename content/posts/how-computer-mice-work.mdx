@@ -1,0 +1,156 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="The tiny device that turned a screen into a desk" tone="green">
+You move your hand a few centimetres across a desk, and a small arrow glides across a screen a metre away. You click, and a door opens in a game, a file moves into a folder, a photo zooms in. It feels so natural that you never think about it — but the computer mouse is one of the most ingenious input devices ever built. It translates the messy, continuous movement of your hand into precise digital coordinates, dozens or even thousands of times a second, using light, magnets, and clever mathematics. This post explains how a mouse senses motion, how it talks to your computer, and why the humble clicker went from a wooden box on wheels to a wireless sensor that can track movement thinner than a human hair.
+</Callout>
+
+## What a mouse actually does
+
+A computer mouse has one core job: tell the computer where your hand is going, and when you press a button. Everything else — the shape, the buttons, the wheel, the glowing lights — is built around that job.
+
+When you slide a mouse across a desk, it measures how far it moved and in which direction, then reports that movement to the computer as a pair of numbers: how far along the X axis, how far along the Y axis. The computer adds those numbers to the cursor's current position, and the pointer moves. The mouse does not know where the pointer is on the screen. It only knows relative movement — how far it travelled since the last report. That is why you can lift the mouse, put it back down, and keep going: lifting breaks the measurement, and the computer simply waits for the next movement report.
+
+The movement is reported as a stream of small packets, many times per second. A standard office mouse reports about 125 times per second, which means a new position update every eight milliseconds. A gaming mouse can report 1,000 times per second, or even 8,000 times per second on the newest models — an update every 125 microseconds. At those rates, the delay between your hand and the cursor is far below what a human can perceive.
+
+The second job is buttons. A click is a simple electrical switch: pressing the button closes a circuit, the mouse's chip notices, and it sends a message that says "left button down" or "left button up". The scroll wheel is a third input — usually a small encoder that counts how many steps the wheel turned, so the computer knows how far to scroll. Modern wheels also tilt sideways and can free-spin, which adds a few more tricks, but the idea is the same: count the movement, report the number.
+
+## The first mouse: a wooden box with wheels
+
+The mouse was invented in the 1960s by Douglas Engelbart at the Stanford Research Institute, working with Bill English. Engelbart was trying to solve a problem that seems obvious now but was radical then: how do you point at something on a screen? Keyboards could move a cursor with arrow keys, but that was slow and clumsy. Light pens existed, but you had to hold your arm up to the screen. Engelbart wanted something you could use with your hand resting on the desk.
+
+The first prototype, built in 1964, was a small wooden box with two metal wheels mounted at right angles underneath, one for horizontal movement and one for vertical. As you slid the box across the desk, the wheels turned, and each wheel drove a potentiometer — a variable resistor — whose electrical resistance changed with the wheel's angle. The computer read those resistances and worked out how far the box had moved. It had a single button on top. Engelbart called it a mouse because the cord coming out of the back looked like a tail.
+
+That first mouse was demonstrated publicly in 1968, in what became known as "the mother of all demos". Engelbart showed a mouse, hyperlinks, video conferencing, and collaborative editing — ideas that would take decades to reach ordinary computers. The mouse itself, though, was not yet practical. The wheels picked up dirt, the potentiometers drifted, and the device was expensive to build.
+
+It took another decade before the mouse became something ordinary people could buy. Xerox PARC built the Alto computer in the 1970s with a mouse that used a ball instead of wheels. Apple shipped the Lisa in 1983 and the Macintosh in 1984 with a single-button mouse, and suddenly pointing and clicking was how normal people used a computer. The ball mouse would dominate for the next twenty years.
+
+## The ball mouse: rolling your way to the cursor
+
+If you used a computer in the 1990s, you remember the ball mouse. It had a heavy rubber-coated steel ball inside, partly poking out of a hole in the bottom. As you moved the mouse, the ball rolled against the desk, and inside the mouse the ball pressed against two small rollers mounted at right angles — one for the X axis, one for the Y axis.
+
+Each roller was attached to a slotted disc, a small wheel with dozens of tiny holes around its edge. On either side of the disc sat an infrared LED and a light sensor. As the disc turned, the slots passed between the LED and the sensor, making the light flicker on and off. The mouse's chip counted the flickers. More flickers meant more movement, and the order in which the two sensors flickered told the chip which direction the disc was turning.
+
+This arrangement — a slotted disc with two light sensors — is called a rotary encoder, and it is a beautifully simple way to measure rotation. The mouse did not need to know the absolute position of anything. It just counted pulses, and each pulse meant a fixed, tiny distance of travel. A typical ball mouse produced about 400 pulses per inch of movement, which is why mice are often rated in counts per inch, or CPI.
+
+Ball mice had one famous weakness: dirt. The ball picked up dust and skin oil from the desk, and the rollers collected it into a grey ring of grime. When the rollers got dirty, the ball slipped, the cursor stuttered, and the mouse felt drunk. Every computer user of that era learned the ritual of popping the ball out, scraping the rollers clean with a fingernail, and putting it all back together. The optical mouse would eventually make that ritual obsolete.
+
+## The optical mouse: a tiny camera under your hand
+
+In 1999, Microsoft and Agilent released the first widely sold optical mouse, and within a few years the ball was gone. An optical mouse has no moving parts underneath at all. Instead, it has a tiny camera — a CMOS image sensor, the same kind of technology as a phone camera, but much smaller and much faster — and a light source, usually a red LED or an infrared laser.
+
+Here is how it works. The LED shines light onto the desk surface at a shallow angle. The camera takes pictures of that surface, not one picture but thousands per second — typically 6,000 to 12,000 frames per second. Each picture is tiny, often just 30 by 30 pixels, and mostly it shows the microscopic texture of the surface: the grain of wood, the weave of a mousepad, the bumps in a sheet of paper.
+
+The mouse's chip compares each new picture with the one before it. It looks for the same pattern of light and dark in both pictures and works out how far that pattern shifted between frames. If the pattern moved three pixels to the left, the mouse moved three pixels' worth to the left. This technique is called digital image correlation, and it is the same idea used to track movement in some kinds of scientific instruments.
+
+Because the camera takes so many pictures per second, it can track fast movement. If you flick your wrist quickly, the pattern still shifts by only a few pixels between one frame and the next, so the chip never loses track. The sensor's speed is measured in frames per second, and its resolution is measured in counts per inch — a modern sensor can resolve 26,000 CPI or more, which means it can detect movement of less than a thousandth of an inch.
+
+The surface matters. Optical sensors work best on a surface with some texture, because the camera needs something to look at. A perfectly smooth, featureless surface like clean glass gives the camera nothing to track, which is why early optical mice famously failed on glass desks. Modern sensors use infrared light and better image processing, so many now work on glass, but a mousepad is still the most reliable surface. And a mouse with a laser sensor is not really using a laser to measure distance — the laser is just a more coherent light source that makes the surface texture easier to see.
+
+## DPI, CPI, and polling rate: what the numbers mean
+
+Mouse packaging is full of numbers, and two of them matter most: resolution and polling rate.
+
+Resolution is usually written as DPI (dots per inch) or CPI (counts per inch). The two terms are used almost interchangeably for mice, but CPI is the accurate one: it is the number of counts the mouse reports for each inch of physical movement. A mouse set to 800 CPI reports 800 counts when you move it one inch. A mouse set to 3,200 CPI reports 3,200 counts for the same inch — four times the sensitivity, so the cursor moves four times as far for the same hand movement.
+
+Higher CPI is not automatically better. It just changes the ratio between hand movement and cursor movement. A graphic designer doing fine detail work might use 400 CPI for slow, precise control. A gamer might use 800 or 1,600 CPI. Very high CPI settings, like 26,000, are mostly marketing — at that sensitivity, the tiniest tremor of your hand sends the cursor flying, and most people turn it down. What matters more is that the sensor is accurate at the CPI you actually use, with no jitter, no acceleration, and no angle snapping.
+
+Polling rate is how often the mouse reports its position to the computer, measured in hertz. A 125 Hz mouse reports 125 times per second. A 1,000 Hz mouse reports 1,000 times per second, so the gap between reports is one millisecond. Higher polling rates make the cursor feel smoother and more responsive, especially on high-refresh-rate monitors, and they reduce the delay between your hand moving and the cursor moving. The trade-off is that the mouse's chip and the computer's USB port do more work, which matters for battery life in wireless mice. For most people, 500 Hz or 1,000 Hz is the sweet spot, and anything above that is hard to feel.
+
+There is one more number worth knowing: lift-off distance. This is how high you can lift the mouse off the desk before the sensor stops tracking. A low lift-off distance is good for gamers who lift and reposition their mouse constantly, because it means the cursor does not drift while the mouse is in the air. Modern sensors let you tune this in software, sometimes down to less than a millimetre.
+
+## Buttons and switches: the click itself
+
+A click feels simple, but there is real engineering inside a mouse button. Under each button is a small switch, usually a microswitch made by a company called Omron. When you press the button, a tiny metal spring inside the switch snaps down and closes an electrical contact. When you release, the spring snaps back. That snap is what gives a mouse click its crisp, tactile feel.
+
+The switch also has to deal with a problem called bounce. When a metal contact closes, it does not close cleanly — it bounces, opening and closing several times in a few microseconds, like a ball dropped on a table. If the mouse reported every bounce as a click, one press would register as several. So the mouse's chip waits a few milliseconds after the first contact and ignores the bouncing — a process called debouncing. The debounce delay is one reason a click takes a few milliseconds to register, and it is why some gaming mice now use optical switches, which detect the button press with a beam of light instead of a metal contact, so there is no bounce to filter out and the click registers faster.
+
+The scroll wheel sits between the two main buttons and works with a rotary encoder of its own. Each notch of the wheel turns a small slotted disc past a light sensor, and the chip counts the steps. A standard wheel has 24 steps per full turn, and each step scrolls a few lines of text. Some wheels can switch into a free-spinning mode, where the wheel turns without notches, which is handy for scrolling through very long documents. The wheel button — pressing the wheel down like a button — is a third switch, and many mice add two thumb buttons on the side for going back and forward in a browser.
+
+Gaming mice add more: extra buttons you can program, adjustable weights, and on-the-fly DPI buttons that let you switch sensitivity mid-game. But underneath all of it, every button is still just a switch, and every switch is still just a circuit closing.
+
+## Wired vs wireless: how the mouse talks to the computer
+
+A wired mouse sends its reports over a USB cable. The connection is simple and reliable: the mouse draws power from the USB port, and the data travels over the same cable with almost no delay. A wired mouse never needs charging, never drops a connection, and adds no measurable latency. That is why competitive gamers still use them.
+
+A wireless mouse has the same sensor and the same switches, but it replaces the cable with a radio. Most wireless mice use one of two technologies: a tiny USB receiver that talks to the mouse over a proprietary 2.4 GHz radio link, or Bluetooth, which is built into most laptops and phones.
+
+The 2.4 GHz receiver approach is faster. The mouse and its receiver use a dedicated radio channel, and the best ones achieve polling rates of 1,000 Hz with latency that is indistinguishable from a wired mouse. The downside is that the receiver takes up a USB port, and if you lose it, the mouse becomes useless — although some manufacturers now let one receiver pair with several devices.
+
+Bluetooth is more convenient, because it needs no receiver and can pair with a laptop, a tablet, and a phone. But Bluetooth was designed for general-purpose devices, not for gaming, so its polling rate is usually lower and its latency is a few milliseconds higher. For office work, that difference is invisible. For a competitive shooter, it is not.
+
+Both kinds of wireless mouse have to solve the battery problem. A wireless mouse carries a small rechargeable battery or a pair of AA batteries, and its chip is designed to sip power. When the mouse is idle, the sensor drops into a low-power mode, taking fewer pictures per second. When you move it, the sensor wakes up instantly. A modern wireless mouse can last weeks or months on a charge, and some gaming mice now charge on a special mousepad while you use them, so the battery never runs out at all.
+
+There is also a third option that most people forget: the mouse built into a laptop. A trackpad is not a mouse, but it solves the same problem — translating hand movement into cursor movement — using a completely different method. A trackpad is a grid of capacitive sensors that detect the electrical field of your fingertip. It does not need light, rollers, or a camera, and it can track several fingers at once. That is why a trackpad can do multi-touch gestures that a mouse cannot, like pinching to zoom. But for precision work, most people still reach for a mouse.
+
+## How the computer turns movement into a cursor
+
+The mouse sends raw movement counts, but the computer decides what to do with them. The operating system takes each report and applies a few transformations before moving the pointer.
+
+The first is scaling. The mouse reports counts, and the computer converts those counts into pixels on the screen using a sensitivity setting. On Windows this is the pointer speed slider; on macOS it is the tracking speed. Turning the slider up makes the cursor move further for the same hand movement. Turning it down makes the cursor move less, which is useful for precise work.
+
+The second is acceleration, sometimes called pointer precision. With acceleration on, the computer moves the cursor further when you move the mouse quickly, and less far when you move it slowly. The idea is that fast flicks should cover large distances, while slow movements should be precise. Many gamers turn acceleration off, because it makes the relationship between hand and cursor unpredictable — the same hand movement can move the cursor a different distance depending on how fast you did it. With acceleration off, the mapping is one-to-one and repeatable, which is what muscle memory needs.
+
+The third is smoothing. Some operating systems average the last few movement reports to make the cursor glide more smoothly, which hides the tiny jitter of the sensor. This can add a small amount of delay, so gaming software often turns it off.
+
+If you want to see what your mouse is actually reporting, you can listen to the raw input stream. On Linux, the mouse appears as a device file, and a short script can read its reports directly:
+
+```python
+import struct
+
+# Read raw mouse events from the Linux input device
+# Each event is 24 bytes: timestamp, type, code, value
+with open('/dev/input/mice', 'rb') as mouse:
+    while True:
+        data = mouse.read(3)
+        buttons, dx, dy = struct.unpack('bbb', data)
+        # dx and dy are signed movement counts since the last report
+        print(f'buttons={buttons:08b} dx={dx:+d} dy={dy:+d}')
+```
+
+That tiny program shows the mouse's real language: three bytes per report — one for which buttons are pressed, one for horizontal movement, one for vertical. Everything else — the cursor, the pointer speed, the acceleration — is software built on top of those three bytes.
+
+If you are curious how consistent your own clicking is, a [mouse click tester](https://meridianparagon.com/mouse-click-tester) measures your clicks per second and shows how steady your timing is. And if your cursor ever feels laggy, a [speed test](https://meridianparagon.com/speed-test) will not fix the mouse — but it will tell you whether the lag is your network or your hardware, which is the first step to finding the real cause.
+
+## Ball, optical, and laser: a comparison
+
+| Feature | Ball mouse | Optical mouse (LED) | Optical mouse (laser) |
+|---|---|---|---|
+| How it senses movement | Rolling ball turns slotted discs | LED + camera, image correlation | Laser + camera, image correlation |
+| Moving parts inside | Ball and rollers | None | None |
+| Works on glass | Yes | Usually no | Often yes |
+| Typical resolution | About 400 CPI | 800–8,000 CPI | Up to 26,000 CPI |
+| Maintenance | Regular cleaning of rollers | Almost none | Almost none |
+| Weakness | Dirt stops the ball rolling | Needs a textured surface | Can be too sensitive on some surfaces |
+| Era | 1980s–2000s | 1999–today | 2004–today |
+
+## Why mice still matter in a touchscreen world
+
+Touchscreens are everywhere now, and it is fair to ask whether the mouse is obsolete. The answer is no, and the reason is precision. A fingertip is about a centimetre wide, and it covers the thing you are trying to touch. A mouse pointer is a few pixels wide, and it never hides its target. For selecting a single character of text, dragging the corner of a window by one pixel, or clicking a tiny button in a complex interface, a mouse is still the best tool.
+
+There is also the question of ergonomics. A mouse lets your hand rest on a desk in a neutral position, supported by the surface. Holding your arm up to a vertical touchscreen for eight hours would be exhausting. That is why touchscreens work well for phones and tablets, which you hold in your hands, but not for desktop work, where the screen is far away and the desk is right there.
+
+Mice are also still evolving. The newest sensors track on glass, report 8,000 times per second, and weigh less than 50 grams. Some mice now have adjustable shapes, hot-swappable switches, and sensors that can measure their own lift-off distance and calibrate themselves to your mousepad. The wooden box with wheels has come a long way, but the job has never changed: turn the movement of a hand into the movement of a cursor, as faithfully as possible.
+
+## Frequently asked questions
+
+**Why does my mouse cursor jump around on its own?**
+Usually the sensor is seeing something it cannot track properly — a shiny or reflective surface, a speck of dust on the sensor lens, or a low battery in a wireless mouse. Try a mousepad, clean the sensor window with a soft cloth, and check the battery. If it still jumps, the sensor may be failing.
+
+**What DPI should I use?**
+For everyday use, 800 to 1,600 DPI is comfortable for most people on a standard monitor. For precise work like photo editing, try 400 to 800 DPI. Higher DPI is not better — it just makes the cursor move further for the same hand movement. Pick the setting that lets you cross the whole screen with one comfortable wrist movement.
+
+**Is a wireless mouse slower than a wired one?**
+A good 2.4 GHz wireless mouse is effectively as fast as a wired one, with latency under a millisecond. A Bluetooth mouse is a few milliseconds slower, which you will not notice in office work but might notice in a fast-paced game. For competitive gaming, wired or a high-end 2.4 GHz wireless mouse is the safe choice.
+
+**Why do gaming mice have so many buttons?**
+Extra buttons can be programmed to do useful things — switching weapons, pushing to talk, copying and pasting — without moving your hand from the mouse to the keyboard. For most people, the two main buttons, the wheel, and two side buttons are plenty.
+
+**Do I need a mousepad?**
+Not strictly, but a mousepad gives the sensor a consistent textured surface to track, protects your desk, and makes the mouse glide more smoothly. It is the cheapest upgrade you can make to how a mouse feels.
+
+**How long does a mouse last?**
+The switches in a typical mouse are rated for 10 to 20 million clicks, which is several years of normal use. The sensor usually outlasts the switches. When a mouse starts double-clicking on a single press, the switch is worn out — that is the most common way a mouse dies.
+
+## The bottom line
+
+A computer mouse is a translator. It takes the continuous, analogue movement of your hand and turns it into a stream of digital numbers a computer can understand — using a rolling ball and slotted discs in the 1990s, and a tiny camera taking thousands of pictures a second today. The sensor watches the microscopic texture of your desk, the chip counts how far that texture shifted, and the operating system turns those counts into a cursor that follows your hand. The buttons are simple switches, the wheel is a tiny encoder, and the radio in a wireless mouse is just a cable you cannot see. Sixty years after Douglas Engelbart's wooden box, the mouse is still the fastest, most precise way to point at something on a screen — and it is still, at heart, a very clever little machine for counting how far your hand has moved.
