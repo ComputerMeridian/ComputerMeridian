@@ -200,6 +200,12 @@ import HowMeridianparagonImageToolsWork from './posts/how-meridianparagon-image-
 import HowMeridianparagonConvertersWork from './posts/how-meridianparagon-converters-work.mdx';
 import HowToGetTheMostOutOfMeridianparagon from './posts/how-to-get-the-most-out-of-meridianparagon.mdx';
 import MeridianparagonVsPaidToolsWhyFreeWins from './posts/meridianparagon-vs-paid-tools-why-free-wins.mdx';
+import HowMotherboardsWork from './posts/how-motherboards-work.mdx';
+import HowLaptopBatteriesWork from './posts/how-laptop-batteries-work.mdx';
+import HowDronesWork from './posts/how-drones-work.mdx';
+import WhatIsASmartHome from './posts/what-is-a-smart-home.mdx';
+import HowProjectorsWork from './posts/how-projectors-work.mdx';
+import HowMicrophonesWork from './posts/how-microphones-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -3564,6 +3570,120 @@ export const posts: Post[] = [
       { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
     ],
     Content: MeridianparagonVsPaidToolsWhyFreeWins,
+  },
+  {
+    slug: 'how-motherboards-work',
+    tags: ['motherboards', 'hardware', 'PC building', 'chipsets', 'computer architecture'],
+    title: 'How Motherboards Work',
+    description: 'The motherboard is the city inside your computer, routing power and data between every component, and this guide explains its chipset, power delivery, memory, storage, and expansion in depth.',
+    category: 'Computer Science', date: '2026-06-08', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-motherboards-work.webp', popular: 12,
+    tools: [
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Power Converter', url: 'https://meridianparagon.com/power-converter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Temperature Converter', url: 'https://meridianparagon.com/temperature-converter' },
+      { name: 'Electricity Bill Calculator', url: 'https://meridianparagon.com/electricity-bill-calculator' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+    ],
+    Content: HowMotherboardsWork,
+  },
+  {
+    slug: 'how-laptop-batteries-work',
+    tags: ['laptop batteries', 'lithium-ion', 'battery health', 'charging', 'hardware'],
+    title: 'How Laptop Batteries Work',
+    description: 'A laptop battery stores hours of energy through lithium-ion chemistry managed by a small computer, and this guide explains how it charges, why it ages, and how to make it last longer.',
+    category: 'Computer Science', date: '2026-06-07', readTime: 15, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-laptop-batteries-work.webp', popular: 10,
+    tools: [
+      { name: 'Energy Converter', url: 'https://meridianparagon.com/energy-converter' },
+      { name: 'Electricity Bill Calculator', url: 'https://meridianparagon.com/electricity-bill-calculator' },
+      { name: 'Power Converter', url: 'https://meridianparagon.com/power-converter' },
+      { name: 'Temperature Converter', url: 'https://meridianparagon.com/temperature-converter' },
+      { name: 'Countdown Timer', url: 'https://meridianparagon.com/countdown-timer' },
+      { name: 'Stopwatch', url: 'https://meridianparagon.com/stopwatch' },
+      { name: 'Focus Timer', url: 'https://meridianparagon.com/focus-timer' },
+      { name: 'Pomodoro Timer', url: 'https://meridianparagon.com/pomodoro-timer' },
+    ],
+    Content: HowLaptopBatteriesWork,
+  },
+  {
+    slug: 'how-drones-work',
+    tags: ['drones', 'quadcopter', 'flight controller', 'GPS', 'computer vision'],
+    title: 'How Drones Work',
+    description: 'A deep look at how quadcopters stay in the air, navigate with GPS and sensors, avoid obstacles, and fly missions on their own.',
+    category: 'Artificial Intelligence', date: '2026-06-06', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-drones-work.webp', popular: 8,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Image Cropper', url: 'https://meridianparagon.com/image-cropper' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Video to MP3', url: 'https://meridianparagon.com/video-to-mp3' },
+      { name: 'JPG to WebP', url: 'https://meridianparagon.com/jpg-to-webp' },
+      { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
+      { name: 'Speed Converter', url: 'https://meridianparagon.com/speed-converter' },
+    ],
+    Content: HowDronesWork,
+  },
+  {
+    slug: 'what-is-a-smart-home',
+    tags: ['smart home', 'home automation', 'IoT', 'Zigbee', 'Matter'],
+    title: 'What Is a Smart Home',
+    description: 'A complete guide to how smart homes work, from Zigbee and Thread radios to hubs, automations, voice control, security, and energy savings.',
+    category: 'Web Development', date: '2026-06-05', readTime: 19, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-a-smart-home.webp', popular: 6,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Electricity Bill Calculator', url: 'https://meridianparagon.com/electricity-bill-calculator' },
+      { name: 'Temperature Converter', url: 'https://meridianparagon.com/temperature-converter' },
+      { name: 'Countdown Timer', url: 'https://meridianparagon.com/countdown-timer' },
+      { name: 'Sunrise Sunset Time', url: 'https://meridianparagon.com/sunrise-sunset-time' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: WhatIsASmartHome,
+  },
+  {
+    slug: 'how-projectors-work',
+    tags: ['projectors', 'DLP', 'LCD', 'LCoS', 'laser projectors'],
+    title: 'How Projectors Work',
+    description: 'A projector turns a tiny image into a giant picture using a bright light source, an imaging chip that shapes light pixel by pixel, and a lens that throws the result across the room.',
+    category: 'Computer Science', date: '2026-06-04', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-projectors-work.webp', popular: 4,
+    tools: [
+      { name: 'Video Converter', url: 'https://meridianparagon.com/video-converter' },
+      { name: 'Video Resizer', url: 'https://meridianparagon.com/video-resizer' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Cropper', url: 'https://meridianparagon.com/image-cropper' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+    ],
+    Content: HowProjectorsWork,
+  },
+  {
+    slug: 'how-microphones-work',
+    tags: ['microphones', 'audio', 'condenser microphone', 'dynamic microphone', 'recording'],
+    title: 'How Microphones Work',
+    description: 'A microphone turns sound pressure waves into an electrical signal, and the way its diaphragm and transducer do that job decides how faithfully your voice is captured.',
+    category: 'Computer Science', date: '2026-06-03', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-microphones-work.webp', popular: 2,
+    tools: [
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+      { name: 'Sound Level Meter', url: 'https://meridianparagon.com/sound-level-meter' },
+      { name: 'Audio Converter', url: 'https://meridianparagon.com/audio-converter' },
+      { name: 'Audio Compressor', url: 'https://meridianparagon.com/audio-compressor' },
+      { name: 'Audio Trimmer', url: 'https://meridianparagon.com/audio-trimmer' },
+      { name: 'Voice Changer', url: 'https://meridianparagon.com/voice-changer' },
+      { name: 'Video to MP3', url: 'https://meridianparagon.com/video-to-mp3' },
+      { name: 'Add Audio to Video', url: 'https://meridianparagon.com/add-audio-to-video' },
+    ],
+    Content: HowMicrophonesWork,
   },
 ];
 
