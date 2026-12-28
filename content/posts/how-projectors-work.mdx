@@ -1,0 +1,138 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A cinema that fits in a backpack" tone="green">
+A projector does something that feels like a small miracle every time you switch one on: it takes a picture far too small to see, throws it across a room through a lens, and paints it ten feet wide on a wall. There is no screen inside the box, no film, and no magic — just a very bright light, a device that shapes that light pixel by pixel, and optics that enlarge the result. This post explains how projectors turn electricity and data into a giant image, why three different technologies do the job in three different ways, and what the numbers on the box actually mean.
+</Callout>
+
+## What a projector actually does
+
+Strip a projector down to its essentials and it has only three jobs. First, it must produce a lot of light. Second, it must shape that light into a picture, controlling the brightness and colour of every pixel. Third, it must enlarge that picture and throw it across a room onto a surface. Every projector ever built — from a 19th-century magic lantern to a modern 4K laser home theatre unit — does these three things, and the differences between models are differences in how each job is done.
+
+The shaping step is where the interesting engineering lives. A projector cannot simply shine a white light at a wall and hope for the best; it has to decide, millions of times a second, how much red, green, and blue light should reach each point on the screen. The three mainstream technologies — DLP, LCD, and LCoS — answer that question in completely different ways, and understanding them explains almost everything else about how projectors behave: why one has rainbow artefacts, why another has deeper blacks, and why a third costs as much as a used car.
+
+The light source matters just as much. For decades, projectors used high-pressure lamps, essentially small arc lamps that burn extremely hot and bright. Modern projectors increasingly use LEDs or lasers instead, which last far longer, switch on instantly, and keep their colour stable.
+
+## The three imaging technologies
+
+| Technology | How it shapes light | Typical strengths | Typical weaknesses |
+| --- | --- | --- | --- |
+| DLP (Digital Light Processing) | Millions of tiny mirrors flip to reflect light toward or away from the lens | Sharp image, high contrast, compact, sealed optics resist dust | Rainbow artefacts for some viewers, colour wheel in single-chip models |
+| LCD (3LCD) | Three liquid-crystal panels filter red, green, and blue light | Bright, accurate colour, no rainbows, good value | Lower native contrast, panels can degrade, dust can reach optics |
+| LCoS (Liquid Crystal on Silicon) | Liquid crystal on a reflective silicon backplane | Excellent contrast and detail, smooth image, no rainbows | Expensive, larger and heavier, mostly in high-end models |
+
+Most projectors you can buy use one of these three. DLP dominates portable and home theatre models, 3LCD dominates classrooms and offices, and LCoS sits at the top of the home cinema market under brand names like Sony SXRD and JVC D-ILA. Knowing which one you are looking at tells you what to expect before you even switch it on.
+
+## How DLP works: a million tiny mirrors
+
+DLP is built around a chip called a DMD — a Digital Micromirror Device — invented at Texas Instruments. The DMD is a silicon chip covered with microscopic mirrors, one per pixel. A 1080p DMD has over two million mirrors, each about 16 micrometres across, and each one sits on a hinge and can tilt in two directions thousands of times per second. Tilt one way and the mirror reflects light through the lens and onto the screen; tilt the other way and it sends the light into an absorber, leaving that pixel dark.
+
+Brightness is controlled by timing. A mirror that spends most of its time pointing at the lens makes a bright pixel; one that spends most of its time pointing away makes a dark one. The flipping happens so fast — thousands of times per second — that your eye averages it out into a steady shade of grey. It is pulse-width modulation, the same trick used to dim LED lights, applied to every pixel independently and simultaneously.
+
+Colour is the tricky part, because a DMD is a monochrome device: it only controls brightness, not colour. In a single-chip DLP projector, a spinning colour wheel sits between the lamp and the chip. The wheel is divided into red, green, and blue segments (sometimes with extra segments for white, yellow, or cyan), and it spins fast enough that each colour reaches the chip in turn. The mirrors flip in sync with the wheel, so the red part of the image is shown during the red segment, then green, then blue, repeating dozens of times per second. Your visual system blends the sequence into a full-colour picture.
+
+This sequential colour is the source of DLP's most famous quirk: the rainbow effect. If you move your eyes quickly across the image, or if a bright object moves fast across a dark background, you can briefly see the red, green, and blue images separate into coloured fringes. Not everyone notices it, and faster colour wheels and higher refresh rates reduce it, but it is inherent to single-chip DLP. Three-chip DLP projectors, which use a separate DMD for each colour and a prism to split the light, eliminate the problem entirely — and are mostly found in cinemas and large venues, where their cost is justified.
+
+DLP has real strengths. Because the mirrors either reflect light or they do not, DLP produces excellent native contrast and very sharp images, with almost no gap between pixels. The optical path is sealed, so dust cannot settle on the imaging chip and create spots on the image.
+
+## How 3LCD works: three panels, one picture
+
+LCD projectors take the opposite approach: instead of reflecting light, they filter it. A 3LCD projector splits white light from the lamp into red, green, and blue beams using dichroic mirrors — mirrors that reflect one colour and pass the rest. Each beam passes through its own liquid-crystal panel, one per colour. Each panel is a grid of pixels that can twist the light passing through it, controlling how much of that colour gets through at each point. The three coloured images are then recombined through a prism and sent through the lens as a single full-colour picture.
+
+The crucial difference from single-chip DLP is that all three colours are shown at the same time, not in sequence. There is no colour wheel, no rainbow effect, and the colour brightness equals the white brightness — a point that matters more than it sounds. A projector rated at 3,000 lumens of white brightness but only 1,000 lumens of colour brightness will show washed-out images in bright rooms, because real pictures are made of colour, not white. 3LCD projectors generally deliver their full rated brightness in colour, which is why they look vivid in classrooms and meeting rooms.
+
+The trade-off is contrast. An LCD panel can block most light but never all of it, so the darkest black a 3LCD projector can produce is a very dark grey rather than true black. In a dark home theatre this shows up as a faint grey glow in night scenes. LCD panels also age: the organic materials in them slowly degrade under heat and intense light, so colours can drift over years of heavy use, and because the optical path is open, dust can settle on the panels and appear as soft blobs on the image.
+
+## How LCoS works: the premium option
+
+LCoS — Liquid Crystal on Silicon — combines ideas from both rivals. Like LCD, it uses liquid crystal to control light. Like DLP, it is reflective: the liquid crystal sits on top of a reflective silicon backplane, and light bounces off it rather than passing through. Each pixel is a tiny reflective cell whose brightness is controlled by the liquid crystal layer above it. Three LCoS panels (one per colour) or a single panel with colour sequencing produce the image.
+
+The payoff is image quality. Because the electronics sit behind the reflective surface rather than beside each pixel, LCoS panels have almost no visible gap between pixels — the image looks smooth and film-like, with no screen-door effect even when you sit close. Native contrast is the best of the three technologies: LCoS projectors can produce deep, inky blacks that make DLP and LCD look grey by comparison. That is why the most expensive home theatre projectors, from Sony and JVC, are LCoS machines.
+
+The cost is size, weight, and price. LCoS panels are expensive to manufacture, the optical engines are large, and the projectors that use them are built for dedicated dark rooms rather than portability. For a living room or a classroom, LCoS is overkill; for a home cinema where the lights are off and the screen is large, it is the benchmark everything else is measured against.
+
+## The light source: lamp, LED, or laser
+
+For most of projector history, the light came from a high-pressure mercury lamp — a small quartz bulb containing mercury vapour that produces an extremely bright white arc when current passes through it. Lamps are cheap and very bright, but they are also the projector's weakest link: they last roughly 2,000 to 5,000 hours, dim gradually as they age, take a minute or two to warm up, and need a cool-down period before you switch the projector off.
+
+LED projectors replace the lamp with red, green, and blue LEDs. LEDs switch on instantly, last 20,000 to 30,000 hours — effectively the life of the projector — and keep their colour stable. Their weakness has always been brightness: LEDs are efficient, but packing enough of them into a small space to match a lamp has been hard, so LED projectors have historically topped out at modest brightness, suited to dark rooms rather than bright ones. That gap has closed steadily, and compact LED projectors are now the default for portable and home use.
+
+Laser projectors use laser diodes, usually blue lasers shining onto a phosphor wheel that converts part of the light into green and red, or in premium models, separate red, green, and blue lasers. Lasers deliver the best of both worlds: lamp-level brightness, LED-level lifespan of 20,000 hours or more, instant on and off, and very stable colour. The most advanced models use pure RGB lasers, which can produce a wider range of colours than any lamp — a wider colour gamut that makes images look richer and more lifelike. The catch is cost, though laser prices have fallen enough that mid-range home theatre projectors now use them.
+
+There is one more thing to know about light sources: brightness is measured in lumens, but not all lumens are equal. The honest standard is ANSI lumens, measured by averaging brightness at nine points across the screen under controlled conditions. Some manufacturers quote LED lumens or light-source lumens, which measure the light leaving the source rather than the light reaching the screen and can be several times higher than the ANSI figure. When comparing projectors, compare ANSI lumens to ANSI lumens, and treat any number that seems too good for the price with suspicion.
+
+## Resolution, brightness, and contrast: reading the numbers
+
+The three numbers on every projector box are resolution, brightness, and contrast ratio, and all three are easier to misread than they look.
+
+Resolution is the number of pixels the imaging chip can display: 720p is 1280 by 720, 1080p is 1920 by 1080, and 4K is 3840 by 2160. True 4K chips are expensive, so many affordable "4K" projectors use pixel-shifting: a 1080p chip whose mirrors or panels shift the image by half a pixel diagonally, several times per frame, so that each physical pixel draws two or four positions on screen. The result is close to true 4K in perceived detail — close enough that most viewers cannot tell the difference at normal seating distances — but it is not the same as a native 4K chip.
+
+Brightness, measured in ANSI lumens, decides how big an image you can throw and how much ambient light you can tolerate. As a rough guide: 1,500 to 2,000 lumens suits a dark room; 2,500 to 3,500 handles a dim living room; and 4,000 or more is needed for a bright classroom or a room with windows. Bigger screens need more light, because the same lumens are spread over a larger area — doubling the screen diagonal quadruples the area and quarters the brightness per square inch.
+
+Contrast ratio is the difference between the brightest white and the darkest black the projector can produce, and it is the most abused number in the industry. A dynamic contrast figure, measured with the lamp dimming or an iris closing for dark scenes, can reach into the millions — and means almost nothing. The number that matters is native contrast, measured with the lamp at full power.
+
+One calculation is worth doing before you buy, because it decides where the projector must sit. The throw ratio — the distance from the lens to the screen divided by the width of the image — tells you how far back the projector needs to be for a given screen size:
+
+```python
+# Throw ratio: distance / image width
+# A projector with a throw ratio of 1.5 needs 3.75 m for a 2.5 m wide screen
+throw_ratio = 1.5
+screen_width_m = 2.5
+distance_m = throw_ratio * screen_width_m
+print(f"Place the projector {distance_m:.2f} m from the screen")
+
+# Ultra-short-throw projectors have ratios around 0.25
+ust_ratio = 0.25
+print(f"An ultra-short-throw unit sits just {ust_ratio * screen_width_m:.2f} m away")
+```
+
+Standard projectors have throw ratios around 1.5 to 2.0, short-throw models around 0.5 to 1.0, and ultra-short-throw models around 0.25 — close enough to sit on a cabinet directly beneath the screen. If your room is small, the throw ratio matters more than almost any other specification.
+
+## Keystone, lens shift, and focus
+
+A projector only produces a perfect rectangle when it sits square-on to the screen, centred both horizontally and vertically. Real rooms rarely allow that, so projectors offer corrections. Keystone correction digitally squashes one side of the image to compensate when the projector is tilted up or down, or off to the side. It works, but it costs you: the image is rescaled, which softens detail and throws away pixels, and aggressive keystone correction visibly degrades sharpness. Use it sparingly.
+
+Lens shift is the better tool. It physically moves the lens assembly so the image can be shifted up, down, or sideways without tilting the projector at all, so no pixels are rescaled and no sharpness is lost. Lens shift is common on home theatre projectors and rare on budget models, and it is one of the clearest signs of a projector built for a proper installation rather than a quick setup on a coffee table.
+
+Focus and zoom are the last pieces. A manual or motorised focus ring sharpens the image, and a zoom lens lets you adjust the image size without moving the projector — though the zoom range on most projectors is modest, typically 1.2x to 1.6x, so it fine-tunes placement rather than replacing it. Higher-end models add motorised zoom, focus, and lens shift with memory positions, so a projector can switch between a 16:9 television picture and a wider 2.35:1 cinema picture at the touch of a button.
+
+## Setting up a projector properly
+
+The projector is only half the system; the room and the screen decide how good the picture looks. A few rules cover most of what matters:
+
+- **Control the light.** Every lumen of ambient light that hits the screen washes out the image. Dark walls, curtains, and a viewing session after sunset do more for picture quality than any upgrade to the projector itself.
+- **Mind the screen.** A plain white wall works, but a proper screen is smoother, more uniform, and reflects light more evenly. Grey screens improve perceived black levels in rooms with some ambient light, and ambient-light-rejecting screens use optical coatings to reject light from above and the sides while accepting light from the projector below — a good match for ultra-short-throw models. If you plan to show photographs or video clips, sizing them correctly matters too: a [video resizer](https://meridianparagon.com/video-resizer) can match your files to the projector's native resolution so the projector does not have to scale them.
+- **Match the resolution.** Feed the projector its native resolution and let the source do any scaling. A 1080p projector fed a 1080p signal is sharper than the same projector fed 4K and forced to downscale, or fed 720p and forced to upscale.
+- **Mind the throw.** Use the throw ratio to place the projector before you mount anything, and leave room for ventilation — projectors move a lot of air to cool the light source, and blocking the vents is the fastest way to shorten a lamp's life.
+- **Calibrate the colour.** Out of the box, most projectors ship in a bright, blue-tinted mode designed to look impressive under showroom lights. Switching to the cinema or film mode, and adjusting brightness and contrast with a calibration pattern, usually produces a far more accurate picture. Getting colours right also starts with the source material — a [colour picker](https://meridianparagon.com/color-picker) can help you check the exact shades in your slides or graphics before they reach the screen.
+
+Sound is the part people forget. Projectors have small, weak built-in speakers, because the box is full of optics and cooling, not audio. For anything beyond a quick presentation, route the sound to external speakers or a soundbar — the picture deserves audio to match.
+
+## Where projectors are heading
+
+Projectors are changing faster now than they have in decades. Laser light sources are pushing into the mainstream, 4K pixel-shifting is becoming standard even in mid-range models, and ultra-short-throw projectors with ambient-light-rejecting screens are quietly replacing televisions in living rooms — a 100-inch picture from a box the size of a soundbar, sitting on a cabinet a foot from the wall.
+
+The next steps are already visible: brighter RGB lasers with wider colour gamuts, native 4K chips at lower prices, and smarter automatic setup that removes the fiddly alignment work that used to put people off projectors entirely.
+
+## FAQ
+
+**Why does my projector look washed out during the day?**
+Ambient light competes with the projector for the screen. Every photon from a window or a lamp adds white to the image, lifting the blacks and flattening contrast. Darken the room, use a grey or ambient-light-rejecting screen, or choose a brighter projector — in that order.
+
+**What is the rainbow effect?**
+In single-chip DLP projectors, colour is shown one colour at a time using a spinning colour wheel, and your eyes blend the sequence into full colour. If you move your eyes quickly, you can briefly see the colours separate into red, green, and blue fringes. Faster wheels reduce it, and three-chip DLP or LCD projectors do not have it at all.
+
+**How long does a projector lamp last?**
+A traditional lamp lasts roughly 2,000 to 5,000 hours and dims gradually as it ages. LED and laser light sources last 20,000 to 30,000 hours — effectively the lifetime of the projector — and keep their brightness and colour far more stable.
+
+**Is a 4K projector worth it over 1080p?**
+It depends on screen size and seating distance. On a 100-inch screen viewed from three metres, the extra detail of 4K is clearly visible. On a 60-inch image viewed from five metres, most people cannot tell the difference. Bigger screens and closer seats favour 4K.
+
+**Can I use a projector instead of a television?**
+Yes, and many people do, especially with ultra-short-throw laser projectors and ambient-light-rejecting screens. The trade-offs are brightness in daylight, the need for external speakers, and the fact that a projector needs a dark-ish room to look its best, where a television does not.
+
+**Why is my projected image a trapezoid instead of a rectangle?**
+The projector is not square to the screen — it is tilted or off-centre. Move it so the lens is centred and level with the screen, use lens shift if your model has it, and use keystone correction only as a last resort, since it softens the image.
+
+## The bottom line
+
+A projector is three machines in one box: a light source bright enough to cross a room, an imaging chip — mirrors, liquid crystal, or liquid crystal on silicon — that shapes that light into a picture one pixel at a time, and a lens that enlarges the picture onto a wall. DLP wins on sharpness and contrast, 3LCD wins on colour brightness and value, and LCoS wins on pure image quality at a premium price. Lamps are giving way to LEDs and lasers that last the life of the machine, and throw ratio, native contrast, and ANSI lumens are the numbers that actually decide how good a projector looks in your room. Get the placement right, darken the room, feed it its native resolution, and a box the size of a shoe can fill your wall with a cinema.

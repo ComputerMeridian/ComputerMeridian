@@ -1,0 +1,127 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A chemical reaction you can carry in your bag" tone="green">
+A laptop battery does something remarkable and easy to take for granted: it stores enough energy to run a full computer for hours, in a package thinner than a paperback book, and it does it by moving charged particles back and forth between two materials, thousands of times, without ever being plugged in. There is no fuel and no flame — only chemistry, carefully managed. This post explains how laptop batteries work, why they lose capacity over time, what the numbers on the label mean, and how to make one last as long as possible.
+</Callout>
+
+## What a laptop battery actually is
+
+A laptop battery is a pack of **lithium-ion cells**, usually between three and six of them, wired together and wrapped in a casing with a small circuit board. Each cell is a self-contained chemical unit that produces about 3.7 volts, and the pack combines cells in series to raise the voltage and in parallel to raise the capacity. A typical laptop pack runs at 11.1 or 15.2 volts, which is three or four cells in series, and holds between 40 and 100 watt-hours of energy.
+
+The cells in a modern laptop are usually **pouch cells** — flat, flexible envelopes of layered material, like a sealed bag — rather than the cylindrical cells you find in power tools and older laptops. Pouch cells pack more energy into a thin space, which is why laptops keep getting thinner while battery life holds steady. The trade-off is that a pouch cell swells as it ages, and a swollen battery is the most visible sign that a pack has reached the end of its life.
+
+The circuit board in the pack is the **battery management system (BMS)**, and it is as important as the cells themselves. It watches the voltage of every cell, measures the current flowing in and out, tracks the temperature, counts how much charge has passed through, and decides when to stop charging or cut the power entirely. Without it, a lithium-ion cell is dangerous; with it, the same cell is safe enough to carry on an aeroplane. When a laptop reports its battery percentage, it is the BMS doing the reporting, not the operating system guessing.
+
+## How a lithium-ion cell works
+
+A lithium-ion cell has four parts: a **positive electrode** (the cathode, usually a metal oxide containing lithium), a **negative electrode** (the anode, usually graphite), an **electrolyte** (a liquid or gel that lets lithium ions pass through but blocks electrons), and a **separator** (a thin membrane that keeps the two electrodes from touching while letting ions through).
+
+Charging and discharging are the same process running in opposite directions. When you **charge** the battery, the charger pushes electrons into the anode through the external circuit, and lithium ions travel through the electrolyte from the cathode to the anode to balance them. The lithium is stored in the graphite, tucked between its layers like books on a shelf. When you **discharge** the battery — when you use the laptop — the process reverses: lithium ions travel back to the cathode, and electrons flow out of the anode, through the laptop's circuits, and back to the cathode, doing useful work on the way.
+
+Two details make this design work so well. First, the lithium ions are never consumed; they simply shuttle back and forth, which is why a rechargeable battery can be cycled hundreds of times. Second, the voltage of the cell stays fairly steady while it discharges — it falls from about 4.2 volts when full to about 3.0 volts when empty, a gentle slope that electronics can work with. The flatness of that slope is also why a battery percentage is an estimate, not a measurement: the voltage alone does not say how much charge is left, and the BMS has to keep a running tally of current over time to know.
+
+## The battery management system
+
+The BMS is a small computer in its own right, and it performs five jobs continuously:
+
+- **Cell balancing.** Cells in a pack never age identically, so their voltages drift apart. The BMS bleeds a little charge from the strongest cells so that all of them reach full and empty together. Without balancing, the weakest cell would decide when the whole pack stops.
+- **Overcharge protection.** Charging a lithium-ion cell past about 4.2 volts damages it and can be dangerous. The BMS stops the charge at the limit, even if the charger keeps supplying power.
+- **Over-discharge protection.** Draining a cell below about 3.0 volts damages it permanently. The BMS cuts the pack off before that happens, which is why a laptop that reports zero percent still has a small reserve locked away.
+- **Over-current and short-circuit protection.** If the current spikes — a fault in the laptop, a damaged cable — the BMS opens a switch and disconnects the pack in microseconds.
+- **Temperature monitoring.** The BMS reads temperature sensors in the pack and slows or stops charging when it is too hot or too cold. Charging a lithium-ion cell below freezing causes metallic lithium to plate onto the anode instead of tucking into the graphite, permanently damaging the cell. This is why a laptop left in a freezing car may refuse to charge until it warms up.
+
+The BMS also keeps a permanent record: the number of charge cycles, the full-charge capacity as it declines, and the pack's manufacturing date. The operating system reads this record to show battery health, and it is the reason a battery report can tell you how much capacity your pack has lost since it was new.
+
+## What the numbers mean: watt-hours, milliamp-hours, and cycles
+
+Battery labels carry three numbers that matter, and they are often confused:
+
+| Number | What it measures | What to look for |
+| --- | --- | --- |
+| Watt-hours (Wh) | Total energy the pack stores | Higher means longer runtime; the honest comparison between laptops |
+| Milliamp-hours (mAh) | Charge capacity at the pack's voltage | Only comparable between packs at the same voltage |
+| Cycle count | Full charge-discharge cycles completed | Lower is better; most packs are rated for 500–1,000 cycles |
+
+**Watt-hours** is the number to compare. A 60 Wh battery holds 60 watts for one hour, or 30 watts for two hours, and it is the only figure that means the same thing across different laptops. Milliamp-hours is a trap: a 5,000 mAh pack at 7.4 volts holds less energy than a 4,000 mAh pack at 11.1 volts, because the voltage is part of the energy. The two are related by a simple formula — watt-hours equals milliamp-hours times volts, divided by 1,000 — and an [energy converter](https://meridianparagon.com/energy-converter) will run the conversion instantly when a label only gives one of them.
+
+A **cycle** is one full discharge of the pack's capacity, but it does not have to happen all at once. Using half the battery today and half tomorrow counts as one cycle, not two. Most laptop batteries are rated to retain about 80 percent of their original capacity after 500 to 1,000 cycles, depending on the chemistry and the manufacturer. After that point the battery still works, but its runtime has shrunk enough that most people notice.
+
+## Charging: the three stages
+
+Charging a lithium-ion battery is not a matter of pushing current in until it is full. The charger follows a careful three-stage profile, managed by the BMS:
+
+1. **Trickle charge.** If the battery is deeply discharged, the charger starts with a small current, just enough to wake the cells up safely. This stage is short and invisible to the user.
+2. **Constant current.** The charger delivers a steady current, typically at a rate the pack can absorb without heating up, while the voltage climbs. This is the fast part of charging, and it brings the battery to roughly 70–80 percent.
+3. **Constant voltage.** The charger holds the voltage at the maximum — about 4.2 volts per cell — and lets the current taper down as the battery fills. This stage is slow: the last 20 percent can take as long as the first 50. This is why a laptop charges quickly to 80 percent and then seems to stall.
+
+Fast charging works by raising the current during the constant-current stage, which is safe only while the battery is cool and partly empty. As the battery fills and warms, the BMS throttles the current back. This is also why a laptop charges more slowly while you are using it heavily: the processor's heat warms the pack, and the BMS reduces the charging current to protect it.
+
+Modern laptops add a fourth behaviour on top of the three stages: **charge limiting**. Many manufacturers now let you cap the charge at 80 percent, or hold it there automatically when the laptop stays plugged in for days. The last stretch of charge, from 80 to 100 percent, stresses the cells the most, and avoiding it when you do not need the full capacity measurably extends the battery's life.
+
+## Why batteries lose capacity
+
+Every lithium-ion battery degrades, and the degradation has two causes that work together. The first is **cycling**: each charge and discharge grows a thin film, called the solid electrolyte interphase, on the anode. The film is necessary — it protects the electrolyte from breaking down — but it consumes a little lithium every time it grows, and the lithium it traps is lithium that can no longer carry charge. The second is **calendar ageing**: the same reactions happen slowly even when the battery sits unused, faster when it is hot and faster when it is stored fully charged.
+
+Heat is the great accelerator. A battery kept at high temperature ages roughly twice as fast for every 10 degrees Celsius of extra heat, which is why a laptop that runs hot all day will show battery wear sooner than one that runs cool. The worst combination is heat plus a full charge: a battery left at 100 percent in a hot car degrades far faster than the same battery at half charge in a cool room. This is the chemistry behind the practical advice to keep a laptop cool and to avoid leaving it plugged in at full charge for weeks at a time.
+
+Swelling is the visible end of the same process. As the electrolyte slowly breaks down, it releases gas, and the pouch cell inflates. A swollen battery can push against the trackpad or bow the case, and it should be replaced promptly — not because it will explode, which is rare, but because the pressure can damage the laptop and the cell's safety margins are shrinking.
+
+## Myths, habits, and what actually helps
+
+Battery advice is full of myths carried over from older chemistries. Nickel-cadmium batteries had a memory effect, and nickel-metal-hydride batteries benefited from full discharges; lithium-ion has neither problem, and the old advice is actively harmful to it. What the evidence supports:
+
+- **Partial charges are fine.** Charging from 40 to 80 percent is gentler on the cells than charging from 0 to 100. There is no need to drain the battery before plugging in.
+- **Keeping it plugged in is mostly fine, with a caveat.** A modern laptop stops charging at full and runs from the charger, so the battery is not being charged continuously. The caveat is heat and the stress of sitting at 100 percent; if the machine stays docked for weeks, enabling a charge limit at 80 percent is the single most effective thing you can do.
+- **Fast charging costs a little life.** The extra heat and current of fast charging accelerate wear slightly. Use it when you need it, and use standard charging when you do not.
+- **Letting the battery sit empty is the worst storage.** A battery stored at zero percent can fall below its safe voltage and never recover. If you are storing a laptop for months, leave it at about half charge in a cool place.
+- **Calibration is rarely needed.** The BMS tracks capacity by counting current, and its estimate drifts over time. A full discharge and recharge occasionally helps it recalibrate its estimate, but it does not restore lost capacity — it only makes the percentage more accurate.
+
+The honest summary is short: keep the battery cool, keep it away from the extremes of charge, and use the charge limit if your laptop offers one. Everything else is marginal.
+
+## Reading your own battery's health
+
+Every major operating system can show you what the BMS knows. On Windows, a single command produces a full report:
+
+```bash
+$ powercfg /batteryreport
+Battery report saved to C:\Users\you\battery-report.html
+
+$ type battery-report.html | findstr /C:"DESIGN CAPACITY" /C:"FULL CHARGE CAPACITY" /C:"CYCLE COUNT"
+DESIGN CAPACITY: 56,000 mWh
+FULL CHARGE CAPACITY: 48,300 mWh
+CYCLE COUNT: 312
+```
+
+The design capacity is what the pack held when it was new; the full charge capacity is what it holds now. Dividing the second by the first gives the battery's health as a percentage — in this example, about 86 percent after 312 cycles. On macOS, the same information lives in System Information under Power, which shows the cycle count and the condition — Normal, Service Recommended, or Replace Soon. On Linux, the `upower` command reads the same data from the BMS. A battery at 80 percent health is generally considered worn but usable; below that, a replacement is worth considering, and the cost of running a laptop on mains power all day is easy to check with an [electricity bill calculator](https://meridianparagon.com/electricity-bill-calculator) if you want to know what the always-plugged-in habit actually costs.
+
+## The future: solid-state and beyond
+
+The lithium-ion cell is a mature technology, and its energy density has improved only slowly in recent years — a few percent a year, compared with the rapid gains of the 1990s and 2000s. The next step the industry is working toward is the **solid-state battery**, which replaces the liquid electrolyte with a solid one. A solid electrolyte cannot leak or catch fire the way a liquid can, and it allows the use of a lithium-metal anode, which stores far more lithium than graphite. The promise is a battery that holds substantially more energy in the same space, charges faster, and lasts longer.
+
+Solid-state batteries exist today in laboratories and in a few specialised products, but manufacturing them at laptop scale, at a competitive price, remains unsolved: the solid electrolyte must stay in perfect contact with the electrodes through thousands of charge cycles, and the materials are expensive. Other approaches are further along: **silicon anodes**, which store far more lithium than graphite but swell as they fill, are already appearing in some devices in small proportions, blended with graphite to limit the swelling. **Lithium iron phosphate (LFP)**, a different cathode chemistry, trades some energy density for a much longer life and better heat tolerance, and it is already common in electric vehicles and some laptops.
+
+None of these will arrive overnight, and the laptop battery of the next few years will still be a lithium-ion pack with a BMS, a pouch, and the same chemistry described above. The improvements will be incremental: a little more capacity, a little less wear, a smarter BMS. The revolution, when it comes, will look like an ordinary battery that simply lasts longer.
+
+## FAQ
+
+**Should I remove my laptop battery when using it plugged in?**
+On most modern laptops the battery is not removable, and the question is moot. On machines where it is removable, taking it out spares it the heat of the laptop and the stress of sitting at full charge — but only if you store it at about half charge in a cool place. For most people, enabling the manufacturer's charge limit is simpler and nearly as effective.
+
+**Is it bad to use my laptop while it charges?**
+No. The laptop runs from the charger, and the battery charges in the background. Heavy use warms the machine, and the BMS slows charging while it is hot, so charging takes longer during a gaming session or a video render — but it is not harmful.
+
+**Why does my battery percentage jump or drop suddenly?**
+The percentage is an estimate, and the BMS recalibrates it as the voltage and current change. A sudden jump usually means the estimate was wrong, not that the battery gained or lost charge instantly. If it happens often, a full charge and discharge cycle can help the BMS relearn the pack's true capacity.
+
+**How many years should a laptop battery last?**
+With typical use, a battery stays above 80 percent of its original capacity for roughly three to five years. Heavy use, heat, and constant full charging shorten that; gentle use and a charge limit lengthen it. The laptop itself usually outlives its first battery, and a replacement restores the original runtime.
+
+**Can a swollen battery be fixed?**
+No. Swelling is permanent and irreversible, and a swollen battery should be replaced, not punctured or pressed flat. Handle it gently, do not charge it, and take it to a repair shop or a battery recycling point. Never put a damaged lithium battery in household waste.
+
+**Does closing apps really save battery?**
+Yes, but the big wins are the screen and the processor. Lowering screen brightness and letting the processor idle are worth far more than closing background apps one by one. The operating system's battery saver mode does exactly this: it dims the screen, throttles background work, and reduces the processor's top speed.
+
+## The bottom line
+
+A laptop battery is a pack of lithium-ion cells managed by a small computer that watches every cell's voltage, current, and temperature. Energy is stored by shuttling lithium ions into graphite and released by letting them flow back, a process that can repeat hundreds of times before the chemistry starts to lose its grip. The numbers that matter are watt-hours for capacity and cycle count for wear; the habits that matter are keeping the battery cool, avoiding the extremes of charge, and using a charge limit when the laptop stays plugged in. The battery will still age — every lithium-ion cell does — but a little care buys it years, and when its time comes, a replacement gives the laptop its youth back.

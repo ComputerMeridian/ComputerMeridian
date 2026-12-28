@@ -1,0 +1,146 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="The city inside your computer" tone="green">
+Every component in your computer — the processor, the memory, the storage, the graphics card, the keyboard, the screen — is a separate citizen, and none of them can talk to any other without roads, power lines, and a postal system connecting them. The motherboard is all of that at once: the city plan, the power grid, and the road network of your PC. It does almost no computing itself, yet without it nothing computes at all. This post explains what a motherboard is made of, how it moves data and power between components, and how to read its specifications when you buy or build a computer.
+</Callout>
+
+## What a motherboard actually is
+
+A motherboard is a printed circuit board (PCB), a flat sheet of fibreglass layered with thin copper traces that carry electrical signals between the components mounted on it. A modern board has between eight and twelve layers of copper, stacked so that thousands of separate connections can cross each other without touching. The components on the surface — the CPU socket, the memory slots, the storage connectors, the ports — are the visible part. The invisible part is the network of traces underneath, which is where most of the engineering lives.
+
+The board does three jobs at once. First, it **connects**: it gives every component a physical home and a path to every other component it needs to reach. Second, it **powers**: it takes the 12-volt, 5-volt, and 3.3-volt power from the power supply unit and converts it into the precise voltages each component needs, some of them below one volt. Third, it **coordinates**: it holds the firmware that wakes the machine up, checks that the hardware is present and healthy, and hands control to the operating system.
+
+Nothing on the motherboard works in isolation. A processor can only run as fast as the memory can feed it, and a graphics card can only draw as fast as its slot can deliver data. The motherboard sets the ceiling for all of them, which is why two computers with the same processor can perform very differently: the board underneath decides how much of that processor you actually get.
+
+## The chipset: the traffic controller
+
+The largest chip on the board after the processor is the **chipset**, and it is the motherboard's traffic controller. In the earliest PCs, dozens of separate chips handled different jobs — one for the keyboard, one for the disk drives, one for the clock. Over time those jobs were absorbed into one chip, and today a single chipset manages most of the board's traffic.
+
+The chipset decides which devices get to talk to the processor and when. It manages the USB ports, the SATA storage ports, the network controller, the audio chip, and the slower expansion slots. The processor itself handles the fastest traffic directly — the memory and the main graphics slot — because going through a middleman would slow them down.
+
+This division of labour is why the chipset matters when you choose a board. A high-end chipset offers more USB ports, more storage connections, faster networking, and the ability to split the graphics lanes between two cards. A budget chipset offers fewer of each. The processor may be identical in both cases, but the chipset decides how many devices you can attach and how fast they can run.
+
+| Feature | Budget chipset | Mid-range chipset | High-end chipset |
+| --- | --- | --- | --- |
+| USB ports | Fewer, mostly USB 2.0 and 3.0 | More, including USB 3.2 | Most, including USB4 or Thunderbolt |
+| Storage connections | 4 SATA, 1–2 M.2 slots | 6 SATA, 2–3 M.2 slots | 8 SATA, 3–4 M.2 slots |
+| PCIe lanes for add-in cards | Limited | Moderate | Generous |
+| Overclocking support | Usually none | Sometimes | Usually yes |
+| Networking | Gigabit Ethernet | 2.5 Gigabit Ethernet | 2.5 or 10 Gigabit, plus Wi-Fi 6E or 7 |
+
+## The CPU socket and power delivery
+
+The processor sits in a **socket**, a grid of hundreds or thousands of tiny pins or contact pads that connect it to the board. There are two designs. In a **pin grid array (PGA)**, the pins are on the processor and fit into holes in the socket. In a **land grid array (LGA)**, the pins are in the socket and touch flat pads on the processor. Either way, the socket is specific to a processor family: an AMD socket will not accept an Intel processor, and even within one brand, a new generation often needs a new socket. The socket is the first thing to check when matching a processor to a board.
+
+Around the socket sits the **voltage regulator module (VRM)**, one of the most important and least understood parts of the board. The power supply delivers 12 volts, but a modern processor runs at roughly 1 volt or less, and it needs that voltage to be extremely stable while its power draw swings from a few watts at idle to well over a hundred watts under load in a fraction of a second. The VRM is the circuit that performs this conversion, and it does it in **phases**: several identical circuits working in parallel, each taking turns delivering power, so that the load is shared and the output stays smooth.
+
+More phases generally mean cleaner power and less heat per phase, which matters most when the processor is working hard for a long time. The VRM is cooled by the metal heatsinks you can see flanking the socket — those finned blocks are not decoration. A board with a weak VRM and a powerful processor will overheat its power circuitry and throttle the processor to protect itself, even if the processor itself is cool. This is the most common reason a budget board paired with a top-end chip performs worse than expected, and it is invisible in every benchmark that only measures the processor. A quick [power converter](https://meridianparagon.com/power-converter) is handy when you are comparing wattage figures across power supplies and components, since the numbers are quoted in watts, amps, and volts depending on the source.
+
+## Memory: slots, channels, and speed
+
+The long slots beside the CPU socket hold the **RAM** — the memory sticks, or DIMMs. A typical desktop board has four slots, and they are arranged in pairs called **channels**. A processor with two memory channels can read from two sticks at once, doubling the bandwidth compared with a single stick. That is why memory is sold in kits of two or four matched sticks: two sticks in the correct slots run in dual-channel mode and feed the processor twice as fast as one stick alone.
+
+Which slots to use is not a guess. The board's manual marks the preferred slots, usually the second and fourth counting from the processor, and the board itself often prints a small label beside them. Putting two sticks in the wrong slots drops the system to single-channel mode and can cost a noticeable amount of performance, for no reason at all.
+
+The slots also set the memory's limits. The board's specification states the maximum capacity per slot and in total, and the fastest memory speed it supports. A board rated for DDR5 memory cannot accept DDR4 sticks — the notch in the connector is in a different place, physically preventing the wrong type from being inserted. Memory speed is quoted in megatransfers per second, and the board and the processor must both support a given speed for it to work.
+
+## Storage: SATA, M.2, and NVMe
+
+Storage connects to the motherboard in two ways. The older way is **SATA**, a cable that runs from a port on the board to a hard drive or a SATA solid-state drive. SATA carries data at up to 6 gigabits per second, which was generous when it was designed and is now the bottleneck for any modern drive. The newer way is **M.2**, a small slot on the board into which a stick-shaped drive plugs directly, with no cable at all.
+
+An M.2 slot can carry two very different kinds of drive. A **SATA M.2** drive speaks the same SATA protocol over the M.2 connector and is no faster than a cabled SATA drive. An **NVMe M.2** drive speaks a protocol designed for flash memory over the PCIe bus, and it can be many times faster. The two look almost identical, and the board's manual is the only reliable way to tell which type a given slot accepts.
+
+The speed difference comes from the path the data takes. A SATA drive's data travels through the chipset, sharing its link with everything else. An NVMe drive's data travels over PCIe lanes, usually straight to the processor, with a dedicated path and far more bandwidth. This is why an NVMe drive can read at several gigabytes per second while a SATA drive tops out around 550 megabytes per second.
+
+## Expansion slots: PCIe
+
+The long slots at the bottom of the board are **PCI Express (PCIe)** slots, and they are how you add a graphics card, a sound card, a network card, or extra storage. PCIe is a serial bus: data travels over **lanes**, each lane a pair of wires carrying data in both directions at once. A slot can have 1, 4, 8, or 16 lanes, written as x1, x4, x8, and x16. The physical length of the slot usually matches its lane count, but not always — a slot can be physically x16 long while electrically wired for only x4 lanes, a detail that lives in the specification sheet and nowhere on the board.
+
+The main graphics card goes in the top x16 slot, which connects directly to the processor for the lowest latency and the most bandwidth. Lower slots usually connect through the chipset and share its link, which is fine for a network card or a sound card and limiting for a second graphics card or a fast storage card. PCIe also has generations — 3.0, 4.0, and 5.0 — and each generation doubles the speed per lane.
+
+What makes PCIe elegant is that it is a **point-to-point** bus: each device gets its own dedicated lanes to the processor or chipset, rather than sharing one bus with everything else as older designs did. Adding a device does not slow the others down, except when devices share lanes — the classic case is an M.2 slot that borrows lanes from a PCIe slot, so installing a second NVMe drive disables a slot. The manual's lane-sharing diagram is the map of these trade-offs, and it is worth reading before you buy.
+
+## BIOS and UEFI: the firmware that wakes the machine
+
+Every motherboard carries a small flash memory chip holding its **firmware** — the first software that runs when you press the power button. On older boards this was called the BIOS; on modern boards it is **UEFI**, a more capable successor that does the same job with a graphical interface, mouse support, and the ability to boot from large drives.
+
+The firmware's job is a short checklist, run in order:
+
+1. **Power-on self-test (POST).** It checks that the processor, memory, and graphics card are present and responding. If something is missing, the board signals the failure with beep codes or a diagnostic display.
+2. **Initialise the hardware.** It sets the memory timings, configures the storage controllers, and wakes up the USB ports and network.
+3. **Find a boot device.** It looks for a drive containing an operating system, in the order you configured, and hands control to it.
+4. **Hand over.** The operating system takes over, and the firmware steps aside — except for a few background services, like power management and the system clock, that keep running.
+
+UEFI also holds the **secure boot** system, which checks that the operating system's bootloader is signed by a trusted key before running it. And it stores the board's settings — the boot order, the fan curves, the overclocking options — in a small battery-backed memory, which is why a motherboard has a coin-cell battery: it keeps those settings alive while the machine is unplugged.
+
+Firmware can be updated, and the update rewrites the flash chip — a process that must never be interrupted, because a half-written firmware can leave the board unable to start. Modern boards mitigate this with dual firmware chips or a recovery mode that can reflash from a USB stick even with no processor installed.
+
+## The back panel: ports and connectivity
+
+The cluster of ports on the back of the board is the machine's face to the world. USB ports in several generations, an Ethernet jack, audio jacks, video outputs, and sometimes Wi-Fi antennas all live here. The number and type of USB ports are set by the chipset and by extra controller chips the board maker adds: a board may advertise ten USB ports, but only some of them run at the fastest speed, and the fastest ones are usually marked, often with a different colour or a small label.
+
+Video outputs on the motherboard — HDMI and DisplayPort — are only useful when the processor has integrated graphics. With a separate graphics card installed, the monitor must plug into the card, not the board, a mistake that has confused many first-time builders who see a black screen and assume the machine is broken. The board's video outputs are wired to the processor, not to the graphics card, and no cable can change that.
+
+Networking is built into the board through an Ethernet controller chip, and many boards now include Wi-Fi and Bluetooth as well, mounted on a small M.2 card of a different shape. Its speed — gigabit, 2.5 gigabit, or 10 gigabit — is another line in the specification sheet.
+
+## How the board moves data: buses, lanes, and latency
+
+Underneath all the parts, the motherboard is a communications network, and its performance comes down to three things: **bandwidth**, how much data a path can carry; **latency**, how long a single piece of data takes to arrive; and **contention**, how much paths share with each other. The fastest paths on the board are the ones that go directly to the processor: the memory channels and the top graphics slot. The next fastest go through the chipset, which shares one link back to the processor. Everything else — USB, audio, the network — shares that same chipset link.
+
+This hierarchy explains most real-world performance puzzles. A graphics card and an NVMe drive can both run at full speed because they have separate paths. Two NVMe drives and a fast network card can slow each other down because they share the chipset link. None of this is a defect; it is the design, and knowing the map lets you put each device on the best available path.
+
+You can see the map for your own machine with a single command on Linux:
+
+```bash
+$ lspci -tv
+-[0000:00]-+-00.0  Intel Corporation 12th Gen Core Processor Host Bridge
+           +-01.0-[01]--+-00.0  NVIDIA Corporation GA106 [GeForce RTX 3060]
+           +-02.0  Intel Corporation Alder Lake-S GT1 [UHD Graphics 770]
+           +-14.0  Intel Corporation Alder Lake PCH USB 3.2 xHCI Host Controller
+           +-17.0  Intel Corporation Alder Lake PCH SATA Controller [AHCI Mode]
+           +-1c.0-[02]--+-00.0  Samsung Electronics Co Ltd NVMe SSD Controller
+           \-1f.3  Intel Corporation Alder Lake PCH HD Audio Controller
+```
+
+The tree shows the processor at the top, the graphics card on its own branch, and the USB, SATA, and audio controllers hanging off the PCH — the platform controller hub, which is the modern name for the chipset. Reading it is reading the motherboard's own map of itself. The addresses in that tree are written in hexadecimal, and a [binary hex text converter](https://meridianparagon.com/binary-hex-text-converter) makes the bit fields behind those addresses easy to read when you are tracing which device sits on which bus.
+
+## Form factors: the shape of the board
+
+Motherboards come in standard sizes, called **form factors**, and the size decides what fits in the case and how much the board can hold. The common ones are:
+
+| Form factor | Size | Typical slots | Best for |
+| --- | --- | --- | --- |
+| ATX | 305 × 244 mm | 4 RAM, 7 expansion | Full desktop builds, most choice |
+| Micro-ATX | 244 × 244 mm | 4 RAM, 4 expansion | Smaller cases, good value |
+| Mini-ITX | 170 × 170 mm | 2 RAM, 1 expansion | Compact builds, one graphics card |
+| E-ATX | 305 × 330 mm | 4 RAM, 7+ expansion | Workstations, many devices |
+
+The mounting holes are standardised, so a smaller board fits in a larger case, but a larger board does not fit in a smaller one. A Mini-ITX board has one expansion slot and two memory slots, which is enough for a gaming machine with one graphics card, but not for a workstation with several add-in cards. Choose the case and the board together, never independently.
+
+## Buying a motherboard: what actually matters
+
+Strip away the marketing, and five things decide whether a board is right for you. First, the **socket and chipset** must match your processor and your ambitions — the socket for compatibility, the chipset for how many devices you can connect and whether overclocking is possible. Second, the **VRM** must be strong enough for your processor under sustained load; reviews that measure VRM temperatures under stress are worth more than any feature list. Third, the **memory support** must match the RAM you plan to buy, in type, capacity, and speed. Fourth, the **storage and expansion** must cover the drives and cards you own or plan to add, with the lane-sharing trade-offs understood in advance. Fifth, the **ports** must cover your peripherals — enough USB ports of the right speeds, the networking you need, and the audio connections your setup uses. When two boards share a chipset, the differences are in the details of power, cooling, and connectivity, and those details are printed in the specification sheet for anyone willing to read it.
+
+## FAQ
+
+**Does the motherboard affect gaming performance?**
+Indirectly, yes. The board does not render frames, but it decides how fast the memory feeds the processor, how much power the processor can draw without throttling, and how fast the graphics card and storage can move data. A weak board can hold back strong parts; a strong board cannot make weak parts faster.
+
+**Can I use any processor with any motherboard?**
+No. The processor must fit the board's socket, and the board's chipset and firmware must support that processor generation. A board maker publishes a CPU support list for each board, and it is the definitive answer — if a processor is not on the list, it will not work, even if it physically fits.
+
+**How long does a motherboard last?**
+A well-made board can run for a decade or more. What usually ends its life is not failure but obsolescence: a new processor generation needs a new socket, a new memory type needs new slots, and a faster storage standard needs new connectors. The board is often the part you replace when you want a new generation of anything else.
+
+**What is the difference between a cheap and an expensive motherboard with the same chipset?**
+Power delivery, cooling, connectivity, and build quality. The expensive board usually has a stronger VRM with better heatsinks, more USB and storage ports, faster networking, better audio, and more layers in the PCB for cleaner signals. Whether any of that matters depends on the processor and devices you pair it with.
+
+**Do I need to update the BIOS?**
+Only if you have a reason: support for a newer processor, a fix for a bug that affects you, or a security update. A board that works fine does not need a firmware update, and a failed update is one of the few mistakes that can brick a board. When you do update, use the board maker's own tool and never interrupt it.
+
+**Why does my computer beep when it starts?**
+Those beeps are the firmware's diagnostic codes, sounded when the power-on self-test finds a problem — often memory that is not seated properly or a graphics card that is not detected. The pattern of beeps maps to a specific fault in the board's manual, and it is the oldest diagnostic tool in computing.
+
+## The bottom line
+
+A motherboard is the computer's infrastructure: the roads, the power grid, and the traffic control that let a processor, memory, storage, and peripherals work as one machine. The chipset routes the traffic, the VRM delivers clean power, the socket and slots set what can be connected, and the firmware wakes it all up. Its quality shows up not in any single number but in the ceilings it sets — how much power the processor can draw, how fast the memory can run, how many devices can be attached, and how cool it all stays under load. Choose the board around the processor and the parts you actually own, read the specification sheet and the lane-sharing diagram before you buy, and the rest of the machine will have room to do its best work.

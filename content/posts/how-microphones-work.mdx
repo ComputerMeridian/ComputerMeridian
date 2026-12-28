@@ -1,0 +1,140 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Your voice, turned into electricity" tone="green">
+A microphone performs one of the most ordinary miracles in technology: it listens to the air and turns what it hears into an electrical signal a computer can record, transmit, and reproduce. Every phone call, podcast, video conference, and voice assistant begins with this conversion, and the quality of everything downstream depends on how well the microphone does it. This post explains how microphones turn sound into signal, why different designs sound so different, and how to choose and use one for the job at hand.
+</Callout>
+
+## What sound is, and what a microphone must do
+
+Sound is a pressure wave travelling through air. When you speak, your vocal cords push air in rapid pulses, creating alternating regions of higher and lower pressure that spread outward at about 343 metres per second. A microphone's job is to sense those tiny pressure changes — often less than a thousandth of atmospheric pressure — and convert them into a varying electrical voltage that mirrors the wave exactly. That voltage is the audio signal, and everything else in the audio chain works from it.
+
+The conversion is the hard part. Air pressure changes are mechanical; electricity is not. Every microphone therefore contains a transducer, a component that converts one form of energy into another. The transducer is almost always a thin diaphragm, a membrane so light that sound waves can move it, coupled to a mechanism that turns that movement into voltage. How that coupling works is what separates the main microphone types, and it is the first thing to understand about any microphone.
+
+Two properties of the incoming sound matter for everything that follows. Frequency is how fast the pressure oscillates, and we hear it as pitch — low frequencies are bass, high frequencies are treble, and human speech lives mostly between about 85 Hz and 8,000 Hz. Amplitude is how large the pressure swings are, and we hear it as loudness. A good microphone must track both faithfully: every frequency at its true relative level, and every loudness from a whisper to a shout, without adding noise or distortion of its own.
+
+## The main microphone types
+
+| Type | How it works | Typical strengths | Typical weaknesses |
+| --- | --- | --- | --- |
+| Dynamic | A coil attached to the diaphragm moves inside a magnet | Rugged, handles loud sounds, needs no power, cheap | Less sensitive, limited high-frequency detail |
+| Condenser | A charged diaphragm moves near a fixed plate, changing capacitance | Very sensitive, wide frequency range, detailed sound | Needs power, fragile, picks up room noise |
+| Ribbon | A thin metal ribbon moves in a magnetic field | Smooth, natural sound, excellent on voices and instruments | Very fragile, low output, expensive |
+| Electret condenser | A permanently charged diaphragm, like a condenser in miniature | Tiny, cheap, low power — inside every phone and laptop | Modest quality, fixed charge limits performance |
+| MEMS | A microscopic diaphragm etched onto a silicon chip | Extremely small, consistent, ideal for devices | Quality limited by size, needs digital processing |
+
+Dynamic and condenser microphones cover the overwhelming majority of real-world use. Ribbon microphones are a specialist choice for studios, and electret and MEMS microphones are what make phones, laptops, earbuds, and smart speakers possible at all.
+
+## How a dynamic microphone works
+
+A dynamic microphone is a loudspeaker run in reverse. Inside it, a thin diaphragm — usually a plastic film — is attached to a small coil of wire, and the coil sits in the gap of a permanent magnet. When sound waves push the diaphragm in and out, the coil moves through the magnetic field, and electromagnetic induction generates a voltage in the coil. The voltage follows the sound wave: push the diaphragm in, the voltage rises one way; pull it out, the voltage swings the other.
+
+The design is beautifully simple and almost indestructible. There are no delicate charged plates, no power supply, and no fragile ribbons. A dynamic microphone can be dropped, used on a loud concert stage, and plugged into a PA system for years without complaint. That ruggedness is why the most famous vocal microphone in history, the Shure SM58, is a dynamic microphone, and why stage engineers reach for dynamics whenever something might get knocked over or shouted into.
+
+The trade-off is sensitivity and detail. The coil and diaphragm have mass, and mass resists rapid movement, so dynamic microphones respond less eagerly to the fastest, quietest vibrations — the delicate high frequencies and the softest sounds. For a loud singer or a snare drum, that hardly matters. For a whispered podcast or the shimmer of a cymbal, it does. Dynamic microphones also produce a relatively weak signal, so they need a preamplifier with plenty of clean gain, and they tend to roll off the highest frequencies, which gives them their characteristic warm, slightly rounded sound.
+
+## How a condenser microphone works
+
+A condenser microphone works on a completely different principle: capacitance. Inside it, a very thin diaphragm — often gold-sputtered plastic only a few micrometres thick — is stretched a tiny distance from a fixed metal backplate. The diaphragm and the backplate form a capacitor, and a fixed electrical charge is held across them by an external power supply, usually 48-volt phantom power supplied through the microphone cable. When sound moves the diaphragm, the distance between the plates changes, the capacitance changes, and that change appears as a varying voltage — the audio signal.
+
+Because the diaphragm is so light and the gap so small, a condenser microphone reacts to the smallest and fastest pressure changes. It captures detail a dynamic microphone misses: the breath before a word, the crisp edge of a consonant, the airy top end of an acoustic guitar. Condenser microphones typically cover a wider frequency range, respond more evenly across it, and produce a stronger output signal, which means less preamplifier noise in the recording.
+
+The price is fragility and fussiness. Condenser microphones need phantom power, which means a proper audio interface or mixer — plug one into a socket that cannot supply it and you get silence. They are sensitive to moisture, to knocks, and to handling noise, and their very sensitivity is a double-edged sword: a condenser in an untreated room picks up the refrigerator, the traffic outside, and the echo off bare walls, all with the same enthusiasm it brings to your voice. That is why studio condensers live in treated rooms behind pop filters, and why a condenser is often the wrong choice for a noisy home office, where a dynamic microphone's lower sensitivity is actually an advantage. If you want to hear what your room really sounds like, record a few seconds of silence with a condenser and a [voice recorder](https://meridianparagon.com/voice-recorder) — the result is often an education in itself.
+
+## Ribbon and other designs
+
+Ribbon microphones are the oldest design still in professional use. A corrugated strip of aluminium only a couple of micrometres thick hangs between the poles of a magnet. Sound moves the ribbon, and the movement generates a voltage, exactly as in a dynamic microphone — but the ribbon is both the diaphragm and the coil in one, and it is so light that it responds to sound with extraordinary delicacy. The result is a smooth, warm sound with a natural roll-off in the highest frequencies, beloved for vocals, brass, and strings. Ribbon microphones are famously fragile: a strong gust of air — or phantom power applied by mistake — can stretch or tear the ribbon, and their output is very low, demanding a quiet, high-gain preamplifier.
+
+Electret condenser microphones shrink the condenser idea to fit anywhere. Instead of an external power supply holding a charge on the plates, the diaphragm itself is made from an electret material — a plastic film that holds a permanent electrical charge, the electrostatic equivalent of a permanent magnet. The charge lasts for years, so the microphone needs only a tiny voltage for its internal amplifier. Electret capsules cost pennies, measure a few millimetres across, and live inside every phone, laptop, headset, and hearing aid on the planet. Their quality is limited by their size and their fixed charge, but the best of them are remarkably good, and the convenience is unbeatable.
+
+MEMS microphones take miniaturisation one step further. The diaphragm and the amplifier are etched onto a silicon chip using the same processes that make computer processors, producing a microphone a few millimetres square that can be soldered directly onto a circuit board. MEMS microphones are in smart speakers, earbuds, wearables, and phones, often in arrays of several microphones whose signals are combined digitally to pick out a voice from noise. Individually they are modest; as an array with beamforming and noise suppression, they are what makes talking to a device across a room possible at all.
+
+## Polar patterns: where a microphone listens
+
+A microphone does not hear equally in all directions. Its polar pattern describes its sensitivity at different angles, and choosing the right pattern is often more important than choosing the right microphone type.
+
+- **Cardioid.** Sensitive to the front, deaf to the rear, and partially sensitive to the sides — the pattern looks like a heart. This is the default for vocals, podcasts, and video calls, because it picks up the speaker and rejects the room behind the microphone. Most microphones you will buy are cardioid.
+- **Omnidirectional.** Sensitive equally in all directions. Useful for recording a group around a table, capturing room ambience, or a lavalier microphone clipped to clothing, where the speaker's head may turn. The cost is that it hears everything in the room, wanted or not.
+- **Figure-8 (bidirectional).** Sensitive to the front and rear, deaf to the sides. Classic for ribbon microphones and for recording two people facing each other with one microphone, or for stereo techniques that combine a figure-8 with a cardioid.
+- **Supercardioid and hypercardioid.** Narrower than cardioid, with more rejection from the sides but a small lobe of sensitivity at the rear. Useful on stages and film sets where the sound source is distant and the surroundings are noisy, but the rear lobe means you must watch what is behind the microphone.
+- **Shotgun.** An extremely narrow pattern achieved with a long interference tube that cancels sound arriving from the sides. The standard for film and video production, where the microphone sits on a boom pole above the actors and must reject everything except the dialogue.
+
+The pattern is created by the microphone's acoustics, not by software. In a cardioid microphone, sound reaching the rear of the diaphragm is delayed through ports in the body so that it arrives out of phase and cancels itself. In a shotgun microphone, slots along the tube let off-axis sound in at different points, where the waves interfere destructively. Clever as it is, no pattern can rescue a bad recording position: a microphone six inches from the speaker in a noisy room will almost always beat an expensive microphone six feet away in a quiet one.
+
+## From analogue signal to digital audio
+
+The voltage coming out of a microphone is analogue: a continuously varying signal that mirrors the sound wave. A computer cannot store or transmit that directly, so an audio interface or a USB microphone converts it to digital in two steps — sampling and quantisation.
+
+Sampling measures the voltage at regular intervals, tens of thousands of times per second. The sample rate decides the highest frequency that can be captured: the Nyquist theorem says you need at least two samples per cycle, so a 44,100 Hz sample rate — the CD standard — captures frequencies up to about 22,050 Hz, just above the top of human hearing. Higher rates like 48,000 Hz and 96,000 Hz are used in video and studio work, mostly for processing headroom rather than audible benefit.
+
+Quantisation assigns each sample a number, and the bit depth decides how many values are available. 16-bit audio gives 65,536 levels and about 96 dB of dynamic range; 24-bit gives over 16 million levels and about 144 dB, which means quiet sounds can be recorded without drowning in noise and loud sounds can be captured without clipping. The practical lesson is simple: record at 24-bit if you can, leave headroom at the top, and never let the signal hit the maximum — digital clipping is harsh and unfixable, while a slightly quiet recording can always be turned up. A quick check of your levels with a [sound level meter](https://meridianparagon.com/sound-level-meter) before you start recording saves more takes than any piece of software.
+
+A short calculation shows why microphone distance dominates everything else. Sound pressure falls with distance according to the inverse square law: doubling the distance drops the level by 6 dB, which is a clearly audible change:
+
+```python
+import math
+
+# Sound level falls by 6 dB every time the distance doubles
+def level_at(distance_m, level_at_1m=70):
+    return level_at_1m - 20 * math.log10(distance_m / 1.0)
+
+for d in [0.15, 0.3, 0.6, 1.2]:
+    print(f"{d:.2f} m from the microphone: {level_at(d):.1f} dB")
+
+# Doubling distance from 0.15 m to 0.30 m loses 6 dB
+# That is why moving closer matters more than buying a better microphone
+```
+
+Moving from 60 centimetres to 15 centimetres from the microphone gains about 12 dB of signal over the room noise — a bigger improvement than any microphone upgrade can deliver. Proximity is the cheapest audio upgrade there is.
+
+## Frequency response and why microphones sound different
+
+No microphone is perfectly flat: every design emphasises some frequencies and suppresses others, and that response curve is a large part of what we mean when we say one microphone sounds warm, bright, or harsh. A frequency response chart plots sensitivity against frequency, and reading one tells you a lot. A gentle rise between 2 kHz and 5 kHz — the presence region — makes voices sound clearer and more forward, which is why many vocal microphones are tuned that way. A roll-off below 100 Hz reduces rumble from handling, footsteps, and air conditioning. A sharp peak above 10 kHz can make cymbals shimmer or make sibilance — the hiss of S sounds — painfully sharp.
+
+Two other specifications matter. Sensitivity, measured in millivolts per pascal, tells you how much voltage the microphone produces for a given sound pressure — higher sensitivity means a louder signal and less preamplifier noise, but also a microphone that hears more of the room. Self-noise, or equivalent noise level, is the electrical hiss the microphone generates itself, measured in dB SPL; a quiet studio condenser might manage 7 dB, while a budget USB microphone might sit at 20 dB or more, and that hiss is present in every recording you make with it. Maximum SPL tells you the loudest sound the microphone can handle before distorting — 130 dB or more for a dynamic microphone on a drum kit, far less for a delicate condenser.
+
+The honest summary is that specifications describe tendencies, not outcomes. Two microphones with similar charts can sound different on a particular voice, and the only reliable test is to record the same voice through both and listen.
+
+## Using a microphone well
+
+Good technique beats good equipment, and the rules are few and forgiving:
+
+- **Get close.** Fifteen to thirty centimetres is the sweet spot for a voice microphone. Closer than that and the proximity effect — a bass boost that cardioid microphones produce at very short range — makes the voice boomy; further away and the room takes over.
+- **Use a pop filter.** Plosive sounds — P, B, and T — send a puff of air that slams the diaphragm and makes a thump in the recording. A mesh filter a few centimetres in front of the microphone disperses the puff while letting the sound through. A foam windscreen does the same job outdoors.
+- **Mind the room.** Hard, bare surfaces reflect sound and produce echo; soft furnishings, curtains, bookshelves, and rugs absorb it. You do not need a studio: a room full of soft things, with the microphone away from walls and windows, is often enough.
+- **Set the gain properly.** Aim for peaks around -12 dB to -6 dB on the meter, never touching 0 dB. Too low and you fight noise when you turn it up later; too high and a loud laugh clips the recording beyond repair.
+- **Record in a quiet moment.** Turn off fans, close windows, silence notifications. The cheapest noise reduction is the one you do before you press record.
+- **Monitor with headphones.** Listen to what the microphone hears, not what your ears hear — they are in different places, and the microphone hears the room far more honestly than you do.
+
+For video calls, the same rules apply in miniature: a headset microphone or a small USB microphone on a boom arm, close to your mouth, will make you dramatically clearer than a laptop microphone across the desk, and your colleagues will notice the difference before you do.
+
+## Microphone arrays and the future
+
+The most interesting microphones today are not single capsules but arrays. A smart speaker or a phone carries several MEMS microphones spaced across its body, and digital signal processing combines their signals to form a beam — a virtual directional microphone that can be steered toward the person speaking, while noise from other directions is suppressed. The same principle, called beamforming, is used in conference rooms, where a ceiling array tracks whoever is talking, and in hearing aids, which focus on the conversation in front of the wearer.
+
+Machine learning has joined in. Modern noise suppression does not just filter frequencies; it recognises the difference between a voice and a keyboard, a dog, or a passing siren, and removes the latter in real time. Voice assistants rely on far-field arrays that can hear a quiet command across a room over a television, and the models keep improving. The microphone itself has changed little in a century — a diaphragm moving in response to air pressure — but everything around it, from the preamplifier to the processor, has been transformed.
+
+The direction of travel is toward microphones that disappear entirely: into earbuds, into glasses, into rooms, into devices that listen without an obvious microphone in sight. The physics stays the same, and so does the first rule of recording: the microphone can only capture what reaches it.
+
+## FAQ
+
+**Why does my microphone pick up so much background noise?**
+Because it is doing its job. A sensitive microphone hears the room as faithfully as it hears you, and the room is usually louder than you think. Move closer, use a cardioid pattern, treat the room with soft furnishings, and turn off fans and appliances before recording.
+
+**Do I need phantom power?**
+Only for condenser microphones. Dynamic microphones generate their own signal and need no power. Condenser microphones need 48-volt phantom power from an audio interface or mixer, or a battery in some models. USB condenser microphones take power from the USB connection, so they need no separate supply.
+
+**What is the difference between a USB microphone and an XLR microphone?**
+A USB microphone has the preamplifier and analogue-to-digital converter built in, so it plugs straight into a computer. An XLR microphone needs an audio interface, but it offers better preamplifiers, more upgrade options, and the freedom to swap microphones without replacing the whole chain. USB is simpler; XLR sounds better and scales further.
+
+**Why do P sounds make a thump in my recordings?**
+Plosives are puffs of air, not sound waves, and they strike the diaphragm directly. A pop filter placed a few centimetres in front of the microphone disperses the puff, and speaking slightly across the microphone rather than straight into it helps too.
+
+**Can I use a microphone outdoors?**
+Yes, with a windscreen — foam for light breeze, or a furry cover, often called a dead cat, for real wind. Without one, even a gentle breeze produces low-frequency rumble that can overwhelm the recording. Shotgun microphones with windscreens are the standard for outdoor film sound.
+
+**Is an expensive microphone worth it?**
+Up to a point. The jump from a laptop microphone to a decent USB or XLR microphone is enormous and worth every penny. The jump from a good microphone to a great one is smaller, and it only pays off once your room, your technique, and your gain staging are already right. Fix the room first.
+
+## The bottom line
+
+A microphone is a transducer: a diaphragm moved by sound pressure, coupled to a mechanism — a coil in a magnet, a charged capacitor plate, a metal ribbon, a silicon chip — that turns that movement into voltage. Dynamic microphones are rugged and forgiving, condenser microphones are sensitive and detailed, ribbons are smooth and specialist, and electret and MEMS capsules put a microphone into every device you own. Polar patterns decide what the microphone hears and what it ignores, and the distance between the microphone and the sound matters more than the price of either. Get close, mind the room, set the gain with headroom to spare, and use a pop filter — and a modest microphone will outperform an expensive one used badly.
