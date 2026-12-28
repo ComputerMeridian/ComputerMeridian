@@ -93,7 +93,7 @@ import HowWebScrapingWorks from './posts/how-web-scraping-works.mdx';
 import WhatIsPromptEngineering from './posts/what-is-prompt-engineering.mdx';
 import HowDnsOverHttpsWorks from './posts/how-dns-over-https-works.mdx';
 import HowServiceWorkersWork from './posts/how-service-workers-work.mdx';
-import HowDataDrift from './posts/what-is-data-drift.mdx';
+import WhatIsDataDrift from './posts/what-is-data-drift.mdx';
 import HowWebAssemblyWorks from './posts/how-web-assembly-works.mdx';
 import HowLoggingWorks from './posts/how-logging-works.mdx';
 import WhatIsZeroTrustSecurity from './posts/what-is-zero-trust-security.mdx';
