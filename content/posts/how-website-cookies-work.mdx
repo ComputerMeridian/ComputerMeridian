@@ -1,0 +1,168 @@
+import { Callout} from '@/components/Callout';
+
+Every website you visit remembers something about you, and it does it with a mechanism that is almost thirty years old, a few hundred bytes in size, and so simple that a beginner could implement it in an afternoon. The mechanism is the HTTP cookie: a small piece of text that a website stores in your browser and asks for back on every visit. Cookies remember that you are logged in, what is in your shopping cart, which language you prefer, and which articles you have already read. They are also the reason you see the same advertisement for a pair of shoes on every website you visit for a week after looking at them once.
+
+Cookies are one of the most misunderstood technologies on the web. They are routinely blamed for things they do not do — a cookie cannot read your files, install software, or see what you type on another website — and they are routinely credited with powers they do not have. The truth is smaller and more interesting: a cookie is just a name and a value, plus a few rules about when the browser should send it back. Everything else — the tracking, the advertising, the privacy debate, the banner you click every day — is built on top of that tiny foundation.
+
+This post explains how cookies actually work: how a website sets one, how your browser stores and returns it, what the attributes in a cookie mean, why third-party cookies became a privacy problem, and what is replacing them.
+
+<Callout title="The short version" tone="green">
+A cookie is a small name-value pair that a website asks your browser to store. On every future request to that website, the browser sends the cookie back automatically. That is all a cookie does — but it is enough to keep you logged in, remember your cart, and, in the wrong hands, follow you around the web.
+</Callout>
+
+## What a cookie actually is
+
+The web was designed to be stateless. That is a technical way of saying that every request a browser makes to a server is independent: the server treats each request as if it has never seen you before. That design made the early web simple and scalable, but it created an obvious problem. How do you stay logged in to a website if the server forgets you between every page? How does a shopping cart survive from one page to the next? How does a website know you have already dismissed the newsletter popup?
+
+The answer, invented by Lou Montulli at Netscape in 1994, was the cookie. When a server wants to remember something about you, it includes a special header in its response called `Set-Cookie`, with a name and a value. The browser stores that pair. On every subsequent request to the same website, the browser automatically includes a `Cookie` header with the stored values. The server reads the cookie, looks up the session it refers to, and knows who you are.
+
+A typical cookie exchange looks like this in raw HTTP:
+
+```http
+HTTP/1.1 200 OK
+Set-Cookie: session_id=abc123def456; Path=/; HttpOnly; Secure; SameSite=Lax
+
+GET /account HTTP/1.1
+Host: example.com
+Cookie: session_id=abc123def456
+```
+
+The server sets a cookie called `session_id` with the value `abc123def456`. The browser stores it. The next time the browser requests a page from that website, it sends the cookie back, and the server knows this is the same visitor. The value itself is usually meaningless — a random string. Its power comes from what the server associates with it: a database row that says "session abc123def456 belongs to the user who logged in as alex, whose cart contains three items, and who prefers dark mode."
+
+That distinction matters. A cookie does not contain your personal information. It contains a key, and the server holds the lock. If someone steals your session cookie, they can impersonate you — which is why the security attributes matter so much — but the cookie itself is just a random string. Your password, your address, and your payment details stay on the server, where they belong.
+
+## The anatomy of a cookie
+
+A cookie is more than a name and a value. The `Set-Cookie` header can carry several attributes that control how the browser stores and sends it. Each one is a small rule, and together they decide whether a cookie is a harmless preference or a privacy risk.
+
+| Attribute | What it does | Example |
+| --- | --- | --- |
+| Name and value | The data itself | `theme=dark` |
+| Expires / Max-Age | When the cookie is deleted | `Max-Age=2592000` (30 days) |
+| Domain | Which sites receive the cookie | `Domain=example.com` |
+| Path | Which pages receive the cookie | `Path=/account` |
+| Secure | Only sent over HTTPS | `Secure` |
+| HttpOnly | Hidden from JavaScript | `HttpOnly` |
+| SameSite | When it is sent cross-site | `SameSite=Lax` |
+
+The `Expires` or `Max-Age` attribute decides how long the cookie lives. A cookie with no expiry is a session cookie: the browser deletes it when you close the browser. A cookie with an expiry is persistent: it survives browser restarts and stays until its expiry date or until you clear it. A website that remembers your language preference uses a persistent cookie. A website that keeps you logged in for two weeks uses a persistent cookie too. The expiry is the website's choice, and it can be anything from a few minutes to years — although modern browsers now cap persistent cookies at 400 days, a limit introduced to stop websites from setting cookies that outlive their usefulness by decades.
+
+The `Domain` attribute controls which websites receive the cookie. By default, a cookie set by `example.com` is only sent back to `example.com`; with `Domain=example.com` it is also sent to subdomains like `shop.example.com`. A cookie can never be set for a domain the website does not own — that rule is enforced by the browser, and it is the foundation of cookie security. The `Path` attribute narrows the cookie further: a cookie with `Path=/account` is only sent for pages under `/account`. In practice, most cookies use `Path=/`, which means every page on the site.
+
+The last three attributes are the security guards. `Secure` means the browser only sends the cookie over an encrypted HTTPS connection, never over plain HTTP where it could be intercepted. `HttpOnly` means JavaScript on the page cannot read the cookie at all — it is only ever sent in HTTP headers. That single attribute stops the most common cookie theft attack, cross-site scripting, from reaching the cookie. And `SameSite` controls whether the cookie is sent when the browser is visiting a different site that happens to load something from this one. We will come back to SameSite, because it is the attribute that changed the web.
+
+## Session cookies vs persistent cookies
+
+The simplest division in the cookie world is between session cookies and persistent cookies, and the difference is just one thing: whether the cookie has an expiry date.
+
+A session cookie has no `Expires` or `Max-Age`. The browser keeps it in memory and deletes it when the browser closes. Session cookies suit temporary state: the cart you are building, the form you are halfway through, the fact that you are logged in during this session. Close the browser, and the cookie vanishes.
+
+A persistent cookie has an expiry, and the browser writes it to disk. It survives browser restarts and weeks of not visiting the site, and it is the natural choice for long-term preferences: your language, your theme, and the "remember me" checkbox on a login form. Tick that box and the website sets a persistent cookie — often 30 days — so your next visit finds you still logged in.
+
+Here is the part people miss: the difference between the two is only the expiry attribute. A session cookie and a persistent cookie are the same technology. A website can turn a session cookie into a persistent one by adding a single attribute, and a browser's "clear cookies on exit" setting turns persistent cookies into session ones by deleting them anyway. The distinction is a policy choice, not a technical one, and the browser enforces it.
+
+That is also why clearing your cookies logs you out of everything. Your login sessions are cookies. Delete them, and every website forgets you at once. It is inconvenient, but it is also the simplest privacy tool you have: a fresh set of cookies is a fresh identity, as far as the websites are concerned.
+
+## First-party vs third-party
+
+The other great division in the cookie world is between first-party and third-party cookies, and this is where the privacy debate lives.
+
+A first-party cookie is set by the website you are actually visiting. You go to `example.com`, and `example.com` sets a cookie. That cookie is sent back to `example.com` on your next visit. First-party cookies are the ones that keep you logged in, remember your cart, and store your preferences. They are, for the most part, the reason the web works at all.
+
+A third-party cookie is set by a different website — one you did not visit directly, but that is embedded in the page you are looking at. When you visit a news site, the page might load an advertisement from an ad network, a video from a video platform, and a "like" button from a social network. Each of those embedded pieces can set its own cookie, and because your browser sends cookies to the domain that set them, the ad network's cookie is sent to the ad network every time you load any page that contains its ads.
+
+That is the mechanism behind the shoes that follow you around the internet. You look at a pair of shoes on a shopping site that loads the ad network's tracker, and the tracker sets a cookie and notes that you looked at shoes. Then you visit a news site, a blog, and a weather page, and each one loads the same ad network. Each time, your browser sends the tracker's cookie, and the tracker adds another data point. Over weeks and months, the ad network builds a detailed profile of your interests and uses it to choose which advertisements to show you.
+
+The crucial detail is that the third-party cookie is invisible to you. You never visited the ad network's website. You never agreed to anything. The cookie was set silently, by a piece of the page you did not ask for and probably did not notice. That invisibility is what made third-party cookies controversial, and it is what eventually killed them.
+
+Modern browsers have now blocked third-party cookies by default — Safari and Firefox did it years ago, and Chrome, the last holdout, has been phasing them out. The advertising industry is scrambling to replace them with new technologies, but the basic idea of the third-party cookie — a silent tracker that follows you across the web — is on its way out. First-party cookies, the ones that make websites work, are staying.
+
+## SameSite, Secure, and HttpOnly
+
+The three security attributes in the cookie table are not decorations. Each one closes a specific attack, and together they are the reason modern cookies are far safer than the cookies of ten years ago.
+
+`Secure` is the simplest: the cookie is only ever sent over HTTPS. Without it, a cookie can be sent over plain HTTP, where anyone on the same network — the person sitting next to you in a coffee shop, for instance — can read it as it passes by. That attack, called session hijacking, was once trivially easy on public Wi-Fi. Today, almost every website uses HTTPS, and the `Secure` flag makes sure the cookie never travels unencrypted. If you run a website and your cookies do not have the `Secure` flag, add it. It costs nothing and closes a real hole.
+
+`HttpOnly` protects against a different attack: cross-site scripting, or XSS. In an XSS attack, a malicious script is injected into a web page — through a comment, a profile field, or any input the website fails to sanitise — and that script runs in your browser with the page's privileges. Without `HttpOnly`, the script can read the page's cookies with a single line of JavaScript and send your session cookie to the attacker's server. With `HttpOnly`, the cookie is invisible to JavaScript entirely. The script can do many nasty things, but it cannot steal the cookie. The `HttpOnly` flag does not stop XSS, but it stops the most damaging thing XSS can do.
+
+`SameSite` is the newest and most interesting of the three, because it controls when a cookie is sent at all. It has three values:
+
+- `SameSite=Strict` — the cookie is only sent when the browser is on the same site. If you click a link from another website to this one, the cookie is not sent on that first request. This is the safest setting, but it can be annoying: click a link to your email from a search engine, and you arrive logged out until the page reloads.
+- `SameSite=Lax` — the cookie is sent on top-level navigation (clicking a link) but not on embedded requests (images, scripts, iframes loaded from another site). This is the default in modern browsers, and it is a good balance: links work normally, but a third-party tracker embedded in a page cannot receive its cookie.
+- `SameSite=None` — the cookie is sent on all requests, including cross-site ones. This is what a third-party cookie needs to work, and it requires the `Secure` flag. Without `SameSite=None`, a third-party cookie simply is not sent.
+
+SameSite is the attribute that quietly broke most cross-site tracking. When browsers started defaulting to `Lax`, third-party cookies stopped being sent in embedded contexts, and the trackers that relied on them started going blind. The cookie banner exists partly because of this: websites need your consent to set cookies that work across sites, and the law now requires them to ask.
+
+## What cookies are actually used for
+
+Strip away the controversy, and cookies do a handful of genuinely useful jobs. It is worth listing them, because the debate about cookies often forgets that the web would be nearly unusable without them.
+
+- **Staying logged in.** The session cookie is the standard way a website remembers you between pages. Without it, you would have to log in again on every single page.
+- **Shopping carts.** A cart is just a list attached to a session cookie. Close the browser, come back tomorrow, and the persistent cookie brings the cart back.
+- **Preferences.** Language, theme, font size, region, currency — all stored in cookies, all applied the moment the page loads, before you have to ask.
+- **Security.** A cookie can carry a token that proves a form submission came from your browser and not from a malicious website. This is the CSRF token, and it is one of the web's most important defences.
+- **Analytics.** A first-party cookie can count how many people visit a page, how long they stay, and which pages they visit next — without knowing who they are.
+- **Advertising.** A third-party cookie can build a profile of your interests across many websites and choose advertisements accordingly. This is the controversial use, and the one that is being phased out.
+
+The first five are the reason cookies are not going anywhere. The web needs a way to remember state, and after thirty years, no one has found a better one. The sixth is the reason cookies are regulated, blocked, and debated — and it is the use that the industry is now trying to replace with something less invasive.
+
+## The privacy problem and the cookie banner
+
+If cookies are so useful, why does every website greet you with a banner asking for permission? The answer is a mix of law and technology, and it starts with the fact that the useful uses and the invasive uses are the same mechanism. A first-party cookie that remembers your language and a third-party cookie that tracks you across the web are technically identical. The difference is only in who sets them and what they do with the data.
+
+European law noticed this first. The ePrivacy Directive, passed in 2002 and updated in 2009, required websites to get consent before storing information on a user's device. The General Data Protection Regulation, GDPR, which took effect in 2018, raised the bar further: consent must be freely given, specific, and informed, and it must be as easy to refuse as to accept. The result is the cookie banner — the little box that appears on almost every website you visit, asking you to accept or manage cookies.
+
+The banner is widely mocked, and often for good reason. Many websites design their banners to make "accept all" easy and "reject" hard, hiding the refuse button behind layers of settings. Regulators have started to fine companies for this. But the banner exists because of a real problem: for twenty years, websites set tracking cookies without telling anyone, and the law finally required them to ask.
+
+The banner also reveals something important about how cookies are used. When a website asks you to accept cookies, it is usually asking about the optional ones — the analytics and advertising cookies. The essential cookies, the ones that keep you logged in and remember your cart, do not need your consent, because the website cannot function without them. If you click "reject all," the website should still work. If it does not, the website is breaking the rules.
+
+The future of the cookie banner is uncertain. Browsers are blocking third-party cookies, which removes the worst of the tracking. New technologies are being proposed to replace them — Google's Privacy Sandbox, for example, tries to let advertisers target groups of similar users without identifying individuals. Whether those replacements are actually more private is a subject of fierce debate. What is clear is that the era of the silent third-party tracker is ending, and the cookie banner is a symptom of that transition, not the cause.
+
+## Managing your own cookies
+
+You do not have to accept whatever cookies a website offers. Every modern browser gives you control, and the controls are more powerful than most people realise.
+
+The simplest step is to clear your cookies regularly — in Chrome, Settings, then Privacy and security, then Delete browsing data; other browsers have the same option under Privacy. Clearing cookies logs you out of every website, which is inconvenient, but it also erases every tracker that has been following you. Some people clear cookies every time they close the browser and accept the cost of logging in again.
+
+A more targeted approach is to block third-party cookies while allowing first-party ones. This is now the default in Safari and Firefox, and it can be enabled in Chrome. With third-party cookies blocked, websites still work — you stay logged in, your cart survives — but embedded trackers cannot follow you from site to site. It is the single most effective privacy setting in any browser, and it costs you almost nothing.
+
+You can also inspect the cookies a website has set. In Chrome and Firefox, open the developer tools with F12, go to the Application or Storage tab, and click Cookies. You will see every cookie the site has stored, with its name, value, domain, expiry, and attributes. It is an education in itself: most people are surprised by how many cookies a single page sets, and by how many of them come from domains they have never heard of.
+
+And if you are a developer, you can work with cookies in JavaScript — with one important limitation. The `document.cookie` API lets you read and write cookies, but it cannot see `HttpOnly` cookies at all:
+
+```javascript
+// Reading cookies in JavaScript (HttpOnly cookies are invisible here)
+console.log(document.cookie);
+// "theme=dark; language=en; cart_items=3"
+
+// Setting a cookie with the security attributes
+document.cookie = "theme=dark; max-age=2592000; path=/; secure; samesite=lax";
+```
+
+That code sets a cookie called `theme` that lasts 30 days, is only sent over HTTPS, and is only sent on same-site requests and top-level navigation. It is a good template for any preference cookie: a long expiry, the `Secure` flag, and `SameSite=Lax`. The `HttpOnly` flag is missing, and deliberately so — JavaScript cannot set an `HttpOnly` cookie, because the whole point of the flag is that JavaScript cannot touch it. Only the server can set `HttpOnly` cookies, in a `Set-Cookie` header, which is exactly where session cookies should be set.
+
+## Frequently asked questions
+
+### Can a cookie give me a virus?
+
+No. A cookie is plain text. It cannot execute code, install software, or read files from your computer. The worst thing a stolen cookie can do is let someone impersonate you on the website that set it, which is why session cookies need the `Secure` and `HttpOnly` flags. But a cookie itself is inert — it is data, not a program.
+
+### What is the difference between a cookie and local storage?
+
+Both store data in the browser, but they work differently. A cookie is sent to the server with every request, automatically. Local storage is never sent to the server — JavaScript reads it when the page needs it. Local storage can hold much more data (around 5 megabytes per site, versus about 4 kilobytes per cookie), but it is not shared with the server, so it cannot keep you logged in. Cookies are for data the server needs. Local storage is for data only the page needs.
+
+### Why do I have to accept cookies on every website?
+
+Because the law requires websites to get your consent before storing non-essential cookies, and because most websites use analytics and advertising cookies that count as non-essential. The banner is the website asking. You can usually click "reject all" and the site will still work — the essential cookies do not need consent.
+
+### Are third-party cookies really going away?
+
+Yes, mostly. Safari and Firefox have blocked them for years. Chrome, which has the largest market share, has been phasing them out, although the timeline has slipped more than once under pressure from the advertising industry. The direction is clear even if the date is not: the third-party cookie, as a technology, is being retired. What replaces it — and whether the replacement is genuinely more private — is still being decided.
+
+## The bottom line
+
+A cookie is a humble thing: a name, a value, and a handful of rules about when to send it back. It was invented to solve a small problem — that the web forgets you between requests — and it solved that problem so well that it became the foundation of the modern web. Logging in, shopping, preferences, security tokens: all of it rests on a mechanism that fits in a single HTTP header.
+
+The trouble was never the cookie. It was what people built on top of it. The same mechanism that remembers your language can also follow you across the web, and for two decades it did exactly that, silently, until browsers and regulators finally pushed back. The cookie itself is not going anywhere — the web still needs a way to remember — but the era of the invisible tracker is ending.
+
+So the next time a banner asks you about cookies, you will know what it is really asking. It is not asking whether the website may remember you. It is asking whether the website may remember you for someone else. The first is essential. The second is a choice. And now you know enough to make it.

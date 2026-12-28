@@ -1,0 +1,158 @@
+import { Callout} from '@/components/Callout';
+
+Before USB, plugging something into a computer was a small act of bravery. Every device seemed to need a different port, a different cable, and a different ritual. Printers used a wide parallel port with a connector the size of a matchbox. Mice and modems fought over serial ports. Keyboards had their own round plug, and if you wanted a scanner, you probably needed a special card slotted inside the machine. Cables were thick, connectors were fragile, and adding a new device often meant turning the computer off, opening the case, and hoping the jumpers were set right. The back of a 1990s computer looked like a junk drawer that had learned to conduct electricity.
+
+USB changed all of that with a single, almost boring idea: one plug for everything. Universal Serial Bus — the name says it all. One standard, one connector shape (eventually), one way of talking, whether the device is a keyboard, a camera, a hard drive, or a phone. You plug it in, the computer notices, and it just works. Today that idea is so familiar that it is easy to forget how radical it was. But the simplicity you feel when you plug in a flash drive is the result of an enormous amount of engineering hiding underneath a very small connector.
+
+This post explains how USB actually works: what happens in the fraction of a second between plugging a device in and the computer recognising it, how data flows back and forth, why some cables charge fast and others do not, and how the little rectangular plug from 1996 grew up into the reversible USB-C connector that now powers almost everything.
+
+<Callout title="The short version" tone="green">
+USB is a host-controlled serial bus. One host (your computer or phone) talks to many devices, asking each one in turn if it has anything to say. When you plug a device in, it identifies itself, the host loads the right driver, and data moves in scheduled transfers — while the same cable can also deliver power.
+</Callout>
+
+## Why one plug had to win
+
+In the early 1990s, the personal computer had a port problem. The IBM PC and its clones had accumulated a menagerie of connectors over the years: a 9-pin serial port for the mouse, a 25-pin parallel port for the printer, a PS/2 port for the keyboard, a game port for the joystick, and proprietary connectors for everything else. Each port spoke a different electrical language, each needed its own cable, and none of them could be plugged in while the computer was running. Adding a device meant shutting down, fumbling behind the machine with a torch, and sometimes installing a driver from a floppy disk and rebooting twice.
+
+The industry knew this was unsustainable. In 1994, a group of companies including Intel, Microsoft, IBM, and Compaq formed the USB Implementers Forum with a clear goal: design one serial bus that could replace all of them. The requirements were ambitious. The new bus had to be hot-pluggable, so devices could be connected and disconnected while the computer was running. It had to be cheap enough to put in every keyboard and mouse. It had to support many devices on one port, through hubs. It had to deliver power, so small devices would not need their own wall adapters. And it had to be simple enough that a user never needed to think about it.
+
+USB 1.0 arrived in 1996, and USB 1.1 followed in 1998 with the fixes that made it practical. The first devices were keyboards, mice, and printers, running at 1.5 or 12 megabits per second — laughable today, but plenty for a mouse. The real revolution was not speed. It was the idea that the user should never have to think about ports again. The rest of the story is a long climb: USB 2.0 in 2000 reached 480 megabits per second and made flash drives practical; USB 3.0 in 2008 added a second set of wires and reached 5 gigabits; USB4, released in 2019, borrowed Thunderbolt technology and reached 40 gigabits, with version 2.0 doubling that to 80. Each generation kept the same basic idea and simply made the pipe wider.
+
+## What USB actually is
+
+Strip away the connectors and the marketing names, and USB is a surprisingly simple architecture. It is a host-controlled, tiered-star network. That sounds like jargon, but each word matters.
+
+Host-controlled means only one device is in charge: the host, usually your computer, phone, or tablet. Devices never speak unless spoken to. The host polls each device in turn, thousands of times a second, asking if it has anything to say. This is very different from a network like Ethernet, where any device can start talking whenever it wants. The host-controlled design is what makes USB so reliable: there are no collisions, because only one conversation happens at a time and the host schedules all of them.
+
+Tiered-star describes the shape of the network. The host sits at the centre. Devices connect to it directly, or through hubs, which split one port into several. Hubs can connect to other hubs, up to five tiers deep, and a single host can address up to 127 devices. In practice you will never come close to that limit, but the design means a single USB port on a laptop can serve a keyboard, a mouse, a printer, a webcam, an external drive, and a phone all at once.
+
+The third key idea is that USB is serial: data travels one bit at a time along a single pair of wires, rather than many bits at once along parallel wires. That sounds slower, but serial won because it is cheaper, the cables are thinner, and at high speeds parallel wires interfere with each other. The whole computer industry learned the same lesson: serial connections like USB, SATA, and PCI Express replaced parallel ones everywhere.
+
+Inside every USB device there are endpoints — small buffers that hold data waiting to be sent or received. A keyboard might have one for keystrokes; a webcam might have several, for video, audio, and control. Each endpoint has a number, a direction, and a transfer type. The device also carries descriptors, little data structures that describe what it is, who made it, and how much power it needs. When you plug a device in, the host reads these descriptors first — the device's identity card, and what lets the host load the right driver without asking you anything.
+
+## The connector zoo
+
+USB's greatest strength — one plug for everything — was undermined for years by its greatest weakness: too many plugs. The original flat rectangle, USB Type-A, became the standard host-side connector, but device-side connectors multiplied. Cameras used Mini-B. Phones used Micro-B. Printers used the chunky Type-B. Each one was smaller than the last, and each one was incompatible with the others. A drawer full of USB cables that fit nothing you own is a familiar experience for anyone who lived through the 2000s.
+
+| Connector | Where you saw it | Notes |
+| --- | --- | --- |
+| USB Type-A | Computers, chargers, hubs | The classic flat rectangle; host side |
+| USB Type-B | Printers, scanners, old hard drives | Chunky, almost square; device side |
+| Mini-B | Early cameras, MP3 players | Smaller than Type-B; mostly gone |
+| Micro-B | Android phones, e-readers, 2010s gadgets | Flat and fragile; the 2010s standard |
+| USB-C | Modern phones, laptops, tablets, everything | Reversible, fast, and finally universal |
+
+USB-C, introduced in 2014, is the connector that finally delivers on the original promise. It is small, reversible — there is no upside down — and it can carry data at the fastest USB speeds, deliver up to 240 watts of power, and even carry video signals for a monitor. A single USB-C port on a modern laptop can charge the laptop, drive a display, and connect a dozen devices through a hub. That is the vision from 1994, finally realised: one port, one cable, everything.
+
+## How a device introduces itself
+
+Plug a device into a USB port and a small, fast conversation happens before you ever see a notification. It is called enumeration, and it is one of the most elegant pieces of the USB design. Here is what happens, in order:
+
+- The host detects the connection electrically. The device pulls one of the data lines up to a voltage that tells the host something is there, and the speed of the device is signalled by which line it pulls.
+- The host resets the device, which forces it into a known state, and then assigns it an address — a number from 1 to 127. Until this moment the device answers to address zero, the default.
+- The host reads the device descriptor: the vendor ID, the product ID, the device class, and the maximum packet size. This is enough to identify the device.
+- The host reads the configuration descriptors, which describe the device's interfaces and endpoints — what it can do and how it wants to talk.
+- The host loads the right driver, based on the vendor and product IDs or the device class, and the device is ready.
+
+You can watch enumeration happen. On Linux, the `lsusb` command lists every USB device the host knows about, with its vendor and product IDs:
+
+```bash
+$ lsusb
+Bus 002 Device 003: ID 046d:c52b Logitech, Inc. Unifying Receiver
+Bus 002 Device 002: ID 8087:0024 Intel Corp. Integrated Rate Matching Hub
+Bus 001 Device 004: ID 05ac:12a8 Apple, Inc. iPhone
+Bus 001 Device 001: ID 1d6b:0002 Linux Foundation 2.0 root hub
+```
+
+Each line is a device the host discovered through enumeration. The `046d:c52b` for the Logitech receiver is its vendor ID and product ID — the two numbers that tell the operating system which driver to load. Device classes are the other half of the trick. A device can declare itself as a member of a standard class — human interface device (keyboards and mice), mass storage (flash drives), audio, video, printer, and so on. When a device uses a standard class, the operating system already has a generic driver for it, and no manufacturer software is needed. That is why you can plug almost any keyboard into almost any computer and it works instantly: the keyboard says "I am a human interface device," and the operating system already knows what that means.
+
+## The speed ladder
+
+USB's speed history is a story of doubling, again and again — and of confusing names. The USB Implementers Forum has renamed the generations more than once, so the same speed can appear under several different labels. The table below uses the speeds, which are the part that actually matters.
+
+| Generation | Speed | Year | What it enabled |
+| --- | --- | --- | --- |
+| USB 1.0 / 1.1 | 12 Mbps | 1996 / 1998 | Keyboards, mice, printers |
+| USB 2.0 | 480 Mbps | 2000 | Flash drives, webcams, external drives |
+| USB 3.0 | 5 Gbps | 2008 | Fast external SSDs, HD video capture |
+| USB 3.1 | 10 Gbps | 2013 | 4K video, fast backups |
+| USB 3.2 | 20 Gbps | 2017 | High-end external storage |
+| USB4 | 40 Gbps | 2019 | Docks, displays, eGPUs over one cable |
+| USB4 2.0 | 80 Gbps | 2022 | 8K displays, fastest external storage |
+
+Each jump opened up a new class of device: USB 2.0 made flash drives practical, USB 3.0 made external SSDs fast enough to run programs from, and USB4 made one cable enough for a full desktop dock. One warning: the naming is genuinely confusing — USB 3.0 was retroactively renamed "USB 3.1 Gen 1" and then "USB 3.2 Gen 1", all for the same 5 gigabit speed. When you shop, ignore the generation name and look for the speed in gigabits per second.
+
+Speed is also shared: every device on the same host controller divides the available bandwidth, which is why a hub full of devices can be slower than the same devices plugged in directly.
+
+## The four kinds of transfer
+
+Not all USB data is equal. A keystroke cannot wait; a file copy can. A video call cannot tolerate delay; a printer can. USB handles this with four transfer types, each with different guarantees about timing, reliability, and bandwidth.
+
+Control transfers are the management channel. They carry the commands that set up a device: reading descriptors, setting addresses, configuring endpoints. Every device supports them, and they are always available. When the host enumerates a device, it uses control transfers. They are reliable — every transfer is acknowledged — but they have no guaranteed bandwidth, because they are only used in short bursts.
+
+Interrupt transfers are for small, time-sensitive data. Keyboards, mice, and game controllers use them. The name is misleading: nothing actually interrupts anything. The host simply polls the device at a guaranteed interval — every 8 milliseconds for a full-speed keyboard, for example — and the device answers with its latest state. If you press a key, it reaches the computer within that interval. Interrupt transfers are reliable and have guaranteed latency, but they carry very little data per transfer.
+
+Bulk transfers are for large amounts of data where speed matters more than timing — flash drives, external hard drives, printers. They use whatever bandwidth is left over after time-sensitive transfers, and they are reliable: every packet is acknowledged and retransmitted if lost. A file copy is a stream of bulk transfers, and it goes as fast as the bus allows — but if a webcam is streaming at the same time, the copy slows down, because the webcam's traffic has priority.
+
+Isochronous transfers are for real-time data where timing matters more than perfection — webcams, microphones, speakers. They reserve a fixed slice of bandwidth and deliver data on a strict schedule, but they are not reliable: if a packet is lost, it is gone. That is the right trade-off for audio and video, where a late packet is useless anyway. A tiny gap in a video stream is invisible; a half-second delay while the host retransmits would be obvious.
+
+That is why your keyboard feels instant, your file copy is fast but variable, and your webcam keeps working even when the bus is busy: the four transfer types give each device what it needs.
+
+## Power: from trickle to 240 watts
+
+USB was never just about data. From the beginning, the cable also carried power, and that turned out to be one of its most important features. The original USB 1.0 port delivered 5 volts at up to 500 milliamps — 2.5 watts. That was enough for a keyboard or a mouse, and it meant small devices never needed a battery or a wall adapter. A mouse could draw its power from the computer it was plugged into, and it did.
+
+USB 2.0 kept the same 5 volts but allowed 500 milliamps per port. USB 3.0 raised it to 900 milliamps, or 4.5 watts. Those numbers were fine for peripherals, but they were far too small for charging a phone, let alone a laptop. The industry answered with a series of charging standards, each one pushing more power down the same thin cable, until USB Power Delivery (USB PD) arrived and changed the game entirely.
+
+USB PD is a negotiation. When you plug a device into a PD-capable charger, the two sides talk to each other over the cable before any serious power flows. The device says what it needs; the charger says what it can offer; they agree on a voltage and a current. The original PD standard offered 5, 9, 15, and 20 volts at up to 5 amps — 100 watts maximum, enough to charge a laptop. The newer PD 3.1 standard, released in 2021, added higher voltages up to 48 volts and raised the maximum to 240 watts. That is enough for a gaming laptop, a monitor, or a small workstation, all over a cable not much thicker than a headphone wire.
+
+The negotiation is what keeps it safe: a phone that wants 18 watts will never receive 240, because the charger only delivers what the device asks for. The cable is part of the conversation too — a USB-C cable contains a tiny chip that tells the charger how much current it can safely carry, which is why a good cable costs more than a cheap one. It is not just wire; it is wire with a brain.
+
+Charging speed depends on three things — what the charger can offer, what the device can accept, and what the cable can carry — and the slowest of the three wins.
+
+## USB-C and the one-connector dream
+
+USB-C is the connector that finally makes the "universal" in Universal Serial Bus true. It is small, reversible, and strong enough for a laptop — but its real power is not the shape. It is what the connector can carry.
+
+A USB-C port can carry USB data at up to 80 gigabits per second. It can deliver up to 240 watts of power. And through Alternate Modes, it can carry entirely different signals: DisplayPort video for a monitor, HDMI, or even Thunderbolt, which is Intel's high-speed protocol for docks, external graphics cards, and storage. A single USB-C port on a modern laptop, connected to a dock, can drive two 4K monitors, charge the laptop, and connect a keyboard, a mouse, an Ethernet cable, and an external drive — all at once, over one cable.
+
+Thunderbolt deserves a mention: Thunderbolt 3 and 4 use the USB-C connector at 40 gigabits per second, USB4 is built on the same technology, and the two have effectively merged — for most purposes, a USB4 port and a Thunderbolt 4 port are the same thing.
+
+But not every USB-C port is the same. One laptop's port might support 40 gigabit data, video output, and 100-watt charging; another's might support only 480 megabit data and 15-watt charging, with no video at all. The connectors look identical — the only way to know is to read the specifications, or to try it and see. The industry has tried to fix this with logos: a port that supports the full USB4 specification carries a small "40" or "USB4" mark. In practice, most people discover what their port can do by experiment, which is not how a universal standard is supposed to work.
+
+## Why your cable matters
+
+If there is one practical lesson in this post, it is this: the cable is part of the system, and a bad cable can silently make everything slower. A USB-C cable is not just copper wire in a plastic sleeve. It contains a specific set of wires, and the number and quality of those wires determine what the cable can do.
+
+A basic USB-C cable carries the USB 2.0 data wires — good for 480 megabits per second — plus power. That is enough for charging a phone and syncing files, and it is what you get with most cheap cables. A full-featured USB-C cable carries the extra high-speed wires needed for USB 3 and USB4 speeds, plus the configuration channel wire that handles power negotiation and alternate modes. Those extra wires cost more, which is why full-featured cables are more expensive.
+
+Here is a quick way to think about it:
+
+- If a cable charges your phone slowly, the cable or the charger is the bottleneck, not the phone.
+- If a file transfer between two fast devices is slow, the cable might only be wired for USB 2.0 speeds.
+- If a monitor does not work over USB-C, the cable might not support the video alternate mode — or the port might not either.
+- If a cable gets warm during fast charging, stop using it. A good cable should never get noticeably hot.
+
+## Frequently asked questions
+
+### Can I plug a USB 2.0 device into a USB4 port?
+
+Yes — every generation of USB is backwards compatible, and the connection simply runs at the speed of the slowest part in the chain. A fast port cannot make a slow device faster, and a fast device in a slow port runs at the port's speed.
+
+### Why does my phone charge faster with one charger than another?
+
+Charging speed is a negotiation between the charger, the cable, and the phone. The charger offers a set of power levels, the phone picks the best one it can use, and the cable limits the current. If any of the three is weak — a 5-watt charger, a thin cable, or a phone that only accepts 15 watts — that becomes the limit. To charge at full speed, all three need to support it.
+
+### What is the difference between USB4 and Thunderbolt 4?
+
+Very little, in practice. Thunderbolt 4 is Intel's certification of a 40 gigabit USB-C port with guaranteed features, including support for two 4K displays and a minimum power delivery. USB4 is the open standard that Thunderbolt 4 is built on. A Thunderbolt 4 port is always a USB4 port; a USB4 port may or may not meet all of Thunderbolt 4's guarantees. For most users, they are interchangeable.
+
+### Why do some USB-C cables not work for video?
+
+Video over USB-C uses an Alternate Mode, usually DisplayPort, which needs extra wires in the cable and support in both the port and the device. Many cheap USB-C cables omit those wires because they are only built for charging and USB 2.0 data. If you need video, look for a cable explicitly rated for DisplayPort Alternate Mode or USB4.
+
+## The bottom line
+
+USB succeeded because it hid its complexity. The user sees a plug and a port; underneath, a host polls its devices, reads their identity cards, loads their drivers, schedules four kinds of transfer, and negotiates power delivery — all in the time it takes to notice the device is there. That is an extraordinary amount of engineering in service of a boring goal: that plugging something in should never require thought.
+
+The next time you plug in a flash drive and it simply appears, remember what happened in that half second. A device introduced itself, a host read its credentials, a driver loaded, and a conversation began — all over a cable that also happens to be charging your phone. One plug for everything was a bold promise in 1994. Thirty years later, with USB-C finally delivering on it, the promise is closer to true than it has ever been. The drawer full of incompatible cables is not gone yet, but it is shrinking, one reversible connector at a time.

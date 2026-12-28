@@ -1,0 +1,207 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="One apostrophe can own a database" tone="orange">
+A single quote character — `'` — is the most dangerous key on a keyboard. Typed into the right login box, it can turn a query that checks a password into a query that hands over an entire database. This post explains how that works, why it still works after nearly three decades, and how to make it impossible.
+</Callout>
+
+## The login box that trusts you too much
+
+Picture a login form. You type a username and a password, click submit, and somewhere a server builds a database query that looks roughly like this:
+
+```sql
+SELECT * FROM users
+WHERE username = 'alice'
+  AND password = 'hunter2';
+```
+
+If a row comes back, you are in. If nothing comes back, the password was wrong. Simple, sensible, and — in the form shown above — catastrophically trusting. The query is built by gluing strings together: the application takes what you typed and pastes it straight into the SQL text. It never stops to ask whether what you typed is a username, or whether it is a fragment of SQL wearing a username costume.
+
+Now type this as the username instead of `alice`:
+
+```text
+' OR '1'='1
+```
+
+The query the server assembles becomes:
+
+```sql
+SELECT * FROM users
+WHERE username = '' OR '1'='1'
+  AND password = 'whatever';
+```
+
+Read it the way the database reads it. The `WHERE` clause now says: find a user whose name is empty, *or* find any row where `'1'='1'` — which is always true. Operator precedence means the `AND password = ...` binds to the second condition, but the first half of the `OR` is enough on its own in many real login queries, especially ones written as `WHERE username = '<input>' OR ...`. In the classic vulnerable form, the query returns the first row in the users table — usually the administrator account — and the application happily logs the attacker in without ever checking a password.
+
+That is SQL injection in one paragraph: user input that escapes its intended role as *data* and gets executed as *code*. The database cannot tell the difference, because by the time it sees the query, the input and the code have already been blended into a single string.
+
+## A bug older than most of the web
+
+SQL injection is not a new trick. It was first described publicly in 1998, in a Phrack magazine article by a researcher writing as Rain Forest Puppy, at a time when the web was still young enough that most database-backed sites were built by hand. The technique has been in the OWASP Top 10 list of most critical web application risks in every edition since the list began. The famous xkcd comic about "Little Bobby Tables" — a school that loses its student records because a mother names her son `Robert'); DROP TABLE Students;--` — is funny precisely because every working programmer recognises the failure mode instantly.
+
+Why does a bug from 1998 still matter? Because the underlying mistake has nothing to do with SQL. It is the same mistake behind every injection attack: building a command out of untrusted text without separating the command from the data. The same family includes command injection in shells, cross-site scripting in browsers, and log injection. As long as developers concatenate strings to build queries, the bug will keep reappearing — in new frameworks, new languages, and new applications written by people who have never heard of it.
+
+The real-world damage is well documented. In 2015, the British telecom company TalkTalk lost the personal details of more than 150,000 customers to a SQL injection attack carried out by teenagers; the company was fined £400,000 by the UK Information Commissioner's Office, and its share price fell sharply. In 2008, attackers used SQL injection to steal tens of millions of credit card numbers from the payment processor Heartland, in what was then one of the largest data breaches ever disclosed. The pattern repeats because the vulnerability is so easy to introduce and so easy to exploit: an attacker needs nothing more than a browser and a keyboard.
+
+## How the database reads your input
+
+To understand injection properly, you need to see a query the way a database engine sees it. SQL has a grammar, like any language. When the engine receives a query string, it parses it into a structure — a tree of clauses, operators, and values — before it ever touches the data. The parser does not know which characters came from the developer and which came from the user. It just reads the string.
+
+Consider a search box on a shopping site. The developer intends this:
+
+```sql
+SELECT name, price FROM products
+WHERE name LIKE '%lamp%';
+```
+
+An attacker types `lamp%' OR '1'='1` and the query becomes:
+
+```sql
+SELECT name, price FROM products
+WHERE name LIKE '%lamp%' OR '1'='1';
+```
+
+The `LIKE` pattern closes early, the `OR` opens a new condition that is always true, and the query returns every product in the catalogue. That is a mild outcome — a full catalogue listing. But the same trick scales. With the right input, an attacker can:
+
+- **Read data they should never see.** A `UNION SELECT` appends the results of a second query to the first, letting the attacker pull rows from other tables — usernames, password hashes, credit card numbers — through a page that was only supposed to show product names.
+- **Change or delete data.** If the application runs queries with write privileges, injected input can `UPDATE` prices to zero or `DROP` entire tables.
+- **Run commands on the server.** Some databases expose functions that reach outside the database: reading files from disk, or in older Microsoft SQL Server setups, executing operating system commands.
+
+The `--` sequence is the attacker's best friend in this game. In SQL, `--` starts a comment that runs to the end of the line. An attacker who types `admin'--` as a username turns the query into:
+
+```sql
+SELECT * FROM users
+WHERE username = 'admin'--' AND password = 'whatever';
+```
+
+Everything after `--` is ignored, including the password check. The query now asks only whether a user named `admin` exists. It does, so the attacker is in — no password required.
+
+## The three families of injection
+
+Not every injection looks the same. Security researchers divide SQL injection into three broad families, and knowing which one you are dealing with changes how the attack — and the defence — works.
+
+| Family | How the attacker sees results | Typical difficulty |
+| --- | --- | --- |
+| In-band (classic) | Results appear directly on the page | Easiest — the error messages and data come back in the response |
+| Blind | No data is returned; the attacker infers answers from yes/no behaviour | Harder — requires many requests, but works against pages that hide errors |
+| Out-of-band | Results are sent to a server the attacker controls | Needs a database feature like DNS lookups; rare but powerful |
+
+### In-band injection: the chatty database
+
+In-band injection is the classic case. The attacker sends a crafted input and the answer comes straight back in the page — either as data, or as a database error message that helpfully reveals the table structure. Error-based injection is a subtype where the attacker deliberately triggers errors and reads the database's complaints like a map. A message such as `Unknown column 'password' in 'field list'` tells the attacker exactly which columns exist. Developers who display raw database errors to users are handing attackers a free reconnaissance tool.
+
+The most elegant in-band technique is the `UNION` attack. Suppose a page runs:
+
+```sql
+SELECT name, description FROM products WHERE id = 7;
+```
+
+An attacker sets the id to `7 UNION SELECT username, password FROM users--` and the page, expecting two columns of product data, instead prints usernames and password hashes. The trick only works if the injected query returns the same number of columns as the original, so attackers probe with `ORDER BY` clauses to discover the column count first — a small puzzle, but a solvable one.
+
+### Blind injection: asking yes-or-no questions
+
+Blind injection is slower and more patient. The page returns no data and no errors — just a generic page, or a subtle difference between "found" and "not found". The attacker turns the database into an oracle that answers one yes-or-no question per request.
+
+The classic technique is boolean-based blind injection. The attacker asks questions like:
+
+```sql
+... AND SUBSTRING((SELECT password FROM users WHERE username='admin'), 1, 1) = 'a'
+```
+
+If the page behaves like a successful login, the first character of the admin password is `a`. If not, the attacker tries `b`, then `c`, and so on — one character at a time, like cracking a safe by listening to the clicks. It is slow, but it is fully automated: scripts can extract an entire database this way, one boolean question per request, thousands of requests per hour.
+
+Time-based blind injection works even when the page gives no visible difference at all. The attacker injects a command that makes the database sleep for five seconds if a condition is true:
+
+```sql
+... AND IF(SUBSTRING((SELECT password FROM users LIMIT 1), 1, 1) = 'a', SLEEP(5), 0)
+```
+
+If the page takes five seconds to load, the answer is yes. If it loads instantly, the answer is no. The database becomes a telegraph that taps out its secrets in seconds of delay.
+
+### Out-of-band injection: phoning home
+
+Out-of-band injection is the rarest family. Instead of reading results from the page, the attacker makes the database itself send the data somewhere else — for example, by triggering a DNS lookup whose hostname contains the stolen data. If the database can resolve `stolen-data.attacker-controlled-domain.com`, the attacker's DNS server sees the query and learns the data. This only works when the database has network features enabled and the server can reach the internet, which is why it is uncommon — but when it works, it can exfiltrate data from systems that return nothing at all to the attacker.
+
+## Why escaping is not enough
+
+The first defence most developers reach for is escaping: take the user's input and neutralise the dangerous characters — turn every `'` into `''`, for example — before pasting it into the query. Escaping can work, but it is fragile in exactly the ways that matter:
+
+- **It depends on context.** The escaping rules for a string literal are different from those for a number, a table name, or a column name. Escape the wrong context and the protection evaporates.
+- **It depends on character encoding.** Clever encodings — multi-byte characters, Unicode tricks — have historically slipped past naive escaping functions, because the escaper and the database disagreed about how to read the bytes.
+- **It depends on the developer remembering.** Every single query, every single input, every single time. One forgotten escape in one rarely-used admin page is enough. Security that depends on perfect human memory is not security.
+
+The industry learned this lesson the hard way, which is why the recommended defence is not escaping at all. It is a structural fix: stop building queries out of strings.
+
+## The real fix: prepared statements
+
+A prepared statement (also called a parameterised query) separates the query from the data at the level of the database protocol. The application sends the query shape first, with placeholders where the data goes:
+
+```sql
+SELECT * FROM users
+WHERE username = ? AND password = ?;
+```
+
+Then it sends the values separately. The database parses the query *before* it ever sees the values, so the values can never change the query's meaning. If the attacker types `' OR '1'='1`, the database simply looks for a user whose name is literally `' OR '1'='1`. Nobody has that name. The login fails, exactly as it should.
+
+In Python, the difference looks like this:
+
+```python
+# Vulnerable — never do this
+query = f"SELECT * FROM users WHERE username = '{username}'"
+cursor.execute(query)
+
+# Safe — parameterised
+cursor.execute(
+    "SELECT * FROM users WHERE username = %s",
+    (username,),
+)
+```
+
+Every major language and framework supports parameterised queries, and most modern ORMs use them by default. The rule is simple and absolute: **never build SQL by concatenating user input**. If you find yourself writing a query with string formatting, stop — that is the bug, and it is already in your code.
+
+## Defence in depth
+
+Prepared statements close the hole, but good security never relies on a single layer. A mature application adds several more:
+
+- **Least privilege.** The database account the application uses should have only the permissions it needs — typically `SELECT`, `INSERT`, `UPDATE`, and `DELETE` on its own tables. It should never be able to `DROP` tables, read system files, or execute operating system commands. If injection somehow still happens, there is far less damage available to do.
+- **Hide error details.** Database error messages are for logs, not for users. A production application should show a generic error page and write the details to a log file the attacker cannot see.
+- **Validate input, but do not trust validation.** Checking that a username contains only letters is useful hygiene, but it is not a security boundary — validation is a courtesy to the user, not a wall against attackers. The parameterised query is the wall.
+- **Web application firewalls.** A WAF can spot common injection patterns in incoming requests and block them. It is a useful tripwire, but it is pattern-matching, not understanding — attackers routinely find bypasses, so a WAF is a supplement, never a substitute.
+- **Regular testing.** Automated scanners and periodic penetration tests exist precisely to find the one query somebody forgot to parameterise. SQL injection is one of the easiest vulnerabilities for a scanner to detect, which makes it embarrassing — and entirely avoidable — to ship.
+
+## How attackers find injectable inputs
+
+Nobody sits down and manually types apostrophes into every form on the internet. Attackers automate the discovery, and the tooling is mature enough that a beginner can run it.
+
+The first step is crawling: a scanner walks a site the way a search engine does, collecting every URL, form, and parameter it can find. For each one, it sends a set of probe inputs — a lone apostrophe, a boolean expression, a timing payload — and watches how the application responds. An error message from the database is a confession. A page that loads five seconds slower after a `SLEEP(5)` payload is a confession too. A page that returns different content for `AND 1=1` than for `AND 1=2` is a confession. Any of these tells the scanner that the parameter flows into a query unsanitised.
+
+The best-known tool in this space is sqlmap, an open-source Python program that has been in active development since 2006. Given a single vulnerable URL, sqlmap can identify the database type, enumerate tables and columns, dump entire databases, and in some configurations obtain a shell on the server — all by asking the database a long series of carefully crafted questions. It is a legitimate tool, used by penetration testers with permission and by security teams auditing their own systems. It is also the reason a vulnerability that looks hard to exploit by hand is, in practice, trivially exploitable: the hard part has been automated away.
+
+Attackers also share knowledge. Public lists of vulnerable patterns, tutorials, and ready-made payload collections mean that a new technique spreads within days of being published. A site that is vulnerable today will be found, not because anyone targeted it specifically, but because automated scanners probe every reachable address on the internet continuously. Obscurity is not a defence — the scanners do not care who you are.
+
+This is also why fixing injection matters even for small sites with nothing obviously worth stealing. A compromised small site becomes a resource: a host for phishing pages, a relay for spam, a stepping stone into a larger network, or a node in a botnet. The data may be worthless, but the server is not.
+
+## Frequently asked questions
+
+### Is SQL injection still a real threat in 2026?
+
+Yes. It remains in the OWASP Top 10, and new vulnerable applications are still discovered every year. Modern frameworks make the safe path the default, but custom queries, legacy code, and hastily written internal tools keep the vulnerability alive. Attackers scan the internet automatically for it; you do not need to be a valuable target to be found.
+
+### Can NoSQL databases be injected too?
+
+Yes — the same class of bug exists wherever untrusted input is mixed into a query language. MongoDB, for example, can be attacked by injecting operators such as `$ne` or `$gt` through JSON input. The defence is the same in spirit: use the driver's parameterised or structured query APIs, and never build queries from raw user text.
+
+### Does input validation prevent SQL injection?
+
+Not by itself. Validation reduces the attack surface and catches honest mistakes, but attackers are creative about what passes a validator. Validation plus parameterised queries is the correct combination; validation alone is a hope, not a guarantee.
+
+### What should I do if my application is already vulnerable?
+
+Fix the queries first — parameterise every query that touches user input, starting with the ones exposed to unauthenticated users. Then check your logs for signs of exploitation: unusual query patterns, unexpected `UNION` or `SLEEP` keywords, or bursts of requests from single addresses. If you find evidence of a breach, treat it as an incident: rotate credentials, notify affected users, and review what was accessed.
+
+### Why do tutorials still teach string concatenation for SQL?
+
+Because it is the easiest way to show how a query works, and tutorial authors optimise for clarity over safety. It is a pedagogical shortcut with a real cost: thousands of developers learn the vulnerable pattern first and the safe pattern later, if ever. Any tutorial that builds SQL with string formatting should carry a warning — and if it does not, find a better tutorial.
+
+## The bottom line
+
+SQL injection is not a sophisticated attack. It is a confusion between data and code, and it has been understood for nearly thirty years. The fix is equally unsophisticated: never build a query by gluing user input into a string. Use prepared statements, give the database account the fewest privileges it needs, hide your error messages, and test regularly. The apostrophe is only dangerous when the application hands it a loaded query — take the query away, and the most dangerous key on the keyboard becomes just a punctuation mark again.

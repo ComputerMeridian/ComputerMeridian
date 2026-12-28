@@ -1,0 +1,225 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A tiny language for describing text" tone="green">
+A regular expression is a pattern written in a miniature language — a few dozen characters that can describe every email address, every phone number, and every date format in a haystack of text. It is one of the oldest ideas in computing, and one of the most useful. This post explains how it works, why it sometimes explodes, and how to use it without regret.
+</Callout>
+
+## The problem regex was invented to solve
+
+Every program that touches text eventually faces the same question: does this string look like *that*? Is this an email address? Does this log line contain an error code? Where does the date start in this sentence?
+
+You could answer with hand-written code — loops, character comparisons, special cases — and for one pattern that works fine. But the tenth pattern turns your code into a thicket of `if` statements, and the twentieth becomes unmaintainable. What programmers needed was a way to *describe* a pattern declaratively and let a machine do the searching.
+
+Regular expressions are that description language. Instead of writing code that checks each character, you write a compact pattern:
+
+```text
+\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b
+```
+
+That line, intimidating as it looks, says something simple: some word characters, then an `@`, then a domain, then a dot, then a top-level domain of at least two letters. It is a description of what an email address looks like, written in a language designed for exactly that job. Feed it to a regex engine with a pile of text, and it finds every match.
+
+The idea is older than most programmers realise. In the 1950s, the mathematician Stephen Kleene described "regular languages" — sets of strings that can be recognised by a simple machine with a finite number of states. In 1968, Ken Thompson, one of the creators of Unix, turned Kleene's theory into a practical text-search tool, and regular expressions became part of the Unix editor `ed`, then `grep` (whose name literally stands for "global regular expression print"), then `sed`, `awk`, Perl, and eventually almost every programming language in existence.
+
+## How an engine reads a pattern
+
+A regular expression is not magic; it is a small program, and the regex engine is its interpreter. Understanding the engine is the key to understanding both the power of regex and its famous failure modes.
+
+At its heart, a regex engine is a state machine. The pattern is compiled into a set of states and transitions, and the engine walks through the input text one character at a time, moving between states. When it reaches an accepting state, it has found a match.
+
+There are two classic ways to build that machine:
+
+- **Deterministic finite automata (DFA).** A DFA has exactly one possible transition for each character at each state. It reads the input once, from left to right, and never backtracks. It is fast and predictable — matching time grows linearly with the length of the input — but it cannot easily support features like backreferences or capturing groups.
+- **Nondeterministic finite automata (NFA), usually implemented with backtracking.** Most modern regex engines — in Python, JavaScript, Java, Ruby, and Perl — use backtracking. When the pattern offers a choice, the engine tries one option; if it fails later, it goes back and tries the next. Backtracking is what makes features like greedy quantifiers, lookaheads, and backreferences possible. It is also what makes regex occasionally catastrophically slow, as we will see.
+
+Here is a small example of backtracking in action. The pattern `a+` against the input `aaaab` tries to match as many `a` characters as it can, then discovers the next character is `b`, not `a`, and gives back characters one at a time until the pattern can proceed. That give-and-take is invisible for short inputs. For long ones, it can become the whole story.
+
+## The building blocks
+
+Regex syntax looks like line noise until you learn the alphabet. Once you do, patterns become readable — almost. Here are the pieces that do most of the work.
+
+| Symbol | Meaning | Example |
+| --- | --- | --- |
+| `.` | Any character except newline | `a.c` matches `abc`, `a-c`, `a c` |
+| `*` | Zero or more of the previous item | `ab*` matches `a`, `ab`, `abb` |
+| `+` | One or more of the previous item | `ab+` matches `ab`, `abb`, never `a` |
+| `?` | Zero or one of the previous item | `colou?r` matches `color` and `colour` |
+| `[abc]` | Any one of the listed characters | `[aeiou]` matches any vowel |
+| `[^abc]` | Any character except the listed ones | `[^0-9]` matches any non-digit |
+| `^` | Start of the string (or line) | `^Hello` matches `Hello` at the start |
+| `$` | End of the string (or line) | `world$` matches `world` at the end |
+| `\d` | Any digit | `\d\d\d` matches three digits |
+| `\w` | Any word character (letter, digit, underscore) | `\w+` matches a word |
+| `\s` | Any whitespace character | `\s+` matches one or more spaces |
+| `(...)` | A group, which can be captured | `(ab)+` matches `ab`, `abab` |
+| `\|` | Alternation — this or that | `cat\|dog` matches either word |
+| `{n,m}` | Between n and m repetitions | `a{2,4}` matches `aa`, `aaa`, `aaaa` |
+
+A few examples make the table concrete. To match a date in the form `2026-12-28`, you might write:
+
+```text
+\d{4}-\d{2}-\d{2}
+```
+
+To match a simple quoted word, you could write `"[^"]*"` — a quote, then any number of characters that are not quotes, then a closing quote. To match a word that starts with a capital letter:
+
+```text
+\b[A-Z][a-z]+\b
+```
+
+The `\b` at each end is a word boundary: it matches the invisible edge between a word character and a non-word character, so the pattern finds whole words rather than fragments inside longer ones.
+
+One character deserves special attention: the backslash. In regex it is the escape character, and it does two opposite jobs. Before an ordinary letter it creates a special meaning — `\d` for digits, `\w` for word characters, `\b` for boundaries. Before a special character it removes the special meaning — `\.` matches a literal dot, `\$` a literal dollar sign, `\\` a literal backslash. Forgetting to escape a dot is one of the most common regex bugs in existence: the pattern `example.com` will happily match `exampleXcom`, because the unescaped dot means "any character". Whenever you mean a literal character that also happens to be a metacharacter, escape it.
+
+## Greedy, lazy, and possessive
+
+Quantifiers — `*`, `+`, `?`, `{n,m}` — are greedy by default: they match as much as they possibly can, and only give characters back if the rest of the pattern demands it. Greed is the source of the most common regex surprise.
+
+Take this text:
+
+```html
+<p>First paragraph</p><p>Second paragraph</p>
+```
+
+And this pattern, meant to match one HTML tag pair:
+
+```text
+<p>.*</p>
+```
+
+A beginner expects it to match `<p>First paragraph</p>`. Instead, the greedy `.*` swallows everything it can — including the closing `</p>` and the opening `<p>` of the second paragraph — and the pattern matches the *entire line*, both paragraphs at once. The `.*` matched as much as possible while still allowing a final `</p>` to match, and the final `</p>` is the last one on the line.
+
+The fix is to make the quantifier lazy by adding a `?`:
+
+```text
+<p>.*?</p>
+```
+
+Now `.*?` matches as *little* as possible, expanding one character at a time until the rest of the pattern can match — and it stops at the first `</p>`. The same trick works for quoted strings: `".*"` matches from the first quote to the last quote on the line, while `".*?"` matches each quoted string separately.
+
+Some engines also support possessive quantifiers, written `*+` or `++`, which match greedily and never give anything back. They are a performance tool: when you know backtracking cannot help, possessive quantifiers tell the engine not to bother trying.
+
+## The backtracking trap
+
+Backtracking is the engine's superpower and its Achilles' heel. Most of the time it is harmless. But certain patterns, applied to certain inputs, make the engine try an astronomical number of combinations before giving up. This is called catastrophic backtracking, and it is a genuine denial-of-service vulnerability — an attacker who can feed your regex a crafted string can pin a CPU at 100% for minutes or hours.
+
+The classic example is deceptively innocent:
+
+```text
+^(a+)+$
+```
+
+Apply it to the string `aaaaaaaaaaaaaaaaaaaaaaaaaaaaab` — thirty `a` characters followed by a `b`. The pattern can never match, because the string does not end with `a`. But the engine does not know that. The nested quantifiers mean there are many ways to split thirty `a` characters between the inner `a+` and the outer `(...+)`, and the engine tries them all — every partition, every combination — before concluding that none of them works. The number of combinations grows exponentially with the length of the input. Add one more `a` and the work roughly doubles. A thirty-character input can take seconds; a forty-character input can take far longer than the age of the universe.
+
+The same trap hides in ordinary-looking patterns. Consider a pattern meant to validate email addresses:
+
+```text
+^([a-zA-Z0-9_]+)+@([a-zA-Z0-9_]+)+(\.[a-zA-Z]+)+$
+```
+
+The nested `+` quantifiers around the character classes create the same exponential behaviour on long, malformed inputs. An attacker who submits a fifty-character username with no `@` can lock up a server thread. This has happened in production systems, in libraries used by millions of people, and it keeps happening because the pattern *looks* reasonable.
+
+How do you avoid it? A few rules cover most cases:
+
+- **Never nest quantifiers.** If a group already repeats, do not put another quantifier around it. `(a+)+` is the canonical bad example; rewrite it as `a+`.
+- **Use atomic groups or possessive quantifiers** where the engine supports them, to tell it not to backtrack into a group once it has matched.
+- **Prefer simple, specific character classes.** `[a-z]+` is far safer than `(?:[a-z]|[A-Z]|[0-9])+` wrapped in another repetition.
+- **Set a time limit.** Some engines and libraries let you cap the time a match may take; a match that exceeds it is treated as a failure rather than a hang.
+- **Test with hostile input.** Feed your patterns long strings of repeated characters with a mismatching character at the end. If the match takes noticeably longer as the input grows, you have a problem.
+
+If your language offers a DFA-based engine — Go's `regexp` package and Rust's `regex` crate are both linear-time by design — catastrophic backtracking is impossible by construction. That guarantee is worth more than any clever syntax.
+
+## Capturing groups and backreferences
+
+Parentheses do two jobs in regex. They group parts of a pattern so quantifiers and alternation apply to the whole group, and they *capture* the text they match, so your program can use it afterward.
+
+```python
+import re
+
+text = "Order #4821 shipped on 2026-12-28"
+match = re.search(r"Order #(\d+) shipped on (\d{4})-(\d{2})-(\d{2})", text)
+print(match.group(1))  # 4821
+print(match.group(2))  # 2026
+```
+
+The groups are numbered by their opening parentheses, left to right. Many engines also support named groups, which are far easier to read:
+
+```python
+match = re.search(
+    r"Order #(?P<order_id>\d+) shipped on (?P<year>\d{4})-(?P<month>\d{2})-(?P<day>\d{2})",
+    text,
+)
+print(match.group("order_id"))  # 4821
+```
+
+A backreference lets a pattern refer to text it has already matched. The pattern `(\w+)\s+\1` matches a repeated word — "the the", "had had" — because `\1` means "whatever group 1 matched". Backreferences are powerful, and they are the reason backtracking engines cannot be replaced by pure DFAs: a DFA cannot remember arbitrary text. They are also a common source of confusion, because a backreference matches the *text* that was captured, not the pattern that captured it.
+
+Non-capturing groups, written `(?:...)`, group without capturing. Use them whenever you need grouping but do not need the text afterward — they are faster, and they keep your group numbers clean:
+
+```text
+(?:https?://)?(?:www\.)?example\.com
+```
+
+## Lookarounds: matching without consuming
+
+Sometimes you need to check what comes before or after a position without including it in the match. Lookarounds do exactly that. A lookahead checks the text ahead; a lookbehind checks the text behind. Neither consumes any characters — the engine's position does not move.
+
+The classic use is password validation: "at least eight characters, containing a digit and an uppercase letter":
+
+```text
+^(?=.*\d)(?=.*[A-Z]).{8,}$
+```
+
+Each `(?=...)` is a lookahead that scans forward from the start of the string, checking one condition, then returns to the start so the next lookahead can check another. The final `.{8,}` does the actual matching. Lookarounds let you express "and" conditions — this *and* that — in a language that otherwise only expresses sequences and choices.
+
+Negative lookarounds assert absence: `(?!...)` means "the following text must not match", and `(?<!...)` means "the preceding text must not match". They are handy for excluding cases, like matching a word only when it is not part of a larger one.
+
+Lookbehinds are more restricted in many engines: they often require a fixed-width pattern, because the engine must know exactly how far back to look. JavaScript only gained lookbehind support in 2018, and some engines still lack it entirely.
+
+## When not to use regex
+
+Regular expressions are a wonderful tool, and like all wonderful tools they get used where they should not be. A few honest limits:
+
+- **HTML and XML.** The famous advice — "you cannot parse HTML with regex" — is not snobbery; it is a mathematical fact. HTML is not a regular language. Nested tags, attributes with quoted values, comments, and malformed markup defeat any pattern that tries to be general. Use a real parser: it exists, it is tested, and it will save you from an afternoon of debugging a pattern that almost works.
+- **Email validation.** The full grammar of email addresses is enormous, and the famous "complete" email regex is thousands of characters long and still wrong. For most applications, a short sanity check plus actually sending a confirmation email is both simpler and more correct.
+- **Nested structures.** Anything with balanced brackets — JSON, mathematical expressions, code — is beyond regex. That is what parsers are for.
+- **Readability cliffs.** A pattern longer than a line or two is a liability. If a colleague cannot read it, it will not be maintained. Break long patterns into named pieces, add comments (most engines support a verbose mode where whitespace and `#` comments are ignored), or replace the regex with ordinary code.
+
+A good rule of thumb: if the pattern needs more than a few minutes to explain, the problem probably wants a different tool. Regex is at its best when it is small, obvious, and doing exactly one job.
+
+## Regex in the wild
+
+Once you start noticing regular expressions, you see them everywhere:
+
+- **Log analysis.** A single pattern can pull timestamps, severity levels, and error codes out of millions of log lines.
+- **Search and replace.** Editors and command-line tools use regex to rename variables across a codebase, reformat data, and clean up pasted text.
+- **Input validation.** Short patterns check that a postal code, a username, or a date has the right shape before the data goes any further.
+- **Routing.** Web frameworks match URL paths with patterns, turning `/users/4821` into a user id without a page of string manipulation.
+- **Syntax highlighting.** Editors use regex to decide which words in your code are keywords, strings, and comments.
+
+The tool is fifty years old and still growing: modern engines add features like named groups, Unicode property escapes (`\p{Letter}` matches any letter in any script), and possessive quantifiers. The core idea has not changed since Kleene: describe the shape of the text, and let the machine find it.
+
+## Frequently asked questions
+
+### Why do regex patterns look so unreadable?
+
+Because the language is dense by design — it was built for a time when every keystroke cost money and screen space was precious. Modern engines help: verbose mode lets you spread a pattern across lines with comments, and named groups replace cryptic numbers with words. A pattern does not have to look like line noise; most of the unreadable ones were written in a hurry.
+
+### What is the difference between grep, sed, and a programming language's regex?
+
+They share the same core idea but differ in dialect and power. `grep` traditionally uses basic regular expressions, where `+` and `?` need backslashes; `egrep` and modern `grep -E` use extended syntax. Perl-compatible regular expressions (PCRE) add lookarounds, non-greedy quantifiers, and more. Programming languages each have their own flavour — Python's `re`, JavaScript's built-in engine, Java's `java.util.regex` — and the differences in edge cases are a perennial source of bugs when moving patterns between languages.
+
+### How do I test a regular expression?
+
+Use an interactive tester that shows matches as you type, and always test the failure cases, not just the successes. A pattern that matches every valid email address is useless if it also matches `not-an-email`. Test with empty strings, very long strings, strings with unexpected characters, and strings that are almost — but not quite — valid.
+
+### Can regex match nested parentheses?
+
+Not with pure regular expressions — matching balanced nesting requires memory proportional to the depth, which a finite automaton does not have. Some engines add recursion features that can do it, but at that point you are writing a parser in regex syntax, which is the worst of both worlds. Use a real parser.
+
+### Is regex fast?
+
+Usually, yes — for ordinary patterns on ordinary input, a match takes microseconds. The danger is not average speed but worst-case speed: a pattern vulnerable to catastrophic backtracking can take effectively forever on a crafted input. Keep patterns simple, avoid nested quantifiers, and test with hostile input.
+
+## The bottom line
+
+A regular expression is a small language for describing the shape of text, powered by an engine that walks a state machine through your input. Learn the dozen or so building blocks and you can read — and write — most patterns you will ever meet. Respect the engine's limits: keep quantifiers from nesting, test with hostile input, and reach for a real parser when the text has nested structure. Used that way, regex stays what it has always been: the fastest route from "I need to find this" to "found it".
