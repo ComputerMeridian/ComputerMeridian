@@ -52,7 +52,7 @@ import HowVoiceAssistantsWork from './posts/how-voice-assistants-work.mdx';
 import WhatIsEdgeComputing from './posts/what-is-edge-computing.mdx';
 import HowJavascriptFrameworksWork from './posts/how-javascript-frameworks-work.mdx';
 import WhatIsBigData from './posts/what-is-big-data.mdx';
-import HowSocialMediaAlgorithmsWork from './posts/what-is-social-media-algorithms-work.mdx';
+import HowSocialMediaAlgorithmsWork from './posts/how-social-media-algorithms-work.mdx';
 import HowDataCentersWork from './posts/how-data-centers-work.mdx';
 import HowPasswordManagersWork from './posts/how-password-managers-work.mdx';
 import HowVirtualMachinesWork from './posts/how-virtual-machines-work.mdx';
