@@ -184,6 +184,12 @@ import HowVirtualRealityWorks from './posts/how-virtual-reality-works.mdx';
 import HowDeepLearningWorks from './posts/how-deep-learning-works.mdx';
 import HowEtlWorks from './posts/how-etl-works.mdx';
 import HowWebhooksWork from './posts/how-webhooks-work.mdx';
+import HowComputerMiceWork from './posts/how-computer-mice-work.mdx';
+import HowKeyboardsWork from './posts/how-keyboards-work.mdx';
+import HowRaspberryPiWorks from './posts/how-raspberry-pi-works.mdx';
+import HowTextToSpeechWorks from './posts/how-text-to-speech-works.mdx';
+import HowComputerNetworksWork from './posts/how-computer-networks-work.mdx';
+import HowSslCertificatesWork from './posts/how-ssl-certificates-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -297,7 +303,7 @@ export const posts: Post[] = [
     slug: 'how-web-browsers-render-pages',
     tags: ['browsers', 'html', 'css', 'javascript', 'rendering'],
     title: 'How web browsers render a page: parsing, layout, and paint',
-    description: 'A browser turns raw HTML, CSS, and JavaScript into the page you see — in milliseconds. Follow the rendering pipeline from parsing to pixels, and learn what actually makes pages slow.', 
+    description: 'A browser turns raw HTML, CSS, and JavaScript into the page you see — in milliseconds. Follow the rendering pipeline from parsing to pixels, and learn what actually makes pages slow.',
     category: 'Web Development', date: '2026-12-22', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-web-browsers-render-pages.webp', popular: 86,
     tools: [
@@ -697,7 +703,7 @@ export const posts: Post[] = [
     slug: 'how-search-engines-work',
     tags: ['search engines', 'crawling', 'indexing', 'ranking', 'seo'],
     title: 'How search engines work: crawling, indexing, and ranking',
-    description: 'A search engine never searches the live web — it searches a copy it made earlier. This post explains the three machines behind every search: the crawler that walks the web, the index that organizes it, and the ranking system that decides what you see first.', 
+    description: 'A search engine never searches the live web — it searches a copy it made earlier. This post explains the three machines behind every search: the crawler that walks the web, the index that organizes it, and the ranking system that decides what you see first.',
     category: 'Computer Science', date: '2026-11-27', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-search-engines-work.webp', popular: 36,
     tools: [
@@ -1097,7 +1103,7 @@ export const posts: Post[] = [
     slug: 'how-data-centers-work',
     tags: ['data centers', 'servers', 'cloud', 'infrastructure', 'cooling'],
     title: 'How data centers work: the buildings behind the cloud',
-    description: 'The physical reality behind the word "cloud" — what is inside a data center, how racks, power, and cooling work, the tier system and five-nines uptime, why locations are chosen, the environmental cost, and the rise of edge data centers.', 
+    description: 'The physical reality behind the word "cloud" — what is inside a data center, how racks, power, and cooling work, the tier system and five-nines uptime, why locations are chosen, the environmental cost, and the rise of edge data centers.',
     category: 'Computer Science', date: '2026-11-02', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-data-centers-work.webp', popular: 10,
     tools: [
@@ -1497,7 +1503,7 @@ export const posts: Post[] = [
     slug: 'how-ransomware-negotiators-work',
     tags: ['ransomware', 'negotiation', 'extortion', 'incident response', 'cybercrime'],
     title: 'How ransomware negotiators work: the business of extortion',
-    description: 'Inside the strange profession of negotiating with criminals — the ransomware-as-a-service economy it sits in, the playbook of stalling, proof-of-decryption, and low anchors, the tactics on the other side, the sanctions and legal lines, and why the best negotiation is the one that never has to happen.', 
+    description: 'Inside the strange profession of negotiating with criminals — the ransomware-as-a-service economy it sits in, the playbook of stalling, proof-of-decryption, and low anchors, the tactics on the other side, the sanctions and legal lines, and why the best negotiation is the one that never has to happen.',
     category: 'Cybersecurity', date: '2026-10-08', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-ransomware-negotiators-work.webp', popular: 8,
     tools: [
@@ -1897,7 +1903,7 @@ export const posts: Post[] = [
     slug: 'how-continuous-integration-works',
     tags: ['ci', 'continuous integration', 'pipelines', 'testing', 'devops'],
     title: 'How continuous integration works: from commit to green build',
-    description: 'How continuous integration kills integration hell — the pipeline that builds and tests every commit, the test pyramid, small commits and trunk-based development, CI vs continuous delivery vs continuous deployment, the failure modes that turn CI into decoration, and a worked example of a team that stopped fearing Fridays.', 
+    description: 'How continuous integration kills integration hell — the pipeline that builds and tests every commit, the test pyramid, small commits and trunk-based development, CI vs continuous delivery vs continuous deployment, the failure modes that turn CI into decoration, and a worked example of a team that stopped fearing Fridays.',
     category: 'Programming', date: '2026-09-13', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-continuous-integration-works.webp', popular: 6,
     tools: [
@@ -2297,7 +2303,7 @@ export const posts: Post[] = [
     slug: 'what-is-a-microservice',
     tags: ['microservices', 'architecture', 'apis', 'distributed systems', 'containers'],
     title: 'What is a microservice: small services, big systems',
-    description: 'Microservices split one big application into small services that deploy and scale independently — this post explains the boundaries that make it work, service communication, data ownership, the operational costs nobody warns you about, and when a monolith is the better choice.', 
+    description: 'Microservices split one big application into small services that deploy and scale independently — this post explains the boundaries that make it work, service communication, data ownership, the operational costs nobody warns you about, and when a monolith is the better choice.',
     category: 'Programming', date: '2026-08-19', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/what-is-a-microservice.webp', popular: 4,
     tools: [
@@ -2596,7 +2602,7 @@ export const posts: Post[] = [
       { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
     ],
     Content: HowVoiceRecognitionWorks,
-  }, 
+  },
   {
     slug: 'how-quantum-cryptography-works',
     tags: ['quantum cryptography', 'qkd', 'bb84', 'security', 'physics'],
@@ -3224,6 +3230,120 @@ export const posts: Post[] = [
       { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
     ],
     Content: HowWebhooksWork,
+  },
+  {
+    slug: 'how-computer-mice-work',
+    tags: ['computer mice', 'hardware', 'sensors', 'peripherals', 'input devices'],
+    title: 'How computer mice work: from ball to laser, one tiny sensor',
+    description: 'How a computer mouse turns a flick of your wrist into a cursor on screen — the ball, optical LED and laser sensors, DPI and polling rate, buttons and switches, wired versus wireless, and why the mouse still matters in a touchscreen world.',
+    category: 'Computer Science', date: '2026-06-24', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computer-mice-work.webp', popular: 12,
+    tools: [
+      { name: 'Mouse Click Tester', url: 'https://meridianparagon.com/mouse-click-tester' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Keyboard Tester', url: 'https://meridianparagon.com/keyboard-tester' },
+      { name: 'Typing Speed Test', url: 'https://meridianparagon.com/typing-speed-test' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowComputerMiceWork,
+  },
+  {
+    slug: 'how-keyboards-work',
+    tags: ['keyboards', 'hardware', 'typing', 'peripherals', 'input devices'],
+    title: 'How keyboards work: the journey of a single keystroke',
+    description: 'How pressing a key becomes a letter on screen — QWERTY\'s stubborn history, membrane, scissor and mechanical switches, debounce and rollover, layouts and sizes, wireless keyboards and their battery problem, and how to take care of one.',
+    category: 'Computer Science', date: '2026-06-23', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-keyboards-work.webp', popular: 10,
+    tools: [
+      { name: 'Keyboard Tester', url: 'https://meridianparagon.com/keyboard-tester' },
+      { name: 'Typing Speed Test', url: 'https://meridianparagon.com/typing-speed-test' },
+      { name: 'Mouse Click Tester', url: 'https://meridianparagon.com/mouse-click-tester' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+    ],
+    Content: HowKeyboardsWork,
+  },
+  {
+    slug: 'how-raspberry-pi-works',
+    tags: ['raspberry pi', 'single-board computer', 'gpio', 'hardware', 'diy'],
+    title: 'How Raspberry Pi works: a full computer the size of a credit card',
+    description: 'How a Raspberry Pi squeezes a whole computer onto a credit-card board — the SoC, GPIO pins where software meets the physical world, Raspberry Pi OS, the models compared, power and heat, and what people actually build with one.',
+    category: 'Computer Science', date: '2026-06-22', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-raspberry-pi-works.webp', popular: 8,
+    tools: [
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+    ],
+    Content: HowRaspberryPiWorks,
+  },
+  {
+    slug: 'how-text-to-speech-works',
+    tags: ['text to speech', 'tts', 'speech synthesis', 'ai', 'accessibility'],
+    title: 'How text-to-speech works: teaching a machine to read out loud',
+    description: 'How text-to-speech turns written words into a voice that sounds almost human — the three eras of synthesis, how modern neural TTS works end to end, SSML, speaking more than one language, and what TTS still gets wrong.',
+    category: 'Artificial Intelligence', date: '2026-06-21', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-text-to-speech-works.webp', popular: 6,
+    tools: [
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+      { name: 'Voice Changer', url: 'https://meridianparagon.com/voice-changer' },
+      { name: 'Audio Converter', url: 'https://meridianparagon.com/audio-converter' },
+      { name: 'Audio Trimmer', url: 'https://meridianparagon.com/audio-trimmer' },
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: HowTextToSpeechWorks,
+  },
+  {
+    slug: 'how-computer-networks-work',
+    tags: ['computer networks', 'networking', 'tcp/ip', 'internet', 'routers'],
+    title: 'How computer networks work: the roads your data travels',
+    description: 'How computer networks move your data from one machine to another — the TCP/IP layers, TCP versus UDP, routers, switches and cables, traceroute and the common failures, and why networks keep changing.',
+    category: 'Computer Science', date: '2026-06-20', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computer-networks-work.webp', popular: 4,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowComputerNetworksWork,
+  },
+  {
+    slug: 'how-ssl-certificates-work',
+    tags: ['ssl certificates', 'tls', 'encryption', 'security', 'https'],
+    title: 'How SSL certificates work: the padlock that proves a site is real',
+    description: 'How SSL certificates prove a website is who it claims to be — the chain of trust, public and private keys, certificate authorities, how browsers check and warn, certificate lifetimes, and certificates beyond the web.',
+    category: 'Cybersecurity', date: '2026-06-19', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-ssl-certificates-work.webp', popular: 2,
+    tools: [
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
+    ],
+    Content: HowSslCertificatesWork,
   },
 ];
 
