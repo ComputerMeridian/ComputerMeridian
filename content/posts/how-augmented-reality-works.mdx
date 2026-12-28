@@ -1,0 +1,135 @@
+import { Callout} from '@/components/Callout';
+
+Hold your phone up to your living room and a virtual sofa appears on the floor — to scale, in the right light, and it stays put when you walk around it. A technician wearing a headset looks at a broken machine and sees annotated arrows pointing at the exact bolt to loosen. A surgeon sees a patient's scan projected onto the body, showing the tumour's position before the first incision. A warehouse worker follows glowing arrows on the floor to the right shelf, and the right box lights up.
+
+This is augmented reality: digital information woven into the physical world, in real time, so convincingly that your brain treats the virtual and the real as one scene. It is not a screen showing a video, and it is not a virtual world you escape into. It is a layer — light, sound, and information — laid over the world you already live in.
+
+This post explains how augmented reality works: the tracking that anchors virtual objects in place, the displays that paint light into your eyes, the rendering that makes the fake look real, and the hard problems that keep AR glasses from replacing your phone just yet.
+
+<Callout title="The short version" tone="green">
+Augmented reality works by solving one hard problem: knowing exactly where your head and your hands are, and where the world is, at every instant. Cameras and motion sensors track the device's position (a process called SLAM), the system builds a 3D map of the surroundings, and then it renders virtual objects into the camera view or directly into the wearer's eyes, matching the real world's perspective, lighting, and occlusion. If the tracking is off by a few millimetres, or the display lags by a few milliseconds, the illusion breaks — virtual objects swim, drift, or feel detached from the world. Everything in AR engineering exists to keep the virtual locked to the real, fast enough that your brain never notices the trick.
+</Callout>
+
+## AR is not VR — and the difference matters
+
+The two technologies are often confused, but they solve opposite problems. Virtual reality replaces the world: it blocks out your senses and substitutes a simulated environment. Augmented reality keeps the world and adds to it. The design consequences are enormous. A VR headset can be heavy and sealed, because the wearer is meant to sit still and ignore reality. An AR device must be light, transparent, and socially acceptable, because the wearer walks through the real world while using it — crossing streets, talking to people, handling objects.
+
+The other difference is what can go wrong. In VR, a tracking error makes you feel queasy. In AR, a tracking error makes a virtual object appear in the wrong place — which, if the object is a surgical guide or a navigation arrow, can be dangerous. AR therefore needs better tracking than VR, in a smaller, lighter package, while the user moves through uncontrolled environments. That is the central engineering challenge of the field.
+
+There are three main forms of AR today:
+
+- **Phone and tablet AR** — the camera feed with virtual objects drawn on top. Accessible, cheap, and everywhere, but you experience it through a small window you must hold up.
+- **Head-mounted AR (headsets and smart glasses)** — optical displays that project light into your eyes while letting the real world through. The true form of AR, and the hardest to build.
+- **Projection AR** — projectors that paint light directly onto real surfaces, used in museums, design studios, and some industrial settings. No headset required, but limited to a prepared space.
+
+Most people meet AR through their phone. The future of the field is the headset. The path between the two is paved with unsolved problems.
+
+## Tracking: the foundation everything rests on
+
+An AR device must answer two questions, continuously: where am I, and what is around me? The answer comes from a combination of sensors, and the combination matters — no single sensor is good enough alone.
+
+**Visual-inertial odometry.** The device's cameras track distinctive points in the scene — corners, edges, textures — from frame to frame, and measure how they move. The inertial measurement unit (accelerometers and gyroscopes) reports how the device itself is moving. Fusing the two gives a position estimate that is smooth and fast: the cameras correct the IMU's drift, and the IMU fills in the gaps between camera frames. This is the same SLAM technique that lets robots navigate, adapted to run on a phone or a headset at sixty frames a second.
+
+**Depth sensing.** Cameras alone cannot easily tell how far away things are. So AR devices add depth sensors: structured light projectors, time-of-flight cameras, or LiDAR, which measures distance by timing laser pulses. LiDAR is what lets a modern phone scan a room in seconds and place a virtual object on a real table with the correct scale. Depth also enables occlusion — the ability of a real object to hide a virtual one — which is essential for believability. A virtual character that walks through a real chair is instantly exposed as fake; with depth data, the chair correctly blocks the character's legs.
+
+**Anchors and persistence.** A virtual object needs a home. AR systems create anchors — fixed points in the world map — and attach content to them. When you leave and come back, the device relocalises against its stored map and finds the anchor again. Cloud anchors take this further: many devices share the same anchor map, so two people can see the same virtual object in the same place, and a note left in a room can persist for days. This is the seed of the so-called persistent AR world — a digital layer pinned to physical places.
+
+Tracking quality is measured in millimetres and milliseconds. A drift of a centimetre is noticeable. A delay of twenty milliseconds between head movement and display update is nauseating. The whole system is a race against your own perceptual system, which is exquisitely sensitive to anything that does not behave like the real world.
+
+## Displays: painting light into your eyes
+
+The display is the hardest hardware problem in AR. A phone is easy: it is a screen, and you look at it. A headset must show you the world and the virtual content at the same time, in the same visual field, without blocking your view or cooking your eyes.
+
+There are two families of headset displays. **Video see-through** puts cameras on the front of the headset and shows you the camera feed on an opaque screen, with virtual objects drawn in. It is optically simple and gives perfect control over the image, but you are seeing the world through a camera — with a small delay and reduced quality — and if the power fails, you are blind. **Optical see-through** uses transparent waveguides — thin pieces of glass with etched gratings — to bounce projected light into your eye while letting real light pass through. The world stays real and unmediated, but the virtual image competes with daylight: a bright virtual object on a sunny street is washed out, and true black is impossible, because you cannot subtract light with a transparent display.
+
+The key numbers for a display are:
+
+| Property | What it means | Why it matters |
+| --- | --- | --- |
+| Field of view | How wide the virtual image is | A narrow field of view feels like looking through a letterbox |
+| Resolution | How sharp the virtual image is | Text must be readable, or AR is useless for work |
+| Brightness | How much light the display can produce | Must compete with sunlight outdoors |
+| Eye box | The volume where your eye must be | A small eye box means the image vanishes when you move your eyes |
+| Latency | Delay between head movement and image update | Over ~20 ms, the virtual world lags and the illusion breaks |
+
+The waveguide is the state of the art, and it is a marvel of optics — but it is also expensive, lossy, and hard to manufacture at scale. Making a waveguide that is thin, light, bright, and cheap is the single biggest barrier to AR glasses that ordinary people will wear all day.
+
+## Rendering: making the fake look real
+
+Once the device knows where it is and has a display to draw on, it must render virtual objects that belong in the scene. This is harder than rendering a video game, because the player's eye is the ultimate judge: the virtual object sits next to real objects, under real light, and any mismatch is obvious.
+
+**Lighting and shadows.** A virtual sofa in a living room must be lit from the same direction as the room's lamp, and it must cast a shadow on the real floor. AR systems estimate the ambient light from the camera feed — its colour, direction, and intensity — and light the virtual object to match. Some systems capture a full environment map of the room, so virtual materials reflect the actual surroundings. Get this wrong and the object looks like a sticker pasted on the scene.
+
+**Occlusion.** As noted, real objects must hide virtual ones correctly. This needs a depth map of the scene, updated in real time. Modern phones do this with LiDAR; headsets use depth cameras. Occlusion is the difference between a virtual object that feels present and one that feels like a ghost.
+
+**Registration.** The virtual object must stay glued to its anchor as you move. This is the job of the tracking pipeline, and it is never perfect: small errors accumulate, and the system must constantly correct them. The best systems re-register the object every frame, using the live camera feed to snap it back into place.
+
+**Frame rate and latency.** A game can drop to thirty frames a second and remain playable. An AR display at thirty frames feels broken, because the world moves at sixty and your eyes notice the difference. The target is sixty frames a second or more, with the total delay from head movement to photon under twenty milliseconds. Achieving this on a device with a small battery is a systems problem: the rendering pipeline, the tracking, and the display must all be tuned together.
+
+**Sound.** Vision gets most of the attention, but sound sells the illusion just as powerfully. Spatial audio places virtual sounds at positions in the real world: a notification chime seems to come from the door, a virtual assistant's voice from just over your shoulder. The trick uses head-related transfer functions — mathematical models of how your ears and head shape incoming sound — to convince your brain that a sound has a location in space. When the sound matches the visual, the virtual object feels present in a way that graphics alone cannot achieve. When it does not, the mismatch is jarring, like a film where the dialogue is out of sync.
+
+## Interaction: hands, voice, and eyes
+
+An AR device without a good input method is a television strapped to your face. The keyboard and mouse do not come with you, so AR needs new ways to interact.
+
+Hand tracking is the most natural: cameras on the headset watch your hands, estimate the position of each joint, and let you pinch, grab, and drag virtual objects. It works well in good light and fails in the dark, and it has no tactile feedback — you cannot feel a virtual button. Haptic gloves and wristbands try to fill the gap with vibration and force, but they are still research devices.
+
+Voice is the second channel: speaking a command is fast and hands-free, and modern on-device speech recognition is good enough for it. The problem is social: people do not want to talk to their glasses in a meeting or on a train.
+
+Eye tracking is the third: the headset watches where you look, and a glance becomes a selection. It is fast and effortless, and it enables foveated rendering — rendering only the small region you are looking at in full detail, and the rest at lower resolution, which saves enormous amounts of computing power. Eye tracking is also a privacy concern: where you look reveals what interests you, and that data is intimate.
+
+The likely future is a combination: eyes select, hands confirm, voice commands. No single channel is enough, and the art of AR interface design is choosing the right channel for each task.
+
+## Where AR is already useful
+
+For all the hype, AR is already doing real work in specific places where its advantages are decisive.
+
+**Industry and maintenance.** A technician repairing a machine can see the steps overlaid on the equipment, with the right bolt highlighted and the torque value displayed. Field trials consistently show faster repairs and fewer errors than paper manuals, because the instruction is where the work is, not in a book on the other side of the room.
+
+**Medicine.** Surgeons use AR to see a patient's scan registered onto the body, guiding the placement of screws and implants. Medical students practise on virtual anatomy overlaid on a mannequin. The key advantage is the same as in industry: the information appears exactly where it is needed, and the surgeon's hands stay free.
+
+**Navigation and logistics.** Warehouse workers follow AR guidance to the right shelf and the right item, with the system confirming each pick. Delivery drivers and drivers in general are the obvious next step: directions painted on the road itself, rather than a small map on a dashboard screen.
+
+**Design and retail.** Architects walk clients through a building that does not exist yet, at full scale, on the empty plot. Shoppers see furniture in their own rooms before buying, or try on glasses and clothes virtually. These are the applications most people have already tried, usually on a phone.
+
+**Education.** A student can hold a beating heart in their hands, walk through a cell, or watch a historical event unfold on the street where it happened. The educational value is real, though the evidence that it teaches better than a good textbook is still mixed.
+
+## Why you are not wearing AR glasses yet
+
+If AR is so useful, why does almost nobody own a pair? The answer is a stack of unsolved problems, each hard on its own.
+
+**Optics and weight.** A headset that is bright enough for daylight, sharp enough for text, and wide enough to feel natural is still too heavy and too expensive for all-day wear. The physics of waveguides and the limits of battery energy density are the binding constraints.
+
+**Battery life.** Rendering, tracking, and displaying at sixty frames a second consumes power. A phone lasts a day; a headset running full AR lasts a couple of hours. All-day glasses need a breakthrough in efficiency, not just a bigger battery.
+
+**Social acceptance.** People are uncomfortable being recorded by a device on someone else's face, and wearers are uncomfortable looking strange. The camera on the front of the headset is a privacy problem that no amount of engineering can fully solve — it is a social problem, and it needs a social answer.
+
+**Content and the killer app.** The phone succeeded because of the app store; AR has no equivalent ecosystem yet. There is no single application so compelling that millions of people will buy the hardware for it. Until there is, the hardware stays expensive, and while it stays expensive, developers do not build for it.
+
+**Privacy.** An AR device that maps your home, watches your hands, and tracks your eyes collects data of extraordinary intimacy. Who owns that map? Who can see it? These questions have no settled answers, and they will decide whether AR is welcomed or resisted.
+
+None of these problems is a law of physics. They are engineering, economics, and social problems, and they are being worked on by thousands of engineers. The question is not whether AR glasses will arrive, but when the stack of compromises becomes good enough that ordinary people choose to wear them — and whether, when they do, the world they see is still theirs.
+
+## Frequently asked questions
+
+**What is the difference between AR and VR?**
+AR adds digital content to the real world, which you keep seeing. VR replaces the real world with a simulated one. AR is for doing things in the world; VR is for visiting other worlds.
+
+**How does a phone know where to put a virtual object?**
+It uses its cameras and motion sensors to track its own position and build a 3D map of the room (SLAM), then anchors the virtual object to a point in that map, re-rendering it every frame so it stays in place as you move.
+
+**What is a waveguide in AR glasses?**
+A thin piece of glass with microscopic gratings that bounces projected light into your eye while letting real light pass through. It is how optical see-through headsets show you virtual images without blocking the world.
+
+**Why do virtual objects sometimes look like they float?**
+Because the lighting, shadows, or occlusion are wrong, or the tracking is drifting. Your brain is very good at spotting a mismatch between a virtual object and its surroundings.
+
+**Can AR work outdoors in sunlight?**
+Poorly, for now. Optical see-through displays struggle to compete with sunlight, and phone screens wash out too. Brightness is one of the main unsolved hardware problems.
+
+**Will AR replace the smartphone?**
+Probably not by replacing it outright — more likely by taking over the tasks where hands-free, in-world information is better: navigation, instructions, and communication. The phone will remain the device for everything else, at least for a long time.
+
+## The bottom line
+
+Augmented reality is a bet that the most useful screen is the world itself. The technology is a long chain — tracking, mapping, display, rendering, interaction — and the chain is only as strong as its weakest link. Right now, the weakest links are the optics and the battery, and they are why AR lives mostly on phones. But the loop is the same one that powers robotics: sense the world, decide, act — except here, the action is light, painted onto reality in real time. When the hardware finally disappears into something you would wear without thinking, the question will no longer be how AR works. It will be what we choose to layer onto the world — and who gets to decide.

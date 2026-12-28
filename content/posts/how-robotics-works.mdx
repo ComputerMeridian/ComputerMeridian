@@ -1,0 +1,133 @@
+import { Callout} from '@/components/Callout';
+
+A robot arm in a car factory picks up a door panel, swings it through the air, and places it on the chassis with an accuracy of less than a millimetre — then does it again, and again, ten thousand times a day, without getting tired, bored, or distracted. A small rover on Mars drives itself across a rock field where a radio signal from Earth takes twenty minutes to arrive, so nobody can steer it in real time. A surgical robot holds a scalpel steadier than any human hand and filters out the tiny tremor every surgeon has. A vacuum cleaner maps your living room, avoids the dog's water bowl, and docks itself to charge.
+
+These machines look nothing alike, and yet they are all robots. What makes a robot a robot is not the shape — not the metal arm, not the wheels, not the humanoid face. It is a loop: sense the world, decide what to do, act on the world, and then sense again to check what happened. That loop, running hundreds or thousands of times a second, is the whole story of robotics. Everything else — the motors, the cameras, the grippers, the code — exists to make the loop faster, more precise, and more reliable.
+
+This post explains how robotics works: the anatomy of a robot, how it perceives its surroundings, how it plans motion and avoids obstacles, how it learns from experience, and where the real limits still lie.
+
+<Callout title="The short version" tone="green">
+A robot is a machine that closes a loop: sensors measure the world, software decides what to do, and actuators change the world — and the sensors measure the result. The loop runs constantly, so the robot can correct its own mistakes in real time. The hard parts are perception (turning raw sensor data into a useful model of the world), motion planning (finding a path that does not hit anything), and control (making motors follow the plan despite gravity, friction, and the unexpected). Modern robots add machine learning to handle the messy, unpredictable parts of the world that engineers cannot model in advance. The best robots are not the ones with the fanciest hardware; they are the ones with the tightest, most reliable loop.
+</Callout>
+
+## What counts as a robot
+
+The word robot comes from the Czech word *robota*, meaning forced labour — it was introduced by the playwright Karel Čapek in 1920. A century later, the definition is still surprisingly slippery. Engineers usually settle on three conditions: a robot senses its environment, it makes decisions based on what it senses, and it acts on the environment physically. A washing machine fails the test — it runs a fixed programme and does not adapt to what it senses. A thermostat is closer — it senses temperature and acts — but it has only one sensor and one action, so most people would call it a controller rather than a robot. A self-driving car, a warehouse picker, and a robotic lawnmower all pass comfortably.
+
+Robots come in families, and each family solves the loop in a different way:
+
+- **Industrial arms** — the classic factory robot: a chain of rigid links joined by motorised joints, bolted to the floor, repeating precise motions.
+- **Mobile robots** — rovers, drones, and automated guided vehicles that move through the world on wheels, legs, or rotors.
+- **Humanoid robots** — machines shaped like people, built for environments designed for people: stairs, door handles, shelves.
+- **Collaborative robots (cobots)** — smaller, gentler arms designed to share a workspace with humans, with force limits and sensors that stop them on contact.
+- **Medical robots** — surgical assistants and rehabilitation devices where precision and safety matter more than speed.
+- **Soft robots** — machines made of flexible materials that bend and squeeze, useful for handling fruit, exploring the sea, or working inside the human body.
+
+The family matters less than the loop. A robot that cannot sense is just a machine following a script. A robot that cannot act is just a sensor. The loop is the robot.
+
+## The anatomy of a robot
+
+Every robot, from a factory arm to a Mars rover, has the same four subsystems. The names change; the jobs do not.
+
+**The structure.** The body — links, joints, wheels, chassis — determines what motions are possible. An industrial arm's joints are arranged in a kinematic chain: each joint moves the next link, and the position of the gripper is the sum of every joint's contribution. The number of independent motions a robot can make is its degrees of freedom. A simple arm has three; a human arm has seven; a humanoid robot can have thirty or more. More degrees of freedom means more flexibility, but also a much harder planning problem.
+
+**The actuators.** These are the muscles. Electric motors are the most common: precise, clean, and easy to control. Stepper motors move in fixed steps and are cheap; servo motors add a feedback sensor and can hold a position against a load. Hydraulic actuators are stronger and appear in heavy machines like excavators; pneumatic actuators are fast and light but hard to control precisely. The choice is always a trade-off between force, speed, weight, and cost.
+
+**The sensors.** These are the senses, and they are where most of the engineering goes. Encoders measure joint angles. Force and torque sensors measure contact. Cameras give rich information but need interpretation. LiDAR measures distance with laser pulses and builds a 3D map. Inertial measurement units — accelerometers and gyroscopes — track orientation and acceleration. Tactile sensors on a gripper measure pressure, like the skin of a fingertip. No single sensor tells the whole truth, so robots combine several: a technique called sensor fusion.
+
+**The controller.** The brain — usually an ordinary computer running real-time software. It reads the sensors, runs the decision-making, and sends commands to the actuators. The controller is where the loop lives, and its speed sets the robot's reflexes: a factory arm might update its commands a thousand times a second, while a slow rover might manage ten.
+
+| Subsystem | Job | Typical components |
+| --- | --- | --- |
+| Structure | Defines possible motion | Links, joints, wheels, chassis |
+| Actuators | Produce force and motion | Servo motors, steppers, hydraulics |
+| Sensors | Measure the world | Cameras, LiDAR, encoders, IMU, force sensors |
+| Controller | Runs the sense–decide–act loop | Real-time computer, planning software |
+
+## Perception: turning data into a world
+
+A camera gives a robot a grid of millions of numbers — the brightness of each pixel. A LiDAR gives a cloud of points in space. Neither is a "world". The robot must build a model of the world from these numbers, and that model is what every decision depends on. This is perception, and it is the hardest part of robotics.
+
+The first step is localisation: where am I? A mobile robot that does not know its own position cannot navigate. Outdoors, GPS helps, but it is useless indoors and too coarse for precise work. So robots localise by matching what they see against a map — a process called simultaneous localisation and mapping, or SLAM. As the robot moves, it builds the map and locates itself inside it at the same time, like a person sketching a floor plan while walking through an unfamiliar house. SLAM is one of the great success stories of robotics: it is what lets a vacuum cleaner map your home and a delivery robot navigate a warehouse.
+
+The second step is recognising what things are. A point cloud tells the robot there is an obstacle; it does not say whether the obstacle is a wall, a person, or a cardboard box — and the right behaviour is different in each case. Modern robots use deep learning for this: neural networks trained on vast collections of labelled images can identify objects, estimate their poses, and segment a scene into meaningful parts. The network does not understand the scene the way a person does, but it is often accurate enough to act on.
+
+The third step is prediction. The world moves. A robot that plans only for the world as it is right now will be surprised constantly: the person walking towards it, the forklift crossing its path, the ball rolling across the floor. Good perception includes a short forecast — where will things be in the next second? — and good planning leaves a margin for being wrong.
+
+Perception is never perfect. Sensors are noisy, lighting changes, and objects look different from different angles. The robot's software must therefore treat its model of the world as a best guess, not a fact. The mathematical tool for this is the probability distribution: instead of saying "the obstacle is exactly 1.2 metres away", the robot says "it is probably between 1.1 and 1.3 metres away", and it plans with that uncertainty in mind. Robots that ignore uncertainty break things; robots that respect it survive.
+
+## Motion planning: getting from A to B without hitting anything
+
+Once the robot knows where it is and what is around it, it must decide how to move. This is motion planning, and it splits into two questions: where should I go, and how should my joints get me there?
+
+The first question is path planning. For a mobile robot, the classic approach is to divide the map into a grid, mark the cells that are blocked, and search for a route — algorithms like A* do this efficiently, finding the shortest path through the free space. The route is then smoothed, because a robot that turns at right angles like a chess piece wastes time and looks ridiculous.
+
+The second question is harder. A robot arm does not move in straight lines; its joints rotate, and the gripper traces curves through space. The relationship between joint angles and gripper position is called forward kinematics, and it is straightforward to compute. The reverse — given a desired gripper position, what joint angles achieve it? — is inverse kinematics, and it can have many solutions, no solution, or solutions that swing the arm through a wall. Motion planners therefore search in joint space, the abstract space of all possible joint angles, checking for collisions at every step. Modern planners can do this search in milliseconds, which is why a factory arm can pick parts from a moving conveyor without pausing to think.
+
+Real robots also have to respect their own limits: a joint cannot spin forever, a motor has a maximum torque, a gripper cannot lift more than its rated load. A plan that ignores these limits fails in the middle of execution, which is how robots drop things and damage themselves. So planners work with constraints, and controllers enforce them.
+
+## Control: making the plan actually happen
+
+A plan is a wish. Control is what makes the wish come true — or as close as physics allows.
+
+The workhorse of robot control is the feedback loop. The controller compares where the robot is with where the plan says it should be, and adjusts the motor commands to close the gap. The simplest version, a PID controller, combines three terms: proportional to the current error, integral of past errors, and derivative of the error's rate of change. It is simple, robust, and everywhere — from quadcopters to industrial arms.
+
+But simple feedback is not enough when the load changes. A robot arm that picks up a heavy object behaves differently from the same arm moving empty: gravity pulls harder, inertia changes, and the same motor commands produce a different result. Advanced controllers therefore model the robot's dynamics — the masses, the inertias, the friction — and compensate in advance. This is feedforward control, and combined with feedback it produces the eerily smooth motion of a good industrial arm.
+
+The loop runs fast, and speed matters. A controller that updates a thousand times a second can react to a disturbance before it grows; one that updates ten times a second cannot. This is why robot controllers run on real-time operating systems, where a task's deadline is a guarantee, not a hope. A missed deadline in a web server is a slow page; a missed deadline in a robot controller is a collision.
+
+```
+sense -> estimate state -> plan -> control -> actuate -> sense ...
+```
+
+That is the loop in its simplest form. In a real robot it runs as nested loops: a fast inner loop keeps the motors on track, a slower loop updates the plan, and an even slower loop replans the route. Each loop corrects the errors of the one above it, and the whole stack keeps the robot honest.
+
+## When the world refuses to be modelled
+
+The classical approach — model everything, plan everything, control everything — works beautifully in factories, where the world is structured, the parts are identical, and nothing unexpected happens. It falls apart in a kitchen, a hospital ward, or a disaster zone. You cannot model every way a pile of laundry can be arranged, or predict exactly how a patient will move. The world is too messy.
+
+This is where learning enters robotics. Instead of hand-writing a model of the world, engineers train a neural network on examples: thousands of grasp attempts, hours of walking data, millions of images. The network learns patterns that are too complex to write down as rules. A robot trained this way can pick up objects it has never seen, because it has learned what graspable looks like in general.
+
+The most successful form of learning in robotics is reinforcement learning: the robot tries actions, receives a reward signal, and gradually discovers which actions work. A walking robot trained this way starts by flailing, then finds a gait, then refines it — much like a child learning to walk, but in simulation, where it can fall over a million times without damage. The catch is the gap between simulation and reality: a policy that works perfectly in a simulator can fail on the real robot, because the simulator's physics are only an approximation. Closing that gap — by randomising the simulator's parameters, so the policy becomes robust to the difference — is an active research frontier.
+
+Learning and classical robotics are converging. The modern approach is a hybrid: learning handles the messy perception and high-level decisions, while classical control handles the precise, fast, safety-critical motion. A warehouse robot, for example, might use a neural network to identify which box to pick, and a classical planner to move the arm to the box without hitting the shelf. Each method does what it is good at.
+
+## Safety, and why robots are caged
+
+Industrial robots are powerful and fast, and a human in their path is in real danger. That is why factory robots traditionally work behind fences: the loop is fast and precise, but it has no understanding of people. A person stepping into the workspace is just another obstacle, and if the sensors miss them, the robot does not stop.
+
+Collaborative robots change the equation. They are designed to be safe around people: limited speed and force, rounded edges, and sensors that detect contact and stop the arm instantly. Some can sense a person approaching and slow down before contact happens. The safety standard for this, ISO 10218 and the newer ISO/TS 15066, specifies how much force a robot may apply to each part of the human body — numbers derived from pain thresholds measured in experiments.
+
+But safety is not only about force. A robot that works alongside people must also be predictable. People build mental models of how things move; a robot that jerks unexpectedly is frightening even if it is physically safe. So collaborative robots move smoothly, signal their intentions, and pause when uncertain. Trust, in robotics, is a design requirement.
+
+## What robots still cannot do
+
+For all the progress, the gap between robots and people remains enormous in some areas. A toddler can pick up a toy, carry it across a room, and put it on a shelf — a task that combines perception, grasping, balance, and planning, and that no robot does as reliably. A plumber can diagnose a leak in a house they have never visited, using a lifetime of experience with pipes, houses, and people. A nurse can read a patient's mood and adjust their care. These are general skills, and robots are still specialists: brilliant at one task, helpless at the next.
+
+The bottlenecks are not mysterious. Energy is one: batteries store far less energy per kilogram than a tank of fuel, so mobile robots work for hours, not days. Hands are another: the human hand has over twenty degrees of freedom and a sense of touch that no artificial skin matches, so robotic grasping of unfamiliar objects is still unreliable. And common sense is the deepest bottleneck of all: a robot does not know that a glass is fragile, that a wet floor is slippery, or that a crying child needs comfort. It knows what its sensors report and what its training data contained — nothing more.
+
+That is not a reason for pessimism. It is a description of the frontier. Every year, the set of tasks robots can do reliably grows: warehouse picking, inspection, cleaning, delivery, surgery, agriculture. The pattern is consistent: structured tasks first, then semi-structured ones, then — slowly — the messy world. The robots of the next decade will not be humanoids doing everything; they will be specialists doing more, in more places, with better loops.
+
+## Frequently asked questions
+
+**What is the difference between a robot and a machine?**
+A machine follows a fixed programme; a robot senses its environment and adapts its actions to what it senses. A washing machine is a machine; a robot vacuum that maps your home and avoids obstacles is a robot.
+
+**What is SLAM?**
+Simultaneous localisation and mapping — the process by which a robot builds a map of an unknown environment while tracking its own position inside that map. It is the reason mobile robots can navigate places they have never been.
+
+**Why are most factory robots still behind fences?**
+Because they are fast and powerful, and their control loops do not understand people. Collaborative robots with force limits and contact sensing are designed to work safely without fences, but traditional industrial arms are kept separate from humans.
+
+**Can robots learn on their own?**
+They can learn from experience, usually through reinforcement learning or by imitating demonstrations — but they need a reward signal, a simulator, or a teacher. They do not set their own goals or decide what is worth learning.
+
+**Will robots take all jobs?**
+History suggests a more complicated story: robots take over specific tasks, and new jobs appear around them — designing, maintaining, supervising, and working alongside them. The tasks that disappear first are the repetitive, dangerous, and precisely defined ones.
+
+**What is the hardest part of building a robot?**
+Most roboticists would say perception and grasping: reliably understanding an unstructured environment and reliably picking up unfamiliar objects. Motion and control are largely solved; understanding the world is not.
+
+## The bottom line
+
+A robot is a loop — sense, decide, act, sense again — running fast enough to correct its own mistakes. The structure, the motors, the sensors, and the software all exist to make that loop tighter and more reliable. Classical robotics gave us precise motion in structured worlds; machine learning is now extending the loop into messy, unpredictable ones. The robots that matter are not the ones that look human. They are the ones whose loops are so good that the work they do becomes invisible — the part placed, the room cleaned, the package delivered, the patient operated on — with no drama at all. That is what robotics really is: not a machine that pretends to be alive, but a loop that refuses to be wrong for long.

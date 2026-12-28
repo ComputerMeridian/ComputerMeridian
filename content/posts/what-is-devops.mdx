@@ -1,0 +1,131 @@
+import { Callout} from '@/components/Callout';
+
+Picture a relay race where the runners never speak to each other. The first runner sprints, hands the baton over a wall to someone she cannot see, and walks away. The second runner fumbles the baton, drops it, picks it up, runs her leg, and throws it over another wall. Nobody knows how the race is going until the final runner crosses the line — or doesn't. That was how most software was built for decades: developers wrote code and threw it over a wall to operations, who deployed it, watched it break, and threw the blame back over the same wall. Releases were rare, terrifying events. Friday deployments were forbidden by superstition. And when something broke at 3 a.m., the first question was always "whose fault is this?" rather than "how do we fix it?"
+
+DevOps is the decision to take the wall down. It is a set of practices, tools, and cultural habits that brings development and operations into one continuous process — so that code flows from a developer's laptop to production in small, safe, reversible steps, many times a day, instead of in rare, terrifying leaps. This post explains what DevOps actually is, where the idea came from, the practices that make it work — continuous integration, continuous delivery, infrastructure as code, monitoring, and blameless postmortems — and what it is not, so you can tell the real thing from a rebranded job title.
+
+<Callout title="The short version" tone="green">
+DevOps is not a tool or a job title. It is a way of building and running software in which the people who write code and the people who operate it share responsibility for the whole lifecycle, from the first commit to the running service. The practices that make it work are continuous integration, which merges and tests code many times a day; continuous delivery, which keeps every change deployable at any moment; infrastructure as code, which defines servers and networks in versioned files; and monitoring with fast feedback, which tells the team within minutes whether a change helped or hurt. The result is faster releases, fewer failures, and faster recovery — and the evidence is consistent: teams that do this well deploy far more often and recover from incidents far faster than teams that do not.
+</Callout>
+
+## The wall of confusion
+
+To understand DevOps, you have to understand the world it replaced. In the traditional model, development and operations were separate departments with opposite incentives. Developers were measured on features shipped: the more code they delivered, the better they looked. Operations were measured on stability: the fewer changes to the running system, the better they looked. Every release was therefore a negotiation between two teams pulling in opposite directions, and the friction showed up everywhere.
+
+Developers worked for weeks or months on a feature branch, merging rarely, and handed a large, untested bundle of changes to operations. Operations received something they had never seen, written for an environment they did not control, with dependencies nobody had documented. The deployment itself was a manual, late-night ritual: a runbook of steps copied from a wiki, executed by tired people, on servers configured by hand over years. When it broke — and it often broke — the debugging was a forensic exercise across two teams, two sets of logs, and two different understandings of how the system worked. And because releases were painful, organisations did them rarely, which made each release bigger, which made it more painful — a vicious cycle that some teams never escaped.
+
+The cost was not just stress. Big, infrequent releases meant that when a bug shipped, it was buried inside hundreds of changes, and finding it meant searching through weeks of work. A feature a customer needed could wait months for the next release window. And the adversarial relationship between teams meant that knowledge stayed siloed: developers never learned how their code behaved in production, and operators never learned what the code was supposed to do.
+
+The term DevOps was coined around 2009, when Patrick Debois organised the first DevOpsDays conference in Belgium, but the ideas were already circulating — in the agile movement, in the lean manufacturing ideas of the Toyota Production System, and in the practices of companies like Flickr, which famously reported deploying to production ten times a day as early as 2009. The provocation was simple: if a photo-sharing site can deploy ten times a day safely, why does your release take six weeks and a change advisory board?
+
+## What DevOps actually is
+
+DevOps is best understood as four things that reinforce each other: a culture, a set of practices, a toolchain, and a feedback loop. Remove any one of them and the rest wobbles.
+
+**Culture: shared ownership.** The team that builds a service runs it. This is the famous "you build it, you run it" principle, popularised at Amazon. When developers are on call for the code they wrote, they write different code: better logging, safer defaults, smaller changes, and a genuine interest in how the system behaves at 3 a.m. Conversely, operators stop being gatekeepers and become enablers, building the platforms and automation that let developers ship safely on their own.
+
+**Practices: small batches, fast feedback.** The core operational idea is borrowed from lean manufacturing: work in small batches, and get feedback as quickly as possible. A small change is easier to review, easier to test, easier to deploy, and — crucially — easier to roll back. If a deploy breaks something, the suspect list is five changes, not five hundred. This is the logic behind continuous integration and continuous delivery, the two practices at the heart of DevOps.
+
+**Tools: automation everywhere.** Anything done by hand more than once gets automated: building, testing, deploying, provisioning servers, configuring networks, rotating secrets, scaling capacity. Automation is not about saving keystrokes; it is about making the process repeatable. A deployment that a human performs from memory is different every time. A deployment performed by a script is the same every time, and it can be tested, reviewed, and improved like any other code.
+
+**Feedback: measure everything.** The loop only works if the team can see the results of its work quickly. Monitoring, logging, and alerting tell the team how the system is behaving in production; deployment frequency, lead time, failure rate, and recovery time tell the team how its process is behaving. These four measures — known as the DORA metrics — have become the standard way to judge whether DevOps is actually working, and the research behind them, published in the book Accelerate, found that high-performing teams deploy many times more often and recover from failures many times faster than low performers.
+
+| Practice | What it means | What it replaces |
+|---|---|---|
+| Continuous integration | Merge code into the main branch many times a day, with automated tests on every merge | Long-lived feature branches merged in a painful "integration hell" |
+| Continuous delivery | Keep every change deployable, so releasing is a business decision, not a technical event | Release windows, manual deployment runbooks, and change advisory boards |
+| Infrastructure as code | Define servers, networks, and configuration in versioned files | Servers configured by hand, documented in wikis, and impossible to reproduce |
+| Monitoring and observability | Instrument the system so the team can see what is happening in production | Finding out about outages from angry customers |
+| Blameless postmortems | Investigate incidents to fix the system, not to punish a person | Root-cause witch hunts that teach everyone to hide mistakes |
+
+## Continuous integration: merge early, merge often
+
+Continuous integration, or CI, is the practice of merging every developer's work into the shared main branch frequently — ideally several times a day — with an automated build and test suite running on every merge. It sounds simple, and it is the single most consequential habit in modern software development.
+
+The problem CI solves is integration debt. When developers work in isolation for weeks, their code drifts apart. Two people change the same function in incompatible ways; one person's new library conflicts with another's; the database schema changes in a way the application does not expect. None of this is visible until the day of the big merge, when all the conflicts detonate at once and the team spends days untangling them. CI replaces that single explosion with a stream of small, manageable merges. A conflict discovered today involves yesterday's work, not last month's, and it takes minutes to resolve instead of days.
+
+The automated pipeline is what makes this possible. Every push to the repository triggers a build: compile the code, run the unit tests, run the linters and security scanners, and build the deployable artifact. If any step fails, the team knows within minutes, while the change is still fresh in the author's mind. Over time, the pipeline grows: integration tests, end-to-end tests, performance checks, and security scans all become gates that a change must pass before it can move forward. The main branch becomes, by construction, always in a working state — which is what makes the next practice possible.
+
+## Continuous delivery and deployment: releasing as a non-event
+
+Continuous delivery means that the software is always in a releasable state, and that releasing is a routine, low-risk operation rather than a project. In its strongest form — continuous deployment — every change that passes the automated tests is deployed to production automatically, without a human pressing a button. The difference between the two is a business decision, not a technical one: some teams want a person to decide when to release, others are happy to let the pipeline decide. Both require the same foundation.
+
+The key enabler is the deployment pipeline: a series of automated stages that take a change from a commit to a running service. A typical pipeline builds the artifact, runs the tests, deploys to a staging environment that mirrors production, runs smoke tests, and then rolls out to production — often gradually, using techniques that limit the blast radius of a bad release. A canary deployment sends the new version to a small fraction of users first; if error rates spike, the rollout stops automatically and traffic shifts back. A blue-green deployment runs the old and new versions side by side and flips a switch only when the new one proves healthy. And because the deployment is automated and the change is small, rolling back is a matter of minutes, not a weekend of emergency work.
+
+```yaml
+# A minimal CI/CD pipeline (GitHub Actions)
+name: Build and deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+      - name: Lint
+        run: npm run lint
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to production
+        run: ./scripts/deploy.sh
+```
+
+The psychological effect of this is as important as the technical one. When deployments are rare and frightening, teams batch work into huge releases and avoid deploying at all — which makes each deployment bigger and more frightening. When deployments are routine and reversible, teams ship small changes constantly, and a failed deployment becomes a minor event: roll back, fix, redeploy. The fear drains out of the process, and the organisation gets faster precisely because it stopped being afraid.
+
+## Infrastructure as code: servers you can version control
+
+If continuous delivery is about shipping code safely, infrastructure as code is about making the environment it ships into equally safe. In the old world, servers were configured by hand: an operator logged in, installed packages, edited configuration files, and hoped they remembered what they had done. The result was snowflake servers — machines that were unique, undocumented, and impossible to reproduce. If a server died, rebuilding it was a project. If a configuration drifted, nobody knew.
+
+Infrastructure as code treats the environment as software. Servers, networks, load balancers, databases, and firewall rules are defined in files — written in tools like Terraform, Pulumi, or Ansible — and those files live in version control alongside the application code. They are reviewed, tested, and deployed through the same pipeline. Need a new environment? Run the code. Need to know why production differs from staging? Diff the files. Need to roll back a bad infrastructure change? Revert the commit.
+
+This also unlocks a powerful idea: immutable infrastructure. Instead of patching a running server, you build a brand-new machine image with the change baked in, deploy it, and throw the old one away. There is no drift, no accumulated manual fixes, no mystery about what is running — because the machine was built from the code five minutes ago. Containers, popularised by Docker, made this practical at scale: an application and everything it needs are packaged into an image that runs identically on a developer's laptop, in staging, and in production. Kubernetes then orchestrates those containers across a fleet of machines, handling scaling, healing, and rolling updates as a platform concern rather than a manual chore.
+
+## Monitoring, logging, and the feedback loop
+
+A team that ships many times a day needs to know, within minutes, whether a change helped or hurt. That is the job of monitoring and observability: the practice of instrumenting a system so its behaviour in production is visible, understandable, and actionable.
+
+The three pillars are familiar: metrics, logs, and traces. Metrics are numbers over time — request rates, error rates, response times, CPU usage — the vital signs of the system, watched on dashboards and wired to alerts. Logs are the detailed record of what happened, structured so they can be searched when something goes wrong. Traces follow a single request as it hops between services, showing where the time went. Together, they answer the two questions that matter in an incident: what is broken, and where?
+
+The discipline is in what you alert on. Alerting on every anomaly trains people to ignore alerts. The modern practice, popularised by Google's Site Reliability Engineering book, is to alert on symptoms that affect users — error rates, latency, availability — and to define service level objectives: explicit targets like "99.9% of requests succeed within 300 milliseconds over a rolling month". The error budget is the gap between the target and perfection, and it is a shared currency: if the budget is healthy, the team can take risks and ship features; if it is exhausted, the team stops shipping features and spends its time on reliability. The budget turns the eternal argument between speed and stability into a number everyone can see.
+
+## Blameless postmortems: learning from failure
+
+Systems fail. The question is what the organisation does next. In a blame culture, the response to an incident is to find the person who pressed the wrong button and punish them. The result is predictable: people hide mistakes, incidents go unreported, and the same failure happens again, because the system that allowed it was never fixed. A culture that punishes honesty gets silence instead of learning.
+
+A blameless postmortem does the opposite. After an incident, the team writes a structured account of what happened: the timeline, what was observed, what was tried, and — most importantly — what about the system made the mistake possible. The framing is deliberate: assume everyone acted reasonably given what they knew at the time, and ask what information, tooling, or design would have led them to act differently. The output is not a name but a list of action items: a confusing button gets relabelled, a dangerous command gets a confirmation step, a missing alert gets added, a runbook gets rewritten.
+
+This is not softness; it is engineering. The psychologist Sidney Dekker's work on human error makes the point clearly: human error is not a cause to be eliminated but a symptom of deeper trouble in the system. The engineer who typed the wrong command at 3 a.m. was the last link in a chain that included fatigue, a poorly designed interface, missing safeguards, and inadequate testing. Fix the chain, and the next tired engineer at 3 a.m. cannot make the same mistake. The postmortem is also a document: shared openly, it teaches the whole organisation, not just the people who were awake that night.
+
+## What DevOps is not
+
+The word has been stretched in every direction, so it is worth saying what it is not. DevOps is not a job title — although many companies hire "DevOps engineers", and the role is real: someone who builds the platforms, pipelines, and automation that let product teams ship safely. But a team that hires one DevOps engineer and changes nothing else has not done DevOps; it has hired a person and kept the wall. DevOps is not a tool: buying a CI server, a container platform, or a monitoring dashboard does not make an organisation DevOps any more than buying a piano makes you a pianist. And DevOps is not the same as agile, although they are allies: agile changed how teams plan and build software, while DevOps changed how they ship and run it. The two meet in the middle, in the small batch and the fast feedback loop.
+
+There are also honest limits. DevOps assumes a system that can be deployed frequently and safely, which is harder for embedded software, regulated medical devices, or mainframe systems where a release is genuinely expensive. It assumes a level of test automation that takes real investment to build. And it can be misapplied: a team that automates a bad process gets a faster bad process, and a team that measures deployment frequency while ignoring quality ships bugs faster. The metrics are a guide, not the goal.
+
+## Frequently asked questions
+
+**Do I need Kubernetes to do DevOps?**
+No. Kubernetes is a popular platform for running containers, but DevOps is about practices and culture, not a specific tool. Many teams do excellent DevOps with a virtual machine, a deployment script, and a good monitoring setup. Choose tools for your scale and your problem, not for the fashion of the year.
+
+**Is DevOps just for big companies?**
+If anything, small teams benefit most. A team of three that automates its pipeline and shares on-call duty gets the same leverage as a large organisation, and the practices scale down gracefully: the pipeline can be a single script, the postmortem a short document, the monitoring a handful of alerts.
+
+**What is the difference between DevOps and SRE?**
+Site Reliability Engineering, Google's term, is a specific implementation of DevOps ideas with a strong engineering emphasis: SREs treat operations as a software problem, set explicit error budgets, and cap operational work at half their time. You can think of DevOps as the philosophy and SRE as one rigorous way of practising it.
+
+**How do I start?**
+Start with the bottleneck that hurts most. If merging is painful, adopt continuous integration. If deployments are frightening, automate one deployment and practise rolling back. If incidents repeat, hold one blameless postmortem and fix one root cause. DevOps is adopted in small steps, and each step makes the next one easier — the flywheel turns slowly at first, then fast.
+
+**Does DevOps mean developers are on call forever?**
+Shared on-call is part of the deal, but the goal is to make on-call boring: automation, good alerts, and error budgets mean fewer pages, not more. A team whose developers are woken every night has a reliability problem, and DevOps gives it the tools and the incentives to fix it.
+
+## The bottom line
+
+DevOps began as a reaction to a simple, expensive absurdity: two teams, paid by the same company, working against each other across a wall. Taking the wall down — sharing ownership of the whole lifecycle, shipping in small batches, automating everything repeatable, and learning openly from failure — turned out to be one of the most consequential changes in how software is made. The evidence is now strong: teams that practise it deploy more often, fail less often, and recover faster when they do fail, and their people report higher job satisfaction, because nobody enjoys the 3 a.m. deployment ritual. The tools matter, and the pipeline matters, but the heart of DevOps is a cultural bet: that the people closest to the work, given fast feedback and the freedom to improve the system, will build better software than any process imposed from above. Tear down the wall, automate the boring parts, measure what matters, and when something breaks, fix the system — not the person.

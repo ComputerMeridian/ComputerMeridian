@@ -1,0 +1,131 @@
+import { Callout} from '@/components/Callout';
+
+Imagine you write a letter to your bank, put it in an envelope, seal it, and hand it to a courier. Now imagine instead you write the same letter on a postcard and hand it to the same courier. The postcard passes through many hands — sorting offices, trucks, delivery staff — and anyone along the way can read it, copy it, or even change the words before it arrives. The envelope is not perfect, but it gives you two things the postcard cannot: privacy, because nobody can read the contents without opening it, and evidence of tampering, because a torn envelope tells you something went wrong.
+
+That is the difference between HTTP and HTTPS. HTTP is the postcard. HTTPS is the sealed envelope — and it is also much more than an envelope, because it does something a paper envelope cannot: it proves that the person receiving your letter is really who they claim to be. Every time you see the small padlock in your browser's address bar, a remarkable piece of engineering is happening underneath it: two computers that have never met are agreeing on a secret code, proving each other's identity, and then encrypting everything that follows. This post explains how HTTPS works, from the plaintext problem it solves to the handshake that sets up the encrypted tunnel, the certificates that make trust possible, and the limits of what the padlock can and cannot promise.
+
+<Callout title="The short version" tone="green">
+HTTPS is HTTP with a layer of TLS encryption underneath it. Before any real data flows, your browser and the server perform a TLS handshake: they agree on a cipher, the server proves its identity with a certificate signed by a trusted authority, and they derive a shared session key that neither of them ever sends across the network. From then on, every request and response is encrypted and authenticated, so eavesdroppers see only noise and any tampering is detected. The padlock means your connection to that server is private and the server is who it claims to be — it does not mean the website itself is honest, safe, or well run.
+</Callout>
+
+## The postcard problem: what HTTP leaks
+
+HTTP, the protocol that moves the web, was designed in an era when the internet was a small club of researchers who mostly trusted each other. A request is plain text: the method, the address, the headers, the body — all of it readable by anyone who can see the traffic. And the traffic passes through many hands: your Wi-Fi router, your internet provider, the cables under the ocean, content delivery networks, and the server's own hosting provider. On an open Wi-Fi network in a cafe, anyone with a laptop and free software can watch the requests of everyone around them.
+
+What exactly leaks over plain HTTP? Almost everything that matters:
+
+- **Your credentials.** A password sent in a login form travels as readable text. Anyone watching can copy it and log in as you.
+- **Your session.** After you log in, the server gives your browser a session cookie — a token that says "this person is logged in". Over HTTP, that cookie travels in the open. An attacker who copies it can impersonate you without ever knowing your password, a trick known as session hijacking.
+- **What you read and do.** Every page you visit, every search you type, every form you submit is visible: your medical searches, your banking, your messages, your purchases.
+- **The content itself.** Because nothing is authenticated, anyone in the middle can change the page on its way to you — injecting ads, swapping a download link for a malicious file, or rewriting a bank account number on a payment page. This is called a man-in-the-middle attack, and over HTTP the browser has no way to notice it.
+
+The scale of the problem was demonstrated again and again in the 2000s and 2010s. Tools like Firesheep, released in 2010, let anyone in a coffee shop hijack other people's social media sessions with two clicks. Governments and internet providers were caught injecting advertisements and tracking code into pages. The lesson was clear: the web needed encryption by default, not as an optional extra for banks and shops.
+
+## Three promises: privacy, identity, integrity
+
+HTTPS makes three promises, and it is worth keeping them separate, because the padlock is often misunderstood as a promise it does not make.
+
+**Confidentiality — privacy.** The contents of your communication are encrypted. An eavesdropper sees that you connected to a server, roughly how much data moved, and when — but not the pages you requested, the data you submitted, or the responses you received. This is what most people mean by "the connection is secure".
+
+**Authentication — identity.** The server proves it is who it claims to be. When you connect to your bank's website, the certificate proves the server really belongs to the bank, not to an impostor who registered a lookalike domain or poisoned your DNS. This is the part of HTTPS that stops phishing sites from simply copying a bank's login page — although attackers can still get certificates for their own lookalike domains, which is why the padlock alone is never enough to trust a site.
+
+**Integrity — no tampering.** Every message carries a cryptographic checksum, so if anyone alters a single byte in transit — flipping a digit in a bank transfer, swapping a download for malware — the receiving end detects it and rejects the message. Unlike a paper envelope, where a careful thief can steam it open and reseal it, a tampered TLS message cannot be hidden.
+
+What HTTPS does **not** promise is just as important. It does not promise that the website is honest: a scam site can buy a certificate too, and its connection will be just as encrypted as your bank's. It does not promise that the server stores your data safely, that the site has no vulnerabilities, or that the company behind it will not sell your data. The padlock protects the journey, not the destination.
+
+## The handshake: two strangers agree on a secret
+
+The cleverest part of HTTPS is the beginning. Before any web page is requested, the browser and the server perform a TLS handshake — a short, carefully choreographed conversation whose purpose is to agree on a secret key without ever sending that key across the network. If you have ever wondered how two computers can agree on a secret while an eavesdropper listens to every word, this is the trick, and it is worth understanding in detail.
+
+Here is the TLS 1.3 handshake, the current version of the protocol, in plain language:
+
+1. **Client hello.** Your browser sends a greeting: the TLS versions it supports, a list of ciphers it can use, and a random number it just generated. This message is sent in the clear — it contains nothing secret.
+2. **Server hello.** The server replies with its choice of cipher, its own random number, and — crucially — its certificate. The certificate contains the server's public key and its domain name, signed by a certificate authority.
+3. **The browser checks the certificate.** Your browser verifies the signature on the certificate, checks that it was issued for the domain you asked for, checks that it has not expired, and checks that it has not been revoked. If any check fails, the browser shows a warning and stops. This is the authentication step, and it happens before a single byte of your data is sent.
+4. **The key exchange.** Using the server's public key, the two sides perform a Diffie-Hellman key exchange — a piece of mathematics that lets them each compute the same shared secret independently, without ever transmitting it. An eavesdropper who recorded every message still cannot compute the secret.
+5. **Finished.** Both sides send a short encrypted message proving they derived the same keys. If the proofs match, the handshake is complete and the encrypted tunnel is open.
+6. **Encrypted traffic.** From this point on, every HTTP request and response is encrypted with the session key and protected by a message authentication code.
+
+The whole exchange takes one or two round trips across the network — often less than a tenth of a second. TLS 1.3, standardised in 2018, cut the handshake down from the two round trips of TLS 1.2, removed the older, weaker ciphers entirely, and made the key exchange mandatory. The result is a protocol that is both faster and harder to attack than its predecessors.
+
+| Step | Who speaks | What happens | Secret? |
+|---|---|---|---|
+| Client hello | Browser | Offers ciphers, sends a random number | No |
+| Server hello | Server | Chooses a cipher, sends its certificate | No |
+| Certificate check | Browser | Verifies the signature, domain, and expiry | No |
+| Key exchange | Both | Diffie-Hellman derives a shared secret | The secret is never sent |
+| Finished | Both | Encrypted proof that both sides agree | Yes, encrypted |
+| Application data | Both | HTTP requests and responses, encrypted | Yes, encrypted |
+
+## Symmetric and asymmetric cryptography: the two tools
+
+The handshake uses two kinds of cryptography, and understanding the difference explains why the protocol is designed the way it is.
+
+**Asymmetric cryptography — the public key pair.** Each side of the exchange has a pair of mathematically linked keys: a public key anyone may know, and a private key that never leaves its owner. Anything encrypted with the public key can only be decrypted with the private key, and anything signed with the private key can be verified with the public key. This is how the server proves its identity — it signs a message with its private key, and the browser verifies it with the public key in the certificate — and it is how the two sides can agree on a secret over a public channel. The catch is that asymmetric cryptography is slow: thousands of times slower than symmetric encryption, far too slow to encrypt every byte of a web page.
+
+**Symmetric cryptography — the shared session key.** Once the handshake has established a shared secret, both sides switch to symmetric encryption, where the same key encrypts and decrypts. Modern symmetric ciphers like AES-GCM and ChaCha20-Poly1305 are blisteringly fast — your computer can encrypt gigabytes per second — and they also provide authentication, so tampering is detected. The catch is that both sides need the same key, which is exactly the problem the handshake solves.
+
+The design, then, is a division of labour: use the slow, clever asymmetric machinery once, at the start, to agree on a secret; then use the fast symmetric machinery for everything else. The session key is also thrown away when the connection ends, so a stolen key from yesterday cannot decrypt today's traffic — and with forward secrecy, even a stolen server private key cannot decrypt past sessions.
+
+```bash
+# See the certificate and handshake of any site
+openssl s_client -connect example.com:443 -servername example.com
+
+# Check a site's certificate details and expiry
+echo | openssl s_client -connect example.com:443 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -dates
+
+# Ask for a page over HTTPS and watch the headers
+curl -vI https://example.com
+```
+
+## Certificates: who do you trust?
+
+A certificate is a small document that binds a public key to a name — a domain like `example.com` — and it is signed by a certificate authority, or CA. Your browser ships with a list of roughly a hundred trusted root CAs, organisations whose public keys are baked into the browser itself. When a server presents a certificate, the browser checks the signature chain: the server's certificate was signed by an intermediate CA, whose certificate was signed by a root CA in the browser's trust store. If the chain is unbroken and the name matches, the browser trusts the key.
+
+This system has an obvious weakness: it is only as trustworthy as the weakest CA in the list. If any CA is careless, compromised, or coerced, it can issue a certificate for any domain in the world, and browsers will accept it. This has happened — most famously in 2011, when the Dutch CA DigiNotar was breached and fraudulent certificates for Google and other domains were issued and used in the wild. The industry's response was Certificate Transparency: every certificate a CA issues must now be published in public, append-only logs that anyone can audit. A CA that issues a rogue certificate can no longer hide it, and browsers now require certificates to appear in these logs.
+
+Getting a certificate used to be expensive and slow, which is one reason HTTPS adoption lagged for years. That changed in 2015 with Let's Encrypt, a free, automated, non-profit CA that issues certificates through an API in seconds and renews them automatically. Within a few years, the share of web traffic encrypted with HTTPS rose from a minority to the overwhelming majority — and browsers began marking plain HTTP sites as "Not Secure", pushing the last holdouts over the line.
+
+There are three validation levels, and the difference matters less than it used to:
+
+- **Domain Validation (DV).** The CA checks only that you control the domain — usually by asking you to place a file on the server or add a DNS record. This is what Let's Encrypt issues, and it is enough for the encryption and authentication that matter.
+- **Organisation Validation (OV).** The CA also checks that the organisation is real, using business records.
+- **Extended Validation (EV).** The CA performs the most thorough identity checks. Browsers used to reward EV certificates with a green company name in the address bar; most have since removed that display, because studies showed users did not understand it and attackers could register convincing company names anyway.
+
+## Forward secrecy: even a stolen key cannot help
+
+One of the most important properties of modern TLS is forward secrecy, and it is easy to miss because it is invisible when everything works. In older versions of TLS, the session key was derived from the server's long-term private key. That meant an attacker who recorded encrypted traffic for years and later stole the server's private key — through a breach, a court order, or a disgruntled employee — could go back and decrypt everything they had recorded. Every password, every message, every medical search, laid bare retroactively.
+
+TLS 1.3 removed that possibility by making ephemeral Diffie-Hellman key exchange mandatory: the keys used for each session are generated fresh, used once, and then discarded. The server's private key is used only to sign the handshake — to prove identity — never to encrypt the session key itself. Steal the private key tomorrow and you can impersonate the server from that moment on, which is bad enough, but you cannot decrypt a single session from the past. The past stays sealed. This is why the move to TLS 1.3 mattered even for sites that were already using HTTPS: it closed a retroactive hole that no amount of careful key management could fully fix.
+
+## What the padlock cannot protect you from
+
+HTTPS is a transport-layer defence, and it is a strong one — but it has boundaries, and knowing them is part of using the web safely:
+
+- **A malicious website.** A scam site can obtain a perfectly valid certificate for its own domain. The padlock tells you the connection is encrypted and the server is who the certificate says it is — it says nothing about whether that server is honest. Always check the domain name itself, not just the padlock.
+- **The server's own security.** HTTPS protects data in transit. It does nothing about a server that stores passwords in plaintext, has an unpatched vulnerability, or is run by a company that misuses your data. The envelope arrives safely; what the recipient does with the letter is another matter.
+- **Metadata.** An observer can still see which server you connected to, when, and roughly how much data moved. The domain name itself often leaks through DNS lookups and the Server Name Indication field in the handshake, which is why encrypted DNS and the newer Encrypted Client Hello extension exist — to close those remaining gaps.
+- **Your own device.** If your computer is infected with malware, or you install a rogue root certificate, encryption cannot help: the attacker sits inside the endpoint, before the data is encrypted or after it is decrypted.
+- **Mixed content.** A page loaded over HTTPS that pulls in scripts or images over plain HTTP is partly unprotected. Modern browsers block the dangerous kinds of mixed content, but the concept is a reminder that a chain is only as strong as its weakest link.
+
+## Frequently asked questions
+
+**Does HTTPS make a website slow?**
+Not in any way you would notice. The handshake adds one or two round trips when a connection opens, and modern computers encrypt data far faster than networks can deliver it. In practice, HTTPS sites are often faster than HTTP ones, because the newer protocols that make the web fast — HTTP/2 and HTTP/3 — are only available over encrypted connections in practice.
+
+**Why do I sometimes see a warning instead of the padlock?**
+The browser shows a warning when the certificate check fails: the certificate expired, it was issued for a different domain, it was signed by an authority the browser does not trust, or it was revoked. Sometimes the site is simply misconfigured; sometimes someone is trying to intercept your connection. Never click through a certificate warning on a site where you enter passwords or payment details.
+
+**What is the difference between TLS and SSL?**
+SSL was the original name of the protocol, created in the 1990s. Every version of SSL is now broken and must not be used. TLS is the successor, and the current versions are TLS 1.2 and TLS 1.3. People still say "SSL certificate" out of habit, but what they mean is a TLS certificate.
+
+**Can I get HTTPS for my own website for free?**
+Yes. Let's Encrypt issues free domain-validated certificates, and most hosting providers and content delivery networks now offer one-click HTTPS with automatic renewal. There is no longer a cost or complexity excuse for running a public website over plain HTTP.
+
+**Does HTTPS hide my browsing from my internet provider?**
+Mostly, but not completely. Your provider can see which server you connected to and how much data moved, but not which pages you visited or what you sent and received. For full privacy from your provider you would need a VPN or Tor on top of HTTPS — and even then, the site you visit still knows you were there.
+
+## The bottom line
+
+HTTPS is one of the quiet triumphs of internet engineering: a protocol that lets two strangers agree on a secret in public, prove who they are without a prior relationship, and then speak privately at full speed — all in a fraction of a second, billions of times a day, for free. The padlock in your browser is the visible tip of a deep stack of mathematics, institutional trust, and hard-won lessons from decades of attacks. It protects your passwords from the cafe Wi-Fi, your session from hijackers, and the pages you read from silent tampering — and the move to TLS 1.3, forward secrecy, and free certificates has made that protection the default rather than the exception. But the padlock is a promise about the journey, not the destination: it cannot tell you whether the website at the other end is honest, well run, or safe to trust with your data. Check the domain, think before you type a password, and let the lock do what it is good at — keeping the conversation between you and the server private, authenticated, and untampered.

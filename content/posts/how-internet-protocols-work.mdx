@@ -1,0 +1,138 @@
+import { Callout} from '@/components/Callout';
+
+Imagine a city with no traffic lights, no road signs, no lane markings, and no agreed side of the road to drive on. Every driver makes up their own rules as they go. The result would not be freedom; it would be gridlock and carnage. The internet is a city of billions of devices, built by thousands of different companies, speaking thousands of different languages — and it works, most of the time, remarkably well. The reason is not a central authority. It is a set of agreements called protocols: shared rules about how to package data, how to address it, how to send it, and what to do when something goes wrong.
+
+An internet protocol is a rulebook that machines follow so they can communicate. It does not say what the message means — that is the application's job. It says how the message is wrapped, where it goes, how the receiver knows it arrived intact, and what happens if it does not. The most important of these rulebooks were written in the 1970s and 1980s, before the web existed, and they still carry almost all of the world's data. They are among the most successful pieces of engineering ever produced, and most people have never heard of them.
+
+<Callout title="The one-sentence version" tone="green">
+Internet protocols are the shared, public rulebooks that let any device on the planet exchange data with any other device — no permission, no central control, and no single company in charge.
+</Callout>
+
+## Why the internet needs rules at all
+
+Every network faces the same basic problems. How do two machines that have never met find each other? How does a message cross a network it has never seen? How does the receiver know the message arrived complete and uncorrupted? How do thousands of machines share the same wires without drowning each other out? And how does any of this work when the machines are built by different companies, run different software, and are owned by people who will never talk to each other?
+
+The internet's answer is to split the problem into layers, each with its own protocols. The most famous description of these layers is the OSI model, with seven layers from the physical wire up to the application. In practice, the internet uses a simpler stack of four layers, usually called the TCP/IP model: the link layer, the internet layer, the transport layer, and the application layer. Each layer solves one problem and trusts the layers below it to solve the rest.
+
+The beauty of the design is that the layers are independent. The application layer does not care whether the data travels over fibre, Wi-Fi, or a satellite link. The transport layer does not care whether the application is a web browser or an email client. And the internet layer does not care what is inside the packet it is routing. This independence is what let the internet grow: a new kind of link or a new kind of application can be added without rebuilding the rest.
+
+| Layer | Job | Key protocols |
+| --- | --- | --- |
+| Application | What the user wants: web pages, email, files | HTTP, HTTPS, DNS, SMTP, FTP |
+| Transport | Reliable (or fast) delivery between programs | TCP, UDP |
+| Internet | Addressing and routing across networks | IP, ICMP, BGP |
+| Link | Moving bits across one physical hop | Ethernet, Wi-Fi, PPP |
+
+## The internet layer: IP and the art of routing
+
+The foundation of the whole system is the Internet Protocol, or IP. Its job is simple to state and astonishing to achieve: take a packet of data, look at its destination address, and move it one hop closer. Every router on the internet does this, millions of times a second, without knowing the full journey — only the next step.
+
+An IP address is the destination written on the envelope. The current version, IPv4, uses 32-bit addresses written as four numbers, like 93.184.216.34. That gives about four billion addresses, which sounded like plenty in 1981 and ran out — in the sense that the last free blocks were handed out — in the early 2010s. The replacement, IPv6, uses 128-bit addresses, written in hexadecimal, like 2606:2800:220:1:248:1893:25c8:1946. There are so many IPv6 addresses that every grain of sand on Earth could have its own, with plenty to spare. The two versions run side by side today, and the long, slow migration from one to the other is one of the internet's great unfinished projects.
+
+But an address is only useful if routers know where to send packets for it. That knowledge comes from the Border Gateway Protocol, or BGP — the protocol that lets networks tell each other which addresses they can reach. BGP is the internet's postal system: thousands of networks, called autonomous systems, announce the address ranges they own, and routers build a map of the whole internet from these announcements. It is a system built on trust, and that trust is its weakness — a network that announces addresses it does not own can hijack traffic, which is why a slow effort to add cryptographic authentication to BGP has been under way for years.
+
+IP itself is deliberately unreliable. It makes no promise that a packet will arrive, that it will arrive once, or that it will arrive in order. It does not even promise that it will arrive at all. This was a deliberate design choice, not an oversight: by making the network layer simple and best-effort, the internet's designers kept routers fast and cheap, and pushed the job of reliability up to the transport layer, where the endpoints — the machines that actually care — could handle it. This principle, called the end-to-end principle, is one of the most important ideas in the history of computing.
+
+## The transport layer: TCP and UDP
+
+If IP is the postal service, the transport layer is the choice between registered mail and a postcard. The two options are TCP and UDP, and they represent opposite philosophies.
+
+### TCP: the careful courier
+
+The Transmission Control Protocol, or TCP, is the reliable option. When your browser loads a web page, it uses TCP. The protocol opens a connection with a three-way handshake: the client sends a SYN packet, the server replies SYN-ACK, the client answers ACK. Then the data flows in numbered segments. The receiver acknowledges each segment, and the sender retransmits anything that goes missing. If segments arrive out of order, TCP reassembles them. If the network is congested, TCP slows down — its congestion control algorithms probe for available bandwidth and back off when packets start being dropped. The result is a stream of bytes that arrives complete, in order, and verified, even though the underlying network makes no such promise.
+
+That reliability has a cost: delay. Every retransmission and every acknowledgement takes time, and the handshake adds a round trip before any data flows at all. For a web page or a file download, that is a fair trade. For a live video call, it is not — which is why the second protocol exists.
+
+### UDP: the fast postcard
+
+The User Datagram Protocol, or UDP, is the minimal option. It wraps data in a packet with a destination address and a port number, and sends it. No handshake, no acknowledgement, no retransmission, no ordering. If the packet is lost, it is lost; the application either does not care or handles the loss itself.
+
+That sounds reckless, but it is exactly right for many jobs. A video call can lose a frame without anyone noticing, but it cannot wait for a retransmission — by the time the missing frame arrives, the conversation has moved on. Online games, live broadcasts, and DNS lookups all use UDP, because speed matters more than perfection. The application takes responsibility for what the protocol does not provide, and the result is a system that degrades gracefully instead of stalling.
+
+```text
+TCP — the careful courier:
+  Client: SYN            "Can we talk?"
+  Server: SYN-ACK        "Yes, let's talk."
+  Client: ACK            "Great, here's my data."
+  ... data flows in numbered segments, each acknowledged ...
+  Client: FIN            "I'm done."
+  Server: ACK            "Goodbye."
+
+UDP — the fast postcard:
+  Sender: [packet]       "Here it is. Hope it arrives."
+  (No reply expected. No retry. No ordering.)
+```
+
+## The application layer: where the internet meets people
+
+The lower layers move packets. The application layer gives those packets meaning, and it is where the protocols most people have heard of live.
+
+**DNS — the phone book.** The Domain Name System translates human-readable names like example.com into IP addresses. Without it, you would have to memorise numbers for every site you visit. A DNS lookup is a short UDP conversation: your computer asks a resolver, the resolver asks a chain of servers — root, top-level domain, authoritative — and the answer comes back with a time-to-live, telling your computer how long it may cache it. DNS is also the internet's most attacked protocol, because whoever controls the answers controls where people go — which is why encrypted DNS, in the form of DNS over HTTPS and DNS over TLS, is steadily replacing the plaintext original.
+
+**HTTP and HTTPS — the web.** The Hypertext Transfer Protocol is the language of the web. A browser sends a request — a method like GET, a path, some headers — and a server returns a response with a status code and a body. The original HTTP sent everything in plain text, which anyone on the network could read. HTTPS wraps the whole conversation in TLS, the encryption protocol, so that the request, the response, and even the path you visited are hidden from eavesdroppers. The padlock in the browser is not a decoration; it is the visible sign of a cryptographic handshake that authenticates the server and encrypts the channel. Today, almost all web traffic is HTTPS, and browsers warn loudly about the sites that are not.
+
+**SMTP, IMAP, and POP3 — email.** Email is older than the web and runs on its own protocols. SMTP moves mail between servers; IMAP and POP3 let your client fetch it. The system was designed in an era when the internet was a small club of researchers, so it trusts by default — which is why spam, phishing, and spoofing have been such persistent problems, and why later additions like SPF, DKIM, and DMARC exist to prove that a message really came from who it claims to be.
+
+**FTP, SSH, and the rest.** File transfer has its own protocols, as do remote login, time synchronisation, and the management of networks themselves. Each follows the same pattern: a simple, public specification that anyone can implement, tested against other implementations until they interoperate. The protocol, not the product, is the standard — and that is why a file server built in 1995 can still talk to a client built yesterday.
+
+## How a single click crosses the world
+
+It is worth tracing one ordinary action — clicking a link — through the layers, because it shows how elegantly the pieces fit together.
+
+1. **DNS.** Your browser asks a resolver for the site's IP address. The resolver walks the chain of DNS servers and returns an address, which your computer caches for the time-to-live.
+2. **TCP handshake.** Your browser opens a TCP connection to that address on port 443, the HTTPS port. SYN, SYN-ACK, ACK — three packets, and the connection exists.
+3. **TLS handshake.** Inside the TCP connection, the browser and server negotiate encryption: the server presents its certificate, the browser verifies it against a trusted authority, and the two agree on session keys. Everything after this point is encrypted.
+4. **HTTP request.** The browser sends its request — GET, the path, headers describing what it accepts. The server's application reads it, does its work, and returns a response: a status code, headers, and the page.
+5. **The journey back.** The response is split into TCP segments, wrapped in IP packets, and routed across the internet — possibly through a dozen routers, across oceans, in a few dozen milliseconds. Your computer reassembles the segments, decrypts them, and the browser renders the page.
+
+Every one of those steps is governed by a protocol, and every protocol was written down in a public document — an RFC, or Request for Comments — that anyone can read. There is no secret. That openness is the reason the internet has no owner and no off switch.
+
+## Who writes the rules
+
+The protocols are not handed down by a government or a company. They are written by the Internet Engineering Task Force, the IETF — a loose, volunteer organisation whose motto is "rough consensus and running code". Anyone can propose a protocol by writing an RFC; the community argues about it, tests implementations against each other, and adopts it if it works. The process is slow, argumentative, and gloriously open, and it has produced standards that have lasted for decades.
+
+This is also why the internet resists central control. No single organisation can change TCP or IP unilaterally, because billions of devices already speak the old versions. Change happens by addition, not replacement: IPv6 runs alongside IPv4, TLS 1.3 improves on TLS 1.2, HTTP/3 runs on UDP where HTTP/2 ran on TCP. The old protocols keep working, and the new ones earn their place by being better.
+
+## What goes wrong
+
+Protocols fail, and when they do, the failures are instructive.
+
+**Congestion.** The internet has no traffic lights. When too many senders push too much data through the same link, packets are dropped, and TCP senders back off — but only after the damage is done. Congestion control is a forty-year research project, and every improvement, from cubic to BBR, is a new answer to the same question: how do strangers share a resource fairly without a referee?
+
+**Security after the fact.** The early protocols were built for a friendly network, and security was bolted on later. DNS was unencrypted and unauthenticated for decades. BGP still trusts announcements by default. SMTP still allows spoofing unless the receiver checks. Each of these is being fixed, but the fixes are slow, because they must be adopted by thousands of independent operators who have no incentive to move first.
+
+**Ossification.** The more successful a protocol, the harder it is to change. Middleboxes — firewalls, NAT devices, proxies — have learned to expect traffic in certain shapes, and they drop anything unusual. This is why HTTP/3, which runs on UDP, was such a challenge: many networks simply blocked UDP, assuming it was only used for DNS. Protocol designers now have to design around the network's expectations, not just its specification.
+
+## The future: HTTP/3, QUIC, and beyond
+
+The newest chapter in the story is QUIC, a transport protocol built on UDP that combines the reliability of TCP with the speed of a direct connection. QUIC folds the TCP handshake and the TLS handshake into one, so a connection can be established in a single round trip — or zero, on a repeat visit. It gives each stream its own ordering, so a lost packet stalls only its own stream instead of everything behind it. And because it is encrypted by default, the network cannot inspect or tamper with it, which also means middleboxes cannot accidentally break it.
+
+HTTP/3 is the web protocol that runs on QUIC, and it is already carrying a large share of the world's web traffic. The pattern is familiar: a new protocol, built on the old ones, solving the problems the old ones could not, while the old ones keep working. The internet does not replace itself. It layers.
+
+Beyond that, the work continues. IPv6 adoption creeps upward. Encrypted DNS spreads. Post-quantum cryptography is being prepared for the day when quantum computers threaten today's encryption. Each of these is a protocol problem, and each will be solved the same way the others were: in public, by rough consensus, with running code.
+
+## FAQ
+
+**What is the difference between TCP and UDP?**
+TCP is reliable and ordered: it retransmits lost data, reassembles out-of-order segments, and guarantees delivery, at the cost of some delay. UDP is fast and minimal: it sends packets without guarantees, and leaves reliability to the application. Web pages and file downloads use TCP; video calls, games, and DNS lookups use UDP.
+
+**Why is it called TCP/IP?**
+Because the two protocols are the core of the stack: IP handles addressing and routing, and TCP handles reliable delivery on top of it. The name stuck even though the full stack includes dozens of other protocols, and even though much traffic now uses UDP instead of TCP.
+
+**What is a port number?**
+A port is a number from 0 to 65535 that identifies which program on a machine should receive the data. An IP address gets the packet to the right machine; the port gets it to the right program on that machine. Port 80 is the conventional HTTP port, 443 is HTTPS, 25 is SMTP, 53 is DNS. The combination of IP address and port is called a socket.
+
+**What is an RFC?**
+A Request for Comments is the public document series in which internet standards are published. Despite the modest name, an RFC is the formal specification of a protocol. RFC 791 defines IPv4, RFC 793 defines TCP, and RFC 9112 defines HTTP/1.1. Anyone can read them, and anyone can propose a new one.
+
+**Do I need to understand protocols to use the internet?**
+No — and that is the point. Protocols are infrastructure, like the plumbing in a building: you benefit from them without thinking about them. But understanding them explains the behaviours you do notice — why a video call stutters while a download does not, why a website can be "not secure", and why the internet keeps working when parts of it fail.
+
+**Will the internet's protocols ever be replaced?**
+Not all at once. The internet changes by layering: new protocols are built on top of old ones, and old ones are gradually retired when almost nobody uses them anymore. IPv4 is being replaced by IPv6, but after thirty years both still run. The protocols are less like products with versions and more like roads: the old ones stay open while the new ones are built alongside them.
+
+## The bottom line
+
+The internet works because of agreements, not authority. A few dozen protocols — IP, TCP, UDP, DNS, HTTP, TLS, BGP, and their companions — define how billions of devices, built by thousands of companies, in hundreds of countries, can exchange data without ever asking permission. The design is deliberately simple at the bottom and deliberately open at the top: the network promises almost nothing, the endpoints take responsibility, and anyone can read the rules or propose a better one.
+
+That design has survived five decades of growth, from a research network of four machines to a system that carries the world's commerce, conversation, and culture. It survives because the protocols are public, because they are layered so that each part can evolve independently, and because they were built on a principle that still holds: the network should be dumb and fast, and the intelligence should live at the edges, in the hands of the people using it. The next time a page loads in a fraction of a second, remember that nothing about it was inevitable. It is the product of a handshake between strangers, repeated trillions of times a day, according to rules that anyone can read.
