@@ -142,6 +142,12 @@ import HowRoboticsWorks from './posts/how-robotics-works.mdx';
 import HowAugmentedRealityWorks from './posts/how-augmented-reality-works.mdx';
 import WhatIsADigitalTwin from './posts/what-is-a-digital-twin.mdx';
 import HowInternetProtocolsWork from './posts/how-internet-protocols-work.mdx';
+import HowAutonomousVehiclesWork from './posts/how-autonomous-vehicles-work.mdx';
+import WhatIsPasswordlessAuthentication from './posts/what-is-passwordless-authentication.mdx';
+import HowComputerGraphicsWorks from './posts/how-computer-graphics-works.mdx';
+import WhatIsASmartCity from './posts/what-is-a-smart-city.mdx';
+import HowVoiceRecognitionWorks from './posts/how-voice-recognition-works.mdx';
+import HowQuantumCryptographyWorks from './posts/how-quantum-cryptography-works.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -2474,6 +2480,102 @@ export const posts: Post[] = [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
     ],
     Content: HowInternetProtocolsWork,
+  },
+  {
+    slug: 'how-autonomous-vehicles-work',
+    tags: ['autonomous vehicles', 'self-driving', 'lidar', 'sensors', 'ai'],
+    title: 'How autonomous vehicles work: seeing, thinking, and driving',
+    description: 'How self-driving cars see the world and decide what to do — cameras, lidar, radar and ultrasonic sensors, sensor fusion, localisation with HD maps, perception, prediction and planning, the control layer, and the long tail of edge cases that keep humans in the loop.',
+    category: 'Computer Science', date: '2026-08-05', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-autonomous-vehicles-work.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowAutonomousVehiclesWork,
+  },
+  {
+    slug: 'what-is-passwordless-authentication',
+    tags: ['passwordless', 'passkeys', 'authentication', 'security', 'biometrics'],
+    title: 'What is passwordless authentication: logging in without passwords',
+    description: 'Why passwords keep failing — guessing, reuse, phishing and server leaks — and what replaces them: public-key cryptography, passkeys, hardware keys, magic links and one-time codes, plus recovery, biometrics and shared accounts.',
+    category: 'Cybersecurity', date: '2026-08-04', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-passwordless-authentication.webp', popular: 10,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: WhatIsPasswordlessAuthentication,
+  },
+  {
+    slug: 'how-computer-graphics-works',
+    tags: ['computer graphics', 'rendering', 'gpu', 'shaders', '3d'],
+    title: 'How computer graphics work: from triangles to photorealism',
+    description: 'How a computer turns triangles into pictures — the graphics pipeline, vertices and rasterization, shaders, lighting and shadows, textures, ray tracing, and the tricks that make games look real at 60 frames per second.',
+    category: 'Computer Science', date: '2026-08-03', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computer-graphics-works.webp', popular: 8,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+    ],
+    Content: HowComputerGraphicsWorks,
+  },
+  {
+    slug: 'what-is-a-smart-city',
+    tags: ['smart city', 'sensors', 'iot', 'urban', 'data'],
+    title: 'What is a smart city: sensors, data, and urban life',
+    description: 'What a smart city actually is — sensors and data woven through streets, energy, transport and services — covering traffic, grids, waste, safety and governance, and the privacy and equity questions that decide whether smart means better.',
+    category: 'Computer Science', date: '2026-08-02', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-a-smart-city.webp', popular: 6,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'Time Zone Converter', url: 'https://meridianparagon.com/time-zone-converter' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: WhatIsASmartCity,
+  },
+  {
+    slug: 'how-voice-recognition-works',
+    tags: ['voice recognition', 'speech', 'ai', 'nlp', 'audio'],
+    title: 'How voice recognition works: turning speech into text',
+    description: 'How machines turn speech into text — sampling and MFCCs, phonemes, acoustic models from HMMs to deep neural networks, language models, beam search and CTC decoding, end-to-end transformers, and why accents, noise and homophones still trip them up.',
+    category: 'Artificial Intelligence', date: '2026-08-01', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-voice-recognition-works.webp', popular: 4,
+    tools: [
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+      { name: 'Voice Changer', url: 'https://meridianparagon.com/voice-changer' },
+      { name: 'Audio Converter', url: 'https://meridianparagon.com/audio-converter' },
+      { name: 'Audio Trimmer', url: 'https://meridianparagon.com/audio-trimmer' },
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+    ],
+    Content: HowVoiceRecognitionWorks,
+  },
+  {
+    slug: 'how-quantum-cryptography-works',
+    tags: ['quantum cryptography', 'qkd', 'bb84', 'security', 'physics'],
+    title: 'How quantum cryptography works: security from physics',
+    description: 'How quantum cryptography builds security from physics itself — qubits, superposition and entanglement, the BB84 protocol step by step, the no-cloning theorem, E91 entanglement key distribution, post-quantum cryptography, and the real deployments and limits of quantum key distribution.',
+    category: 'Cybersecurity', date: '2026-07-31', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-quantum-cryptography-works.webp', popular: 2,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+    ],
+    Content: HowQuantumCryptographyWorks,
   },
 ];
 
