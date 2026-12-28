@@ -108,7 +108,7 @@ import HowWebPerformanceWorks from './posts/how-web-performance-works.mdx';
 import WhatIsDataMesh from './posts/what-is-data-mesh.mdx';
 import HowOperatingSystemSchedulersWork from './posts/how-operating-system-schedulers-work.mdx';
 import WhatIsDifferentialPrivacy from './posts/what-is-differential-privacy.mdx';
-import HowZeroDayVulnerabilitiesWork from './posts/what-is-zero-day-vulnerabilities-work.mdx';
+import HowZeroDayVulnerabilitiesWork from './posts/how-zero-day-vulnerabilities-work.mdx';
 import HowDependencyManagementWorks from './posts/how-dependency-management-works.mdx';
 import HowWebAnimationsWork from './posts/how-web-animations-work.mdx';
 import WhatIsObservability from './posts/what-is-observability.mdx';
