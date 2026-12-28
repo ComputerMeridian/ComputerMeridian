@@ -93,7 +93,7 @@ import HowWebScrapingWorks from './posts/how-web-scraping-works.mdx';
 import WhatIsPromptEngineering from './posts/what-is-prompt-engineering.mdx';
 import HowDnsOverHttpsWorks from './posts/how-dns-over-https-works.mdx';
 import HowServiceWorkersWork from './posts/how-service-workers-work.mdx';
-import WhatIsDataDrift from './posts/what-is-data-drift.mdx';
+import HowDataDrift from './posts/what-is-data-drift.mdx';
 import HowWebAssemblyWorks from './posts/how-web-assembly-works.mdx';
 import HowLoggingWorks from './posts/how-logging-works.mdx';
 import WhatIsZeroTrustSecurity from './posts/what-is-zero-trust-security.mdx';
@@ -124,6 +124,12 @@ import HowDigitalSignaturesWork from './posts/how-digital-signatures-work.mdx';
 import HowLlmFineTuningWorks from './posts/how-llm-fine-tuning-works.mdx';
 import HowDataLakesWork from './posts/how-data-lakes-work.mdx';
 import HowApiGatewaysWork from './posts/how-api-gateways-work.mdx';
+import HowLoadBalancersWork from './posts/how-load-balancers-work.mdx';
+import HowRaidWorks from './posts/how-raid-works.mdx';
+import WhatIsAKernel from './posts/what-is-a-kernel.mdx';
+import HowSshWorks from './posts/how-ssh-works.mdx';
+import WhatIsAMicroservice from './posts/what-is-a-microservice.mdx';
+import WhatAreGans from './posts/what-are-gans.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -2168,6 +2174,102 @@ export const posts: Post[] = [
       { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
     ],
     Content: HowApiGatewaysWork,
+  },
+  {
+    slug: 'how-load-balancers-work',
+    tags: ['load balancer', 'traffic', 'servers', 'scaling', 'high availability'],
+    title: 'How load balancers work: spreading traffic across servers',
+    description: 'How load balancers keep busy sites fast and alive — layer 4 vs layer 7, round robin and least-connections algorithms, health checks, sticky sessions, TLS termination, and global balancing — plus the failure modes that turn one slow server into a site-wide outage.',
+    category: 'Computer Science', date: '2026-08-23', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-load-balancers-work.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+    ],
+    Content: HowLoadBalancersWork,
+  },
+  {
+    slug: 'how-raid-works',
+    tags: ['raid', 'storage', 'disks', 'redundancy', 'data protection'],
+    title: 'How RAID works: disks that protect each other',
+    description: 'How RAID turns several ordinary disks into one resilient volume — striping, mirroring, and parity explained, RAID 0/1/5/6/10 compared, rebuilds and the URE problem, hardware vs software RAID, and why RAID is not a backup.',
+    category: 'Computer Science', date: '2026-08-22', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-raid-works.webp', popular: 10,
+    tools: [
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+    ],
+    Content: HowRaidWorks,
+  },
+  {
+    slug: 'what-is-a-kernel',
+    tags: ['kernel', 'operating systems', 'system calls', 'drivers', 'processes'],
+    title: 'What is a kernel: the heart of the operating system',
+    description: 'The kernel is the program that runs everything else — mediating between hardware and software through system calls, scheduling, memory management, and drivers. This post explains user vs kernel mode, monolithic vs microkernel designs, booting, and kernel panics.',
+    category: 'Computer Science', date: '2026-08-21', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-a-kernel.webp', popular: 8,
+    tools: [
+      { name: 'Unix Timestamp Converter', url: 'https://meridianparagon.com/unix-timestamp-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'Number Base Converter', url: 'https://meridianparagon.com/number-base-converter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+    ],
+    Content: WhatIsAKernel,
+  },
+  {
+    slug: 'how-ssh-works',
+    tags: ['ssh', 'remote login', 'encryption', 'keys', 'security'],
+    title: 'How SSH works: secure shells and remote login',
+    description: 'How SSH replaced Telnet\'s plaintext passwords with an encrypted tunnel — the handshake, host keys, public-key authentication, port forwarding and SFTP, and the hardening steps that keep your servers safe.',
+    category: 'Cybersecurity', date: '2026-08-20', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-ssh-works.webp', popular: 6,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: HowSshWorks,
+  },
+  {
+    slug: 'what-is-a-microservice',
+    tags: ['microservices', 'architecture', 'apis', 'distributed systems', 'containers'],
+    title: 'What is a microservice: small services, big systems',
+    description: 'Microservices split one big application into small services that deploy and scale independently — this post explains the boundaries that make it work, service communication, data ownership, the operational costs nobody warns you about, and when a monolith is the better choice.',
+    category: 'Programming', date: '2026-08-19', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-a-microservice.webp', popular: 4,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+    ],
+    Content: WhatIsAMicroservice,
+  },
+  {
+    slug: 'what-are-gans',
+    tags: ['gans', 'generative ai', 'neural networks', 'adversarial training', 'deep learning'],
+    title: 'What are GANs: two networks learning from each other',
+    description: 'A GAN is a duel between two neural networks — a generator trying to fool a discriminator, and a discriminator learning to spot the fakes. This post explains adversarial training, mode collapse, the architectures that made GANs famous, and what they are still good for.',
+    category: 'Artificial Intelligence', date: '2026-08-18', readTime: 14, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-are-gans.webp', popular: 2,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: WhatAreGans,
   },
 ];
 
