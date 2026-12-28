@@ -1,0 +1,175 @@
+import { Callout} from '@/components/Callout';
+
+In 1994, the cryptographer Nick Szabo described a vending machine as the simplest smart contract. You put in a coin, the machine checks that the coin is real, and if it is, it dispenses a snack — no shopkeeper, no negotiation, no trust required. The terms are built into the machine: insert the right money, get the product; insert the wrong money, get it back. The machine does not know you, does not care who you are, and cannot be talked out of the deal. Szabo's idea was to take that logic — agreements enforced by machinery instead of by people — and extend it to the digital world.
+
+Thirty years later, that idea runs on blockchains. A smart contract is a program stored on a blockchain that runs exactly as written, automatically, whenever its conditions are met. It holds money, enforces rules, and moves assets between strangers who have never met and have no reason to trust each other. The code is the agreement, and the blockchain is the vending machine. This post explains how that works: how contracts are deployed and executed, what gas is and why it exists, what smart contracts are actually good at, and — just as importantly — what happens when the code has a bug, because on a blockchain, a bug is not a crash report. It is a loss.
+
+<Callout title="The one-sentence version" tone="green">
+A smart contract is a program that lives on a blockchain and runs exactly as written, automatically and without any intermediary — code that holds money and enforces its own terms.
+</Callout>
+
+## What a smart contract actually is
+
+Strip away the hype and a smart contract is a surprisingly ordinary thing: a piece of software with an address. On a blockchain like Ethereum, a smart contract is a program stored at a specific address, just as a wallet has an address. It has its own storage — a small database of variables that only it can change — and it has functions that anyone can call by sending it a transaction. When a function is called, every node in the network runs the same code with the same inputs and arrives at the same result. That agreement, repeated thousands of times across the network, is what makes the outcome trustworthy without trusting any single participant.
+
+The contract's code is public. Anyone can read it before interacting with it, which is both its greatest strength and its greatest weakness: the rules are transparent, but so are the mistakes. And once deployed, the code generally cannot be changed. This immutability is a feature — it is what lets strangers trust that the rules won't shift under them — but it means a bug is permanent, and the history of smart contracts is largely a history of learning that lesson the expensive way.
+
+The classic example is an escrow. Two strangers want to trade: one has money, the other has a digital asset. Neither wants to send first. A smart contract can hold the money, wait for proof that the asset was delivered, and then release the payment automatically — or refund it if the deadline passes. No escrow agent, no fees to a middleman, no need to trust the other party. The contract does not decide whether the trade was fair. It just executes the terms it was given, impartially and immediately.
+
+## Deployment: from code to the chain
+
+Writing a smart contract starts like writing any other program. On Ethereum the usual language is Solidity, a language designed for contracts, with types for addresses, balances, and mappings between accounts and values. A simple contract might be twenty lines long. A serious one — a lending protocol, a token exchange — can be thousands of lines, audited by specialist firms before it ever touches real money.
+
+Deployment is itself a transaction. The developer sends a special transaction containing the contract's compiled bytecode, and the network records it at a fresh address. From that moment the contract exists: anyone can send transactions to that address, calling its functions, and the network will execute them. The developer pays a fee for the deployment, proportional to the size of the code, and the contract is live.
+
+That address matters. A contract's address is derived from the deployer's address and a counter, so it is deterministic — the same deployer deploying the same way gets a predictable address. Users interact with the contract by its address, and because addresses are long hexadecimal strings, most people reach contracts through a website or wallet interface that fills in the address for them. The interface is a convenience, not a requirement: the contract itself accepts transactions from anyone.
+
+<Callout title="Contracts are not magic, they are vending machines" tone="green">
+A smart contract cannot do anything a normal program cannot do. What is new is not the computation — it is where the computation happens and who can trust it. The blockchain guarantees that the code ran exactly as written, and that no one can rewrite history to pretend otherwise.
+</Callout>
+
+## Execution and the EVM
+
+The engine that runs smart contracts on Ethereum is called the Ethereum Virtual Machine, or EVM. It is a deliberately simple computer: a stack-based virtual machine with a small instruction set, no file system, no network access, and no randomness. Every operation it performs has a cost, and that cost is the key to the whole design.
+
+When you call a contract function, you send a transaction that says which contract to call, which function to run, and what arguments to pass. Every node in the network executes that transaction and updates its copy of the blockchain's state — the contract's stored variables, the balances of the accounts involved. Because every node runs the same code on the same inputs, they all reach the same result, and that result becomes part of the shared record.
+
+Determinism is not optional here; it is the whole point. If the same transaction could produce different results on different nodes, the network could never agree on the state of the world. That is why the EVM has no random number generator, no access to the current time beyond the block timestamp, and no way to fetch data from the internet. A contract that needs randomness or real-world data has to get it from somewhere else — which leads to one of the most interesting problems in the field, the oracle problem, discussed below.
+
+Execution is also strictly ordered. Transactions in a block run one after another, in the order the block's creator arranged them. That ordering matters enormously, because the result of calling a contract can depend on who called it first — a fact that gives rise to an entire shadow economy of traders who pay to have their transactions placed ahead of yours.
+
+## Gas: paying for every step
+
+Nothing on a blockchain is free, and smart contracts are no exception. Every operation the EVM performs — adding two numbers, storing a value, sending money — costs a small amount of a unit called gas. The user who sends the transaction pays for the gas, priced in the blockchain's currency, and the total fee is the gas used multiplied by the gas price they chose.
+
+Gas exists for a very practical reason: it stops infinite loops. A normal computer program can loop forever, and the only consequence is a hung process. On a blockchain, a program that loops forever would halt the entire network, because every node has to run it. Gas turns computation into a metered resource: each step costs a little, and when the gas runs out, execution stops and the transaction fails. An attacker who wants to freeze the network would have to pay for every step, which quickly becomes ruinously expensive.
+
+Gas also creates a market. When the network is busy, users bid higher gas prices to get their transactions included sooner, and fees spike. When it is quiet, fees fall. This is why the same action can cost a few cents one day and tens of dollars the next — the fee is not for the action itself, but for a share of the network's limited capacity at that moment. It is also why contract developers obsess over efficiency: storing data on the blockchain is one of the most expensive operations, so good contracts keep as little state as possible and compute as much as they can from what is already there.
+
+The gas limit a user sets is a safety valve. If a contract function would consume more gas than the limit, the transaction fails and the state is rolled back — but the gas already spent is not refunded, because the nodes did the work. Setting the limit too low wastes money; setting it too high risks paying for a runaway computation. Wallets estimate the limit for you, but the estimate is exactly that — an estimate.
+
+## Tokens: the first killer application
+
+The earliest and still most successful use of smart contracts is the token. A token is a smart contract that keeps a ledger: a mapping from account addresses to balances, plus functions to transfer balances between accounts. That is all an ERC-20 token is — the standard interface for fungible tokens on Ethereum, defined in 2015. The token contract says: here are the balances, here is how you move them, here is how you approve someone else to move them on your behalf. Everything else — the name, the symbol, the total supply — is just variables in the contract.
+
+This simplicity is deceptive, because tokens compose. A lending protocol is a set of contracts that accept tokens as collateral and lend other tokens against them. A decentralised exchange is a set of contracts that hold pools of two tokens and let anyone swap one for the other at a price set by the ratio of the pool. A stablecoin is a token contract plus a promise — sometimes backed by reserves held off-chain — that each token is worth a dollar. Each contract is simple on its own; the system that emerges from combining them is enormously complex, and that composability is why the ecosystem grew so fast.
+
+Non-fungible tokens, or NFTs, use a sibling standard, ERC-721, where each token has a unique identifier instead of a balance. The contract tracks who owns which identifier. The artwork or item the token points to usually lives elsewhere — the contract stores a link, not the file — which is a detail that surprises people who assume buying an NFT means buying the image. What you own is the entry in the contract's ledger, and the value of that entry is whatever someone else will pay for it.
+
+| Standard | What it is | Typical use |
+| --- | --- | --- |
+| ERC-20 | Fungible tokens, identical and interchangeable | Currencies, stablecoins, governance tokens |
+| ERC-721 | Unique tokens, each with its own ID | Collectibles, art, game items, certificates |
+| ERC-1155 | Both fungible and unique in one contract | Games with many item types |
+| ERC-4626 | Standardised vaults for yield-bearing tokens | Lending and savings protocols |
+
+## The oracle problem: the world outside the chain
+
+A smart contract can only see what is on the blockchain. It cannot check the weather, read a stock price, or know who won a football match. But many of the most useful contracts need exactly that kind of information: a betting contract needs the match result, an insurance contract needs to know whether a flight was delayed, a lending protocol needs the current price of the collateral.
+
+The solution is an oracle: a service that brings outside data onto the chain. Oracles work in various ways — a trusted party signing data, a network of independent reporters whose answers are aggregated, a feed that updates a contract's stored price at regular intervals. But every oracle reintroduces the problem the blockchain was supposed to solve: you now have to trust the source of the data. If the oracle lies, the contract executes on a lie, correctly and automatically. The old computer science saying applies with full force: garbage in, garbage out — except here the garbage is executed by immutable code and the consequences are measured in money.
+
+The most widely used oracles, like Chainlink's price feeds, mitigate this by aggregating data from many independent sources and many independent node operators, so that corrupting the feed requires corrupting a large number of parties at once. It is not trustless — nothing that touches the real world can be — but it distributes the trust widely enough to be practical. The oracle problem remains, by most accounts, the hardest unsolved problem in the field: blockchains are very good at agreeing on what happened inside the chain, and fundamentally incapable of verifying what happened outside it.
+
+## When code is law — and when it breaks
+
+"Code is law" is the slogan most often attached to smart contracts, and it captures both the promise and the danger. The promise is that agreements execute as written, without favour, delay, or interference. The danger is that code, unlike law, has no judge to appeal to, no spirit of the agreement to fall back on, and no way to distinguish a clever exploit from a legitimate use of the rules as written.
+
+The most famous lesson came in 2016, with The DAO — an early decentralised investment fund built as a set of smart contracts, which raised an enormous sum of money from thousands of participants. An attacker found a flaw in the withdrawal code: a reentrancy bug, where the contract sent funds before updating its own record of the balance, allowing the same withdrawal to be repeated over and over in a single transaction. The attacker drained a large portion of the fund — not by breaking the cryptography, not by hacking the network, but by calling a function exactly as it was written and letting the code do what the code said.
+
+The community faced an impossible choice. The code had executed as written; by the "code is law" principle, the attacker had simply used the contract. But the result was plainly theft, and the victims were thousands of ordinary participants. The resolution was a hard fork: the Ethereum network split, with the majority chain reversing the theft and returning the funds, and a minority chain — now called Ethereum Classic — continuing with the theft intact, on the principle that the code's outcome should stand. Both chains still exist today, a permanent monument to the argument.
+
+Reentrancy is only the best-known vulnerability. The catalogue of smart contract bugs is long and specific: integer overflow, where arithmetic wraps around and turns a small number into a huge one; unchecked external calls, where a contract trusts the return value of another contract without verifying it; front-running, where an attacker sees a profitable transaction waiting in the public queue and pays a higher fee to jump ahead of it; and access control mistakes, where a function that should only be callable by the owner is accidentally open to everyone. Each bug class has a history of real losses behind it, and each has produced a corresponding best practice — checks-effects-interactions ordering, reentrancy guards, audited libraries, formal verification for the most critical code.
+
+Audits help, but they are not a guarantee. A professional audit examines the code for known vulnerability patterns and logic errors, and a good audit catches many problems. But audits are performed by humans reading complex code, and they routinely miss things — the history of the field is full of audited contracts that were exploited anyway. The honest view is that audits reduce risk, they do not remove it, and the only contract with no bugs is a contract nobody has looked at hard enough yet.
+
+## Immutability, upgrades, and the escape hatches
+
+If bugs are permanent and audits are imperfect, how does anyone ship a serious contract? The answer is a set of patterns that soften immutability without abandoning it.
+
+The most common is the proxy pattern. Users interact with a lightweight proxy contract, which forwards every call to a separate implementation contract — and the address of the implementation can be changed by an authorised party. The proxy's storage stays put while the logic behind it is upgraded. This gives developers the ability to fix bugs and add features, at the cost of reintroducing trust: someone holds the power to change the code, and users must trust that power won't be abused. Well-run projects manage that power through multi-signature wallets, time locks that delay upgrades, and governance votes by token holders — trust distributed rather than eliminated.
+
+Other escape hatches include pausing: a function that lets an authorised party freeze the contract in an emergency, stopping all activity while a problem is investigated. And time locks: changes to a contract take effect only after a delay, giving users a window to exit if they disagree with the change. None of these are free. Each one trades away a little of the trustlessness that makes smart contracts attractive, in exchange for a little safety. The design of a contract is, in large part, the design of that trade-off.
+
+There is also the question of legal enforceability, which is still largely unresolved. A smart contract executes itself; it does not need a court. But when something goes wrong — a bug, a fraud, a dispute about what the parties intended — the legal system is the only place to go, and courts are still working out whether code counts as a contract, who is liable when autonomous code causes harm, and which jurisdiction even applies to a program running on thousands of computers at once. The technology moved faster than the law, and the gap is still closing.
+
+## What smart contracts are actually good at
+
+For all the disasters, smart contracts do some things genuinely better than any alternative. They are at their best where the rules are simple, the stakes are clear, and the value of removing a trusted intermediary is high:
+
+- **Escrow and conditional payments.** Money held until a condition is met, released or refunded automatically. No agent, no delay, no dispute about whether the condition was satisfied — the contract checks the chain and decides.
+- **Token issuance.** Creating a currency, a share, a loyalty point, or a ticket is a solved problem: deploy a standard token contract and the accounting, transfers, and balances work out of the box.
+- **Decentralised trading.** Automated market makers let anyone swap tokens without a counterparty or an exchange operator, with the price set by a transparent formula rather than an order book.
+- **Lending without a bank.** Collateralised lending protocols let anyone borrow against crypto assets, with liquidation handled by code instead of a collections department.
+- **Transparent governance.** Voting by token holders, with the results executed automatically by contract, removes the question of whether the vote was honoured — the code counts and enforces.
+
+And they are at their worst where the rules are complex, the inputs come from the real world, or the cost of a bug exceeds the value of removing the intermediary. A mortgage, an employment contract, a divorce settlement — agreements full of judgement calls, changing circumstances, and human context — are poor fits for code that cannot be reasoned with. The technology is a tool for agreements that can be reduced to unambiguous rules, not a replacement for the legal system.
+
+## Seeing it in code
+
+A minimal smart contract makes the abstract concrete. This is a simple escrow in Solidity, the most widely used contract language — short enough to read in full, and it contains the core pattern of almost every contract: state, functions, and conditions that must hold before money moves.
+
+```solidity
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract SimpleEscrow {
+    address public buyer;
+    address public seller;
+    uint public deadline;
+    bool public delivered;
+
+    constructor(address _seller, uint _days) payable {
+        buyer = msg.sender;
+        seller = _seller;
+        deadline = block.timestamp + _days * 1 days;
+    }
+
+    // The buyer confirms delivery; only the buyer can call this.
+    function confirmDelivery() external {
+        require(msg.sender == buyer, "only the buyer");
+        delivered = true;
+        payable(seller).transfer(address(this).balance);
+    }
+
+    // If the deadline passes without delivery, the buyer is refunded.
+    function refund() external {
+        require(msg.sender == buyer, "only the buyer");
+        require(block.timestamp > deadline, "too early");
+        require(!delivered, "already delivered");
+        payable(buyer).transfer(address(this).balance);
+    }
+}
+```
+
+Every line in that contract is a rule, and every rule is enforced by the network: only the buyer can confirm or refund, the refund only works after the deadline, and the money moves exactly once. There is no administrator to bribe, no form to file, and no one who can change the deadline after the fact. There is also no one to call if the buyer confirms delivery by mistake — the transfer is final, and finality cuts both ways.
+
+## Frequently asked questions
+
+**Do I need cryptocurrency to use a smart contract?**
+
+On most public blockchains, yes — you pay the execution fee in the chain's native currency, and the assets the contract moves are usually tokens on the same chain. Private and permissioned blockchains exist where fees are handled differently, but the public smart contract ecosystem runs on crypto.
+
+**Are smart contracts legally binding?**
+
+It depends on the jurisdiction and the circumstances, and the honest answer is that the law is still catching up. Some places have passed laws recognising smart contracts; in most, a court would look at whether the usual elements of a contract — offer, acceptance, consideration, intent — are present, and code alone does not prove intent. A smart contract is best understood as a self-executing mechanism, not a legal document.
+
+**Can a smart contract be deleted?**
+
+A contract can include a self-destruct function, but only if the developer wrote one in, and only an authorised caller can trigger it. Most contracts have no such function, and once deployed they exist for as long as the blockchain does. "Immutable" is the default, and it is worth assuming it.
+
+**Why do smart contract transactions sometimes fail but still cost money?**
+
+Because the network did the work. When a transaction runs out of gas or a condition fails, the state changes are rolled back, but the computation already performed is not refunded. The fee pays for the attempt, not the outcome — which is why wallets estimate gas limits before you confirm.
+
+**Will smart contracts replace lawyers and banks?**
+
+No — and that was never the realistic promise. They replace a narrow slice of what intermediaries do: holding money conditionally, executing simple agreements, and keeping transparent records. Anything requiring judgement, negotiation, or discretion still needs people. The interesting future is hybrid: contracts handling the mechanical parts, humans handling the parts that need judgement.
+
+## The bottom line
+
+Smart contracts take an old idea — an agreement enforced by a machine instead of by people — and give it a global, trustless stage. A program on a blockchain runs exactly as written, holds money, moves assets, and needs no intermediary to be believed. That is genuinely new, and the applications built on it, from tokens to decentralised lending, are real.
+
+But the same properties that make smart contracts powerful make them unforgiving. Code that cannot be changed cannot be fixed; a bug is not a crash but a loss; and data from the outside world has to be trusted, which quietly reintroduces the trust the blockchain was meant to remove. The technology is at its best for simple, unambiguous agreements between strangers, and at its worst for anything that needs judgement, flexibility, or a second chance.
+
+The vending machine was the right metaphor all along. It is reliable, it is impartial, and it does exactly what it was built to do. It also cannot tell when you put in the wrong coin, cannot give you your money back when it jams, and cannot understand that you meant to press a different button. Use it for what it is good at, understand what it cannot do — and read the code before you put your money in.

@@ -1,0 +1,154 @@
+import { Callout} from '@/components/Callout';
+
+The internet you use every day has a quiet asymmetry at its heart. You can publish a photo, write a post, or upload a video in seconds — but you do not own the place where it lives. Your photos sit on someone else's servers, your audience belongs to someone else's platform, and your account can be suspended, your reach throttled, or your data sold, all by decisions you had no part in making. You are a tenant in someone else's building, and the landlord sets the rules.
+
+Web3 is the name given to a movement that wants to change that arrangement. Its pitch is simple: rebuild the internet so that ownership, identity, and value live with users instead of with platforms. Instead of logging in with an account that a company controls, you hold cryptographic keys. Instead of trusting a company to keep the records, the records live on a shared ledger that no single party controls. Instead of a platform taking a cut of every transaction, code running on a blockchain — a smart contract — handles the exchange automatically.
+
+It is an ambitious idea, a controversial one, and a frequently misunderstood one. This post explains what Web3 actually is, how the pieces fit together, what it can genuinely do that the current web cannot, and where the promises run ahead of the reality.
+
+<Callout title="The short version" tone="green">
+Web3 is a vision of the internet built on blockchains: users own their identity through cryptographic keys instead of platform accounts, digital assets are recorded on shared ledgers instead of company databases, and smart contracts — programs that run on a blockchain — execute agreements automatically. The key ideas are decentralisation (no single party controls the system), ownership (users hold their own assets and data), and composability (applications can build on each other without permission). The technology is real and works, but it comes with genuine costs: blockchains are slow and expensive compared with ordinary databases, user experience is rough, and many of the most popular 'Web3' applications still depend on centralised services behind the scenes. Whether Web3 becomes the next web or a niche for specific uses depends on whether those costs can be brought down faster than the benefits grow.
+</Callout>
+
+## Web1, Web2, and the idea of Web3
+
+To understand Web3, it helps to see it as the third act of a story that began in the early 1990s.
+
+**Web1, roughly 1990 to 2004, was read-only.** Pages were static documents linked together, published by a small number of people and read by everyone else. You could browse a university homepage or a company's product catalogue, but you could not easily contribute. The web was decentralised by design — anyone could run a server — but participation was limited to those with technical skill.
+
+**Web2, from about 2004 onwards, was read-write.** Blogs, social networks, video platforms, and marketplaces let anyone publish. But the economics of the read-write web pushed towards centralisation: running a service for millions of users is expensive, so a handful of platforms grew enormous, and they became the gatekeepers. They host the content, they own the social graph, they set the rules, and they take the revenue. Users got convenience and free services; platforms got the data, the audience, and the power.
+
+**Web3 proposes a read-write-own web.** The idea is to keep the participation of Web2 but remove the gatekeeper. Ownership is recorded on a blockchain — a ledger replicated across thousands of computers that no single party controls. Identity is a cryptographic key pair that you hold yourself. Applications are built from smart contracts and open protocols, so anyone can build on top of them without asking permission. The name was popularised by Gavin Wood, one of the co-founders of Ethereum, who argued that the web needed a new foundation that did not depend on trusting large companies.
+
+It is important to be clear about what Web3 is not. It is not a single product, company, or website. It is not the same thing as cryptocurrency, although cryptocurrencies are the economic layer that most Web3 systems run on. And it is not, despite the name, a replacement for the entire internet — most Web3 applications still use ordinary web browsers, ordinary servers, and ordinary internet connections. Web3 changes who controls the records and the rules, not the wires.
+
+## The building blocks
+
+Web3 rests on a handful of technologies, each of which existed before the term was coined. Understanding them separately makes the whole picture much clearer.
+
+### Blockchains: a ledger nobody owns
+
+A blockchain is a database that is replicated across many computers, where new entries are added in blocks, each block cryptographically linked to the one before it. Once a record is written and confirmed by the network, changing it would require redoing the work of every block that came after — which, on a large network, is practically impossible. The ledger is public, anyone can verify it, and no single party can rewrite history.
+
+This is a strange kind of database. It is slow — a popular blockchain processes tens of transactions per second, while an ordinary database handles tens of thousands. It is expensive — every operation costs a fee. And it is terrible at storing large amounts of data. What it offers in return is something no ordinary database can: a record that does not depend on trusting whoever runs it. That is the trade at the heart of Web3, and every design decision in the space is a negotiation between the cost of the ledger and the value of not needing to trust anyone.
+
+### Wallets and keys: identity you hold yourself
+
+On the current web, your identity is an account on someone else's server, protected by a password that the company can reset. In Web3, your identity is a cryptographic key pair. The public key is your address — anyone can see it. The private key is the secret that proves you own that address, and only you hold it. Lose the private key and you lose access forever; there is no password reset, no support desk, no recovery email.
+
+A wallet is the software that manages your keys and signs transactions on your behalf. When you "connect your wallet" to a Web3 application, you are not creating an account — you are proving, with cryptography, that you control an address. The application can then look up everything that address owns on the blockchain: its tokens, its digital collectibles, its history. Your identity, your assets, and your reputation travel with you from one application to another, because they live on the shared ledger rather than inside any single company's database.
+
+This is genuinely different from the current web, and it is also genuinely demanding. Key management is hard, and ordinary people are accustomed to forgetting passwords and being rescued. Web3 has responded with ideas like social recovery — trusted friends who can help you regain access — and account abstraction, which lets wallets behave more like familiar accounts. But the tension remains: the same design that makes your identity yours alone also makes it yours alone to lose.
+
+### Smart contracts: agreements that execute themselves
+
+A smart contract is a program stored on a blockchain that runs exactly as written, with no one able to stop it or change it after the fact. When the conditions in the code are met, the contract executes automatically. A simple example: two people bet on the outcome of a football match. Each deposits money into a contract. When the match result is recorded, the contract sends the whole pot to the winner. No bookmaker, no escrow agent, no dispute about who won — the code is the agreement.
+
+Smart contracts are what turn a blockchain from a ledger into a platform. They power decentralised exchanges, where strangers trade tokens without a middleman; lending protocols, where deposits and loans are managed entirely by code; and countless other applications. But they have a sharp edge: a bug in a smart contract is a bug that cannot be patched, and because contracts often hold real money, bugs are expensive. The history of Web3 includes several spectacular losses caused by code errors — tens or hundreds of millions of dollars drained in minutes — which is why serious projects now spend heavily on audits and formal verification.
+
+### Tokens: programmable ownership
+
+A token is a record on a blockchain saying that an address owns something. The most familiar kind is a fungible token, like a cryptocurrency: each unit is identical to every other, and they can be divided and exchanged freely. The other kind is a non-fungible token, or NFT: each one is unique, and it can represent ownership of something specific — a piece of digital art, a ticket, a membership, a domain name, a game item.
+
+NFTs became famous as expensive pictures of cartoon apes, and that spectacle obscured a more interesting idea. On the current web, you can "buy" a song, a film, or a game item, but what you actually get is a licence recorded in a company's database, which the company can revoke and which you cannot sell or move elsewhere. An NFT records ownership on a shared ledger instead. The token itself is portable: it works in any application that reads the same blockchain, and it can be sold to anyone, with the creator automatically receiving a share of every resale if the contract says so. Whether that is worth the cost and complexity is a fair question, but the underlying shift — from a licence in a private database to an asset on a public ledger — is real.
+
+## What Web3 can do that Web2 cannot
+
+The honest case for Web3 is not that it does everything better. It does not. It is slower, more expensive, and harder to use than the systems it proposes to replace. The case is that it can do a few specific things that centralised systems structurally cannot:
+
+- **Censorship resistance.** A smart contract that anyone can use cannot be shut down by any single government or company. This matters most for people whose governments are hostile to free expression or to particular kinds of commerce — and it is also why the same property attracts activity that most societies would rather prevent.
+- **Permissionless building.** On the current web, building on top of a platform means accepting its terms, its fees, and its right to cut you off. In Web3, anyone can build on any protocol, because the protocols are open and the data is public. This composability — applications snapping together like building blocks — is why a new lending protocol can launch in weeks using existing pieces, rather than years building from scratch.
+- **User-owned data and assets.** When your identity and assets live on a ledger you control, you can leave a platform without leaving everything behind. A game item, a social graph, or a reputation earned in one application can move to another.
+- **Transparent rules.** A smart contract's code is public. Anyone can read exactly how a protocol distributes fees, rewards, or voting power, and verify that it does what it claims. Compare that with a platform's recommendation algorithm, which is a trade secret.
+
+## The hard problems
+
+Web3's critics are not merely sceptical; many of their objections point to genuine, unsolved problems.
+
+**Scale.** The most used blockchains process a tiny fraction of the transactions that ordinary payment networks handle. The main answers are layer 2 networks, which bundle many transactions together and settle them on the main chain in bulk, and newer chains designed for higher throughput. These help enormously — some layer 2 networks now handle thousands of transactions per second at low cost — but they add complexity and new trust assumptions.
+
+**User experience.** Setting up a wallet, safeguarding a seed phrase, paying gas fees, and signing transactions is a poor experience compared with tapping "log in with Google". Until using a Web3 application is as easy as using an ordinary one, it will remain a niche.
+
+**Centralisation in disguise.** Many Web3 applications depend on centralised infrastructure: the website you visit is hosted on ordinary servers, the data you see comes from an indexing service run by one company, and the tokens you hold are often issued and governed by a small group. Critics argue, fairly, that much of Web3 is a centralised system wearing a decentralised badge. Supporters reply that the important parts — the ledger and the contracts — are decentralised, and the rest can be progressively decentralised over time.
+
+**Speculation and scams.** Because tokens can be traded, Web3 has attracted enormous speculation, and where there is speculation there are scams: projects that promise the moon and disappear with the money, tokens designed to be dumped on late buyers, and phishing attacks that steal wallets. The technology does not cause this, but the financial incentives amplify it, and it has done real damage to the movement's credibility.
+
+**Energy.** Early blockchains secured themselves with proof of work, which consumes vast amounts of electricity. The largest smart contract platform, Ethereum, moved to proof of stake in 2022, cutting its energy use by more than 99 percent. That change removed the strongest version of the objection, but proof-of-work chains still exist and still consume significant energy.
+
+## How a Web3 application actually works
+
+To make the abstract concrete, here is what happens when you use a typical Web3 application — say, a decentralised exchange:
+
+```text
+1. You open the exchange's website in your browser.
+2. You connect your wallet. The site asks your wallet to sign a
+   message proving you control your address — no password, no account.
+3. You choose to swap one token for another. The site builds a
+   transaction calling the exchange's smart contract.
+4. Your wallet shows you the transaction and its fee. You approve it.
+5. The transaction is sent to the blockchain, where validators
+   include it in a block. The smart contract executes the swap.
+6. The tokens move between addresses on the ledger. The website
+   simply reads the new balances and displays them.
+```
+
+Notice what is and is not decentralised here. The ledger and the contract are decentralised. The website, the wallet software, and the service that shows you prices are all run by somebody. A thoughtful user should ask, for every Web3 application: which parts are actually on the chain, and which parts am I still trusting someone to run honestly?
+
+## Web2 vs Web3 at a glance
+
+| Aspect | Web2 (today) | Web3 (the vision) |
+|---|---|---|
+| Identity | Account on a company's server, password-protected | Cryptographic keys you hold yourself |
+| Data storage | Company databases, private | Public ledger, replicated across many machines |
+| Ownership | Licence recorded by the platform, revocable | Token on a shared ledger, portable and sellable |
+| Rules | Set by the platform, changeable at will | Encoded in smart contracts, public and hard to change |
+| Building on top | Needs the platform's permission and API | Permissionless — anyone can build on open protocols |
+| Speed and cost | Fast and cheap | Slow and expensive, improving with layer 2 networks |
+| Recovery | Password reset, support desk | No recovery unless designed in (social recovery, multisig) |
+| Trust | Trust the company | Trust the code and the mathematics |
+
+The table makes the trade-off visible. Web3 buys trustlessness and ownership at the price of speed, cost, and convenience. Whether that trade is worth making depends entirely on what you are building — and honest Web3 builders will tell you that for many applications, an ordinary database is still the right answer.
+
+## Where this is heading
+
+The most interesting developments in Web3 are not the ones that make headlines. They are the quiet, practical ones:
+
+- **Layer 2 networks** are making blockchain transactions fast and cheap enough for ordinary use, by processing transactions off the main chain and settling them in batches.
+- **Account abstraction** is making wallets behave like familiar accounts, with recovery options, spending limits, and the ability to pay fees in ordinary tokens.
+- **Real-world assets** are being represented on blockchains: government bonds, property shares, and invoices, so that traditional finance can settle faster and with fewer intermediaries.
+- **Decentralised identity** is exploring whether a person can hold verifiable credentials — a diploma, a licence, a proof of age — in their own wallet and present them selectively, without a central database of everyone.
+- **Governance experiments** are testing whether communities can run shared resources through on-chain voting, with all decisions and treasuries visible to everyone.
+
+None of these are guaranteed to succeed. But they share a pattern: the most durable Web3 ideas are the ones that solve a specific problem for specific people, rather than the ones that promise to replace the internet wholesale.
+
+## The bottom line
+
+Web3 is best understood as an answer to a real question: what would the internet look like if users owned their identity, their data, and their assets, instead of renting them from platforms? The technology to attempt that answer — blockchains, cryptographic keys, smart contracts, tokens — is real, it works, and it enables things that centralised systems cannot do. It is also slower, more expensive, and harder to use than the systems it would replace, and much of what calls itself Web3 today is centralised behind the scenes, speculative, or both.
+
+The sensible position is neither breathless enthusiasm nor total dismissal. Web3 will probably not replace the web, but it does not need to. It needs to find the places where ownership, transparency, and censorship resistance matter more than speed and convenience — and to keep improving until using it is as easy as using the web we already have. The next few years will tell us whether that is a niche or a foundation.
+
+## Frequently asked questions
+
+### Is Web3 the same as cryptocurrency?
+
+No, although they are closely related. Cryptocurrency is digital money that runs on blockchains. Web3 is a broader vision of an internet built on blockchain technology, of which cryptocurrency is one part — the economic layer. You can use Web3 applications without thinking of yourself as a crypto user, just as you can use the web without thinking about the protocols underneath it.
+
+### Do I need to buy cryptocurrency to use Web3?
+
+For most Web3 applications today, yes — transactions on a blockchain require a fee, paid in the chain's native token. That is one of the biggest barriers to ordinary use. Some applications now pay the fee on your behalf, and some newer designs let you pay fees in ordinary tokens or have them sponsored entirely. But for now, needing to hold crypto to use an application is a real friction.
+
+### What happens if I lose my wallet's private key?
+
+In the strictest sense, you lose access to everything that key controlled, permanently. There is no company to call. That is why wallets ask you to write down a seed phrase — a list of words from which the key can be rebuilt — and store it somewhere safe. Newer approaches like social recovery let trusted contacts help you regain access, and multi-signature wallets require several keys to approve important actions, so losing one is not fatal.
+
+### Are NFTs just expensive pictures?
+
+The pictures were the first popular use, not the whole idea. An NFT is a unique token that can represent ownership of anything: a ticket, a membership, a domain name, a game item, a certificate. The picture is the least interesting part — the interesting part is that ownership is recorded on a public ledger, is portable between applications, and can be transferred or sold without a middleman.
+
+### Is Web3 bad for the environment?
+
+It depends on the blockchain. Proof-of-work chains consume large amounts of electricity, because security comes from computational work. Ethereum, the largest smart contract platform, switched to proof of stake in 2022 and cut its energy use by more than 99 percent. Most new chains use proof of stake or similar low-energy designs. The environmental objection is much weaker than it was a few years ago, though it still applies to the proof-of-work chains that remain.
+
+### Will Web3 replace the current internet?
+
+Almost certainly not entirely, and that is the wrong way to think about it. The current web is excellent at what it does — fast, cheap, easy — and most applications do not need a blockchain. Web3 is more likely to become a layer for the specific things that need decentralised ownership and trustless record-keeping: money, identity, digital property, and coordination between strangers who do not trust each other. The future is probably a mix, not a replacement.

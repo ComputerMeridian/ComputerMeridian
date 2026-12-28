@@ -1,0 +1,191 @@
+import { Callout} from '@/components/Callout';
+
+In 2013, a hacker stole the personal details of three billion Yahoo accounts — names, email addresses, phone numbers, dates of birth, and hashed passwords. The breach was not discovered for three years, and when it was finally disclosed, it turned out to be the largest data breach in history. Yahoo's owner at the time had to cut the price of the company's sale by hundreds of millions of dollars. The data had been copied quietly, and nobody noticed until it was far too late.
+
+A data breach is what happens when information that was supposed to stay private ends up in the wrong hands. It is one of the most common and most consequential events in modern computing, and it touches almost everyone: if you have an email address, your details have almost certainly appeared in at least one breach. This post explains how breaches happen, what attackers actually do with stolen data, how organisations find out and respond, and what you can do to protect yourself.
+
+<Callout title="The one-sentence version" tone="green">
+A data breach is an incident in which private data is accessed, copied, or exposed without authorisation — and the damage comes not from the break-in itself, but from what the attackers do with the data afterwards.
+</Callout>
+
+## What counts as a breach
+
+Not every security incident is a data breach. A server that crashes is an incident, not a breach. A breach specifically involves data leaving the control of its owner: it is accessed by someone who should not have it, copied somewhere it should not be, or exposed to people who should not see it.
+
+Breaches come in several shapes, and the shape matters because it determines what happens next:
+
+- **Unauthorised access.** An attacker breaks into a system and reads or copies data. This is the classic breach, and the one most people picture.
+- **Accidental exposure.** Data is left where anyone can find it: a cloud storage bucket with public permissions, a database with no password, an email sent to the wrong list, a laptop left on a train. No attacker needed to break in — the door was open.
+- **Insider theft.** An employee or contractor copies data they have legitimate access to and takes it elsewhere — to a competitor, to a buyer, or to publish it. Insiders are particularly dangerous because they already have the keys.
+- **Lost or stolen devices.** A laptop, phone, or backup drive containing unencrypted data is lost or stolen. The data may never be used, but the organisation cannot prove it was not, and must treat it as a breach.
+- **Ransomware with exfiltration.** Modern ransomware gangs do not just encrypt data and demand payment; they copy it first, and threaten to publish it if the ransom is not paid. The encryption is the headline, but the theft is often the real damage.
+
+What makes a breach serious is not only how much data was taken, but what kind. A million email addresses are a nuisance. A hundred thousand records containing names, addresses, and social security numbers are a catastrophe for the people involved, because that combination enables identity theft. Health records, financial details, and passwords are the most sensitive categories, and regulators treat them accordingly.
+
+## How attackers get in
+
+Attackers are not usually the hooded geniuses of popular imagination. Most breaches use ordinary, well-understood techniques, and they succeed because some basic defence was missing.
+
+### Phishing and credential theft
+
+The single most common way in is through people. An attacker sends a convincing email — a fake invoice, a password reset warning, a message that appears to come from the boss — and someone clicks a link or enters their credentials on a fake login page. Once the attacker has a real username and password, they can often walk straight in, because the login looks legitimate to every security system in place. Multi-factor authentication stops most of this, which is why attackers work so hard to get around it, and why organisations that do not enforce it are easy targets.
+
+Stolen credentials are also bought and sold in bulk. When one service is breached, its users' passwords are tried against every other service — a technique called credential stuffing — because so many people reuse the same password everywhere. A breach at a forum you forgot you joined can become a breach of your email account.
+
+### Exploiting unpatched software
+
+Every piece of software has bugs, and some of those bugs allow an attacker to run their own code on a server. Vendors publish patches, but organisations are slow to apply them — a server that is hard to restart, a system nobody wants to touch, a patch that requires testing. Attackers scan the internet for known vulnerabilities, often within hours of a patch being released, and the window between disclosure and patching is where many breaches happen. Some of the largest breaches in history trace back to a single unpatched server.
+
+### Misconfiguration
+
+Cloud computing made it easy to store enormous amounts of data, and easy to misconfigure. A storage bucket set to public, a database exposed to the internet with default credentials, an API key committed to a public code repository — these mistakes have exposed billions of records. Misconfiguration is not a sophisticated attack; it is an organisation failing to check its own settings. Automated scanners find these exposures constantly, and attackers are not the only ones looking.
+
+### Supply chain and third parties
+
+Sometimes the attacker does not target the victim at all. They target a supplier, a software vendor, or a service provider that the victim trusts — and ride that trust into the victim's network. A compromised software update, a breached payroll provider, a contractor's laptop: the attacker's way in is through someone else's security failure. This is why large organisations now assess the security of their vendors, and why a breach at a small supplier can cascade into breaches at dozens of large customers.
+
+### Social engineering and physical access
+
+The oldest techniques still work. An attacker calls the help desk pretending to be an employee who has forgotten their password. Someone holds a door open for a stranger carrying a box. A USB stick labelled "salary information" is left in a car park and plugged in by a curious employee. Technology cannot fix a human who is trying to be helpful, which is why security awareness training matters — and why it so often fails when it is a once-a-year video nobody watches.
+
+## What attackers do with stolen data
+
+Stealing data is rarely the end of the story. The data has value, and attackers monetise it in several ways.
+
+**Direct fraud.** Financial details — card numbers, bank account details — are used to make purchases or transfer money, often within hours of the theft, before the victim or the bank notices.
+
+**Identity theft.** Names, addresses, dates of birth, and government ID numbers are combined to open accounts, take out loans, or claim benefits in the victim's name. This is the most damaging outcome for individuals, because it can take years to untangle, and the victim often discovers it only when a loan is refused or a debt collector calls.
+
+**Sale on criminal markets.** Stolen data is bought and sold in bulk on underground forums and marketplaces. Prices vary wildly: a single credit card number might sell for a few dollars, while a complete identity profile — a "fullz", in the jargon, containing everything needed to impersonate someone — sells for considerably more. Fresh data from a recent breach commands a premium; old data is nearly worthless.
+
+**Extortion.** Ransomware gangs threaten to publish stolen data unless paid. The threat works because the data is often genuinely sensitive — medical records, legal documents, internal emails — and the victim cannot un-publish it once it is out.
+
+**Espionage.** Some breaches are not about money at all. State-backed attackers steal data for intelligence: diplomatic cables, research, defence plans, trade secrets. These breaches are quieter, longer-lasting, and harder to detect, because the attackers' goal is to remain inside the network undetected for months or years, collecting information steadily.
+
+<Callout title="Why breaches are discovered so late" tone="orange">
+The average breach takes months to discover, because attackers who steal data have every reason to be quiet. They do not deface websites or announce themselves. They copy data slowly, at night, in small amounts, and they clean up their tracks. The organisations that discover breaches quickly are usually the ones that were already looking — monitoring their networks for unusual data flows, and investigating the small anomalies that turn out to matter.
+</Callout>
+
+## How breaches are discovered
+
+Most breaches are discovered in one of a few ways, and the method of discovery says a lot about the victim's security maturity.
+
+**Internal detection.** The organisation's own monitoring catches something: a large data transfer to an unfamiliar destination, a login from an unusual location at an unusual hour, an alert from an intrusion detection system, or an employee noticing something odd. This is the best case, and it is the outcome that good security practices are designed to produce.
+
+**External notification.** Someone else tells the victim: a customer who finds their data for sale, a researcher who finds an exposed database, a law enforcement agency, or another company that noticed the same attacker. A significant share of breaches is discovered this way, which is an uncomfortable fact for the industry.
+
+**The data appears in public.** Stolen data turns up on a leak site, a forum, or a paste site. By this point the damage is done and the organisation's job is damage control, not prevention.
+
+**A ransom demand arrives.** The attacker announces themselves, usually by encrypting systems or threatening to publish data. There is no ambiguity left, but the data is already gone.
+
+The uncomfortable truth is that many breaches are never discovered at all. An attacker who copies data quietly and leaves no trace may never be found, and the organisation may never know. This is why security teams focus so much on detection and logging: you cannot respond to what you cannot see.
+
+## The anatomy of a response
+
+When a breach is confirmed, the response follows a pattern that incident response teams rehearse in advance, because the first hours matter and nobody thinks clearly under pressure.
+
+### Containment
+
+The first job is to stop the bleeding: isolate affected systems, revoke compromised credentials, block the attacker's access, and prevent further data from leaving. This is triage, not investigation — the priority is to limit the damage, even if it means taking systems offline and disrupting the business.
+
+### Investigation
+
+Once contained, the team works out what happened: how the attacker got in, what systems they touched, what data they accessed, and for how long. Digital forensics examines logs, disk images, and network records to reconstruct the attack. This is slow, careful work, and the answer is often "we don't know exactly", which is itself an important finding — it means the logging was inadequate.
+
+### Notification
+
+Most jurisdictions now require breached organisations to notify regulators and affected individuals, usually within a set time — 72 hours to the regulator under the GDPR in Europe, for example, and without undue delay to the people affected when the risk to them is high. Notification is legally required, reputationally painful, and practically important: people cannot protect themselves if they do not know their data was stolen. The quality of the notification matters enormously. Organisations that are honest, specific, and quick retain far more trust than those that minimise, delay, or drip-feed the truth.
+
+### Remediation and recovery
+
+The vulnerabilities that allowed the breach are fixed, compromised credentials are reset, systems are rebuilt from known-good backups, and monitoring is improved. The organisation also reviews what went wrong in the response itself — this is the post-incident review, and it is where the lessons that prevent the next breach actually get learned.
+
+| Phase | Goal | Typical timeframe |
+| --- | --- | --- |
+| Containment | Stop further data loss | Hours |
+| Investigation | Understand scope and cause | Days to weeks |
+| Notification | Inform regulators and victims | Days (legally bounded) |
+| Remediation | Fix the weaknesses | Weeks to months |
+| Recovery | Restore normal operations | Days to months |
+
+## The cost of a breach
+
+Breaches are expensive, and the costs go far beyond the technical cleanup. There are direct costs: forensic investigation, legal advice, notification letters, credit monitoring for victims, regulatory fines. There are indirect costs: lost customers, cancelled contracts, a share price drop, and the slow erosion of trust. And there are hidden costs: the engineering time spent rebuilding systems, the deals that quietly fall through, the executives who resign.
+
+Regulatory fines have become a major part of the cost. Under the GDPR, fines can reach 4% of global annual revenue, and regulators have imposed fines in the hundreds of millions for serious breaches. Other jurisdictions have followed with their own laws and penalties. The fines are not the largest cost in most breaches — the loss of business usually is — but they are the most visible, and they concentrate executive attention in a way that security advice alone rarely does.
+
+The cost falls unevenly. Large companies can absorb a breach, however painful. Small businesses often cannot: a serious breach can end a small company outright, through a combination of fines, lost customers, and the cost of recovery. This is one reason attackers increasingly target smaller organisations — they are softer targets, and their data is still valuable.
+
+## Famous breaches and what they taught us
+
+History's largest breaches are case studies in how the basics fail.
+
+**Yahoo (2013–2014).** Three billion accounts compromised across two breaches, discovered years after the fact. The lesson: detection matters as much as prevention, and a breach you do not know about is a breach you cannot fix. Yahoo's delayed disclosure also cost its owners hundreds of millions in the sale price.
+
+**Equifax (2017).** The personal data of about 147 million Americans — names, social security numbers, birth dates, addresses — stolen through a known vulnerability in a web application framework that had gone unpatched for months. The lesson: patching is not optional, and the data you hold determines the scale of your responsibility. Equifax held some of the most sensitive data in existence, and protected it worse than many small companies protect far less.
+
+**Target (2013).** Attackers entered through a heating and ventilation contractor, then moved across the network to the point-of-sale systems and stole 40 million card numbers. The lesson: third-party access is a real attack path, and segmenting the network so that a contractor's login cannot reach payment systems is basic hygiene, not advanced security.
+
+**Marriott (2018).** A breach of the Starwood reservation system that had been running undetected since 2014, exposing the details of up to 500 million guests. The lesson: when you acquire a company, you acquire its security problems too, and due diligence must include the systems you are buying.
+
+**MOVEit (2023).** A vulnerability in a widely used file-transfer product was exploited to steal data from hundreds of organisations at once, including government agencies and major companies. The lesson: the supply chain is a single point of failure, and a flaw in one popular product can become hundreds of breaches in a single weekend.
+
+Each of these breaches was, in retrospect, preventable. That is the uncomfortable pattern: the techniques were known, the defences were known, and the failure was in doing the basics consistently.
+
+## What individuals can do
+
+You cannot prevent companies from being breached, but you can limit the damage when they are.
+
+- **Use a password manager and unique passwords.** If every service has a different password, a breach at one service does not compromise the others. This is the single most effective step.
+- **Turn on multi-factor authentication everywhere it is offered**, especially for email, banking, and cloud storage. An authenticator app or a hardware key is far stronger than SMS codes.
+- **Freeze your credit** where the option exists, so that nobody can open accounts in your name without unfreezing it first.
+- **Check whether your data has appeared in a breach** using a service like Have I Been Pwned, and change passwords for any service that appears.
+- **Treat unsolicited messages with suspicion**, especially ones that arrive shortly after a breach you have heard about — attackers use breach news to craft convincing phishing emails.
+- **Assume breach, not safety.** Operate as though your data is already out there, and design your defences accordingly: unique passwords, MFA, and minimal sharing of sensitive information.
+
+```bash
+# Check whether your email appears in known breaches.
+# Have I Been Pwned offers a public API; the command below is illustrative —
+# the real API requires an API key for email searches.
+curl "https://haveibeenpwned.com/api/v3/breachedaccount/you@example.com" \
+  -H "hibp-api-key: YOUR_API_KEY"
+```
+
+## What organisations should do
+
+For organisations, the priorities are equally well established — and equally often neglected.
+
+1. **Know what you hold.** You cannot protect data you do not know you have. Maintain an inventory of sensitive data and where it lives.
+2. **Patch promptly.** Apply security updates on a schedule, and treat internet-facing systems as urgent. The window between a patch and an exploit is measured in hours.
+3. **Enforce multi-factor authentication** for all remote access and all administrative accounts, without exception.
+4. **Encrypt data** at rest and in transit, so that stolen data is useless without the keys — and protect the keys separately from the data.
+5. **Segment the network** so that a compromise in one area does not give access to everything. The payment system should not be reachable from the contractor's login.
+6. **Monitor for exfiltration**, not just intrusion. Watch for unusual volumes of data leaving the network, and investigate them.
+7. **Practise the response.** Run tabletop exercises in which the team walks through a breach scenario, so that the first time they do it is not during a real incident.
+8. **Have a breach notification plan** ready before you need it: who decides, who writes the notification, who talks to the regulator, and what the message says.
+
+## FAQ
+
+**If my data was in a breach, what should I do first?**
+Change the password on the affected service, and on any other service where you used the same password. Turn on multi-factor authentication. If financial details were involved, contact your bank and watch your statements. If identity documents were involved, consider a credit freeze and monitor for signs of identity theft.
+
+**Are small companies really targeted?**
+Yes, and increasingly so. Attackers automate their scanning, so the cost of trying a small company is the same as trying a large one, while the defences are usually weaker. Small companies also hold valuable data — customer lists, payment details, employee records — and are less likely to detect an intrusion.
+
+**Does encryption mean a breach does not matter?**
+It helps enormously, if done properly. Properly encrypted data, with keys stored separately, is useless to an attacker who steals only the ciphertext. But encryption is often undermined by weak key management, unencrypted backups, or data that is decrypted in memory where the attacker can read it. Encryption is necessary, not sufficient.
+
+**How long do attackers stay inside a network?**
+Often for months. The initial intrusion is only the beginning: attackers explore the network, escalate their privileges, find the valuable data, and exfiltrate it slowly to avoid detection. Some of the largest breaches involved attackers present for over a year.
+
+**What is the difference between a breach and a leak?**
+A breach implies unauthorised access — someone broke in or was let in. A leak is a broader term for data becoming public, which can happen through a breach, an accident, or deliberate disclosure. All breaches that expose data are leaks, but not all leaks are breaches.
+
+**Can a breach be fully undone?**
+No. Once data has been copied, it cannot be un-copied. The attacker may promise to delete it, and may even do so, but there is no way to verify that every copy is gone. This is why prevention and rapid detection matter so much more than any response after the fact — and why organisations should collect and keep only the data they genuinely need.
+
+## The bottom line
+
+A data breach is not a rare disaster or a sophisticated heist. It is a routine event in an economy built on data, and it happens through ordinary failures: a password reused, a patch delayed, a bucket left public, a contractor's login reaching too far. The attackers are not usually brilliant; they are persistent, and they only need one opening. The organisations that survive breaches best are not the ones with the most expensive security products, but the ones that do the basics consistently — patching, multi-factor authentication, encryption, segmentation, monitoring — and that know what data they hold and where it lives.
+
+For individuals, the lesson is the same in miniature: unique passwords, multi-factor authentication, and the assumption that your data is already out there. You cannot control how well companies protect your information, but you can control how much damage a single breach does to you. In a world where breaches are inevitable, that is the most practical security advice there is.

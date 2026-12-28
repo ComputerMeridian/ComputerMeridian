@@ -1,0 +1,224 @@
+import { Callout} from '@/components/Callout';
+
+Every organisation sits on a mountain of data it does not fully understand. Customer records live in the CRM, sales figures in a spreadsheet on someone's laptop, sensor readings in a database nobody has opened in two years, and the same person's name spelled three different ways in three different systems. When a manager asks a simple question — how many customers do we actually have? — the answer depends on who you ask. The marketing team says one number, finance says another, and both are confident. This is not a technology failure. It is a governance failure.
+
+Data governance is the discipline of deciding, on purpose, who owns data, who can use it, what it means, and how it is protected. It is the set of rules, roles, and routines that turns a pile of files into an asset an organisation can trust. Without it, data becomes a liability: decisions built on wrong numbers, regulators asking questions nobody can answer, and breaches that expose information nobody knew the company even held.
+
+This post explains what data governance actually is, how it differs from data management, who does what, the frameworks and tools involved, and how organisations — from a five-person startup to a global bank — put it into practice without drowning in bureaucracy.
+
+<Callout title="The one-sentence version" tone="green">
+Data governance is the system of ownership, rules, and accountability that makes an organisation's data trustworthy, usable, and safe — so that when someone asks a question of the data, the answer is the same no matter who asks.
+</Callout>
+
+## The problem governance solves
+
+Data has a habit of multiplying. Every new application creates a new copy of the truth, every export creates a spreadsheet that lives on after the system that produced it has been retired, and every team develops its own definitions. A "customer" to the sales team is anyone who has ever bought something; to the support team, anyone who has ever opened a ticket; to finance, anyone with an outstanding invoice. None of these definitions is wrong, but they are different, and when the numbers disagree, nobody knows which one to believe.
+
+The costs of this confusion are concrete. Analysts spend most of their time hunting for data and checking whether it is right, instead of analysing it. Executives make decisions on dashboards that quietly disagree with each other. Regulators arrive with questions — where did this data come from, who has access to it, why are you keeping it — and the organisation discovers it cannot answer them. And when personal data leaks, the damage is worse because nobody knew the data was there in the first place.
+
+Governance exists to answer four questions that every organisation must be able to answer about its data:
+
+- **Who owns it?** Which person or team is accountable for this dataset's quality and use.
+- **What does it mean?** What each field actually represents, so two people reading the same column agree.
+- **Who can use it?** Who is allowed to see, change, and share it, and under what conditions.
+- **Where did it come from?** The chain of systems and transformations that produced it.
+
+An organisation that can answer those four questions for its important data has governance, whether or not it uses the word. An organisation that cannot, does not — however many tools it has bought.
+
+## Governance is not management
+
+People often confuse data governance with data management, and the distinction matters. Data management is the doing: building pipelines, running databases, writing ETL jobs, backing things up. Data governance is the deciding: setting the policies that the management work must follow, and holding people accountable for following them.
+
+A useful analogy is a road system. Data management builds the roads, maintains them, and keeps the traffic flowing. Data governance decides the speed limits, who needs a licence, which roads are open to heavy trucks, and what happens when someone breaks the rules. You need both, and neither substitutes for the other. A beautifully engineered database full of contradictory, unowned data is a fast road to the wrong place.
+
+Another common confusion is between governance and compliance. Compliance is one reason to govern data — regulations like the GDPR in Europe, HIPAA in American healthcare, and similar laws elsewhere require organisations to know what personal data they hold and to protect it. But governance is broader. Compliance is about avoiding fines; governance is about making data useful and trustworthy. An organisation that governs only to satisfy regulators will build the minimum paperwork and miss the real benefit: data people can actually rely on.
+
+## The pillars of a governance programme
+
+A working governance programme rests on several pillars. None of them is exotic, and none of them requires expensive software to begin. What they require is decisions — and the willingness to enforce them.
+
+### Ownership and stewardship
+
+Every important dataset needs a named owner: a person, usually a business leader rather than an IT specialist, who is accountable for that data's quality, definition, and use. The owner of customer data might be the head of marketing; the owner of financial data, the chief financial officer. Ownership is not about technical control — it is about accountability. When the customer count is wrong, the owner is the person who has to explain why and fix it.
+
+Below the owner sit data stewards, the people who do the day-to-day work: documenting definitions, checking quality, resolving disputes between teams, and making sure policies are followed. A steward might be a business analyst who knows the sales data inside out, or a data engineer who maintains the warehouse. In small organisations, one person may wear both hats. The key point is that the roles are named and written down. "Somebody should look after this" is not ownership; a name in a document is.
+
+### The data catalog and business glossary
+
+A data catalog is an inventory of an organisation's data assets — what datasets exist, where they live, who owns them, and how they are used. Think of it as a library catalogue for data: without one, people cannot find what they need and end up rebuilding datasets that already exist, or worse, using the wrong one.
+
+Closely related is the business glossary, a shared dictionary of terms. It defines what "customer", "revenue", "active user", and every other contested term means in this organisation, in plain language that a non-technical person can understand. Building a glossary is slow, political work — every department has its own definition, and somebody has to lose the argument. But it is the single most valuable artefact in governance, because it is what makes two teams' numbers agree.
+
+| Artefact | What it answers | Who maintains it |
+| --- | --- | --- |
+| Data catalog | What data do we have, and where is it? | Data stewards, with automated discovery |
+| Business glossary | What does this term mean here? | Data owners and business teams |
+| Data lineage | Where did this data come from? | Data engineering, via pipeline metadata |
+| Access policy | Who may see or change this? | Data owners, enforced by IT |
+| Quality rules | What counts as good enough? | Data stewards and owners |
+
+### Data quality
+
+Governance defines what "good" data means, and then measures it. The standard dimensions of data quality are well established:
+
+- **Accuracy** — does the data reflect reality? Is the address the customer's real address?
+- **Completeness** — are required fields filled in, or are half the records missing a phone number?
+- **Consistency** — does the same fact agree across systems? Does the CRM and the billing system show the same customer name?
+- **Timeliness** — is the data fresh enough for its purpose? Yesterday's sales figures are fine for a monthly report and useless for fraud detection.
+- **Validity** — does the data follow the expected format? Are dates actually dates, and email addresses actually shaped like email addresses?
+- **Uniqueness** — is each real-world thing represented once, or does the same customer appear five times?
+
+Quality rules turn these dimensions into checks that run automatically: a rule that flags any customer record without an email address, a rule that counts duplicates, a rule that alerts a steward when the number of null values in a column suddenly spikes. The point is not perfection — no dataset is perfect — but knowing where the problems are, and having someone responsible for fixing them.
+
+### Access control and privacy
+
+Not everyone should see everything. Governance decides who may access which data, and enforces it. The principle is least privilege: people get the minimum access they need to do their jobs, and no more. A support agent needs to see a customer's order history; they do not need to see the customer's salary, and they certainly do not need to export the entire customer database to a spreadsheet.
+
+Access control has several layers. Authentication proves who you are. Authorisation decides what you may do. Row-level and column-level controls restrict which records and fields you can see — an analyst in one region sees only that region's customers, and nobody outside the payroll team sees salary columns. Masking replaces sensitive values with asterisks or scrambled characters in non-production environments, so developers testing a new feature work with realistic-looking data that is not real.
+
+Privacy adds another layer. Personal data — anything that identifies a living person — must be handled under rules that vary by jurisdiction but share a common shape: collect only what you need, keep it only as long as you need it, tell people what you are doing with it, and let them ask for it to be corrected or deleted. Governance is what makes those obligations operational rather than aspirational.
+
+### Retention and deletion
+
+Data that is kept forever becomes a liability. Old data is data that can leak, data that can be wrong, and data that regulators can ask about. Governance sets retention rules: how long each kind of data is kept, and when it is deleted. Invoices might be kept for seven years because tax law requires it; marketing email lists might be deleted after two years of inactivity; raw web logs might be kept for ninety days. When the retention period ends, the data is deleted — actually deleted, not moved to a folder called "archive" and forgotten.
+
+## Frameworks: DAMA-DMBOK and friends
+
+Governance programmes do not have to be invented from scratch. The most widely used reference is the DAMA Data Management Body of Knowledge, or DMBOK, published by the Data Management Association. It describes eleven knowledge areas — including governance itself, data architecture, data quality, metadata management, and data security — and is the closest thing the field has to a standard textbook. Many organisations use it as a checklist: which areas do we have covered, and which are missing?
+
+Other frameworks serve different purposes. COBIT, from ISACA, connects data governance to IT governance and corporate governance more broadly, and is popular in heavily regulated industries. The DCAM model, from the EDM Council, is designed for financial services and focuses on measuring governance maturity. The FAIR model helps organisations quantify data risk in financial terms. None of these is mandatory, and a small organisation does not need to adopt a framework at all — but knowing they exist saves a team from reinventing concepts that have already been thought through carefully.
+
+<Callout title="A warning about frameworks" tone="orange">
+Frameworks describe what good looks like; they do not do the work. An organisation that buys a governance tool, adopts a framework, and declares victory has done the easy part. The hard part is the human work: getting two departments to agree on what 'customer' means, getting a busy executive to accept ownership of a dataset, and telling a team it cannot keep its spreadsheet. Tools help. Decisions are what matter.
+</Callout>
+
+## How a programme actually gets built
+
+Governance programmes usually start small and grow. The pattern that works, in organisation after organisation, looks like this.
+
+First, get executive sponsorship. Governance changes how people work, and people resist change unless someone senior insists. A programme without a sponsor becomes a committee that writes documents nobody reads. The sponsor does not need to be technical — in fact, it is better if they are a business leader who feels the pain of bad data personally.
+
+Second, pick one domain and prove the value. Trying to govern everything at once is a recipe for a two-year project that delivers nothing. Instead, choose one painful, visible problem: the customer data that disagrees across systems, or the reporting numbers that executives no longer trust. Assign an owner, build the glossary for that domain, clean the data, document the lineage, and show the result. A single success earns the credibility to expand.
+
+Third, build the operating model. This is the unglamorous machinery: a governance council that meets regularly, a process for approving new datasets, a way to raise and resolve data issues, and a set of metrics that show whether things are improving. The council should include business owners, not just IT staff — governance is a business function with technical support, not the other way round.
+
+Fourth, automate what can be automated. Catalogs can be populated by scanning databases. Lineage can be captured from pipeline metadata. Quality rules can run on a schedule and alert stewards when they fail. Access policies can be enforced by the platforms themselves. Automation does not replace the human decisions, but it makes them cheap to enforce and hard to forget.
+
+Finally, measure maturity and keep going. Governance is not a project with an end date; it is a capability that improves over time. The DAMA framework and others describe maturity levels, from ad hoc and undocumented up to optimised and continuously improving. Most organisations start at the bottom. That is fine. What matters is moving up, one domain at a time, and not sliding back when the initial enthusiasm fades.
+
+## The roles, in practice
+
+A governance programme creates roles that did not exist before, and it helps to know what each one actually does day to day.
+
+- **Chief data officer (CDO)** — sets data strategy, owns the governance programme, reports to the executive team. Exists mainly in larger organisations.
+- **Data owner** — a business leader accountable for a specific data domain: its quality, its definitions, who may use it.
+- **Data steward** — the working-level expert who documents, monitors, and fixes data in a domain. Often a business analyst or senior data engineer.
+- **Data custodian** — the technical role that implements the controls: manages the databases, enforces access, runs backups. Usually in IT.
+- **Data governance council** — a cross-functional group that approves policies, resolves disputes between domains, and sets priorities.
+- **Data users** — everyone else. Governance only works if ordinary users know the rules and follow them — and know whom to ask when something looks wrong.
+
+In a small company, one person may hold several of these roles. A five-person startup does not need a council; it needs a shared document that says who owns the customer list, what "active user" means, and who may export personal data. The principles scale down as well as up.
+
+## Tools of the trade
+
+Governance tools fall into a few categories, and it is worth knowing what each one does before buying anything.
+
+**Data catalogs** (such as Alation, Collibra, Atlan, or the open-source DataHub and OpenMetadata) inventory datasets, capture metadata, and let people search for data the way they search the web. The best ones also capture lineage automatically and let users rate and comment on datasets, turning the catalog into a living record rather than a static document.
+
+**Data quality tools** (such as Great Expectations, Soda, dbt tests, or Monte Carlo) run checks against data on a schedule and alert stewards when something breaks. Great Expectations, an open-source favourite, lets teams write quality rules as code — "this column must never be null" — and test them like software.
+
+**Privacy and access tools** handle consent, data subject requests, masking, and policy enforcement. Some, like Immuta or Privacera, enforce access rules dynamically based on who is asking and what the data is.
+
+**Lineage tools** trace data from source to dashboard, either by parsing SQL and pipeline code or by reading metadata from the platforms involved. OpenLineage is an open standard that several tools support, which makes it possible to build lineage across different systems rather than being locked into one vendor.
+
+The honest advice is to start with the cheapest tools that solve the immediate problem — often a spreadsheet for the glossary and a wiki for the policies — and buy software only when the manual approach is clearly failing. A catalog nobody uses is worse than no catalog, because it creates the illusion that the problem is solved.
+
+## Measuring whether governance works
+
+A programme that cannot show results will lose its funding. The metrics that matter are practical, not abstract.
+
+- **Time to find data.** How long does it take an analyst to locate a trustworthy dataset for a new question? If the catalog works, the answer should be minutes.
+- **Disputed numbers.** How often do two reports disagree? A falling count means the glossary and ownership are working.
+- **Quality scores.** What percentage of records pass the quality rules? Track the trend per domain, not a single global number.
+- **Access request time.** How long does it take for a legitimate user to get access to data they need? Governance that takes three weeks to approve a request will be bypassed.
+- **Incident response.** When personal data is involved in an incident, how quickly can the organisation say what was exposed and whose it was? This is the metric regulators care about.
+- **Adoption.** What fraction of datasets has a named owner? What fraction of terms is defined in the glossary? Coverage metrics are boring and essential.
+
+```python
+# A simple data-quality check, the kind a steward runs on a schedule.
+# Great Expectations expresses the same idea as code; this is the logic underneath.
+
+def check_customer_table(records):
+    issues = []
+    seen_emails = set()
+    for r in records:
+        if not r.get("email"):
+            issues.append(f"missing email: customer {r['id']}")
+        elif r["email"] in seen_emails:
+            issues.append(f"duplicate email: {r['email']}")
+        else:
+            seen_emails.add(r["email"])
+        if r.get("country") not in {"US", "GB", "CA", "AU", "DE", "FR", "IN", "BD"}:
+            issues.append(f"unexpected country: {r.get('country')!r} for {r['id']}")
+    return issues
+```
+
+## Common ways governance fails
+
+Most governance programmes do not fail because the ideas are wrong. They fail in predictable, human ways.
+
+**The paperwork programme.** A team writes policies, builds a glossary, and holds meetings — but nothing changes in how data is actually used, because nobody enforces the policies and nobody is measured on them. Governance that lives only in documents is decoration.
+
+**The IT-only programme.** Governance is designed and run by the technology team, while the business teams who own the data never engage. The result is technically correct and practically ignored, because the people who feel the pain were never involved.
+
+**The big-bang programme.** An organisation tries to govern everything at once, spends a year building a framework, and delivers nothing visible. By the time the framework is ready, the sponsor has moved on and the budget is gone. Start with one domain and prove value.
+
+**The tool-first programme.** A company buys an expensive catalog or governance platform before deciding what it wants to govern. The tool sits half-configured, the vendor's consultants write the glossary, and when the consultants leave, the glossary rots. Tools amplify decisions; they do not make them.
+
+**The enforcement-free programme.** Policies exist, but breaking them has no consequence. A team that exports the customer database to a personal laptop faces no pushback, so everyone learns that the rules are optional. Governance without consequences is a suggestion.
+
+## Governance in small organisations
+
+A startup does not need a chief data officer, but it does need the basics — and it is far cheaper to build them early than to retrofit them later. The minimum viable version of governance fits on one page:
+
+1. A list of the datasets that matter, with a named owner for each.
+2. A short glossary of the terms people argue about.
+3. A rule that personal data lives only in approved systems, never in personal spreadsheets or email.
+4. A retention rule: when data is no longer needed, delete it.
+5. A way to answer, within a day, what personal data the company holds about any one person.
+
+That is enough. It will not satisfy a regulator on its own, but it will prevent the most common disasters, and it creates the habits that a formal programme can later build on. The worst time to discover you have no idea what data you hold is during a breach or an audit.
+
+## Where governance is heading
+
+Several trends are reshaping the field. AI governance is the most visible: as organisations deploy machine learning models, they need to govern not just the training data but the models themselves — which data a model was trained on, how it was tested, who approved it for use, and how its decisions are monitored. Regulations are beginning to require this, and the discipline is borrowing heavily from data governance's playbook.
+
+Data mesh, an organisational pattern for large companies, pushes ownership further out: each business domain owns its data as a product, with a named owner, documentation, and quality guarantees, while a central platform team provides shared tooling. It is governance by design rather than by committee, and it works well where domains are genuinely independent.
+
+Automation is also advancing. Catalogs that discover and classify data automatically, quality checks generated from the data itself, and policy engines that enforce access rules in real time are all becoming practical. The direction is clear: less manual documentation, more decisions enforced by the platforms where data lives. But the human questions — who owns this, what does it mean, who may use it — are not going away. No tool can answer them for you.
+
+## FAQ
+
+**Is data governance just bureaucracy?**
+It can become that, if it is done badly — policies nobody reads, meetings nobody wants. Done well, it is the opposite: it removes the friction of hunting for data, arguing about definitions, and second-guessing numbers. The test is simple: does it make it faster to get a trustworthy answer, or slower?
+
+**Who should own data — IT or the business?**
+The business. IT builds and runs the systems, but the meaning and the accountability belong to the people who use the data to make decisions. A data owner who has never used the dataset cannot judge its quality.
+
+**How is data governance different from data security?**
+Security protects data from unauthorised access and loss. Governance decides who is authorised, what the data means, and how long it is kept. Security implements part of what governance decides, and the two teams must work together — but they are not the same job.
+
+**Do we need a data catalog tool to start?**
+No. Start with a shared document listing datasets, owners, and definitions. Buy a catalog when the list becomes too big to manage by hand, or when people cannot find data they know exists. A tool bought too early becomes shelfware.
+
+**How long does it take to see results?**
+A single domain — one dataset, one owner, one glossary, quality rules running — can show results in weeks. Organisation-wide governance takes years, and it never really finishes. The mistake is waiting for the full programme before delivering anything useful.
+
+**What does good governance look like from the outside?**
+Two reports never disagree. A new analyst finds the data they need in minutes. A regulator's question gets a confident, documented answer. A breach is contained quickly because the organisation knows exactly what was exposed. Nothing about it is dramatic — and that is the point.
+
+## The bottom line
+
+Data governance is not a product, a project, or a pile of documents. It is the habit of treating data as something an organisation is responsible for: owned by named people, defined in shared language, checked for quality, protected by access rules, and deleted when it is no longer needed. Organisations that do this make faster decisions on numbers they trust, answer regulators without panic, and limit the damage when something goes wrong. Organisations that do not will keep arguing about whose number is right — until the day they discover the answer matters, and they cannot prove it.
+
+Start small, start with one dataset and one owner, and prove the value before expanding. Governance is a capability you build, not a certificate you buy. The organisations that succeed at it are not the ones with the biggest budgets or the fanciest tools; they are the ones that made the decisions, wrote them down, and stuck to them.

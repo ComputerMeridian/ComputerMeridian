@@ -1,0 +1,156 @@
+import { Callout} from '@/components/Callout';
+
+Imagine you run a small library with one librarian. Every visitor asks that one person for help: find a book, check it out, return it, pay a fine. On a quiet day, this works beautifully. Then the town grows. Ten thousand people arrive at once, the queue stretches out the door, and the single librarian becomes the bottleneck for the entire town. You could hire a faster librarian, but there is a limit to how fast one person can work. The real solution is to hire many librarians, spread them across several buildings, and teach them to coordinate — so that any visitor can walk into any building and get the same answer, the same book, the same record.
+
+That is, in essence, what a distributed system is: a collection of independent computers that work together so closely that, to the people using it, they look like one single system. Your email, your bank balance, the search results that appear in a fraction of a second, the video that streams to millions of people at once — none of these live on one machine. They live on thousands of machines spread across data centres, cooperating through a network, and the engineering that makes that cooperation reliable is one of the deepest subjects in computer science.
+
+This post explains how distributed systems work: why one machine is never enough, what makes coordinating many machines so hard, the famous impossibility results that set the limits, the practical patterns engineers actually use — replication, partitioning, consensus, and eventual consistency — and how the systems you use every day stay available even when machines, disks, and whole data centres fail.
+
+<Callout title="The short version" tone="green">
+A distributed system is a group of independent computers that cooperate over a network to appear as a single coherent system. The hard part is not the computers themselves but the network between them: messages can be delayed, lost, or duplicated, and machines can crash at any moment. Because of this, you cannot have perfect consistency, perfect availability, and tolerance to network partitions all at once — the CAP theorem forces a choice. In practice, systems replicate data across machines for safety, split data into partitions for scale, use consensus protocols like Raft or Paxos to agree on a single truth, and accept eventual consistency wherever a slightly stale answer is good enough. The result is services that keep working while individual machines fail — which is the whole point.
+</Callout>
+
+## Why one machine is never enough
+
+Every single computer has limits, and they are unforgiving. A processor can only execute so many instructions per second. Memory can only hold so much data. A disk can only answer so many reads per second. You can buy a bigger machine — this is called scaling up, or vertical scaling — but the price curve is brutal. A machine twice as powerful often costs far more than twice as much, and there is a hard ceiling: nobody sells a single computer with unlimited cores, memory, or storage.
+
+Scaling out — horizontal scaling — is the alternative: add more ordinary machines and share the work. Ten commodity servers are usually cheaper than one supercomputer, and they bring something money cannot buy for a single box: redundancy. If one machine out of ten dies, the other nine keep going. The service loses a tenth of its capacity, not the whole service. For a bank, a search engine, or a messaging app used by billions of people, that difference is everything.
+
+But a fleet of machines creates problems a single machine never has. On one computer, programs share memory, and a function call either happens or it does not. Across a network, a request can vanish silently, arrive twice, arrive late, or arrive in the wrong order. One machine can crash while another keeps running, and nobody can tell instantly whether the crashed machine is dead or merely slow. There is no shared clock: two machines can disagree about what time it is, and by how much. These are not edge cases. They are the normal operating conditions of every distributed system, and the entire field is the study of how to build correct, useful systems on top of such an unreliable foundation.
+
+## The fallacies of distributed computing
+
+In the early 1990s, engineers at Sun Microsystems wrote down a list of assumptions that programmers new to distributed systems tend to make — and that are all false. They are known as the fallacies of distributed computing, and they are worth memorising, because almost every distributed systems bug can be traced back to believing one of them:
+
+1. **The network is reliable.** It is not. Cables get cut, switches fail, packets get dropped, and whole data centres lose connectivity.
+2. **Latency is zero.** It is not. A message across a room takes microseconds; across an ocean, a tenth of a second or more.
+3. **Bandwidth is infinite.** It is not. Moving terabytes of data between machines costs real time and real money.
+4. **The network is secure.** It is not. Anything sent across a network can be intercepted, altered, or replayed.
+5. **Topology does not change.** It does. Machines join and leave, networks get reconfigured, and routes change.
+6. **There is one administrator.** There is not. Different parts of a system are run by different teams, companies, and countries.
+7. **Transport cost is zero.** It is not. Serialising, sending, and receiving data costs CPU, time, and money.
+8. **The network is homogeneous.** It is not. Machines run different operating systems, speak different protocols, and fail in different ways.
+
+A single-machine program can afford to ignore all eight. A distributed system that ignores even one of them will eventually fail in a way that is confusing, hard to reproduce, and expensive to fix. Good distributed systems are designed with these fallacies in mind from the first line of code.
+
+## The CAP theorem: you cannot have everything
+
+The most famous result in the field is the CAP theorem, proved by Eric Brewer and later formalised by Seth Gilbert and Nancy Lynch. It says that a distributed data store can provide at most two of three guarantees at the same time:
+
+- **Consistency:** every read receives the most recent write, no matter which machine answers. Everyone sees the same data at the same time.
+- **Availability:** every request receives a response, even if some machines have failed. The system never refuses to answer.
+- **Partition tolerance:** the system keeps working even when the network splits into pieces that cannot talk to each other.
+
+The catch is that partitions are not optional. Networks do fail, so any real system must tolerate partitions. That leaves a genuine choice between consistency and availability when a partition happens. If you choose consistency, a machine cut off from the others must refuse to answer, because it cannot know whether its data is up to date — it sacrifices availability. If you choose availability, the machine must answer from whatever data it has, even if that data is stale — it sacrifices consistency.
+
+This is not a theoretical curiosity. It shapes every database and service you use:
+
+| System type | Chooses | Behaviour during a partition |
+|---|---|---|
+| Traditional relational databases (single primary) | Consistency + partition tolerance | Refuse writes on the minority side; stay correct, go partially unavailable |
+| DNS | Availability + partition tolerance | Answer from cached records; updates propagate later |
+| Dynamo-style key-value stores | Availability + partition tolerance | Accept writes everywhere; resolve conflicts when the partition heals |
+| Consensus-based stores (etcd, ZooKeeper) | Consistency + partition tolerance | Only the majority side keeps working; the minority side stops |
+
+In practice, most systems do not choose one side forever. They choose consistency for the things that must be exactly right — a bank balance, a seat reservation, a payment — and availability for the things where a slightly stale answer is harmless — a social media feed, a product recommendation, a cached web page. The art is deciding which is which, and being honest about the choice.
+
+## Replication: safety in numbers
+
+The first tool in the distributed systems toolbox is replication: keep copies of the same data on several machines. If one machine dies, the data survives on the others. Replication also spreads the read load: a thousand machines can answer a thousand times more read requests than one.
+
+But replication immediately raises a question: when data changes, how do all the copies stay in agreement? There are two broad answers.
+
+**Synchronous replication** waits. When a write arrives, the primary machine sends the update to its replicas and does not confirm the write until enough of them have acknowledged it. This is slow — every write pays the cost of a network round trip — but it is safe: once the client is told the write succeeded, the data exists on more than one machine, and a single crash cannot lose it.
+
+**Asynchronous replication** does not wait. The primary confirms the write immediately and sends the update to the replicas in the background. This is fast, but it is risky: if the primary crashes in the brief window before the update is sent, the write is lost forever. Many systems offer both, and let the operator choose per operation: synchronous for money, asynchronous for activity logs.
+
+A subtler question is how many replicas must agree before a write counts as done. This is the idea behind quorums. If data is stored on five machines, a write that is acknowledged by three of them (a majority) is safe, because any later read that also asks three machines is guaranteed to overlap with the write on at least one machine, and that machine will have the newest value. Quorums are the reason many distributed databases use odd numbers of replicas: with three or five machines, a majority is well defined, and the system can lose a minority of machines and keep working.
+
+## Partitioning: splitting the work
+
+Replication protects data, but it does not make a single dataset infinitely large. If your data is a hundred terabytes, no single machine can hold it, and copying it to ten machines does not help if every machine must hold all of it. The answer is partitioning, also called sharding: split the dataset into pieces and put each piece on different machines.
+
+The classic way to decide which machine holds a piece of data is consistent hashing. Each key — a user ID, a file name, a session token — is hashed to a number, and that number determines which machine owns it. When a machine is added or removed, only a small fraction of the keys need to move, because the hash ring reassigns only the neighbouring ranges. This is how content delivery networks, distributed caches, and many databases spread their load.
+
+Partitioning introduces its own problems. A query that touches many partitions must gather results from many machines and combine them — a scatter-gather pattern that is slower and more fragile than a single-machine query. Some keys become hot: if one celebrity's posts are read a million times more often than anyone else's, the machine holding that partition drowns while the others idle. And rebalancing — moving partitions when machines are added or fail — is a delicate operation that must happen without stopping the service. Engineers spend enormous effort on these three problems, because they are where the theoretical elegance of partitioning meets the messy reality of real workloads.
+
+## Consensus: agreeing on one truth
+
+Replication and partitioning handle data, but they do not solve the deepest problem: how do several machines agree on a single decision when any of them can crash and messages can be lost? This is the consensus problem, and it is the heart of distributed systems. Electing a leader, committing a transaction, deciding the order of operations — all of these are consensus.
+
+The famous result here is the FLP impossibility, proved by Fischer, Lynch, and Paterson in 1985: in a purely asynchronous network, where messages can be delayed by any amount, no deterministic algorithm can guarantee consensus if even one machine can crash. You cannot distinguish a crashed machine from a very slow one, so you can never be sure whether to wait for it or proceed without it. The proof is elegant and devastating — and it is the reason real systems cheat. They use timeouts, which turn the asynchronous network into a partially synchronous one: if a machine does not answer within some time limit, it is treated as dead, even though it might merely be slow. That is a practical compromise, not a theoretical solution, and it is why distributed systems occasionally make mistakes and need recovery mechanisms.
+
+The two practical consensus protocols you will meet most often are Paxos and Raft. Paxos, designed by Leslie Lamport, is famously hard to understand and to implement correctly — Lamport himself joked that the algorithm was so subtle that it took years for the community to fully grasp it. Raft, designed by Diego Ongaro and John Ousterhout, was deliberately created to be understandable: it elects a leader, the leader appends entries to a replicated log, and followers copy that log. If the leader dies, the followers hold an election and pick a new one. Raft is the protocol behind etcd, the store that keeps the state of every Kubernetes cluster, and behind many other systems where a small group of machines must agree on one truth.
+
+Here is a simplified sketch of how a Raft leader election works:
+
+```text
+1. Every server starts as a follower, with a random election timeout.
+2. If a follower hears nothing from a leader before its timeout,
+   it becomes a candidate and asks the others for votes.
+3. Each server votes for the first candidate it hears from in a term.
+4. A candidate that wins a majority becomes the leader for that term.
+5. The leader sends regular heartbeats; if followers stop hearing
+   them, a new election begins.
+```
+
+The random timeout is the clever part: it makes it unlikely that two servers start an election at the same moment, so one of them usually wins cleanly. The majority rule is the safety part: only one leader can exist per term, because a majority of servers can only vote for one candidate.
+
+## Eventual consistency and the real world
+
+Not every system needs the strong guarantees of consensus. Many of the largest systems on earth — Amazon's shopping cart, Facebook's news feed, the Domain Name System — are eventually consistent: they allow different machines to disagree temporarily, and trust that the disagreement will resolve itself as updates propagate. The bet is that users would rather have a fast answer that is a few seconds stale than wait for a perfect answer that may never come.
+
+Eventual consistency comes with its own patterns. Conflict-free replicated data types, or CRDTs, are data structures designed so that updates applied in any order converge to the same result — a counter that only ever increases, a set where additions and removals are tracked separately. Vector clocks track which updates each machine has seen, so the system can tell whether two versions are in conflict or whether one simply supersedes the other. Anti-entropy processes run in the background, comparing copies and repairing differences, like a librarian quietly reshelving books that were put back in the wrong place.
+
+The trade is always the same: strong consistency is simpler to reason about and harder to scale; eventual consistency scales beautifully and demands that application developers think carefully about what happens when two people edit the same thing at the same time. There is no free lunch, only choices with different costs.
+
+## Failure detection: dead, slow, or just quiet?
+
+A distributed system must constantly answer a question that has no perfect answer: is that machine dead, or is it merely slow? The mechanism is usually heartbeats — small "I am alive" messages sent at regular intervals. If a machine stops sending heartbeats, the others suspect it has failed and start recovery: elect a new leader, promote a replica, rebalance its partitions.
+
+But a missing heartbeat is ambiguous. The machine might have crashed, or the network might have dropped its messages, or it might be alive but so overloaded that it cannot respond in time. Treat a slow machine as dead and you get false positives: the system does expensive recovery work for a machine that was fine, and the "dead" machine may come back and cause confusion — the classic split-brain problem, where two machines both believe they are the leader. Wait too long before declaring a machine dead and the system stalls, refusing to make progress while it waits for a corpse.
+
+Real systems handle this with a combination of techniques. Suspicions are graded, not binary: a machine first becomes "suspected", and only after further evidence is it declared dead. Fencing tokens prevent a supposedly dead leader from causing damage when it returns — every operation carries a token number, and storage servers reject operations with an old token. And many systems use leases: a leader holds its authority only for a fixed time, and must renew it by staying in contact with a majority. If it cannot renew, its authority simply expires, and no explicit "you are dead" message is ever needed.
+
+## What real systems actually look like
+
+Theory is satisfying, but the systems you use every day are a patchwork of these ideas, chosen pragmatically:
+
+- **Google Search** spreads its index across thousands of machines, partitioned by document, with each partition replicated several times. A query is scattered to hundreds of machines at once, and the results are gathered, ranked, and merged in a fraction of a second. If a machine is slow, the query does not wait — it uses the answers it has, because a slightly incomplete result delivered quickly is better than a perfect result delivered late. This is the famous tail-tolerance problem: at the scale of thousands of machines, the slowest one is always slow, so systems are designed to ignore stragglers.
+- **Amazon DynamoDB and its ancestor Dynamo** choose availability over consistency. Writes are accepted by any replica, and conflicts are resolved later, sometimes by the application itself. A shopping cart that briefly shows a stale item count is a small price for a store that never refuses to take your order.
+- **Kubernetes** keeps the entire state of a cluster — which containers should run where — in etcd, a small Raft-based store. Only a handful of machines hold this state, and they use strong consensus, because the cost of two machines disagreeing about what should be running is chaos. The data plane, meanwhile, is built for availability: if the control plane is briefly unreachable, the containers keep running.
+- **The Domain Name System** is the largest distributed system on earth and almost entirely eventually consistent. Records are cached at every level, updates propagate over minutes or hours, and nobody minds, because a slightly stale address is harmless and a fast answer matters enormously.
+
+The lesson is consistent: there is no single right answer, only a toolbox. The best engineers know every tool in it, and choose based on what the system must guarantee and what it can afford to lose.
+
+## The bottom line
+
+A distributed system is a group of independent computers that must cooperate over a network that is unreliable, slow, and sometimes hostile — and still appear to users as one dependable machine. The field's great results are mostly about limits: the CAP theorem says you cannot have consistency, availability, and partition tolerance all at once; the FLP result says consensus is impossible in a purely asynchronous network with even one crash. Everything practical — replication, partitioning, quorums, consensus protocols, eventual consistency, heartbeats and leases — is a way of living gracefully inside those limits.
+
+The systems that succeed are not the ones that pretend the network is reliable. They are the ones that assume machines will fail, messages will be lost, and clocks will disagree — and are designed so that none of that matters to the person on the other side of the screen. The next time a video plays smoothly, a message arrives instantly, or a search returns in a blink, remember: behind that simple experience are thousands of machines, disagreeing, recovering, and agreeing again, hundreds of times a second.
+
+## Frequently asked questions
+
+### What is the difference between a distributed system and a parallel system?
+
+A parallel system is usually a single machine with many processors sharing the same memory, designed to solve one problem faster. A distributed system is many independent machines, each with its own memory, connected by a network, designed to keep working when parts of it fail and to scale by adding machines. The defining feature of a distributed system is that its parts can fail independently.
+
+### Why is the CAP theorem not the whole story?
+
+CAP only describes what happens during a network partition, and it treats consistency and availability as all-or-nothing. In reality, systems operate on a spectrum: they can be strongly consistent for some operations and eventually consistent for others, and they can trade a little latency for a little more consistency. The PACELC theorem extends CAP by adding that even when there is no partition, there is a trade-off between latency and consistency.
+
+### What is the difference between Raft and Paxos?
+
+Both solve the same problem — getting a group of machines to agree on a sequence of values — and both are correct. Paxos was first and is more general, but it is notoriously difficult to understand and implement. Raft was designed to be understandable: it restricts how elections and log replication work, which makes the protocol easier to reason about and to teach, at the cost of some flexibility. Most new systems choose Raft.
+
+### How do distributed systems handle time?
+
+They mostly avoid relying on it. Because clocks on different machines drift apart, systems use logical clocks — counters that track the order of events rather than the time they happened — for ordering, and use physical time only where approximate timing is good enough, such as expiring a cache entry or a lease. Google's Spanner is a famous exception: it uses atomic clocks and GPS receivers in every data centre to keep clocks tightly synchronised, which lets it offer strong consistency at global scale.
+
+### Is a microservices architecture a distributed system?
+
+Yes — microservices are a distributed system by design. Each service runs independently, communicates over the network, and can fail on its own. That is why microservices inherit all the classic problems: partial failures, network latency, eventual consistency between services, and the difficulty of debugging a request that crosses a dozen services. The benefits — independent deployment, scaling, and team ownership — are real, but they are paid for in distributed systems complexity.
+
+### What should I learn first if I want to understand distributed systems?
+
+Start with the fundamentals: how networks actually behave, the CAP theorem, and the difference between synchronous and asynchronous replication. Then build something small — a replicated key-value store with a leader election, for example. Reading the Raft paper is an excellent next step, and Martin Kleppmann's book "Designing Data-Intensive Applications" is widely considered the best single introduction to the whole field.
