@@ -1,0 +1,140 @@
+import { Callout} from '@/components/Callout';
+
+Put on a modern virtual reality headset and the room you are standing in disappears. You are on a beach, or on the deck of a spaceship, or inside a molecule the size of a house. You can look around in every direction, walk a few steps, reach out and pick things up. Your brain, which has spent your whole life trusting your eyes above almost everything else, mostly believes it. That belief is the whole trick of virtual reality, and it is far harder to earn than it looks.
+
+Virtual reality is not one technology. It is a stack of technologies that have to agree with each other, dozens of times every second, or the illusion collapses. The screens have to be fast enough and sharp enough. The tracking has to know exactly where your head is, to within a millimetre, with almost no delay. The software has to draw two slightly different pictures — one for each eye — and keep them perfectly in sync with your movements. And all of it has to happen so quickly that your brain never catches the machinery working, because the moment it does, the feeling of being somewhere else evaporates, and often leaves nausea behind.
+
+The idea is older than most people realise. The first head-mounted display was built in 1968 by Ivan Sutherland, a computer scientist whose device was so heavy it had to hang from the ceiling on a mechanical arm, earning it the nickname the Sword of Damocles. It could draw simple wireframe rooms and track the wearer's head, which was astonishing for the time and completely unusable as a product. For decades VR stayed in flight simulators, military labs, and research universities, because the displays were too dim, the computers too slow, and the tracking too crude. What changed in the 2010s was the smartphone: it mass-produced exactly the parts VR needed — small, bright, high-resolution screens, cheap motion sensors, and powerful mobile chips — and suddenly a headset that once cost as much as a car could be built for the price of a games console.
+
+<Callout title="The short version" tone="green">
+Virtual reality works by showing each eye a slightly different image on screens inches from your face, tracking your head movements with sensors and cameras, and redrawing both images dozens of times per second so the virtual world stays still while you move through it. When the tracking, the images, and the timing all agree, your brain accepts the virtual place as real enough to react to — that feeling is called presence.
+</Callout>
+
+## What your brain needs to believe
+
+Presence is the goal of every VR system, and it is a psychological state, not a specification. You feel present when your brain stops treating the virtual world as a picture and starts treating it as a place. That happens when the world behaves the way the real world behaves: when you turn your head, the view turns with you; when you lean forward, things get closer; when you reach for something, your hand is where you expect it to be. Break any of those rules and the spell breaks.
+
+Your brain decides what is real by combining signals from several senses, and vision dominates. The visual system is constantly predicting what it should see next based on how your head is moving, and it notices mismatches within milliseconds. If you turn your head and the image lags behind, even by a twentieth of a second, your visual system and your inner ear disagree about what is happening, and the result is the queasy feeling that has haunted VR since the beginning. So the engineering of VR is really the engineering of agreement: making the pictures match the motion, and making both match what your body expects.
+
+## Two screens, one world
+
+The most visible part of a VR headset is also the simplest to understand: two small screens, one for each eye, mounted a few centimetres from your face, with a lens in front of each one. Your eyes see the world in stereo — each eye gets a slightly different view, and your brain uses the difference between them to judge depth. VR copies that trick. The software renders the same scene twice, from two viewpoints offset by roughly the distance between your eyes, and each screen shows one of those views. Your brain fuses them into a single three-dimensional world, exactly as it does with reality.
+
+The distance between your eyes is called the interpupillary distance, or IPD, and it varies from person to person — typically somewhere between 55 and 75 millimetres for adults. If the lenses are not lined up with your pupils, the image goes blurry at the edges and your eyes strain, so headsets let you adjust the lens spacing, either by sliding the lenses physically or by shifting the images on the screens in software. It is a small detail that makes a large difference to comfort, and it is one of the first things you should set when you put on a headset for the first time.
+
+The lenses do more than focus the screens. A phone screen held that close to your face would be a blur, so the lenses bend the light to make the image appear as if it were a comfortable distance away, and they magnify it so the small display fills your field of view. How much of your vision the headset fills is one of its most important numbers. Human vision spans roughly 200 degrees horizontally, with sharp central vision covering only a small part of that and the rest given over to motion and awareness at the edges. Most consumer headsets cover around 90 to 110 degrees — enough to feel immersive, because the screens fill the centre of your vision and much of the periphery, but not enough to match reality. Wider fields of view exist, and they feel more natural, but they demand far more rendering power and bigger, heavier optics.
+
+Resolution is measured in pixels per eye, and it has climbed steadily: early consumer headsets offered about 1080 by 1200 pixels per eye, while current ones reach 2000 or more in each direction. But raw pixel counts do not tell the whole story, because the pixels are stretched across a wide field of view. What matters is pixels per degree — how many pixels land on each degree of your vision. A very wide headset with a modest resolution can look worse than a narrower one, because its pixels are spread thinner. This is also why the screen-door effect — the faint grid of gaps between pixels that early VR users complained about — has faded as pixel density improved.
+
+## Tracking: knowing where your head is
+
+A VR headset is useless if it does not know where your head is. The earliest headsets could only tell which way you were looking — three degrees of freedom, meaning rotation in pitch, yaw, and roll. You could look around, but if you leaned forward, the world moved with you instead of staying still, which felt wrong and made people sick. Modern headsets track six degrees of freedom: rotation plus position in space, so you can lean, duck, crouch, and walk, and the world stays put.
+
+That position tracking comes from combining two kinds of sensing. The first is inertial: accelerometers and gyroscopes inside the headset measure acceleration and rotation hundreds of times per second. They are extremely fast and precise over short intervals, but they drift — tiny measurement errors accumulate, and after a few seconds the headset's idea of where it is has wandered away from reality. So the system needs a second source of truth to correct the drift.
+
+In the first generation of consumer VR, that correction came from outside: base stations or cameras placed around the room, shining infrared light or watching for markers on the headset. That approach, called outside-in tracking, is very accurate, which is why it is still used in high-end systems and location-based VR arcades. But it needs extra hardware, a clear room, and careful setup, and the moment you step out of the cameras' view, tracking fails.
+
+Almost every consumer headset now uses inside-out tracking instead. Cameras mounted on the headset itself look out at the room, and the software watches for distinctive features — corners, edges, patterns on the walls and furniture — and works out how the headset moved relative to them. This is called simultaneous localisation and mapping, or SLAM, and it is the same technique self-driving cars and robots use to navigate. It needs no extra hardware, works in any room, and the headset knows where it is the moment you put it on. Its weakness is featureless spaces: a blank white wall gives the cameras nothing to track, and tracking can stutter. It also struggles in the dark, since the cameras need light — though some headsets add infrared illuminators so they can see in a dim room.
+
+The controllers are tracked the same way. Modern controllers carry rings of infrared LEDs, or distinctive patterns the headset cameras can see, and the system combines camera sightings with the controllers' own inertial sensors to work out their position. When a controller leaves the cameras' field of view — behind your back, for instance — the inertial sensors keep estimating its position for a second or two, and the system smoothly corrects when it comes back into view. You rarely notice the handover, which is exactly the point.
+
+## The render pipeline: 90 frames or you feel sick
+
+Everything in VR is a race against your senses. The number that matters most is motion-to-photon latency: the time between you moving your head and the screens showing the updated image. In the real world that delay is effectively zero. In VR, the target is under 20 milliseconds, and the best systems get closer to 10. Every millisecond above that makes the world feel slightly detached from your movements, and past about 30 milliseconds, a large share of people start to feel unwell.
+
+Getting there requires a whole pipeline to run fast. First the tracking system reports the head's new position. Then the software renders the scene from that viewpoint — twice, once per eye. Then the image is warped to correct for the distortion of the lenses, and finally it is sent to the displays. Each step takes time, and the slowest step sets the pace, so VR engineers obsess over every one of them.
+
+The frame rate is the most visible part of this. Most headsets run at 90 frames per second, and some run at 120. Compare that with a film at 24 frames per second or a typical video game at 60, and the reason is simple: at low frame rates, the world visibly stutters when you turn your head, and stutter breaks presence. Holding 90 frames per second while drawing two high-resolution views is demanding, which is why VR games often look simpler than flat-screen games — the headset is rendering the scene twice, at a high frame rate, with almost no time to spare.
+
+When the hardware cannot keep up, software fills the gap. If a frame is not ready in time, the headset can take the previous frame and warp it to match the head's latest position — a technique called reprojection. It is not as good as a fresh frame, because objects that moved in the scene will be slightly wrong, but it keeps the world stable during head movement, which is the part your brain notices most. A related trick is asynchronous timewarp, which reprojects the image at the very last moment before display, using the freshest head-tracking data available. These tricks are invisible when they work, and you only ever notice them when they fail.
+
+Foveated rendering is the cleverest optimisation in modern VR. Your eyes only see sharply in a tiny central patch, the fovea — about two degrees wide — while everything outside it is blurry. A headset with eye tracking renders the spot you are looking at in full detail and the periphery at much lower resolution, cutting the rendering work by half or more with no visible difference. It is one of the reasons eye tracking is becoming a standard feature.
+
+| Approach | Tracking | Needs | Best for |
+| --- | --- | --- | --- |
+| Tethered PC VR | Outside-in base stations or inside-out cameras | Powerful PC, cable or wireless link | Highest fidelity games and simulations |
+| Standalone headset | Inside-out cameras on the headset | Nothing else — chip and battery onboard | Convenience, fitness, social VR, travel |
+| Smartphone VR | Phone sensors only | A phone and a plastic holder | The cheapest introduction, now mostly obsolete |
+| Location-based VR | Outside-in cameras across a large space | A dedicated venue and staff | Arcades, training centres, theme parks |
+
+The standalone headset has won the consumer market: you pick it up, put it on, and you are in VR in seconds, with no PC, no cables, and no setup. The trade-off is computing power — a mobile chip cannot draw what a desktop graphics card can — but for most experiences, convenience beats fidelity, and wireless streaming now lets a PC headset work without a cable too.
+
+## Hands in the world
+
+Your hands are how you touch a virtual world, and there are two ways to bring them in. The first is controllers: small devices you hold, each with buttons, a thumbstick, a trigger, and sensors that track their position and orientation. Modern controllers also sense how your fingers are resting — capacitive sensors on the buttons and grips can tell whether your index finger is extended or curled, so your virtual hand can point, wave, or give a thumbs-up without you pressing anything. A small vibration motor provides haptics: a buzz when you pick something up, a thud when you hit something, a subtle pulse when you draw a bowstring.
+
+The second way is hand tracking: cameras on the headset watch your bare hands and build a skeletal model of them in real time, tracking each finger joint. It feels magical the first time you use it, because there is nothing to hold and nothing to learn — you just reach out. It is less precise than controllers, especially when your hands overlap or move fast, and it cannot give you the resistance of a trigger or the click of a button. But for menus, simple interactions, and social VR, it is often the more natural choice, and many headsets now let you switch between controllers and bare hands freely.
+
+Haptics is where the illusion of touch is slowly getting better: gloves with tiny motors that press against your fingertips, vests that thump when something hits you in a game, and triggers that get harder to pull as you draw a virtual bow. None of it reproduces real touch, but each step makes the virtual world feel a little more solid, because your brain is very willing to believe a buzz is a bump when your eyes agree.
+
+There is a practical side to all of this that new VR users discover quickly: sharing what you see. A headset is a solitary experience by design, and showing a friend what you are looking at means recording or casting the view. Many headsets can cast to a phone or TV, and if you want to keep a clip, a [screen recorder](https://meridianparagon.com/screen-recorder) captures the gameplay view so you can share it later or review a training session frame by frame.
+
+## Why VR makes people sick — and how engineers fight it
+
+Motion sickness in VR has a specific cause, and it is not the headset being heavy or the screen being dim. Your inner ear contains the vestibular system, a set of fluid-filled canals that sense acceleration and rotation. When you move your head, the vestibular system reports it instantly. Your eyes report it too, a moment later, once the screen updates. When the two reports agree, you feel fine. When they disagree — when your eyes say you are standing still but your inner ear says you turned, or the other way around — your brain interprets the mismatch as a sign you have been poisoned, and it responds with nausea. It is an ancient alarm system, and VR trips it easily.
+
+Three things cause the mismatch. The first is latency: if the image lags behind your head movement, your eyes and ears tell different stories. The second is the vergence-accommodation conflict. In the real world, when you look at something close, your eyes converge on it and their lenses focus on it at the same distance. In VR, the screens are always at the same fixed distance, but virtual objects appear at different depths, so your eyes converge on the virtual object while focusing on the screen. That conflict causes eye strain and headaches over long sessions, and it is one of the hardest problems in VR optics — varifocal displays that physically move the focal plane are one proposed answer, but they are not yet in consumer headsets.
+
+The third cause is artificial locomotion. Walking in place while the world glides past you feels wrong, because your eyes report movement your legs and inner ear do not feel. Game designers have found workarounds: teleportation, where you point and instantly appear somewhere else, avoids the problem entirely because there is no visual motion to disagree with your body. Snap turning, where the view jumps in fixed steps instead of rotating smoothly, does the same for turning. A vignette that narrows your field of view while you move reduces the peripheral motion your brain reacts to most. None of these is elegant, but they work, and most people who felt sick in early VR can use modern headsets comfortably with the right settings.
+
+Comfort settings are personal: some people can run freely through a virtual world for hours, others need teleportation and a narrow field of view. Sensitivity tends to decrease with exposure — regular short sessions build tolerance, much like sea legs — and headsets keep getting faster, lighter, and better tracked, which attacks the root causes rather than the symptoms.
+
+## A peek under the hood: starting a VR session
+
+Modern browsers can run VR directly through the WebXR API, which is the simplest way to see how little code the basics actually need. The page asks the browser whether an immersive VR session is available, requests one, and then renders a frame for each eye on every animation tick:
+
+```javascript
+// Ask the browser for an immersive VR session
+const session = await navigator.xr.requestSession('immersive-vr', {
+  optionalFeatures: ['local-floor', 'hand-tracking']
+});
+
+// Each frame, the browser gives us the viewer's pose
+function onFrame(time, frame) {
+  const pose = frame.getViewerPose(referenceSpace);
+  for (const view of pose.views) {
+    // view.eye is 'left' or 'right'
+    // view.projectionMatrix + view.transform = where to draw
+    renderScene(view);
+  }
+  session.requestAnimationFrame(onFrame);
+}
+session.requestAnimationFrame(onFrame);
+```
+
+That loop — ask where the head is, draw the world from that viewpoint, repeat 90 times a second — is the heartbeat of every VR experience, whether it runs in a browser, a game engine, or a standalone headset. The engines add layers on top: physics, lighting, audio, interaction. But the core never changes, because it cannot: the moment the loop slows down, the illusion breaks.
+
+## What VR is actually good for
+
+Games get the headlines, but the most serious uses of VR are elsewhere. Training is the biggest. A surgeon can practise a procedure dozens of times before touching a patient. A firefighter can walk through a burning building that does not exist. An electrician can learn to repair a substation without the risk of a real one. In each case the point is not realism for its own sake — it is repetition under pressure, with mistakes that cost nothing and lessons that transfer to the real thing.
+
+Design and architecture come next. An architect can walk a client through a building before it is built, and the client can say the kitchen feels too small while there is still time to change it. A car designer can sit inside a full-size clay model that is actually a rendering, and reach for the dashboard to see whether it is in the right place. These are uses where being inside the thing matters in a way no floor plan or photograph can match.
+
+Therapy is the most surprising success. Controlled exposure therapy for phobias — fear of heights, fear of flying, fear of spiders — works better in VR than many therapists expected, because the patient knows the spider is not real while their fear responds as if it were, and the therapist controls every variable. Stroke rehabilitation uses VR to make repetitive exercises feel like games, which patients actually finish. And for people who cannot travel, VR offers something no video call can: the feeling of being in a room with someone, standing beside them rather than staring at their face in a rectangle.
+
+Social VR is the strangest and most human use of all. People meet in virtual spaces as avatars, talk, play, watch films together, attend concerts. It sounds absurd until you try it: because everyone shares a space, conversation flows the way it does in a real room — you turn to the person speaking, you drift toward a group, you stand next to someone you like. The avatars are cartoonish and the hands are floating gloves, but the social instincts are real, and they work.
+
+## Frequently asked questions
+
+**Does VR damage your eyes?**
+There is no evidence that normal VR use causes lasting eye damage. The screens are close, but the lenses make them appear at a comfortable distance, and the light levels are similar to a monitor. What VR does cause is eye strain and fatigue, especially in long sessions — the same kind of strain you get from any screen, plus the extra work of the vergence-accommodation conflict. Take breaks, keep sessions under an hour at first, and adjust the IPD properly.
+
+**How much space do I need?**
+For a standalone headset you can play seated or standing in about two square metres. For room-scale experiences where you walk around, a clear area of about two by two metres is the comfortable minimum, and more is better. The headset draws a virtual boundary — a guardian grid that appears when you approach the edge — so you do not walk into furniture. Clear the space first, and take the guardian warnings seriously.
+
+**Can children use VR?**
+Most manufacturers set a minimum age of around 10 to 13, and the honest answer is that the long-term research on children is thin. Children's IPDs are narrower than most headsets can adjust for, their visual systems are still developing, and they are more prone to motion sickness. Short, supervised sessions are the sensible approach, and very young children should not use headsets at all.
+
+**Do I need a powerful computer?**
+Not anymore. A standalone headset has its own processor and needs nothing else. A PC headset needs a reasonably strong graphics card, because it renders two views at 90 frames per second — but the standalone route means most people can start with the headset alone and never buy a computer for it.
+
+**Why do some people get sick and others do not?**
+Sensitivity varies enormously, and nobody fully understands why. Women report motion sickness more often than men, people with a history of car sickness are more susceptible, and sensitivity tends to fall with regular short exposure. The design of the experience matters as much as the person: teleportation, snap turning, and high frame rates keep most people comfortable.
+
+## The bottom line
+
+Virtual reality works by convincing your brain, through two screens, precise tracking, and relentless speed, that a place which does not exist is a place you are actually in. Every part of the system exists to serve that one goal: the lenses, the sensors, the rendering tricks, the comfort settings. It is a remarkable piece of engineering precisely because it has to be invisible — the moment you notice the machinery, the illusion is gone.
+
+It is also still early. Headsets are getting lighter, sharper, and wider, eye tracking and foveated rendering are cutting the cost of each frame, and hand tracking is slowly making controllers optional. The worlds inside will keep getting more convincing, and the headsets will keep getting easier to forget you are wearing. What will not change is the test that matters: put it on, look around, and see whether your brain believes you are somewhere else. When it does, you will know — because you will flinch at a ball that was never thrown, and reach for a table that was never there.
+
+If you build VR worlds, the visuals you create deserve to look their best on every screen they are shared on — and if a texture or a captured frame needs to be the right size for a store page or a post, an [image resizer](https://meridianparagon.com/image-resizer) gets it there without a round trip through a photo editor.

@@ -1,0 +1,141 @@
+import { Callout} from '@/components/Callout';
+
+A computer that can look at a photograph and tell you it shows a cat, translate a sentence from Japanese to English, or write a plausible paragraph about black holes seems to be doing something close to thinking. It is not thinking, not in any way a human would recognise. But it is doing something almost as remarkable: it has learned, from millions of examples, to find patterns too subtle and too numerous for any person to write down as rules. That is deep learning, and it is the technology behind almost every AI headline of the last decade.
+
+Deep learning is a subfield of machine learning, which is itself a subfield of artificial intelligence, and the nesting matters, because it explains what is new and what is not. Artificial intelligence is the old dream: machines that do things that would require intelligence if a human did them. Machine learning is the more practical idea that instead of programming a machine with rules, you show it examples and let it work out the rules for itself. Deep learning is machine learning done with a particular kind of model — a neural network with many layers — and it turned out that adding layers, and feeding the network vastly more data and computing power, unlocked abilities that simpler models never reached.
+
+The name is a little misleading. There is nothing deep about the ideas in a philosophical sense; "deep" just means the network has many layers stacked on top of each other. The surprise of the last fifteen years is how far that simple architectural choice goes. Given enough layers, enough data, and enough compute, a neural network can learn to recognise faces, translate languages, fold proteins, generate images, and hold a conversation — not by understanding any of those things the way we do, but by becoming extremely good at predicting patterns in data.
+
+<Callout title="The short version" tone="green">
+Deep learning trains a neural network — layers of simple mathematical units — by showing it millions of examples and gradually adjusting the strength of the connections between its units until its predictions match the answers. Each layer learns a slightly more abstract feature than the one before: edges become shapes, shapes become objects, objects become meaning. The network never understands anything, but its predictions become accurate enough to be useful.
+</Callout>
+
+## From rules to examples
+
+For most of the history of computing, programs were written as rules. If you wanted a program to recognise the letter A, you wrote down what an A looks like: two diagonal lines meeting at the top, a horizontal bar in the middle. That works until you meet a handwritten A, or an A in a different font, or an A that is slightly rotated, and then your rules start to fail, one exception at a time. The world is full of things that are easy to recognise and almost impossible to describe as rules. Nobody can write down the exact rule that distinguishes a cat from a dog in a photograph, even though a child can do it instantly.
+
+Machine learning flips the problem around. Instead of writing the rules, you collect examples — thousands of photographs labelled cat or dog — and you give the computer a flexible model with many adjustable numbers, called parameters, and a way to measure how wrong its guesses are. The computer then adjusts its parameters, over and over, until its guesses are mostly right. The rules are never written down. They emerge, encoded in the parameters, as a by-product of the training.
+
+Early machine learning used models that were relatively simple, and a human still had to decide which features mattered — for images, that might mean edges and textures; for text, word frequencies. Deep learning removed that step. A deep neural network learns its own features, layer by layer, from raw data. Show it pixels and it learns edges in its first layer, then corners and textures, then parts of objects, then whole objects. Nobody tells it to look for edges; it discovers that edges are useful because networks that notice edges make fewer mistakes.
+
+That discovery was not new — neural networks date back to the 1940s and 1950s, and the key training algorithm, backpropagation, was worked out in the 1980s. What changed in the 2010s was scale. Three things arrived at once: enormous datasets, especially images and text collected from the internet; graphics cards, built for games, that turned out to be superb at the matrix arithmetic neural networks need; and the realisation that stacking more layers actually worked, once a few technical tricks were found. In 2012 a deep network called AlexNet won an image-recognition competition by a margin so large that the whole field turned toward deep learning almost overnight. The revolution was not a new idea. It was an old idea meeting enough data and compute to finally work.
+
+## The neuron, the layer, the network
+
+A single artificial neuron is deliberately simple, and deliberately inspired by — though very different from — a real one. It takes a set of numbers as input, multiplies each by a weight, adds them all up together with a bias, and passes the result through an activation function, which decides how strongly the neuron fires. The weights are the memory of the network: they encode everything it has learned. A network with a billion weights has a billion numbers to adjust, and training is the process of adjusting them.
+
+The activation function is what makes the whole thing interesting. Without it, a network would be nothing more than a chain of multiplications and additions, and a chain of linear operations collapses into a single linear operation — no matter how many layers you add, the network could only draw straight lines through its data. The activation function bends the straight line. Common choices include the sigmoid, which squashes its input into a range between zero and one; the hyperbolic tangent, which squashes between minus one and one; and ReLU, the rectified linear unit, which simply outputs zero for negative inputs and the input itself for positive ones. ReLU is almost embarrassingly simple, and it is the reason modern networks train as well as they do, because it does not flatten out the way sigmoid does, so the learning signal survives through many layers.
+
+A layer is a group of neurons that all look at the same input. The first layer of an image network looks at pixels. Its neurons learn to respond to edges at different angles. The next layer looks at the first layer's output, and its neurons respond to combinations of edges — corners, curves, simple shapes. Each layer builds on the one before, and the features become steadily more abstract: edges, textures, parts, objects, scenes. This hierarchy is not designed by anyone. It falls out of the training, because a network that organises its features this way makes fewer errors.
+
+The final layer turns the network's internal representation into an answer. For a classification task, like recognising a handwritten digit, it produces a probability for each possible answer, and the network's guess is the answer with the highest probability. For a regression task, like predicting a house price, it produces a number. For a generative task, like writing text, it produces a probability distribution over the next word, and the network samples from it, one word at a time. The architecture is the same idea in every case: layers of weighted sums and bends, tuned by training.
+
+## How a network learns
+
+Training a neural network means finding the right values for millions or billions of weights, and the way it works is almost absurdly indirect. You cannot solve for the weights directly. Instead, you start with random weights, show the network an example, measure how wrong its answer is with a loss function, and nudge every weight slightly in the direction that would have made the answer less wrong. Then you do it again, with another example, and again, millions of times. It is like finding the bottom of a valley in the dark by always stepping downhill — slow, but reliable if the valley is smooth enough and your steps are small enough.
+
+The measurement of wrongness is the loss function, and choosing it is part of designing the network. For classification, the usual choice is cross-entropy loss, which penalises confident wrong answers far more than uncertain ones — a network that says it is 99 percent sure the cat is a dog loses much more than one that says it is 51 percent sure. For predicting numbers, mean squared error is common: the average of the squared differences between predictions and truth, which punishes large errors much more than small ones. The loss is a single number, and training is the process of making that number as small as possible.
+
+The mechanism that works out which way to nudge each weight is backpropagation, and it is the single most important algorithm in deep learning. It uses the chain rule from calculus to compute, for every weight in the network, how much a tiny change in that weight would change the loss. It works backwards from the output: first it computes the error at the final layer, then it propagates that error back through each layer, splitting the blame among the weights that contributed to it. The result is a gradient — a direction in the vast space of possible weights that points downhill — and the training algorithm, usually a variant of stochastic gradient descent, takes a small step in that direction.
+
+The size of the step is the learning rate, and it is one of the most consequential choices in training. Too large, and the network leaps over the valley and bounces around, never settling. Too small, and training takes forever, and the network can get stuck in a shallow dip instead of finding the deep valley. Modern optimisers, notably Adam, adapt the step size per weight, taking bigger steps where the gradient is steady and smaller ones where it is noisy. They do not change the fundamental idea — follow the gradient downhill — but they make it work far better in practice.
+
+Training happens in batches. Showing the network one example at a time is noisy and slow, so examples are grouped into batches of dozens or hundreds, and the gradient is averaged over the batch. A pass over the entire dataset is called an epoch, and training usually runs for many epochs — sometimes hundreds — with the network seeing the same examples again and again, refining its weights a little more each time. The dataset is split into a training set, which the network learns from, and a validation set, which it never trains on, so you can tell whether it is actually learning or just memorising the training examples. A network that memorises is useless: it will score perfectly on data it has seen and fail on anything new. That failure has a name, overfitting, and preventing it is half the craft of deep learning.
+
+```python
+# A minimal training loop: the shape of every deep learning program
+import torch
+import torch.nn as nn
+
+model = nn.Sequential(
+    nn.Linear(784, 256), nn.ReLU(),
+    nn.Linear(256, 128), nn.ReLU(),
+    nn.Linear(128, 10),
+)
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+
+for epoch in range(10):
+    for images, labels in train_loader:
+        predictions = model(images)          # forward pass
+        loss = loss_fn(predictions, labels)  # how wrong are we?
+        optimizer.zero_grad()
+        loss.backward()                      # backpropagation
+        optimizer.step()                     # nudge the weights
+    print(f"epoch {epoch}: loss {loss.item():.4f}")
+```
+
+That loop — forward pass, measure the loss, backpropagate, step — is the same in a weekend experiment and in a model with a hundred billion parameters. Everything else is scale and engineering.
+
+## Why depth helps
+
+The question that haunted neural networks for decades was why more layers help at all. A single layer can already approximate any function, given enough neurons — that is a proven mathematical result, the universal approximation theorem. But "can" and "can efficiently" are very different. A shallow network might need an astronomical number of neurons to express a function that a deep network expresses with a modest number of layers, because depth lets the network reuse its work. The first layer learns edges once, and every later layer can use them, instead of each feature being learned from scratch.
+
+The features a deep network learns form a hierarchy, and you can see it if you look inside. In an image network, the first layers respond to oriented edges and colour blobs. The middle layers respond to textures and patterns — fur, bricks, stripes. The later layers respond to parts of objects — eyes, wheels, door handles — and the final layers to whole objects and scenes. Nobody programmed that hierarchy. It emerges because it is the most efficient way to reduce the loss, and it mirrors, loosely, the way the visual cortex is organised, with simple cells feeding complex cells.
+
+Language models show the same pattern with words. Early layers track word order and local grammar; middle layers track which words refer to which things; later layers track long-range structure — the subject of a sentence that started twenty words ago, the tone of a paragraph, the difference between a question and a joke. Each layer's job is not written down anywhere; it is whatever turned out to reduce the loss, and when researchers probe trained models, they keep finding structure they did not design.
+
+Depth also brings a problem: the deeper the network, the harder it is to train. Gradients have to travel backwards through every layer, and in early deep networks they shrank to nothing — the vanishing gradient problem — so the early layers barely learned at all. Three fixes made deep networks practical: ReLU activations, which do not squash gradients the way sigmoid does; better weight initialisation, so signals start out at a sensible scale; and normalisation layers, which keep the numbers flowing through the network in a healthy range. Residual connections, the key idea of the ResNet architecture, added a shortcut: each layer learns only the difference from its input, so the gradient has a direct path backwards, and networks hundreds of layers deep became trainable.
+
+| Architecture | Best at | How it works | Typical use |
+| --- | --- | --- | --- |
+| Feedforward (MLP) | Tabular data, simple patterns | Every neuron connects to every neuron in the next layer | Baselines, small datasets |
+| Convolutional (CNN) | Images, spatial data | Small filters slide across the input, sharing weights | Image recognition, medical imaging |
+| Recurrent (RNN / LSTM) | Sequences | A hidden state carries memory from one step to the next | Older speech and text models |
+| Transformer | Almost everything now | Attention lets every position look at every other position | Language, images, audio, code |
+| Diffusion | Generating images and audio | Learns to remove noise step by step | Image generation, voice synthesis |
+
+The convolutional network deserves a note, because it dominated the 2010s. Its key idea is weight sharing: instead of learning a separate edge detector for every position in an image, it learns one filter and slides it across the whole image. An edge is an edge wherever it appears, so sharing is efficient, and it also gives the network translation invariance — it recognises a cat whether it is in the top-left corner or the bottom-right. The transformer, which now dominates, replaced recurrence with attention, and its story belongs to the modern era below.
+
+## Training at scale: data, compute, and overfitting
+
+Deep learning is hungry in a way no earlier kind of software was. A modern language model trains on trillions of words, for weeks, on thousands of specialised chips, at a cost measured in millions of dollars. That scale is not vanity; it is the mechanism. The surprising empirical finding of the last decade, summarised in the scaling laws, is that bigger models trained on more data with more compute keep getting better in a predictable way. Nobody planned that. It was discovered by plotting the results, and it has driven the entire industry's strategy ever since.
+
+Data is the first ingredient, and preparing it is unglamorous, essential work. Raw data from the internet is messy: duplicated, mislabelled, full of boilerplate and errors. A large share of a real project is cleaning, filtering, and formatting — deciding what counts as an example, splitting it into training and validation sets, and converting it into a form the network can consume. Tabular data is often the hardest to wrangle, and a simple conversion like turning a spreadsheet of labelled examples from [CSV to JSON](https://meridianparagon.com/csv-to-json) is the kind of small step a training pipeline depends on dozens of times a day.
+
+Compute is the second ingredient. Training is dominated by matrix multiplication, and graphics cards, built to multiply matrices for rendering games, turned out to be nearly ideal for it. Specialised accelerators have since taken over the largest training runs, but the principle is the same: thousands of chips working in parallel, each handling a slice of the computation, synchronising their gradients after every step. The engineering of distributing training across that many machines — keeping them all busy, handling failures, moving data fast enough — is a discipline of its own.
+
+Overfitting is the constant enemy. A network with enough parameters can memorise its training data perfectly, and a memorised network is a useless one: it has learned the answers, not the pattern. The defences are varied. Regularisation adds a penalty for large weights, pushing the network toward simpler solutions. Dropout randomly switches off neurons during training, forcing the network to spread its knowledge around instead of relying on any single unit. Data augmentation creates new training examples by transforming old ones — cropping, flipping, and rotating images, or paraphrasing sentences — so the network never sees the same example twice. And early stopping simply watches the validation loss and halts training when it stops improving, before memorisation sets in.
+
+There is a paradox here that still puzzles researchers. The largest networks have far more parameters than training examples, which by classical statistics should guarantee overfitting — yet they generalise well. The phenomenon, called double descent, showed that past a certain size, bigger models start improving again instead of getting worse. The current understanding is that gradient descent tends to find the simplest solutions among those that fit the training data, and simple solutions generalise — an incomplete explanation, and one reason deep learning remains partly an empirical science.
+
+## Transformers and the modern era
+
+The transformer, introduced in a 2017 paper with the deliberately modest title "Attention Is All You Need", changed deep learning more than any architecture since the convolutional network. Its key idea is attention: when processing a word, the model looks at every other word in the passage and decides how much each one matters for understanding this one. In the sentence "the animal did not cross the street because it was too tired", attention is what lets the model work out that "it" refers to the animal, not the street. Earlier sequence models had to carry that information forward step by step, like a game of telephone; attention looks at the whole sentence at once.
+
+Attention is expensive — every word compares itself with every other word, so the cost grows with the square of the length — but it is also highly parallel, which suits modern hardware, and it scales. The same architecture, with minor changes, turned out to work for images, audio, protein sequences, and code, which is why a single design now underpins most of modern AI. A language model is a transformer trained to predict the next word, over and over, on a vast corpus of text — and that single task, pursued at scale, produces a model that can summarise, translate, answer questions, and write code.
+
+Fine-tuning is how these giant general models become useful for specific jobs. Instead of training from scratch, you take a pre-trained model — one that has already learned language, or vision, from a huge corpus — and continue training it on a smaller, specialised dataset. A hospital fine-tunes a general vision model on its own scans; a law firm fine-tunes a language model on contracts. The pre-trained model brings general knowledge; the fine-tuning brings the specifics. It is far cheaper than training from scratch, and it is how most real-world deep learning is actually done.
+
+Synthetic data has become part of this story too. When real labelled data is scarce or sensitive — medical records, for example — researchers generate artificial examples that follow the same patterns, and train on those instead. A [fake data generator](https://meridianparagon.com/fake-data-generator) can produce realistic-looking names, addresses, and records for testing a pipeline end to end without touching a single real person's information, and the same idea, scaled up, lets models train on simulated data when the real thing is too rare, too dangerous, or too private to collect.
+
+## What deep learning cannot do
+
+For all its successes, deep learning has sharp limits, and they are worth stating plainly. A network is a pattern matcher, not a reasoner. It does not know what a cat is; it knows what cat pictures look like. Show it something outside its training distribution — a cat in a pose it has never seen, a sentence in a dialect it has never read — and it can fail confidently, producing a wrong answer with high certainty. That confidence is dangerous, because the network has no sense of its own ignorance. It does not know what it does not know.
+
+It is also data-hungry in a way humans are not. A child learns what a dog is from a handful of examples; a network needs thousands, and a network trained on sunny California roads can be helpless in snow. Transfer is limited, and every new task usually means new data and new training — one of the field's most important open problems.
+
+Finally, the costs are real and rising: training a frontier model consumes enormous amounts of electricity and water for cooling, and the concentration of that capability in a handful of companies raises questions about who gets to build and control the technology.
+
+## Frequently asked questions
+
+**Is deep learning the same as AI?**
+No. AI is the broad goal of machines doing intelligent things. Machine learning is one approach to that goal, based on learning from examples. Deep learning is one kind of machine learning, using multi-layered neural networks. Most of today's impressive AI is deep learning, but the terms are not interchangeable — there are AI systems that use no learning at all, and machine learning models that are not deep.
+
+**Do I need a mathematics degree to learn deep learning?**
+You need some linear algebra, some calculus, and some probability — enough to understand what a matrix multiplication is, what a gradient is, and what a probability distribution means. You do not need to derive backpropagation by hand. The frameworks do the calculus for you, and most practitioners learn the maths as they go, guided by what the code actually does.
+
+**How much data do I need to train a model?**
+It depends on the task and the approach. Training from scratch on images usually needs tens of thousands of labelled examples at minimum. Fine-tuning a pre-trained model can work with hundreds. A few techniques, like few-shot learning, can work with a handful of examples — but they still rely on a large model pre-trained on a vast corpus.
+
+**Why are GPUs used for training?**
+Training is mostly matrix multiplication, performed billions of times. A CPU does a few of those operations at a time, very fast; a GPU does thousands of them at once, slightly slower each. For the massively parallel arithmetic of neural networks, thousands at once wins by a wide margin.
+
+**Can a neural network be creative?**
+It can produce things nobody has seen before — new images, new melodies, new text — by combining patterns it learned in novel ways. Whether that counts as creativity depends on what you think creativity is. The network has no intent, no taste, and no idea whether its output is good; a human still has to choose, curate, and judge. The machine generates; the meaning is supplied by people.
+
+## The bottom line
+
+Deep learning works because a simple idea — layers of weighted sums, adjusted by following the gradient downhill — turns out to be an astonishingly general way to learn patterns from data. Given enough examples and enough compute, a network discovers features nobody programmed, from edges to objects to the structure of language, and its predictions become good enough to power the products we now take for granted.
+
+It is not understanding, and it is not thinking, and pretending otherwise leads to bad decisions about what these systems can be trusted with. But as a tool for finding patterns in data at a scale no human could match, it is the most powerful idea in computing today — and the reason it matters is not the mathematics, but what the mathematics makes possible: a machine that looks at the world, and learns to see a little of what we see.

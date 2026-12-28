@@ -1,0 +1,173 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="The internet calls you back" tone="green">
+You press "buy", and seconds later your phone buzzes: payment received, order confirmed, shipping label printed. No app sat there refreshing a page waiting for something to change. Instead, one server told another server the moment it happened — a small HTTP request, sent to a URL you registered in advance, carrying the news. That is a webhook: the web's way of pushing events to you instead of making you poll for them. This post explains how webhooks work under the hood, why they beat polling, and how to build receivers that survive the real world.
+</Callout>
+
+## Polling vs webhooks: two ways to learn something happened
+
+Almost every integration starts with the same question: how does my system find out that something changed in another system? There are two answers, and they could hardly be more different.
+
+**Polling** means asking, over and over. Your code sends a request — "any new orders?" — waits for the answer, sleeps, and asks again. It is simple, it works with any API, and it is wasteful in every dimension: most of those requests return nothing new, yet each one costs a round trip, server load, and, if the API charges per call, money. Polling also has a built-in delay: if you poll every minute, you learn about an event up to a minute late. Poll more often and the waste grows; poll less often and the delay grows. There is no sweet spot, only a trade-off.
+
+**Webhooks** flip the direction. Instead of asking, you register a URL — an endpoint on your server — and the other system calls it the moment an event occurs. A payment succeeds, and the payment provider immediately sends a POST request to your endpoint with the details. Your system learns in seconds, with no wasted requests in between. The trade-off moves elsewhere: now you must run a public endpoint, handle retries, verify that incoming requests are genuine, and cope with the occasional flood.
+
+The difference is easiest to see in numbers of requests. A store that polls for new orders every 30 seconds makes 2,880 requests a day, of which perhaps 40 carry a new order. The same store with a webhook receives exactly 40 requests — one per order — and nothing else. At scale, the savings are enormous, which is why every major platform — payment providers, code hosts, chat tools, shipping carriers — offers webhooks as its primary event channel.
+
+That said, polling never disappears entirely. It is the right fallback when events are missed, and the right tool when the source offers no webhooks at all. The mature pattern is webhooks for live events plus a periodic reconciliation poll that catches anything the webhooks missed.
+
+## How a webhook actually works
+
+A webhook is deliberately boring technology. There is no special protocol, no persistent connection, no magic. It is an ordinary HTTP request, usually a POST, sent from one server to another. The simplicity is the point: any server that can receive an HTTP request can receive a webhook.
+
+Setting one up has four parts:
+
+- **Register an endpoint.** In the provider's dashboard or API, you give it a URL on your server, such as `https://api.example.com/webhooks/payments`, and choose which events you care about — `payment.succeeded`, `subscription.cancelled`, and so on. Some providers let you filter further, for instance only events for a particular account.
+- **Receive the request.** Your server exposes that URL and accepts POST requests. The body is usually JSON describing the event: what happened, when, and the relevant object. A `payment.succeeded` event carries the payment ID, the amount, the currency, and the customer.
+- **Acknowledge quickly.** The provider expects a fast success response, typically a `2xx` status code within a few seconds. If your endpoint is slow or returns an error, the provider assumes delivery failed and retries — which can mean the same event arriving twice.
+- **Process asynchronously.** The smart receiver does as little work as possible in the request itself: it validates the request, stores the event, returns `200 OK`, and lets a background worker do the real processing. That keeps response times short and retries rare.
+
+A useful detail: the URL you register is just an address, and the provider has no way of knowing whether your endpoint is ready. Testing a webhook receiver before going live is essential, and an [API tester](https://meridianparagon.com/api-tester) is a handy way to send a sample payload at your endpoint and confirm it responds the way the provider expects.
+
+## The event payload: what arrives in the body
+
+A webhook payload is a structured message, and while the exact shape varies by provider, the parts are remarkably consistent across the industry:
+
+- **An event type**, such as `order.created` or `invoice.paid`, telling you what happened. Your code routes on this field first.
+- **A unique event ID**, so you can recognise the same event if it is delivered twice. Storing processed event IDs is the standard defence against duplicate deliveries.
+- **A timestamp**, marking when the event occurred on the provider's side. Comparing it with the delivery time tells you how much latency the pipeline added.
+- **The object itself**, the full current state of the thing that changed — the order, the payment, the subscription. Many providers also include the previous state, so you can see exactly what changed.
+- **Metadata**, such as the API version the payload was generated with. Versions matter, because providers evolve their payloads, and your code should know which shape it is reading.
+
+Payloads are usually JSON, and the first thing most developers do with a new provider's payload is paste it into a [JSON formatter](https://meridianparagon.com/json-formatter) to read it as indented, readable text instead of a single compressed line. It is a small step that saves a surprising amount of squinting, especially when a payload nests objects four levels deep.
+
+One design question is whether the payload should contain the full object or just an ID. Full objects are convenient — everything you need is in the request — but they can be large, and they can go stale if the object changes between the event and your processing. ID-only payloads are small and always fresh, because your code fetches the current state from the API, but they add an extra request per event. Most providers send the full object, and most mature receivers treat the payload as a notification, then fetch the authoritative state when it matters.
+
+## Verifying the sender: signatures and secrets
+
+Here is the problem with a public endpoint: anyone can send a POST request to it. If your webhook endpoint triggers a shipment or grants access when it receives a `payment.succeeded` event, an attacker who discovers the URL can forge that event and get free goods. Signature verification is how you stop that.
+
+The standard mechanism is HMAC — a keyed hash. When you register the endpoint, the provider gives you a secret, a random string only you and the provider know. For every webhook it sends, the provider computes a signature over the request body using that secret and includes it in a header, for example `X-Signature` or `Stripe-Signature`. Your receiver recomputes the same signature over the body it received, using its copy of the secret, and compares the two. If they match, the body is exactly what the provider sent; if they do not, the request is forged or tampered with, and you reject it.
+
+The details that trip people up:
+
+- **Compare in constant time.** A naive string comparison leaks timing information that can, in theory, let an attacker guess the signature one character at a time. Use a constant-time comparison function, which every language provides.
+- **Check the timestamp.** Some providers include a timestamp in the signed data and reject signatures older than a few minutes. This stops replay attacks, where an attacker re-sends a genuine old request — a real payment event replayed to trigger a second shipment, for example.
+- **Read the raw body.** The signature is computed over the exact bytes the provider sent. If your framework parses the JSON and re-serialises it before you verify, the bytes change and the signature will not match. Always verify against the raw request body, before parsing.
+- **Rotate secrets carefully.** When a secret is rotated, the old one must keep working until every in-flight retry has finished, or legitimate events will be rejected mid-flight.
+
+Beyond signatures, add a layer of boring defence: only accept POST, rate-limit the endpoint, return nothing useful in error messages, and log every rejected request. A webhook endpoint is a public door into your system; it deserves the same care as any other.
+
+## Delivery guarantees: at-least-once, and what it costs you
+
+No webhook system promises exactly-once delivery, and the honest ones say so in their documentation. The guarantee is **at-least-once**: the provider will keep retrying until it gets a success response, or until its retry budget runs out. That means your receiver will sometimes see the same event twice — and must handle it gracefully.
+
+Retries exist because networks fail. A deployment restarts your server mid-request, a load balancer drops a connection, a database hiccup makes your endpoint return a 500. The provider cannot distinguish "my request never arrived" from "it arrived but the response was lost", so it retries. Typical retry schedules use exponential backoff: retry after a minute, then five, then fifteen, then an hour, for up to a day or so. Each provider documents its own schedule, and it is worth reading, because it determines how long a missed event can take to reappear.
+
+Idempotency is the receiver's answer. An idempotent receiver processes the same event twice with the same result as processing it once. The usual implementation is a table of processed event IDs: when an event arrives, check whether its ID is already recorded; if it is, return `200 OK` without doing anything. The check and the processing must happen in one transaction, or a crash between them can still double-process. For operations that are naturally idempotent — setting a status to a value, upserting a record by a stable key — the design is simpler; for operations that are not — charging a card, sending an email — the event-ID table is essential.
+
+There is a failure mode that idempotency cannot fix: the provider that gives up. After the retry budget is exhausted, the event is dropped, and your system never learns about it. That is why serious integrations pair webhooks with reconciliation: a scheduled job that asks the provider for recent events and compares them with what was received. The poll that webhooks were meant to replace turns out to be the safety net that makes them trustworthy. Reconciliation also catches a subtler problem — events that were delivered and acknowledged but lost inside your own system, for instance by a worker that crashed after acknowledging the queue. A nightly comparison between the provider's event list and your processed-event table finds those gaps before a customer does, and it is cheap insurance for any integration that moves money or provisions access.
+
+## Common webhook patterns in the wild
+
+| Use case | Typical events | Why webhooks win |
+|---|---|---|
+| Payments | `payment.succeeded`, `charge.refunded`, `subscription.cancelled` | Money moves now; a minute of delay is a support ticket |
+| Code hosting | `push`, `pull_request.opened`, `release.published` | Triggers CI, deployments, and notifications instantly |
+| Messaging | `message.received`, `channel.created` | Bots must respond in seconds, not at the next poll |
+| Shipping | `shipment.delivered`, `tracking.updated` | Customers expect live status without refreshing |
+| E-commerce | `order.created`, `inventory.updated` | Fulfilment, invoicing, and stock all react to the same event |
+| Authentication | `user.created`, `user.deleted` | Provisioning and deprovisioning must be prompt |
+
+A pattern worth copying is the fan-out: one incoming webhook triggers several internal actions through a queue, rather than doing everything in the request handler. The payment event goes onto a queue, and separate workers update the order, send the receipt, and notify the warehouse. If one worker fails, the event is retried without blocking the others, and the endpoint stays fast.
+
+Another pattern is the webhook gateway: a single service that receives all webhooks for an organisation, verifies signatures, logs everything, and routes events to the right internal system. It centralises the security and observability work, so each team does not have to reimplement signature verification and retry handling.
+
+## A minimal webhook receiver, in code
+
+The receiver pattern is short enough to show in full. Below is a minimal receiver in Python using Flask: it reads the raw request body, verifies the HMAC signature against a shared secret, stores the event ID to guard against duplicates, acknowledges immediately, and hands the real work to a background queue. In production you would replace the in-memory set with a database table and the placeholder queue call with a real message broker, but the skeleton is the same one that production systems use.
+
+```python
+import hashlib
+import hmac
+import os
+from flask import Flask, request, abort
+
+app = Flask(__name__)
+SECRET = os.environ["WEBHOOK_SECRET"].encode()
+seen_event_ids = set()  # use a database table in production
+
+def verify_signature(raw_body, signature_header):
+    """Recompute the HMAC and compare it in constant time."""
+    expected = hmac.new(SECRET, raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(f"sha256={expected}", signature_header)
+
+@app.route("/webhooks/payments", methods=["POST"])
+def payments_webhook():
+    raw_body = request.get_data()
+    signature = request.headers.get("X-Signature", "")
+    if not verify_signature(raw_body, signature):
+        abort(401)  # forged or tampered with
+
+    event = request.get_json()
+    event_id = event["id"]
+    if event_id in seen_event_ids:
+        return "", 200  # duplicate delivery: acknowledge, do nothing
+    seen_event_ids.add(event_id)
+
+    # Acknowledge fast; process in the background, not here.
+    enqueue_for_processing(event)
+    return "", 200
+
+def enqueue_for_processing(event):
+    # Push the event onto a queue for a worker to handle.
+    print(f"Queued {event['type']} for order {event['data']['id']}")
+
+if __name__ == "__main__":
+    app.run(port=8000)
+```
+
+Three details in this short example carry most of the weight. First, the signature is verified against the raw body before anything is parsed — parsing first and re-serialising would change the bytes and break the check. Second, the comparison uses `hmac.compare_digest`, a constant-time comparison, so an attacker cannot guess the signature by measuring response times. Third, the handler returns `200` as soon as the event is safely stored, and the actual work happens elsewhere; that is what keeps the endpoint fast enough that the provider rarely retries. Everything else in a production receiver — logging, monitoring, schema validation, retries — is scaffolding around these three ideas.
+
+## Building a receiver that survives the real world
+
+A checklist for a production webhook receiver, learned the hard way by many teams:
+
+- **Return 2xx fast.** Do the minimum in the request: verify, store, acknowledge. Process in the background.
+- **Verify every request.** HMAC signature, timestamp window, constant-time comparison, raw body.
+- **Be idempotent.** Store event IDs and deduplicate before processing.
+- **Handle out-of-order delivery.** Events can arrive in a different order than they occurred. Use the event timestamp, or the object's version, to ignore stale updates.
+- **Expect unknown event types.** Providers add new events. Log and ignore the ones you do not recognise instead of crashing.
+- **Version your parsing.** Pin the API version when you register, and handle payload changes deliberately rather than discovering them in production.
+- **Log everything.** Every delivery, every rejection, every retry — with the event ID. When a customer says "I paid but nothing happened", the logs are the investigation.
+- **Monitor the endpoint.** Alert on error rates, on latency, and on gaps in the event stream. A silent webhook failure is a silent business failure.
+- **Plan for the provider's outage.** When the provider is down, events queue on their side and arrive in a burst when it recovers. Your endpoint must absorb the burst without falling over.
+- **Test with real payloads.** Use the provider's test mode and sample events, and replay recorded payloads in staging. The bugs you find there are the ones that would have cost you in production.
+
+A final note on security posture: a webhook endpoint should be treated as an untrusted input, like any user-submitted form. Validate the payload against a schema, reject unexpected fields, and never interpolate payload values into SQL or shell commands. The signature proves the sender; it does not prove the content is safe.
+
+## FAQ
+
+**Are webhooks the same as APIs?**
+
+No. An API is something you call; a webhook is something that calls you. APIs are request-response, initiated by your code. Webhooks are event-driven, initiated by the provider when something happens. Most integrations use both.
+
+**What happens if my server is down when a webhook is sent?**
+
+The provider retries on a schedule — typically with exponential backoff for hours or a day. If your server stays down longer than the retry window, the event is dropped, which is why reconciliation polling matters.
+
+**Can a webhook be sent to localhost?**
+
+Not directly, because the provider cannot reach your machine. Developers use tunnelling tools that expose a local port on a public URL, or they capture events with a request-inspection service and replay them locally.
+
+**How do I handle a webhook provider that sends events in the wrong order?**
+
+Use the timestamp or a version field in the payload to order events, and ignore an event that is older than the state you already have. Storing a per-object "last updated" marker is the standard approach.
+
+**Should I use webhooks or a message queue?**
+
+They solve different problems. Webhooks cross organisational boundaries — one company telling another that something happened. Message queues move events inside one system, between your own services. A common architecture uses webhooks at the boundary and a queue inside.
+
+## The bottom line
+
+Webhooks are the web's notification system: a simple HTTP request, sent at the moment something happens, to a URL you registered in advance. They beat polling on latency, cost, and load, and they power the instant experiences users now take for granted. The price is a public endpoint that must be secured with signatures, made idempotent against duplicate delivery, and backed by reconciliation for the events that never arrive. Build the receiver as if the network is hostile and the provider is unreliable — because sometimes, both are true — and webhooks will quietly do one of the most useful jobs on the internet.

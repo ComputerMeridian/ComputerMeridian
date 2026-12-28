@@ -1,0 +1,127 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A computer on your wrist that never sleeps" tone="green">
+A smartwatch is the most personal computer ever made. It sits against your skin all day and all night, counting your steps, watching your heart, tracking your sleep, and buzzing when something needs you — all from a device with a battery smaller than a coin and a screen the size of a postage stamp. It is a triumph of packing: sensors, radios, a processor, and a display, squeezed into something you forget you are wearing. This post explains how a smartwatch senses your body, why its battery lasts days instead of hours, and what its measurements can — and cannot — actually tell you.
+</Callout>
+
+## From watch to computer
+
+The wristwatch spent a century doing one job: telling the time. The first digital watches of the 1970s added a calculator and a stopwatch. The first true smartwatches arrived in the early 2010s, and the category exploded when Apple launched the Apple Watch in 2015 and Google, Samsung, Garmin, and Fitbit built competing platforms. Today, smartwatches outsell traditional watches in many markets, and the wrist has become the front line of personal health technology.
+
+A modern smartwatch is a complete computer, just a very small one. It has a processor, memory, storage, a touchscreen, a battery, and radios for Bluetooth, Wi-Fi, and often cellular. What makes it different from a tiny phone is the sensor array pressed against your skin — and the software that turns raw sensor signals into statements about your body.
+
+The design constraint that shapes everything is size. A watch case is roughly 40 to 45 millimetres across and about 10 millimetres thick. Inside that space, engineers must fit a battery that lasts days, a processor that can run apps, a display bright enough to read in sunlight, and sensors that need direct contact with skin. Every decision in a smartwatch is a trade-off between capability and battery life, and understanding those trade-offs explains almost everything about how the device behaves.
+
+## The sensors: how a watch reads your body
+
+The underside of a smartwatch is its most important surface. Pressed against your wrist is a cluster of sensors, each measuring something different:
+
+- **Photoplethysmography, or PPG.** Green LEDs shine light into your skin, and a photodiode measures how much light bounces back. Blood absorbs green light, so as your heart beats and blood volume in the wrist rises and falls, the reflected light changes in rhythm with your pulse. This is how the watch measures heart rate, and it is the foundation for almost everything else.
+- **Accelerometer and gyroscope.** These motion sensors detect movement and rotation. The accelerometer counts steps, detects falls, and recognises when you raise your wrist to look at the screen. The gyroscope adds rotation, which helps distinguish a run from a bike ride.
+- **Electrical heart sensor.** Two electrodes — one on the back of the watch, one on the crown or bezel — let you take an electrocardiogram by touching the crown with a finger from the opposite hand for thirty seconds. The watch records the electrical signal of your heartbeat, the same kind of signal a hospital ECG measures, though with fewer leads.
+- **Blood oxygen sensor.** Red and infrared LEDs measure how much oxygen your blood carries. Oxygen-rich blood and oxygen-poor blood absorb red and infrared light differently, so comparing the two reflections gives an oxygen saturation estimate.
+- **GPS.** A satellite receiver tracks your position during outdoor workouts, measuring distance and pace without your phone. GPS is one of the hungriest sensors in the watch, which is why workouts drain the battery faster than a normal day.
+- **Temperature sensor.** A skin temperature sensor tracks overnight changes, which can reveal fever, illness, or the phases of a menstrual cycle.
+- **Altimeter.** A barometric pressure sensor measures altitude changes, which helps count climbed floors and improves elevation data on hikes.
+
+None of these sensors measures what you think it measures, directly. The watch never sees your heart — it sees light bouncing off blood, motion patterns, and electrical signals, and software turns those signals into estimates. That distinction matters, and we will come back to it.
+
+## How the green light reads your heartbeat
+
+The PPG sensor is worth understanding in detail, because it is the workhorse of the watch. Your wrist contains a dense network of tiny blood vessels just under the skin. With each heartbeat, a pulse of blood surges through them, briefly increasing the volume of blood in the tissue. Green light is used because haemoglobin, the molecule in blood that carries oxygen, absorbs green light strongly — much more strongly than it absorbs red or infrared light. So when blood volume rises, less green light bounces back to the sensor; when it falls, more bounces back.
+
+The photodiode records this rise and fall as a waveform, and the watch counts the peaks to get your heart rate. It sounds simple, and the physics is, but the engineering is hard. Your wrist moves. You walk, you type, you gesture. Every movement changes the distance between the sensor and your skin and creates noise in the signal. The watch fights this with the accelerometer: it knows when your arm is moving, and it uses that information to subtract motion artefacts from the light signal. This is why heart rate readings are most accurate when you are still, and why the watch samples more frequently during a workout, when motion is constant and the algorithm has to work hardest.
+
+The green light also explains why the sensor glows green and why it struggles on some wrists. Darker skin and tattoos absorb more light, which can weaken the signal. Cold hands reduce blood flow to the wrist, which also weakens it. Watch makers have responded with brighter LEDs, more photodiodes, and better algorithms, but the physics sets a floor: optical heart rate is an estimate, and its accuracy varies with the person and the moment.
+
+## The battery problem, and how watches cheat it
+
+A smartwatch battery holds roughly 300 milliamp-hours — about a tenth of a phone battery. Yet a watch lasts a day or two, and some last a week or more. The trick is not a better battery; it is ruthless power management.
+
+The watch spends most of its life asleep. The main processor, the one that runs apps and renders the screen, is off most of the time. A tiny low-power co-processor stays awake instead, doing the cheap jobs: watching the accelerometer for a wrist raise, counting steps, and sampling the heart rate sensor every few minutes. Only when something interesting happens — you raise your wrist, a notification arrives, you start a workout — does the main processor wake up, do its work, and go back to sleep. This is why a watch can last for days while a phone, with a battery ten times larger, lasts about the same: the phone's screen and radios are on far more of the time.
+
+The display is the other half of the story. Most smartwatches use OLED screens, where each pixel produces its own light and black pixels are simply off. A mostly black watch face costs almost nothing to show. Some watches go further with an always-on display that dims to a minimal face, refreshing once a second instead of sixty times a second. And the radios are used sparingly: Bluetooth Low Energy sips power compared with classic Bluetooth, Wi-Fi turns on only when needed, and cellular models use LTE sparingly because a cellular radio is the single hungriest component in the watch.
+
+Charging is part of the design too. A watch charges on a small magnetic puck, usually in about an hour, and most people charge while showering or getting ready — a routine that fits the device's role as something you wear nearly all the time. The battery is also the component that ages fastest: after a few hundred charge cycles, its capacity drops noticeably, which is why a three-year-old watch rarely lasts as long as it did on day one.
+
+## From signals to health: what the software does
+
+Raw sensor data is not health information. A PPG waveform is not a heart rate; an accelerometer trace is not a step count. The software layer is where the watch earns its keep, and it works in stages.
+
+First, the watch cleans the signal — removing motion artefacts, filtering noise, and discarding readings it cannot trust. Then it extracts features: the time between heartbeats, the pattern of acceleration, the change in skin temperature overnight. Then it applies models, often trained on data from thousands of volunteers, to turn those features into estimates: heart rate variability, sleep stages, VO2 max, stress level, readiness score.
+
+Sleep tracking is a good example. The watch cannot see your brain, so it cannot measure sleep the way a sleep lab does. Instead, it infers sleep stages from a combination of movement, heart rate, and heart rate variability: deep sleep shows low movement and a slow, steady heart rate; REM sleep shows a faster, more variable heart rate with little movement; light sleep sits in between. The estimates are good enough to show trends — you slept worse on Tuesday than Monday — but they are not a medical diagnosis, and the watch makers are careful to say so.
+
+Heart rate variability, the tiny variation in time between beats, has become a headline metric because it reflects the balance of the nervous system. A high variability generally means the body is recovered and adaptable; a low variability can mean stress, illness, or overtraining. The watch measures it overnight, when the body is still, and turns it into a readiness or recovery score. It is a genuinely useful trend, and also a number that is easy to over-interpret: one bad night does not mean you are unwell, and the score is a guide, not a verdict.
+
+Developers who build health features work with the same signals through platform APIs. On Apple Watch, a workout app reads heart rate samples from HealthKit; on Wear OS, the equivalent runs through Health Services. A simplified version of the pattern looks like this:
+
+```kotlin
+// Wear OS: request heart rate samples during a workout
+val heartRateRequest = DataType.HEART_RATE_BPM
+healthClient.measureClient.registerMeasureCallback(
+    heartRateRequest
+) { dataPoints ->
+    // Each sample is a timestamped beats-per-minute reading
+    // from the PPG sensor, already cleaned by the platform
+    val latest = dataPoints.last().value
+    updateWorkoutDisplay(latest)
+}
+```
+
+The platform does the hard work — sensor fusion, noise filtering, power management — and the app receives clean samples. That division of labour is why a small team can build a credible fitness app: the watch's operating system handles the physics, and the app handles the presentation.
+
+## Smartwatch vs fitness band vs phone
+
+| Device | Sensors | Battery | Apps | Best for |
+|---|---|---|---|---|
+| Smartwatch | Full array: PPG, ECG, SpO2, GPS, temperature | 1–3 days typically | Full app store | All-round health, notifications, payments |
+| Fitness band | PPG, accelerometer, sometimes SpO2 | 1–2 weeks | Limited | Sleep and step tracking on a budget |
+| Phone | Accelerometer, GPS, camera | 1 day | Everything | Everything except wearing it to bed |
+
+The fitness band wins on battery because it has a smaller screen, fewer radios, and a simpler processor — it does less, so it lasts longer. The phone wins on capability but loses on wearability: you do not take your phone into the shower, and it cannot measure your heart rate while you sleep unless it is strapped to you. The smartwatch is the compromise that works because it is always on your body, which is exactly where health data lives.
+
+The trade-off that matters most is the screen. A watch screen is small, so interactions must be glanceable: a notification you read in two seconds, a workout stat you check mid-run, a payment you approve with a tap. Anything that needs reading or typing belongs on the phone. Good watch software is designed around that limit, and bad watch software is usually a phone app shrunk down without thinking.
+
+## Connectivity: Bluetooth, Wi-Fi, and LTE
+
+A smartwatch is rarely alone. Most of the time it is connected to your phone over Bluetooth Low Energy, and the phone does the heavy lifting: fetching the weather, sending messages, routing calls. The watch is a remote display and a sensor hub; the phone is the computer with the internet connection.
+
+Some watches add Wi-Fi, which lets them work when the phone is out of Bluetooth range but on the same network — at home, for example. And cellular models add LTE, which lets the watch make calls, stream music, and receive notifications with no phone nearby at all. A cellular watch is genuinely independent, which is why it appeals to runners and to parents buying a first connected device for a child. The cost is battery: an LTE radio can halve the watch's endurance, which is why cellular watches turn the radio off whenever Bluetooth to the phone is available.
+
+Pairing a watch to a phone is itself a small piece of engineering. The two devices exchange keys over Bluetooth, and the watch trusts the phone from then on. If you have ever travelled across time zones with a watch, you have seen the payoff: the watch updates its time from the phone automatically, and a [time zone converter](https://meridianparagon.com/time-zone-converter) is the manual version of the same job — working out what time it is somewhere else. And when the watch's voice assistant takes a memo, the result is a voice note, the same kind of file a [voice recorder](https://meridianparagon.com/voice-recorder) makes — the watch is simply the most convenient place to capture it.
+
+## What the numbers can and cannot tell you
+
+This is the part that matters most, because smartwatches are now giving health advice to hundreds of millions of people. The honest picture is this: smartwatches are excellent at trends and poor at absolutes.
+
+They are good at showing change over time. Your resting heart rate this month versus last month. Your sleep duration across a week. Your step count today versus your average. Trends are robust because the same sensor, on the same wrist, with the same algorithm, makes the same kinds of errors every time — and the errors cancel out when you compare a measurement with itself.
+
+They are weaker at absolute values. A heart rate of 62 beats per minute might really be 58 or 66. A sleep score of 82 is not a precise measurement of anything; it is a composite of several estimates. And some features are screening tools, not diagnoses: an ECG app can flag a possible irregular rhythm, but it cannot diagnose atrial fibrillation — it can only suggest you see a doctor, and the watch makers label it exactly that way.
+
+There are also things a watch cannot measure at all. It cannot measure blood pressure reliably from the wrist without a cuff, whatever some apps claim. It cannot measure blood sugar without a sensor that pierces the skin. And it cannot tell you why your heart rate is high — exercise, stress, caffeine, fever, and dehydration all look similar to a light sensor. The watch reports the signal; the interpretation is yours, or your doctor's.
+
+The best way to use a smartwatch is as a trend-watcher, not a doctor. Notice patterns. Notice when your resting heart rate climbs for several days, when your sleep gets shorter, when your recovery score drops after hard training. Use those patterns to ask better questions — of your routine, and of a clinician when something looks persistently wrong. The watch is a witness to your body, not an authority on it.
+
+## Frequently asked questions
+
+**How accurate is the heart rate sensor?**
+During rest and steady exercise, usually within a few beats per minute of a chest strap. During interval training, weightlifting, or anything with rapid wrist movement, accuracy drops. A snug fit and a clean sensor help a lot.
+
+**Can a smartwatch detect a heart attack?**
+No. A watch can detect an irregular rhythm and a fall, and it can call for help, but it cannot diagnose a heart attack. Chest pain, shortness of breath, or sudden severe symptoms always warrant emergency care, whatever the watch says.
+
+**Why does my watch say I slept badly when I feel fine?**
+Sleep staging from the wrist is an estimate based on movement and heart rate. It is good at total sleep time and reasonable at stages, but it can misread a restless night as poor sleep when you simply moved a lot. How you feel in the morning is still useful data.
+
+**Do I need a cellular watch?**
+Only if you regularly leave your phone behind — running, swimming, or working somewhere phones are not allowed. For most people, the Bluetooth model is cheaper, lighter on battery, and does everything else the same way.
+
+**How long does a smartwatch last?**
+The hardware typically lasts three to five years. The battery is usually the first thing to fade, followed by software support ending for older models. Water resistance also degrades over time as seals age, so a watch that was swim-proof at launch may not stay that way forever.
+
+## The bottom line
+
+A smartwatch works because it solves the hardest problem in personal computing: being there. A phone is powerful but lives in your pocket or on a table. A watch lives on your skin, which is where your pulse, your movement, your temperature, and your sleep all happen. The green light, the motion sensors, the low-power co-processor that never sleeps, the radios that sip power instead of gulping it — every part of the device exists to serve that one advantage: continuous presence.
+
+The measurements are estimates, the battery is a compromise, and the screen is tiny. None of that matters as much as the fact that the watch is there when your heart does something unusual at 3 a.m., when you fall on a run with no one around, when you want to pay without reaching for your wallet. A computer you forget you are wearing is a computer that can watch over you — and that, more than any single sensor, is what makes the smartwatch the most personal computer ever made.

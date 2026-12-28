@@ -1,0 +1,181 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Every dashboard you have ever looked at is the end of a pipeline" tone="green">
+Behind every chart, every recommendation, and every report that lands in your inbox, data has travelled a long way: pulled out of a system that was never designed for analysis, cleaned up, reshaped, and loaded somewhere it can actually be queried. That journey is ETL — extract, transform, load — and it is the unglamorous plumbing that makes modern data work possible. This post explains what each stage really does, why the transform step is where most of the work hides, and how ETL is changing as data gets bigger and fresher.
+</Callout>
+
+## What ETL actually is
+
+ETL is a three-stage pattern for moving data from the systems where it is created into the systems where it is analysed. The idea is simple enough to state in one sentence, and the practice is complicated enough to employ entire teams.
+
+- **Extract** means pulling data out of its source: a database, a file, an API, a spreadsheet, a log stream. The data stays in its original shape at this point; the job is just to get a faithful copy out.
+- **Transform** means cleaning and reshaping that copy: fixing formats, removing duplicates, joining tables, calculating new fields, checking that values make sense. This is where raw data becomes trustworthy data.
+- **Load** means writing the result into a destination built for analysis, usually a data warehouse or a data lake, where it can be queried fast.
+
+The pattern dates back to the 1970s, when data warehouses first appeared and companies needed a repeatable way to move operational data into them. The tools have changed — from hand-written scripts to visual pipeline builders to cloud services — but the three stages have not. Every analytics platform in the world, from a startup's first dashboard to a bank's risk models, runs on some version of this pattern.
+
+Why does the separation matter? Because the systems that record data and the systems that analyse it have opposite needs. A checkout system needs to write one order quickly and reliably; an analyst needs to scan millions of orders at once. A source database is optimised for transactions, a warehouse is optimised for questions. ETL is the bridge between those two worlds, and the bridge has to be built carefully, because a mistake in the middle silently corrupts every answer downstream.
+
+## Extract: getting data out without breaking anything
+
+Extraction sounds like the easy part. It is not. Source systems are live, busy, and often fragile, and a careless extraction can slow them down or, in the worst case, lock a table while customers are trying to buy things.
+
+The first decision is how much to take. A **full extraction** copies everything, every time. It is simple and complete, but wasteful: copying a ten-million-row table every night to find the few thousand rows that changed is expensive in time, bandwidth, and load on the source. A **incremental extraction** copies only what changed since the last run, using a timestamp column, an auto-incrementing ID, or a change log. Incremental extraction is far more efficient, but it needs a reliable way to detect changes, and it must handle deletions and late-arriving updates, which are easy to miss.
+
+The second decision is how to read the source without hurting it. Common techniques include:
+
+- **Reading a replica.** Many teams run extraction against a read replica of the production database rather than the primary, so heavy queries never compete with live traffic.
+- **Change data capture (CDC).** Instead of querying tables, CDC reads the database's own transaction log and streams every insert, update, and delete as it happens. It captures changes with almost no load on the source, and it sees deletions that a timestamp-based approach would miss.
+- **API polling and webhooks.** For software-as-a-service tools, the only way in is usually an API. Polling asks the API for new records on a schedule; webhooks let the source push events as they happen. APIs come with rate limits, pagination, and quirks, so extraction code has to be defensive.
+- **File drops.** Some sources simply leave files — CSV exports, JSON dumps, Parquet files — in a shared folder or bucket on a schedule, and the pipeline picks them up. Simple, but the pipeline must handle late files, partial files, and files that arrive with a different shape than expected. When a source hands you a flat CSV export that needs to become structured data, a [CSV to JSON converter](https://meridianparagon.com/csv-to-json) is a quick way to inspect and reshape a sample before writing the real transformation.
+
+A good extraction also records metadata about itself: when the run started, how many rows it read, which source version it read from. That provenance is what lets a team answer the question "why does this number look wrong?" three weeks later.
+
+## Transform: where the real work happens
+
+If extraction is plumbing, transformation is the kitchen. Raw data is almost never ready for analysis. Dates arrive in five formats. The same customer appears under three spellings of a name. Currency values mix dollars and euros with no label. A status field contains "active", "Active", "ACTIVE", and "actve". Somebody's test account has been placing orders for a decade.
+
+Transformation fixes all of that, and it does it in a repeatable, auditable way, so the same input always produces the same output. Typical transform steps include:
+
+- **Cleaning.** Standardising formats, trimming whitespace, correcting obvious errors, removing exact duplicates. A classic example is normalising phone numbers or addresses so the same entity can be recognised across systems.
+- **Filtering.** Dropping rows that should never reach the warehouse: test data, internal accounts, records that fail basic validity checks. Filtered rows are usually quarantined in a log, not silently deleted, so someone can investigate.
+- **Joining and enriching.** Combining data from several sources into one record. An order might be joined to a customer record, a product catalogue, and a shipping table, and enriched with a country code derived from a postcode.
+- **Deriving fields.** Computing new values: revenue from price times quantity, a customer's lifetime value, a flag for whether an order was the customer's first. Derived fields are where business rules live, and they are also where disagreements between teams usually surface.
+- **Aggregating.** Summarising detail into totals: daily sales by region, monthly active users, average order value. Aggregation makes dashboards fast, but it destroys detail, so teams usually keep both the detail and the summary.
+- **Validating.** Checking that the result obeys the rules: no nulls in a required field, no negative prices, no dates in the future. Validation failures should stop the pipeline or quarantine the bad rows, not pass quietly into the warehouse.
+
+One of the most consequential decisions in transformation is where it runs. In classic ETL, the transform happens in a dedicated engine between the source and the warehouse. In the newer **ELT** pattern — extract, load, transform — the raw data is loaded into the warehouse first, and the transformation runs inside the warehouse itself, using its compute power. ELT became practical when cloud warehouses made compute cheap and scalable, and it has a real advantage: the raw data is preserved, so if a transformation turns out to be wrong, you can re-run it without going back to the source. The trade-off is that the warehouse now holds raw, possibly sensitive data, which raises governance questions.
+
+Another consequential decision is how transformations are written. The modern standard is to write them as version-controlled code, often in SQL, with each transformation as a small, testable model that depends on other models. A [SQL formatter](https://meridianparagon.com/sql-formatter) keeps those long transformation queries readable when they grow to hundreds of lines, which matters the moment someone else has to review your work. This is sometimes called the analytics-engineering approach. It brings software engineering discipline — code review, tests, continuous integration — to a job that used to be done in drag-and-drop tools with no version history. When a number changes, you can look at the code, find the commit, and see exactly who changed what and why.
+
+## ETL vs ELT vs streaming
+
+The three-letter acronym hides real architectural choices. The table below compares the main patterns teams actually use.
+
+| Pattern | Where transform runs | Best for | Watch out for |
+|---|---|---|---|
+| Classic ETL | A dedicated engine, before loading | Strict compliance, small or regulated data, legacy warehouses | Raw data is lost; engine becomes a bottleneck |
+| ELT | Inside the warehouse, after loading | Cloud warehouses, fast iteration, re-runnable transforms | Raw data in the warehouse needs governance |
+| Batch | On a schedule — hourly, nightly | Reports, dashboards, anything that can wait | Data is stale between runs |
+| Streaming | Continuously, as events arrive | Fraud detection, live dashboards, alerts | Exactly-once processing is genuinely hard |
+| Reverse ETL | From the warehouse back into operational tools | Syncing a customer list into a marketing tool | Two-way sync creates conflicts |
+
+Batch processing is still the default for most analytics, because most questions do not need an answer in seconds. A nightly pipeline that loads yesterday's data is fine for a weekly sales report. But some questions do need freshness: a bank wants to flag a suspicious transaction now, not tomorrow morning, and a store wants to know a product is out of stock before the next customer complains. Streaming pipelines process events as they arrive, with tools that handle out-of-order data, late events, and failures without double-counting. The cost is complexity: building a correct streaming pipeline is one of the harder jobs in data engineering, and the famous rule is that exactly-once delivery is a property of the whole system, not of any single component.
+
+Reverse ETL is the pattern that closes the loop. Traditional ETL moves data from operational systems into the warehouse. Reverse ETL moves it back: the warehouse computes a list of high-value customers, and a reverse pipeline syncs that list into the email tool or the CRM so the sales team can act on it. The warehouse stops being a dead end for reports and becomes the source of truth that drives the tools people actually work in.
+
+## Data quality: the part nobody wants to own
+
+Every data team learns the same lesson eventually: a pipeline that runs without errors is not the same as a pipeline that produces correct data. A transformation can succeed and still be wrong — a join that silently drops rows, a currency conversion applied twice, a filter that excludes a whole country because of a misspelled code.
+
+Data quality work is the discipline of catching those failures before a human does. The common practices are:
+
+- **Schema tests.** The incoming data must match the expected shape: the right columns, the right types, no unexpected nulls. A column that was a number last week and is text this week should break the pipeline loudly.
+- **Row-count and freshness checks.** The pipeline should assert that it received roughly the expected number of rows and that the data is no older than expected. A sudden drop to zero rows is usually a source outage, not a quiet day.
+- **Business-rule tests.** Values must obey the rules of the domain: prices positive, order dates after account creation, a customer cannot have more refunds than orders. These tests encode what the business knows to be true.
+- **Reconciliation.** Totals computed in the warehouse are compared against totals from the source system. If the source says the day's revenue was one amount and the warehouse says another, something is wrong in the middle.
+- **Lineage and observability.** Every dataset records where it came from, which transformations touched it, and when. When a dashboard number looks wrong, lineage is the map that leads back to the broken step.
+
+The honest truth is that data quality is a cultural problem as much as a technical one. Pipelines fail quietly because nobody is watching, and nobody is watching because the pipeline has always worked. The teams that get it right treat a data test failure the way a software team treats a failing unit test: the pipeline stops, someone is paged, and the fix goes through review.
+
+## Orchestration, scheduling, and failure
+
+A single pipeline is a script. A hundred pipelines are a system, and a system needs orchestration: something that decides what runs, in what order, and what happens when a step fails. A daily sales pipeline might depend on the extraction finishing, which depends on the source being available, which depends on the overnight maintenance window. If the extraction is late, the transform should wait, not run on yesterday's data and report it as today's.
+
+Modern orchestrators represent pipelines as directed acyclic graphs — DAGs — where each task declares its dependencies, and the scheduler runs tasks as soon as their dependencies succeed. They add retries with backoff, so a transient network failure does not kill the night's run, and they add alerting, so a real failure reaches a human. They also add backfilling: the ability to re-run a pipeline for a past date range after a bug is fixed, so history can be corrected instead of left wrong.
+
+Idempotency is the property that makes retries and backfills safe. An idempotent pipeline produces the same result whether it runs once or five times: it writes to a partition keyed by date, or it deletes before inserting, or it merges by a stable key. A pipeline that appends blindly will double-count every retry, and the duplicates will be discovered at the worst possible moment — in front of a customer, or in a board meeting.
+
+## A small ETL pipeline, in code
+
+The pattern is easier to see in code than in diagrams. Below is a simplified ETL pipeline in Python that extracts orders from a CSV file, transforms them, and loads them into a database table. It is deliberately short — a production pipeline would add logging, retries, and tests — but the three stages are all there, and the shape is the same one that scales to millions of rows.
+
+```python
+import csv
+import sqlite3
+from datetime import datetime
+
+def extract(path):
+    """Read raw orders from a CSV export."""
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+def transform(rows):
+    """Clean, standardise, and enrich each row."""
+    clean = []
+    for row in rows:
+        # Skip test orders and rows missing a total
+        if row["status"] == "test" or not row["total"]:
+            continue
+        total = float(row["total"])
+        if total <= 0:
+            continue  # negative totals are data errors, not sales
+        clean.append({
+            "order_id": row["order_id"].strip(),
+            "customer": row["customer"].strip().title(),
+            "total_usd": round(total, 2),
+            "order_date": datetime.strptime(
+                row["date"], "%Y-%m-%d"
+            ).date().isoformat(),
+            "is_first_order": row["order_count"] == "1",
+        })
+    return clean
+
+def load(rows, db_path="warehouse.db"):
+    """Write the clean rows into the warehouse table."""
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS orders "
+        "(order_id TEXT PRIMARY KEY, customer TEXT, "
+        " total_usd REAL, order_date TEXT, is_first_order INTEGER)"
+    )
+    conn.executemany(
+        "INSERT OR REPLACE INTO orders VALUES "
+        "(:order_id, :customer, :total_usd, :order_date, :is_first_order)",
+        rows,
+    )
+    conn.commit()
+    print(f"Loaded {len(rows)} orders.")
+    conn.close()
+
+if __name__ == "__main__":
+    raw = extract("orders_export.csv")
+    clean = transform(raw)
+    load(clean)
+```
+
+Notice what the code does not do: it never modifies the source file, it filters bad rows instead of crashing on them, and the load uses `INSERT OR REPLACE` keyed on `order_id`, which makes the pipeline idempotent — running it twice loads the same rows, not double the rows. Those three habits — read-only extraction, defensive transformation, idempotent loading — are worth more than any framework. A team that follows them can rebuild its warehouse from source data at any time, which is the real test of whether a pipeline is trustworthy.
+
+The other thing to notice is how much of the transform is business rules in disguise. Deciding that test orders do not count, that negative totals are errors, and that a customer's first order deserves a flag — those are decisions about what the business means, not about code. That is why transformations should live in version control and go through review, like any other code that encodes how the company understands itself.
+
+## Where ETL is heading
+
+Three trends are reshaping the field. First, the boundary between batch and streaming is blurring: tools increasingly let the same transformation run on historical data and on live events, so a team writes the logic once and chooses the freshness per use case. Second, the warehouse is becoming a platform rather than a destination, with transformation, governance, and reverse ETL all built around it. Third, AI is entering the pipeline itself — not just as a consumer of data, but as a tool that suggests transformations, flags anomalies, and even writes the SQL, with a human reviewing the result.
+
+None of that changes the core job. Data arrives messy, in systems that were never designed to talk to each other, and someone has to make it clean, consistent, and trustworthy. ETL is the name for that work, and the better it is done, the more invisible it becomes — which is exactly the point. The best compliment a pipeline can receive is that nobody ever thinks about it.
+
+## FAQ
+
+**Is ETL the same as a data pipeline?**
+
+ETL is a pattern for data pipelines, not a synonym. A data pipeline is any system that moves data from one place to another; ETL is the specific three-stage pattern of extracting, transforming, and loading, usually into a warehouse for analysis.
+
+**What is the difference between ETL and ELT?**
+
+In ETL, the data is transformed in a dedicated engine before it is loaded into the warehouse. In ELT, the raw data is loaded first and transformed inside the warehouse. ELT preserves the raw data and uses the warehouse's compute, which is why it has become the default on cloud warehouses.
+
+**Do I need a tool, or can I write ETL in plain code?**
+
+You can absolutely write it in plain code — many teams start with scripts in Python or SQL — and for a small number of sources that is often the right choice. Tools earn their keep as the number of sources, schedules, and dependencies grows, because they add orchestration, retries, monitoring, and lineage that hand-written scripts rarely get.
+
+**How fresh should my data be?**
+
+As fresh as the decisions it supports, and no fresher. A weekly board report does not need streaming; a fraud check does. Freshness costs money and complexity, so match it to the decision, not to the technology.
+
+**What is the most common ETL mistake?**
+
+Silently dropping data. A join that excludes unmatched rows, a filter that is too aggressive, a type conversion that turns bad values into nulls — all of them reduce the row count without raising an error. Row-count checks after every stage are the cheapest insurance against this.
+
+## The bottom line
+
+ETL is the work of turning data that exists into data that can be trusted. Extract carefully, without hurting the source. Transform deliberately, in code that can be reviewed and re-run. Load into a place built for questions. Test at every stage, because a pipeline that fails quietly is worse than one that fails loudly. And remember that the goal is not the pipeline itself — it is the analyst who can answer a question on Monday morning and trust the number they get.
