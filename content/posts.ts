@@ -178,6 +178,12 @@ import HowSmartSpeakersWork from './posts/how-smart-speakers-work.mdx';
 import HowTorWorks from './posts/how-tor-works.mdx';
 import HowSentimentAnalysisWorks from './posts/how-sentiment-analysis-works.mdx';
 import HowFiberOpticInternetWorks from './posts/how-fiber-optic-internet-works.mdx';
+import HowNfcWorks from './posts/how-nfc-works.mdx';
+import HowSmartwatchesWork from './posts/how-smartwatches-work.mdx';
+import HowVirtualRealityWorks from './posts/how-virtual-reality-works.mdx';
+import HowDeepLearningWorks from './posts/how-deep-learning-works.mdx';
+import HowEtlWorks from './posts/how-etl-works.mdx';
+import HowWebhooksWork from './posts/how-webhooks-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -291,7 +297,7 @@ export const posts: Post[] = [
     slug: 'how-web-browsers-render-pages',
     tags: ['browsers', 'html', 'css', 'javascript', 'rendering'],
     title: 'How web browsers render a page: parsing, layout, and paint',
-    description: 'A browser turns raw HTML, CSS, and JavaScript into the page you see — in milliseconds. Follow the rendering pipeline from parsing to pixels, and learn what actually makes pages slow.',
+    description: 'A browser turns raw HTML, CSS, and JavaScript into the page you see — in milliseconds. Follow the rendering pipeline from parsing to pixels, and learn what actually makes pages slow.', 
     category: 'Web Development', date: '2026-12-22', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-web-browsers-render-pages.webp', popular: 86,
     tools: [
@@ -691,7 +697,7 @@ export const posts: Post[] = [
     slug: 'how-search-engines-work',
     tags: ['search engines', 'crawling', 'indexing', 'ranking', 'seo'],
     title: 'How search engines work: crawling, indexing, and ranking',
-    description: 'A search engine never searches the live web — it searches a copy it made earlier. This post explains the three machines behind every search: the crawler that walks the web, the index that organizes it, and the ranking system that decides what you see first.',
+    description: 'A search engine never searches the live web — it searches a copy it made earlier. This post explains the three machines behind every search: the crawler that walks the web, the index that organizes it, and the ranking system that decides what you see first.', 
     category: 'Computer Science', date: '2026-11-27', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-search-engines-work.webp', popular: 36,
     tools: [
@@ -1091,7 +1097,7 @@ export const posts: Post[] = [
     slug: 'how-data-centers-work',
     tags: ['data centers', 'servers', 'cloud', 'infrastructure', 'cooling'],
     title: 'How data centers work: the buildings behind the cloud',
-    description: 'The physical reality behind the word "cloud" — what is inside a data center, how racks, power, and cooling work, the tier system and five-nines uptime, why locations are chosen, the environmental cost, and the rise of edge data centers.',
+    description: 'The physical reality behind the word "cloud" — what is inside a data center, how racks, power, and cooling work, the tier system and five-nines uptime, why locations are chosen, the environmental cost, and the rise of edge data centers.', 
     category: 'Computer Science', date: '2026-11-02', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-data-centers-work.webp', popular: 10,
     tools: [
@@ -1491,7 +1497,7 @@ export const posts: Post[] = [
     slug: 'how-ransomware-negotiators-work',
     tags: ['ransomware', 'negotiation', 'extortion', 'incident response', 'cybercrime'],
     title: 'How ransomware negotiators work: the business of extortion',
-    description: 'Inside the strange profession of negotiating with criminals — the ransomware-as-a-service economy it sits in, the playbook of stalling, proof-of-decryption, and low anchors, the tactics on the other side, the sanctions and legal lines, and why the best negotiation is the one that never has to happen.',
+    description: 'Inside the strange profession of negotiating with criminals — the ransomware-as-a-service economy it sits in, the playbook of stalling, proof-of-decryption, and low anchors, the tactics on the other side, the sanctions and legal lines, and why the best negotiation is the one that never has to happen.', 
     category: 'Cybersecurity', date: '2026-10-08', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-ransomware-negotiators-work.webp', popular: 8,
     tools: [
@@ -1891,7 +1897,7 @@ export const posts: Post[] = [
     slug: 'how-continuous-integration-works',
     tags: ['ci', 'continuous integration', 'pipelines', 'testing', 'devops'],
     title: 'How continuous integration works: from commit to green build',
-    description: 'How continuous integration kills integration hell — the pipeline that builds and tests every commit, the test pyramid, small commits and trunk-based development, CI vs continuous delivery vs continuous deployment, the failure modes that turn CI into decoration, and a worked example of a team that stopped fearing Fridays.',
+    description: 'How continuous integration kills integration hell — the pipeline that builds and tests every commit, the test pyramid, small commits and trunk-based development, CI vs continuous delivery vs continuous deployment, the failure modes that turn CI into decoration, and a worked example of a team that stopped fearing Fridays.', 
     category: 'Programming', date: '2026-09-13', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-continuous-integration-works.webp', popular: 6,
     tools: [
@@ -2291,7 +2297,7 @@ export const posts: Post[] = [
     slug: 'what-is-a-microservice',
     tags: ['microservices', 'architecture', 'apis', 'distributed systems', 'containers'],
     title: 'What is a microservice: small services, big systems',
-    description: 'Microservices split one big application into small services that deploy and scale independently — this post explains the boundaries that make it work, service communication, data ownership, the operational costs nobody warns you about, and when a monolith is the better choice.',
+    description: 'Microservices split one big application into small services that deploy and scale independently — this post explains the boundaries that make it work, service communication, data ownership, the operational costs nobody warns you about, and when a monolith is the better choice.', 
     category: 'Programming', date: '2026-08-19', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/what-is-a-microservice.webp', popular: 4,
     tools: [
@@ -2590,7 +2596,7 @@ export const posts: Post[] = [
       { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
     ],
     Content: HowVoiceRecognitionWorks,
-  },
+  }, 
   {
     slug: 'how-quantum-cryptography-works',
     tags: ['quantum cryptography', 'qkd', 'bb84', 'security', 'physics'],
@@ -3104,6 +3110,120 @@ export const posts: Post[] = [
       { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
     ],
     Content: HowFiberOpticInternetWorks,
+  },
+  {
+    slug: 'how-nfc-works',
+    tags: ['nfc', 'near-field communication', 'contactless', 'payments', 'wireless'],
+    title: 'How NFC works: the tap that pays, unlocks, and pairs',
+    description: 'How near-field communication turns a tap into a payment, a key, or a pairing — magnetic induction across a few centimetres, passive and active modes, the 13.56 MHz standard, tokenisation, and how NFC differs from Bluetooth, Wi-Fi and RFID.',
+    category: 'Computer Science', date: '2026-06-30', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-nfc-works.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
+      { name: 'UUID Generator', url: 'https://meridianparagon.com/uuid-generator' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+    ],
+    Content: HowNfcWorks,
+  },
+  {
+    slug: 'how-smartwatches-work',
+    tags: ['smartwatches', 'wearables', 'sensors', 'health', 'mobile'],
+    title: 'How smartwatches work: a computer on your wrist',
+    description: 'How a smartwatch reads your body from your wrist — optical heart-rate sensing, accelerometers and gyroscopes, sleep tracking, the radios and processor squeezed into a coin-sized battery, and what its measurements can and cannot tell you.',
+    category: 'Computer Science', date: '2026-06-29', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-smartwatches-work.webp', popular: 10,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Time Zone Converter', url: 'https://meridianparagon.com/time-zone-converter' },
+      { name: 'Unix Timestamp Converter', url: 'https://meridianparagon.com/unix-timestamp-converter' },
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+    ],
+    Content: HowSmartwatchesWork,
+  },
+  {
+    slug: 'how-virtual-reality-works',
+    tags: ['virtual reality', 'vr', 'headsets', '3d', 'immersion'],
+    title: 'How virtual reality works: fooling your brain, one frame at a time',
+    description: 'How a VR headset makes your brain believe in a world that is not there — two screens, head tracking, foveated rendering, spatial audio and haptics, and the latency and motion-sickness problems that decide whether the illusion holds.',
+    category: 'Computer Science', date: '2026-06-28', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-virtual-reality-works.webp', popular: 8,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowVirtualRealityWorks,
+  },
+  {
+    slug: 'how-deep-learning-works',
+    tags: ['deep learning', 'neural networks', 'ai', 'machine learning', 'training'],
+    title: 'How deep learning works: teaching machines from examples',
+    description: 'How deep learning finds patterns no human could write as rules — neurons and layers, backpropagation and gradient descent, CNNs, RNNs, transformers and diffusion models, and what training at scale really costs.',
+    category: 'Artificial Intelligence', date: '2026-06-27', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-deep-learning-works.webp', popular: 6,
+    tools: [
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
+      { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+    ],
+    Content: HowDeepLearningWorks,
+  },
+  {
+    slug: 'how-etl-works',
+    tags: ['etl', 'data pipelines', 'data engineering', 'extract', 'transform'],
+    title: 'How ETL works: the plumbing behind every dashboard',
+    description: 'How data travels from the systems that create it to the dashboards that use it — extract without breaking anything, the transform step where most of the work hides, loading, and how ETL is changing as data gets bigger and fresher.',
+    category: 'Data Science', date: '2026-06-26', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-etl-works.webp', popular: 4,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+      { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+    ],
+    Content: HowEtlWorks,
+  },
+  {
+    slug: 'how-webhooks-work',
+    tags: ['webhooks', 'api', 'events', 'http', 'integrations'],
+    title: 'How webhooks work: the internet calls you back',
+    description: 'How webhooks push events to you instead of making you poll — the registered URL, the event payload, HMAC signatures, retries and idempotency, and how to build receivers that survive the real world.',
+    category: 'Web Development', date: '2026-06-25', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-webhooks-work.webp', popular: 2,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'URL Encoder', url: 'https://meridianparagon.com/url-encoder' },
+      { name: 'Base64 Encoder', url: 'https://meridianparagon.com/base64-encoder' },
+      { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+    ],
+    Content: HowWebhooksWork,
   },
 ];
 
