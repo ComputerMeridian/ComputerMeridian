@@ -108,7 +108,7 @@ import HowWebPerformanceWorks from './posts/how-web-performance-works.mdx';
 import WhatIsDataMesh from './posts/what-is-data-mesh.mdx';
 import HowOperatingSystemSchedulersWork from './posts/how-operating-system-schedulers-work.mdx';
 import WhatIsDifferentialPrivacy from './posts/what-is-differential-privacy.mdx';
-import HowZeroDayVulnerabilitiesWork from './posts/how-zero-day-vulnerabilities-work.mdx';
+import HowZeroDayVulnerabilitiesWork from './posts/what-is-zero-day-vulnerabilities-work.mdx';
 import HowDependencyManagementWorks from './posts/how-dependency-management-works.mdx';
 import HowWebAnimationsWork from './posts/how-web-animations-work.mdx';
 import WhatIsObservability from './posts/what-is-observability.mdx';
@@ -160,6 +160,12 @@ import HowPrintersWork from './posts/how-printers-work.mdx';
 import HowVoiceCloningWorks from './posts/how-voice-cloning-works.mdx';
 import HowSqlInjectionWorks from './posts/how-sql-injection-works.mdx';
 import HowRegexWorks from './posts/how-regex-works.mdx';
+import HowComputerMonitorsWork from './posts/how-computer-monitors-work.mdx';
+import WhatIsCloudGaming from './posts/what-is-cloud-gaming.mdx';
+import HowDigitalCamerasWork from './posts/how-digital-cameras-work.mdx';
+import HowFacialRecognitionWorks from './posts/how-facial-recognition-works.mdx';
+import HowDdosAttacksWork from './posts/how-ddos-attacks-work.mdx';
+import WhatIsOpenSourceSoftware from './posts/what-is-open-source-software.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -198,7 +204,7 @@ export const posts: Post[] = [
     authorInitials: INITIALS, image: '/images/how-large-language-models-work.webp', featured: true, popular: 100,
     tools: [
       { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
-            { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
+      { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
       { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
       { name: 'JSON to Code', url: 'https://meridianparagon.com/json-to-code' },
       { name: 'Regex Generator', url: 'https://meridianparagon.com/regex-generator' },
@@ -382,7 +388,7 @@ export const posts: Post[] = [
     Content: HowComputerMemoryWorks,
   },
   {
-        slug: 'how-cloud-computing-works',
+    slug: 'how-cloud-computing-works',
     tags: ['cloud computing', 'servers', 'virtualization', 'saas', 'data centers'],
     title: 'What is cloud computing: servers, virtualization, and the cloud',
     description: 'How cloud computing really works — from data centers and virtualization through IaaS, PaaS, and SaaS to scaling, reliability, and costs — explaining why renting shared computers beat owning them.',
@@ -398,7 +404,7 @@ export const posts: Post[] = [
     Content: HowCloudComputingWorks,
   },
   {
-        slug: 'how-email-works',
+    slug: 'how-email-works',
     tags: ['email', 'smtp', 'imap', 'spam', 'protocols'],
     title: 'How email works: from send to inbox',
     description: 'The full journey of an email — from the SMTP conversation and DNS MX lookups through POP3 vs IMAP, attachments via MIME, spam filtering, and encryption — explaining why a 1980s protocol still runs the world\'s serious communication.',
@@ -498,7 +504,7 @@ export const posts: Post[] = [
     tags: ['quantum computing', 'qubits', 'superposition', 'entanglement', 'physics'],
     title: 'How quantum computers work: qubits and superposition',
     description: "How quantum computers work — qubits, superposition, entanglement, and interference — what Shor's and Grover's algorithms can actually do, and why the machines are still noisy, cold, and years from fault tolerance.",
-        category: 'Computer Science', date: '2026-12-08', readTime: 14, author: AUTHOR,
+    category: 'Computer Science', date: '2026-12-08', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-quantum-computers-work.webp', popular: 58,
     tools: [
       { name: 'Binary Hex Text Converter', url: 'https://meridianparagon.com/binary-hex-text-converter' },
@@ -598,7 +604,7 @@ export const posts: Post[] = [
     authorInitials: INITIALS, image: '/images/how-gpus-work.webp', popular: 46,
     tools: [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
-            { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
       { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
       { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
@@ -698,7 +704,7 @@ export const posts: Post[] = [
       { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
       { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
       { name: 'Text Diff', url: 'https://meridianparagon.com/text-diff' },
-          ],
+    ],
     Content: HowRansomwareWorks,
   },
   {
@@ -798,7 +804,7 @@ export const posts: Post[] = [
     Content: HowTwoFactorAuthenticationWorks,
   },
   {
-        slug: 'how-nodejs-works',
+    slug: 'how-nodejs-works',
     tags: ['nodejs', 'javascript', 'server', 'event loop', 'npm'],
     title: 'How Node.js works: JavaScript on the server',
     description: "How a language built for buttons ended up running the world's servers — the V8 engine, the event loop and non-blocking I/O, the npm ecosystem, and where Node.js shines and where it struggles.",
@@ -898,7 +904,7 @@ export const posts: Post[] = [
     tags: ['typescript', 'javascript', 'types', 'compiler', 'tooling'],
     title: 'How TypeScript works: JavaScript with a safety net',
     description: "How TypeScript catches bugs before your users do — type annotations and inference, the compiler's check-then-emit pipeline, structural typing, generics, strict mode and null safety, declaration files, the editor tooling dividend, and a gradual migration path from plain JavaScript.",
-        category: 'Programming', date: '2026-11-13', readTime: 14, author: AUTHOR,
+    category: 'Programming', date: '2026-11-13', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-typescript-works.webp', popular: 8,
     tools: [
       { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
@@ -998,7 +1004,7 @@ export const posts: Post[] = [
     authorInitials: INITIALS, image: '/images/how-voice-assistants-work.webp', popular: 8,
     tools: [
       { name: 'Voice Changer', url: 'https://meridianparagon.com/voice-changer' },
-            { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
       { name: 'Audio Converter', url: 'https://meridianparagon.com/audio-converter' },
       { name: 'Text Summarizer', url: 'https://meridianparagon.com/text-summarizer' },
       { name: 'Paraphrasing Tool', url: 'https://meridianparagon.com/paraphrasing-tool' },
@@ -1098,7 +1104,7 @@ export const posts: Post[] = [
       { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
       { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
       { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
-          ],
+    ],
     Content: HowPasswordManagersWork,
   },
   {
@@ -1198,7 +1204,7 @@ export const posts: Post[] = [
     Content: HowCdnWorks,
   },
   {
-        slug: 'how-malware-is-detected',
+    slug: 'how-malware-is-detected',
     tags: ['malware', 'antivirus', 'detection', 'signatures', 'sandbox'],
     title: 'How malware is detected: antivirus and beyond',
     description: 'The layered war between malware writers and defenders — signature and hash matching, heuristic analysis, behavioural monitoring with rollback, sandboxing, cloud reputation, and machine learning — and why detection still fails against targeted attacks and social engineering.',
@@ -1298,7 +1304,7 @@ export const posts: Post[] = [
     tags: ['game engines', 'graphics', 'physics', 'rendering', 'unity'],
     title: 'How game engines work: building virtual worlds',
     description: 'The machinery underneath every game — the 16.7-millisecond game loop, scene graphs and entity-component systems, the rendering pipeline from triangles to physically based lighting, physics and collision detection, skeletal animation and 3D audio, state-machine AI, scripting and editors, and multiplayer networking with prediction.',
-        category: 'Programming', date: '2026-10-19', readTime: 14, author: AUTHOR,
+    category: 'Programming', date: '2026-10-19', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-game-engines-work.webp', popular: 6,
     tools: [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
@@ -1398,7 +1404,7 @@ export const posts: Post[] = [
     authorInitials: INITIALS, image: '/images/how-branching-strategies-work.webp', popular: 6,
     tools: [
       { name: 'Gitignore Generator', url: 'https://meridianparagon.com/gitignore-generator' },
-            { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
       { name: 'Text Diff', url: 'https://meridianparagon.com/text-diff' },
       { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
       { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' },
@@ -1498,7 +1504,7 @@ export const posts: Post[] = [
       { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
       { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
       { name: 'Regex Tester', url: 'https://meridianparagon.com/regex-tester' },
-          ],
+    ],
     Content: HowDebuggersWork,
   },
   {
@@ -1598,7 +1604,7 @@ export const posts: Post[] = [
     Content: HowLintersWork,
   },
   {
-        slug: 'how-web-components-work',
+    slug: 'how-web-components-work',
     tags: ['web components', 'custom elements', 'shadow dom', 'html templates', 'javascript'],
     title: 'How web components work: custom elements and shadow DOM',
     description: 'How the browser\'s own component model works — custom elements, the shadow DOM, templates, and slots — and how to build reusable, encapsulated UI that works in any framework or in no framework at all.',
@@ -1698,7 +1704,7 @@ export const posts: Post[] = [
     tags: ['service workers', 'pwa', 'caching', 'offline', 'web apps'],
     title: 'How service workers work: offline web apps',
     description: 'How service workers turn an ordinary website into an offline-capable app — the install/activate/fetch lifecycle, caching strategies, background sync, push notifications, and the failure modes that leave users stuck on stale pages.',
-        category: 'Web Development', date: '2026-09-24', readTime: 13, author: AUTHOR,
+    category: 'Web Development', date: '2026-09-24', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-service-workers-work.webp', popular: 4,
     tools: [
       { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
@@ -1798,7 +1804,7 @@ export const posts: Post[] = [
     authorInitials: INITIALS, image: '/images/how-http-3-works.webp', popular: 4,
     tools: [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
-            { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
       { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
       { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
       { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
@@ -1898,7 +1904,7 @@ export const posts: Post[] = [
       { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
       { name: 'HTML Minifier', url: 'https://meridianparagon.com/html-minifier' },
       { name: 'CSS Minifier', url: 'https://meridianparagon.com/css-minifier' },
-          ],
+    ],
     Content: HowWebPerformanceWorks,
   },
   {
@@ -1998,7 +2004,7 @@ export const posts: Post[] = [
     Content: HowWebAnimationsWork,
   },
   {
-        slug: 'what-is-observability',
+    slug: 'what-is-observability',
     tags: ['observability', 'monitoring', 'metrics', 'traces', 'logging'],
     title: 'What is observability: metrics, logs, and traces',
     description: 'How observability lets you understand a system\'s internal state from the signals it emits — metrics that tell you something is wrong, logs that tell you what happened, and traces that show where it happened — and how to connect them into a fast alert-to-root-cause investigation, with SLOs, sampling, and the cardinality and cost traps to avoid.',
@@ -2098,7 +2104,7 @@ export const posts: Post[] = [
     tags: ['javascript', 'async', 'promises', 'event loop', 'await'],
     title: 'How JavaScript async works: promises, the event loop, and await',
     description: 'How JavaScript stays responsive while waiting — the single-threaded model, the event loop step by step, microtasks versus macrotasks, promises and chaining, async/await, the classic pitfalls, and concurrency patterns from Promise.all to debounce and throttle.',
-        category: 'Programming', date: '2026-08-30', readTime: 13, author: AUTHOR,
+    category: 'Programming', date: '2026-08-30', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-javascript-async-works.webp', popular: 2,
     tools: [
       { name: 'JavaScript Minifier', url: 'https://meridianparagon.com/javascript-minifier' },
@@ -2198,7 +2204,7 @@ export const posts: Post[] = [
     authorInitials: INITIALS, image: '/images/how-api-gateways-work.webp', popular: 2,
     tools: [
       { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
-            { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
       { name: 'JSON Validator', url: 'https://meridianparagon.com/json-validator' },
       { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
       { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
@@ -2298,7 +2304,7 @@ export const posts: Post[] = [
       { name: 'Grammar Checker', url: 'https://meridianparagon.com/grammar-checker' },
       { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
       { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
-          ],
+    ],
     Content: WhatAreGans,
   },
   {
@@ -2398,7 +2404,7 @@ export const posts: Post[] = [
     Content: WhatIsADataBreach,
   },
   {
-        slug: 'how-https-works',
+    slug: 'how-https-works',
     tags: ['https', 'tls', 'security', 'encryption', 'certificates'],
     title: 'How HTTPS works: the lock in your browser',
     description: 'How HTTPS works — the padlock in your browser: the TLS 1.3 handshake step by step, symmetric vs asymmetric crypto, certificates and Certificate Transparency, forward secrecy, and what the lock can and cannot promise.',
@@ -2498,7 +2504,7 @@ export const posts: Post[] = [
     tags: ['autonomous vehicles', 'self-driving', 'lidar', 'sensors', 'ai'],
     title: 'How autonomous vehicles work: seeing, thinking, and driving',
     description: 'How self-driving cars see the world and decide what to do — cameras, lidar, radar and ultrasonic sensors, sensor fusion, localisation with HD maps, perception, prediction and planning, the control layer, and the long tail of edge cases that keep humans in the loop.',
-        category: 'Computer Science', date: '2026-08-05', readTime: 13, author: AUTHOR,
+    category: 'Computer Science', date: '2026-08-05', readTime: 13, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-autonomous-vehicles-work.webp', popular: 12,
     tools: [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
@@ -2598,7 +2604,7 @@ export const posts: Post[] = [
     authorInitials: INITIALS, image: '/images/how-routers-work.webp', popular: 12,
     tools: [
       { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
-            { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
       { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
       { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
       { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
@@ -2780,6 +2786,102 @@ export const posts: Post[] = [
       { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
     ],
     Content: HowRegexWorks,
+  },
+  {
+    slug: 'how-computer-monitors-work',
+    tags: ['monitors', 'pixels', 'lcd', 'oled', 'displays'],
+    title: 'How computer monitors work: from pixels to pictures',
+    description: 'How a monitor turns a signal into a picture — pixels, resolution and PPI, LCD vs OLED, TN/IPS/VA panels, refresh rate and response time, colour gamuts, and the cables that carry it all.',
+    category: 'Computer Science', date: '2026-07-18', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computer-monitors-work.webp', popular: 12,
+    tools: [
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'Color Converter', url: 'https://meridianparagon.com/color-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' }
+    ],
+    Content: HowComputerMonitorsWork,
+  },
+  {
+    slug: 'what-is-cloud-gaming',
+    tags: ['cloud gaming', 'streaming', 'latency', 'games', 'thin client'],
+    title: 'What is cloud gaming: playing games without a console',
+    description: 'How cloud gaming plays games without a console — the thin-client model, the input-to-pixels round trip, latency budgets by genre, video encoding trade-offs, and what your connection actually needs.',
+    category: 'Computer Science', date: '2026-07-17', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-cloud-gaming.webp', popular: 10,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' }
+    ],
+    Content: WhatIsCloudGaming,
+  },
+  {
+    slug: 'how-digital-cameras-work',
+    tags: ['cameras', 'photography', 'sensors', 'lenses', 'imaging'],
+    title: 'How digital cameras work: from photons to photos',
+    description: 'How a digital camera turns photons into photos — the lens, the sensor, Bayer filters and demosaicing, ISO and noise, autofocus, and the pipeline from raw light to finished image.',
+    category: 'Computer Science', date: '2026-07-16', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-digital-cameras-work.webp', popular: 8,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Background Remover', url: 'https://meridianparagon.com/background-remover' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' }
+    ],
+    Content: HowDigitalCamerasWork,
+  },
+  {
+    slug: 'how-facial-recognition-works',
+    tags: ['facial recognition', 'biometrics', 'ai', 'computer vision', 'privacy'],
+    title: 'How facial recognition works: the machine that knows your face',
+    description: 'How facial recognition knows your face — detecting a face, mapping landmarks, turning them into an embedding, matching it against a database, and the accuracy, bias and privacy questions that follow.',
+    category: 'Artificial Intelligence', date: '2026-07-15', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-facial-recognition-works.webp', popular: 6,
+    tools: [
+      { name: 'Image to Text', url: 'https://meridianparagon.com/image-to-text' },
+      { name: 'Image Caption Generator', url: 'https://meridianparagon.com/image-caption-generator' },
+      { name: 'Image Editor', url: 'https://meridianparagon.com/image-editor' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Background Remover', url: 'https://meridianparagon.com/background-remover' }
+    ],
+    Content: HowFacialRecognitionWorks,
+  },
+  {
+    slug: 'how-ddos-attacks-work',
+    tags: ['ddos', 'cyberattacks', 'botnets', 'network security', 'availability'],
+    title: 'How DDoS attacks work: flooding the internet\'s front door',
+    description: 'How DDoS attacks flood a site until it falls over — volumetric, protocol and application-layer attacks, amplification, botnets, and the defenses that keep services online.',
+    category: 'Cybersecurity', date: '2026-07-14', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-ddos-attacks-work.webp', popular: 4,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' }
+    ],
+    Content: HowDdosAttacksWork,
+  },
+  {
+    slug: 'what-is-open-source-software',
+    tags: ['open source', 'licences', 'github', 'collaboration', 'software'],
+    title: 'What is open source software: code anyone can read, use, and improve',
+    description: 'What open source software is — code anyone can read, use and improve — the licences that make it legal, how contributions work, and why the model powers so much of the modern internet.',
+    category: 'Programming', date: '2026-07-13', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-open-source-software.webp', popular: 2,
+    tools: [
+      { name: 'Gitignore Generator', url: 'https://meridianparagon.com/gitignore-generator' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'Code Diff Checker', url: 'https://meridianparagon.com/code-diff-checker' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' }
+    ],
+    Content: WhatIsOpenSourceSoftware,
   },
 ];
 
