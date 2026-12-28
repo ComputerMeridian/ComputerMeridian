@@ -166,6 +166,12 @@ import HowDigitalCamerasWork from './posts/how-digital-cameras-work.mdx';
 import HowFacialRecognitionWorks from './posts/how-facial-recognition-works.mdx';
 import HowDdosAttacksWork from './posts/how-ddos-attacks-work.mdx';
 import WhatIsOpenSourceSoftware from './posts/what-is-open-source-software.mdx';
+import HowSmartphonesWork from './posts/how-smartphones-work.mdx';
+import HowEmailEncryptionWorks from './posts/how-email-encryption-works.mdx';
+import HowComputerVirusesWork from './posts/how-computer-viruses-work.mdx';
+import How3dPrintingWorks from './posts/how-3d-printing-works.mdx';
+import HowCloudStorageWorks from './posts/how-cloud-storage-works.mdx';
+import HowOnlinePaymentsWork from './posts/how-online-payments-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -391,7 +397,7 @@ export const posts: Post[] = [
     slug: 'how-cloud-computing-works',
     tags: ['cloud computing', 'servers', 'virtualization', 'saas', 'data centers'],
     title: 'What is cloud computing: servers, virtualization, and the cloud',
-    description: 'How cloud computing really works — from data centers and virtualization through IaaS, PaaS, and SaaS to scaling, reliability, and costs — explaining why renting shared computers beat owning them.',
+    description: 'How cloud computing really works — from data centers and virtualization through IaaS, PaaS, and SaaS to scaling, reliability, and costs — explaining why renting shared computers beat owning them.', 
     category: 'Computer Science', date: '2026-12-15', readTime: 14, author: AUTHOR,
     authorInitials: INITIALS, image: '/images/how-cloud-computing-works.webp', popular: 72,
     tools: [
@@ -2882,6 +2888,102 @@ export const posts: Post[] = [
       { name: 'Markdown Editor', url: 'https://meridianparagon.com/markdown-editor' }
     ],
     Content: WhatIsOpenSourceSoftware,
+  },
+  {
+    slug: 'how-smartphones-work',
+    tags: ['smartphones', 'mobile', 'soc', 'hardware', 'android'],
+    title: 'How smartphones work: the computer in your pocket',
+    description: 'How a smartphone packs a whole computer into your pocket — the system-on-a-chip, RAM and flash storage, the OLED screen and touch layer, five radios, computational photography, the sensor suite, and the battery that ages with every charge.',
+    category: 'Computer Science', date: '2026-07-12', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-smartphones-work.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowSmartphonesWork,
+  },
+  {
+    slug: 'how-email-encryption-works',
+    tags: ['email encryption', 'pgp', 's/mime', 'privacy', 'security'],
+    title: 'How email encryption works: sealing the postcard',
+    description: 'Email travels like a postcard — anyone along the way can read it. How TLS protects mail in transit, how end-to-end encryption with PGP and S/MIME seals the message itself, the key-trust problem, metadata leakage, and a practical checklist for sending encrypted mail.',
+    category: 'Cybersecurity', date: '2026-07-11', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-email-encryption-works.webp', popular: 10,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: HowEmailEncryptionWorks,
+  },
+  {
+    slug: 'how-computer-viruses-work',
+    tags: ['computer viruses', 'malware', 'antivirus', 'security', 'history'],
+    title: 'How computer viruses work: the code that copies itself',
+    description: 'How a computer virus copies itself from machine to machine — infection mechanisms, triggers and payloads, the history from Brain to WannaCry, how antivirus signatures, heuristics and sandboxes catch them, and the habits that keep you safe.',
+    category: 'Cybersecurity', date: '2026-07-10', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-computer-viruses-work.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Domain Age Checker', url: 'https://meridianparagon.com/domain-age-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: HowComputerVirusesWork,
+  },
+  {
+    slug: 'how-3d-printing-works',
+    tags: ['3d printing', 'additive manufacturing', 'fdm', 'sla', 'prototyping'],
+    title: 'How 3D printing works: building things layer by layer',
+    description: 'How 3D printing turns a digital model into a physical object one layer at a time — the model-to-slicer-to-print workflow, FDM, SLA, SLS and metal printing compared, materials, real uses from aerospace to medicine, and the honest limits of the technology.',
+    category: 'Computer Science', date: '2026-07-09', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-3d-printing-works.webp', popular: 6,
+    tools: [
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Length Converter', url: 'https://meridianparagon.com/length-converter' },
+      { name: 'Angle Converter', url: 'https://meridianparagon.com/angle-converter' },
+    ],
+    Content: How3dPrintingWorks,
+  },
+  {
+    slug: 'how-cloud-storage-works',
+    tags: ['cloud storage', 'sync', 'backup', 'object storage', 'encryption'],
+    title: 'How cloud storage works: your files on rented computers',
+    description: 'How cloud storage keeps your files safe and synced everywhere — block, file and object storage, the upload pipeline with chunking and deduplication, sync conflicts, durability nines, encryption layers, and how to choose a service.',
+    category: 'Web Development', date: '2026-07-08', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-cloud-storage-works.webp', popular: 4,
+    tools: [
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Compress PDF', url: 'https://meridianparagon.com/compress-pdf' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+    ],
+    Content: HowCloudStorageWorks,
+  },
+  {
+    slug: 'how-online-payments-work',
+    tags: ['online payments', 'fintech', 'cards', 'tokenisation', 'fraud'],
+    title: 'How online payments work: from click to settlement',
+    description: 'How an online payment moves money from your card to a merchant — the cast of characters, authorisation versus settlement, card numbers and the Luhn check, 3-D Secure, tokenisation, fraud detection, chargebacks, and the fees hidden in every transaction.',
+    category: 'Web Development', date: '2026-07-07', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-online-payments-work.webp', popular: 2,
+    tools: [
+      { name: 'Currency Converter', url: 'https://meridianparagon.com/currency-converter' },
+      { name: 'Percentage Calculator', url: 'https://meridianparagon.com/percentage-calculator' },
+      { name: 'Invoice Generator', url: 'https://meridianparagon.com/invoice-generator' },
+      { name: 'Discount Calculator', url: 'https://meridianparagon.com/discount-calculator' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+    ],
+    Content: HowOnlinePaymentsWork,
   },
 ];
 
