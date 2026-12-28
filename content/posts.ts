@@ -130,6 +130,12 @@ import WhatIsAKernel from './posts/what-is-a-kernel.mdx';
 import HowSshWorks from './posts/how-ssh-works.mdx';
 import WhatIsAMicroservice from './posts/what-is-a-microservice.mdx';
 import WhatAreGans from './posts/what-are-gans.mdx';
+import HowDistributedSystemsWork from './posts/how-distributed-systems-work.mdx';
+import WhatIsWeb3 from './posts/what-is-web3.mdx';
+import HowPasswordHashingWorks from './posts/how-password-hashing-works.mdx';
+import HowSmartContractsWork from './posts/how-smart-contracts-work.mdx';
+import WhatIsDataGovernance from './posts/what-is-data-governance.mdx';
+import WhatIsADataBreach from './posts/what-is-a-data-breach.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -2270,6 +2276,102 @@ export const posts: Post[] = [
       { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
     ],
     Content: WhatAreGans,
+  },
+  {
+    slug: 'how-distributed-systems-work',
+    tags: ['distributed systems', 'consensus', 'replication', 'cap theorem', 'scaling'],
+    title: 'How distributed systems work: many machines, one system',
+    description: 'How many machines act as one system — the CAP theorem and its trade-offs, replication and quorums, partitioning and consistent hashing, Raft consensus and leader election, eventual consistency and CRDTs, failure detection and fencing tokens, with real-world examples from Google Search, Dynamo, Kubernetes and DNS.',
+    category: 'Computer Science', date: '2026-08-17', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-distributed-systems-work.webp', popular: 12,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'Website Status Checker', url: 'https://meridianparagon.com/website-status-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'What Is My IP', url: 'https://meridianparagon.com/what-is-my-ip' },
+    ],
+    Content: HowDistributedSystemsWork,
+  },
+  {
+    slug: 'what-is-web3',
+    tags: ['web3', 'blockchain', 'decentralization', 'wallets', 'tokens'],
+    title: 'What is Web3: the internet, rebuilt on blockchains',
+    description: 'What Web3 actually is — the story from Web1 to Web2 to Web3, blockchains, wallets and keys, smart contracts, tokens and NFTs, what Web3 can do that Web2 cannot, and the scale, usability, centralisation, speculation and energy problems it still has to solve.',
+    category: 'Web Development', date: '2026-08-16', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-web3.webp', popular: 10,
+    tools: [
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+    ],
+    Content: WhatIsWeb3,
+  },
+  {
+    slug: 'how-password-hashing-works',
+    tags: ['password hashing', 'bcrypt', 'argon2', 'salt', 'security'],
+    title: 'How password hashing works: turning passwords into puzzles',
+    description: 'How password hashing turns a password into a puzzle that is easy to check and hard to reverse — hashing vs encryption, salts, bcrypt and Argon2, rainbow tables, GPU cracking, peppers, and what to do when a breach exposes your hashes.',
+    category: 'Cybersecurity', date: '2026-08-15', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-password-hashing-works.webp', popular: 8,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+    ],
+    Content: HowPasswordHashingWorks,
+  },
+  {
+    slug: 'how-smart-contracts-work',
+    tags: ['smart contracts', 'solidity', 'ethereum', 'blockchain', 'evm'],
+    title: 'How smart contracts work: code that enforces itself',
+    description: 'How smart contracts work — programs that live on a blockchain and enforce themselves, from the vending-machine idea to a Solidity escrow contract, the EVM and gas, oracles, reentrancy and the bugs that drained millions, and when a contract is the wrong tool.',
+    category: 'Programming', date: '2026-08-14', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-smart-contracts-work.webp', popular: 6,
+    tools: [
+      { name: 'API Tester', url: 'https://meridianparagon.com/api-tester' },
+      { name: 'JSON Formatter', url: 'https://meridianparagon.com/json-formatter' },
+      { name: 'Code Beautifier', url: 'https://meridianparagon.com/code-beautifier' },
+      { name: 'JWT Decoder', url: 'https://meridianparagon.com/jwt-decoder' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+    ],
+    Content: HowSmartContractsWork,
+  },
+  {
+    slug: 'what-is-data-governance',
+    tags: ['data governance', 'stewardship', 'data quality', 'catalogs', 'privacy'],
+    title: 'What is data governance: who owns the data, and who decides',
+    description: 'What data governance actually is — who owns the data and who decides how it is used, covering stewardship and RACI, data catalogs, quality checks, lineage, access control, and the privacy regulations that turn good practice into a legal duty.',
+    category: 'Data Science', date: '2026-08-13', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-data-governance.webp', popular: 4,
+    tools: [
+      { name: 'CSV to JSON', url: 'https://meridianparagon.com/csv-to-json' },
+      { name: 'JSON to CSV', url: 'https://meridianparagon.com/json-to-csv' },
+      { name: 'SQL Formatter', url: 'https://meridianparagon.com/sql-formatter' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'Fake Data Generator', url: 'https://meridianparagon.com/fake-data-generator' },
+    ],
+    Content: WhatIsDataGovernance,
+  },
+  {
+    slug: 'what-is-a-data-breach',
+    tags: ['data breach', 'security incident', 'exfiltration', 'notification', 'privacy'],
+    title: 'What is a data breach: how data escapes, and what follows',
+    description: 'What a data breach actually is — how attackers get in, how data is exfiltrated, the kill chain from phishing to persistence, how breaches are detected, what notification laws require, what it costs, and the defenses that stop the next one.',
+    category: 'Cybersecurity', date: '2026-08-12', readTime: 13, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-a-data-breach.webp', popular: 2,
+    tools: [
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      { name: 'SSL Checker', url: 'https://meridianparagon.com/ssl-checker' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+    ],
+    Content: WhatIsADataBreach,
   },
 ];
 
