@@ -1,0 +1,135 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Your files never leave your browser" tone="green">
+Most free tools on the internet have a hidden price, and it is not money. You upload a document to convert it, a photo to compress it, a file to merge it — and somewhere on a server you will never see, a copy of your file sits in a folder you do not control, next to a log entry with your address and the time you visited. MeridianParagon was built to refuse that bargain. It is a collection of free online tools at meridianparagon.com, and its privacy rule is simple enough to say in one sentence: your files never leave your browser. This post is an introduction to how MeridianParagon protects your privacy, why that design choice matters, and how you can tell a tool that respects you from one that only claims to.
+</Callout>
+
+## What MeridianParagon is, and what privacy means to it
+
+MeridianParagon is a free online tools site. At meridianparagon.com you will find hundreds of tools — PDF tools, image tools, calculators, converters, developer tools, AI tools — all free, all usable without an account, and all built around the same idea: a tool should do its job and then get out of the way. The site exists because the small jobs of digital life — compress a PDF, resize a photo, generate a password, check an SSL certificate — should not require installing software, creating an account, or handing your files to a stranger's server.
+
+Privacy, for MeridianParagon, is not a policy page you have to read. It is an engineering decision. The tools are designed so that the work happens on your own device, in your own browser, instead of on a remote server. When you compress a PDF on MeridianParagon, the PDF is processed where it already is — on your computer or your phone — and the result is handed back to you without the file ever travelling across the internet. That single design choice removes an entire category of risk: there is no upload to intercept, no server copy to leak, no retention policy to trust, because there is nothing retained at all.
+
+This matters because of what people actually do with free online tools. They convert a CV, a contract, a medical letter, a photo of their children, a business plan. These are not the kinds of files anyone would willingly post on a public server, and yet the ordinary design of a web tool asks you to do exactly that — to send the file away and hope for the best. MeridianParagon's answer is to bring the tool to the file, instead of sending the file to the tool.
+
+## The first rule: your files never leave your browser
+
+To understand why MeridianParagon's privacy promise is real, it helps to understand how a web tool normally works. In the conventional design, you choose a file, the browser uploads it to a server, the server does the work, and then the server sends the result back for you to download. Your file exists in at least three places during that journey: your device, the network in between, and the server. Each of those places is a place your file can be copied, logged, or stolen, and you have no way to see what the server does with it after the job is done. Some services delete uploads quickly, some keep them for hours, some keep them indefinitely, and the only evidence you have is a sentence in a privacy policy.
+
+MeridianParagon tools take the other path. Modern browsers are powerful computers in their own right, and they can do the work themselves: a browser can read a PDF, resize an image, generate a password, hash a string, or format a block of code, all without sending anything anywhere. The tool's code is downloaded to your browser when you open the page — that is the only thing that travels — and from then on, everything happens locally. The file you choose is read by the page on your device, processed by the code on your device, and the result is offered back to you for download from your device. The network, for the actual work, is not involved at all.
+
+You can see the difference with your own eyes. Open a MeridianParagon tool, start a task, and watch the network activity in your browser's developer tools: while you work, there is no upload traffic carrying your file away, because there is nothing to upload. The page already has everything it needs. That is a claim you can verify rather than a promise you have to take on trust, and that verifiability is the point. A privacy promise that you can check is worth more than a privacy policy that you cannot.
+
+Here is the shape of how a browser-side tool handles a file, in the simplest possible form:
+
+```javascript
+// How a MeridianParagon-style tool reads your file — locally
+const input = document.querySelector('input[type="file"]');
+
+input.addEventListener('change', async () => {
+  const file = input.files[0]; // your file, on your device
+  const text = await file.text(); // read it in the browser
+  const result = processLocally(text); // work happens here, nowhere else
+  download(result); // the result goes back to you, not to a server
+});
+```
+
+Nothing in that flow sends the file anywhere. There is no upload step, no server address, no request carrying your data. That is the whole architecture of MeridianParagon's privacy: the tool comes to you, the work happens with you, and the result stays with you.
+
+## No accounts, no tracking, no data to leak
+
+The second pillar of MeridianParagon's privacy is that the site does not ask for anything in the first place. There is no account to create, no email address to hand over, no profile to build. You open meridianparagon.com, you use the tool, you leave. A site that never collects your identity cannot leak it, sell it, or lose it in a breach, and that is a stronger guarantee than any promise to handle your data carefully.
+
+This is a deliberate break from the usual economics of free tools. Most free tools are free because the user is the product: the service collects data, builds profiles, and sells advertising against them. MeridianParagon's model is the opposite — the tools are free because they are simple, and the site earns its keep from advertising shown on its own pages, not from harvesting the people who use it. That distinction matters, because it aligns the site's interests with yours: MeridianParagon does not need to know who you are, so it does not try to find out.
+
+It also matters for security. A database of user accounts is a target; a site with no accounts has nothing to steal. A log of uploaded files is a liability; a tool that never receives a file has no log to leak. MeridianParagon's privacy is not just a courtesy to its users — it is a reduction in the site's own attack surface, and every user benefits from the fact that there is simply less to go wrong.
+
+## How the privacy-friendly tools work
+
+Different tool families on MeridianParagon protect your privacy in different ways, but they all follow the same rule: the sensitive work happens in your browser.
+
+The PDF tools are the clearest example, because PDFs are so often sensitive. Compress PDF, merge PDF, split PDF, JPG to PDF — each of these reads your documents locally and produces the result locally. A contract, a CV, a bank statement: none of it is uploaded, and when you close the tab, the only copy is the one you downloaded. The same is true of the image tools. The image compressor, the image resizer, and the background remover all work on the photo in your browser. That matters more than people think, because photos carry metadata — locations, dates, device names — and a tool that uploads your photo uploads that metadata too. A tool that works locally keeps it local.
+
+The security tools are built the same way, and for them the stakes are highest. The [Password Generator](https://meridianparagon.com/password-generator) creates passwords on your device, which is the only safe place to create one: a password generated on a server has travelled across a network, and a password that has travelled can be intercepted. The password strength checker tests a password you type without sending it anywhere, which is the only sensible way to test a password at all. The SHA hash generator hashes text in your browser, so the text you hash never leaves your machine. The [SSL Checker](https://meridianparagon.com/ssl-checker) is the one honest exception to the local rule — it has to contact the website you ask about, because checking a certificate means talking to that site — but it checks the site you name, not your files, and it never asks for anything about you.
+
+| Tool family | What you give it | Where the work happens | What leaves your device |
+| --- | --- | --- | --- |
+| PDF tools | Your documents | In your browser | Nothing — the result downloads to you |
+| Image tools | Your photos | In your browser | Nothing — including photo metadata |
+| Password tools | Nothing, or a password to test | In your browser | Nothing — generated and tested locally |
+| Converters | Your text or numbers | In your browser | Nothing — the conversion is local |
+| Checkers (SSL, DNS) | A website address | The named site is contacted | Only the address you asked about |
+
+## What MeridianParagon does — and does not — ask of you
+
+It is worth being precise about what using MeridianParagon actually involves, because precision is what separates a real privacy promise from a marketing slogan. When you visit meridianparagon.com, your browser downloads the page and the tool's code, exactly as it downloads any web page. That is the normal, unavoidable traffic of the web, and it is the same for every site you visit. What does not happen is any of the following: you are not asked to create an account, you are not asked for your name or your email address, your files are not uploaded, and the contents of your files are not sent anywhere.
+
+There are two things the site does need, and honesty requires naming them. The first is advertising: MeridianParagon is a free site, and like most free sites it shows advertisements, which is how the tools stay free. The advertisements are served by an advertising network, and like all advertising on the modern web, that involves some ordinary web traffic. The second is analytics: the site needs to know, in aggregate, which tools people use, so it can keep the popular ones working and fix the broken ones. Aggregate means counts, not identities — how many people used the PDF compressor today, not who they were or what they compressed. Neither of these involves your files, and neither of them changes the central fact: the work you do with a MeridianParagon tool happens on your device, and your files stay there.
+
+This is the right way to think about privacy on any free tool: not as a single yes-or-no question, but as a question about what actually travels. On MeridianParagon, the answer is that the tool travels to you, and your files do not travel at all. Everything else is the ordinary background traffic of the web, the same traffic you generate by visiting any page at all.
+
+## How to check a site's privacy yourself
+
+You do not have to take MeridianParagon's word for any of this, and you should not take any site's word for it. Privacy is one of those things you can test, and learning to test it is one of the most useful skills a person can pick up online. Here is how to check whether any free online tool — MeridianParagon's or anyone else's — is really keeping your files on your device.
+
+First, open the tool and look for an account wall. If a site asks you to sign up before it will compress a PDF, ask yourself what the account is for: the job does not need an account, so the account is for the site's benefit, not yours. MeridianParagon has no account wall on any tool, and that is the first good sign.
+
+Second, open your browser's developer tools — press F12 in most browsers — and watch the Network tab while you use the tool. Choose a file, run the tool, and look at what leaves your machine. A tool that works locally will show no large upload while it processes your file. A tool that uploads will show a request carrying your file to a server, often visibly large. This test takes a minute, it needs no technical skill beyond knowing where the Network tab is, and it is decisive: either your file was uploaded or it was not.
+
+Third, read what the tool asks for. A tool that needs only the file it is processing is behaving sensibly; a tool that asks for your email address, your phone number, or access to your contacts before it will resize an image is asking for something the job does not require, and that is a warning sign worth listening to.
+
+Fourth, try the airplane test. Open the tool's page while you are online, let it load, then disconnect from the internet and try to use it. A genuinely browser-side tool will keep working, because it already has everything it needs. A tool that depends on a server will stop the moment the connection does. MeridianParagon's tools are built to work locally, which is why this test is a fair one to run.
+
+- **Account wall?** A tool that needs a sign-up for a one-minute job is collecting something it does not need.
+- **Network tab:** Watch for uploads while the tool runs. No upload means no file left your device.
+- **Permissions:** A tool should ask only for what its job requires — nothing more.
+- **Airplane test:** Load the page, disconnect, and see if the tool still works.
+
+## Privacy vs convenience — the honest trade-off
+
+It would be dishonest to pretend there is no trade-off at all. A tool that works in your browser cannot do everything a server can do. A server has more computing power, more storage, and the ability to keep a job running after you close the tab. Some tools genuinely need a server: converting a huge video file, running a large AI model, or storing a document for later all need resources that a browser does not have. MeridianParagon's choice is to do as much as possible in the browser and to be honest about the tools that need more — and the tools it offers are, for the most part, the small, everyday jobs that a browser handles easily.
+
+| Approach | Privacy | Power | Works offline | Cost to you |
+| --- | --- | --- | --- | --- |
+| MeridianParagon, in-browser | Your files stay with you | Enough for everyday jobs | Yes, once loaded | Free |
+| Server-side tool | Your file is uploaded | More power, bigger files | No | Free, but you pay with data |
+| Installed software | Depends on the software | Full power | Yes | Often paid, or ad-supported |
+| Cloud service with account | Your files live on their servers | Full power, syncing | No | Subscription, and your data |
+
+The table shows the real shape of the choice. For the everyday jobs that MeridianParagon covers — compress a PDF, resize an image, generate a password, convert a file — the in-browser approach gives you everything you need and keeps your files at home. For the jobs that genuinely need a server, the honest answer is to use a service you trust and to know what you are giving it. MeridianParagon's bet is that most people's most common jobs belong in the first category, and that a free online tool should be judged by how little it takes from you, not by how much it can do with your data.
+
+## Who this matters most for
+
+Everyone benefits from tools that keep their files local, but some people benefit more than others. If you handle other people's information — a teacher with student records, a freelancer with client contracts, a small business owner with invoices and payroll — then uploading files to a stranger's server is not just your risk, it is your clients' risk too. A MeridianParagon tool lets you do the job without putting anyone else's data on the line, which is a professional courtesy as much as a personal one.
+
+It matters for people in places where the internet is watched or restricted, and for people whose work is confidential by law or by contract — doctors, lawyers, journalists, researchers. It matters for parents, whose photos of their children are the most sensitive files most people own. And it matters, quietly, for everyone else too, because the habit of sending files away to be processed is a habit that normalises giving away control of your own information. Every time you use a tool that works locally, you are voting for an internet where tools serve their users instead of harvesting them.
+
+## FAQ
+
+### Does MeridianParagon really not upload my files?
+
+That is the design of the tools. The work — compressing, converting, resizing, generating — happens in your browser on your own device, and the file you choose is read and processed locally. You can verify this yourself by watching the Network tab in your browser's developer tools while you use a tool: you will see no upload carrying your file away.
+
+### Do I need an account to use MeridianParagon?
+
+No. There are no accounts on meridianparagon.com, and no tool asks you to sign up, log in, or give an email address. MeridianParagon is a free online tools site, and you can open any tool and use it immediately, then leave without having given the site anything about yourself.
+
+### What about the advertisements on the site?
+
+MeridianParagon is free, and like most free sites it shows advertisements, which is how the tools stay free. The advertising is ordinary web advertising, served on the site's pages. It does not involve your files, because your files never leave your browser, and the tools themselves do not ask for any personal information.
+
+### Are there any tools on MeridianParagon that do send data somewhere?
+
+The checkers are the honest exception. A tool like the SSL Checker has to contact the website you ask about, because checking a certificate means talking to that site — but it contacts the site you named, not your files, and it never asks for anything about you. Everything else — the PDF tools, the image tools, the calculators, the password tools, the converters — works locally in your browser.
+
+### Can I use MeridianParagon tools on my phone?
+
+Yes. The tools are built to work in a mobile browser as well as on a desktop, and the same privacy design applies: the work happens on your phone, in your browser, and your files stay on your phone. That is especially important on a phone, because phones carry the most personal files most people own.
+
+### What should I do if a tool asks me to upload a sensitive file?
+
+Stop and check. If a tool asks you to upload a file, look at whether it needs to: a file converter that works in the browser has no reason to upload, and a site that demands an upload for a job that could be done locally is asking for more than the job requires. On MeridianParagon, the tools are built so the upload never happens in the first place — and that is the standard you should hold every free online tool to.
+
+## The bottom line
+
+MeridianParagon protects your privacy the only way that truly works: by design, not by promise. The tools at meridianparagon.com are free online tools that come to you instead of asking your files to go to them — the work happens in your browser, on your device, with no account to create, no personal information to hand over, and nothing uploaded to a server you cannot see. Your files never leave your browser, and that single fact does more for your privacy than any policy page ever could. The next time a free tool asks you to upload a sensitive file, ask yourself why it needs to — and remember that on MeridianParagon, it does not.
