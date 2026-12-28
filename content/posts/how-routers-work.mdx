@@ -1,0 +1,123 @@
+import { Callout} from '@/components/Callout';
+
+Every time you load a web page, your request travels through a chain of machines you will never see, across networks you do not own, to a server in a building you will never visit — and the answer comes back along the same invisible path, in a fraction of a second. Nothing about that journey is automatic. Every hop is a decision: which wire to take, which network to cross, which direction gets the packet closer to its destination. The machines that make those decisions are routers, and they are the reason the internet is one network instead of thousands of disconnected ones.
+
+A router is a device whose whole job is forwarding. It sits between networks, looks at the destination address on each packet that arrives, consults a map of the networks it knows about, and sends the packet one step closer. It does this millions of times a second, for packets that belong to strangers, without ever opening them to see what is inside. The simplicity of the job hides the scale of the achievement: the internet's routers collectively hold a map of the entire planet's networks, and they keep that map updated in real time, without any central authority telling them what to do.
+
+<Callout title="The short version" tone="green">
+A router connects networks together. It reads the destination address on each packet, looks up the best next hop in its routing table, and forwards the packet toward its destination — one hop at a time, until it arrives.
+</Callout>
+
+## Why networks need routers at all
+
+Your home has a network. Your laptop, your phone, your television, and your printer all talk to each other through your Wi-Fi router, and that local network is called a LAN — a local area network. The office down the street has its own LAN. The data centre across the country has another. None of these networks can talk to each other directly, because each one is a separate island with its own addresses and its own rules.
+
+A router is the bridge between islands. When your laptop wants to reach a server on the other side of the world, it does not try to find the server itself. It hands the packet to its default gateway — usually your home router — and says, in effect, "you deal with this." Your router passes it to your internet provider's router, which passes it to another, and so on, until the packet reaches the network that owns the destination address. Each router only needs to know the next step, not the whole journey. That is the trick that makes the internet scale: no single machine needs a map of everything, only a map of its neighbourhood and the directions to the networks beyond.
+
+Without routers, every device would need a direct connection to every other device — an impossibility at the scale of billions. With routers, the internet becomes a web of networks, each connected to a few neighbours, and any packet can cross the planet by hopping from neighbour to neighbour. The system is so robust that if one path fails, the routers simply find another. That resilience is not an accident; it is the direct result of the design.
+
+## What a router actually is
+
+A router is a specialised computer, and like any computer it has a processor, memory, and input and output ports. But the parts are tuned for one job: moving packets as fast as possible.
+
+The processor, usually called the control plane, runs the routing software. It talks to neighbouring routers, exchanges maps, builds the routing table, and handles the occasional packet that needs special attention. The memory holds the routing table — the list of networks and the best next hop for each — and, on large routers, a full copy of the internet's routing map. The interfaces are the ports: Ethernet sockets, fibre-optic connections, and, on a home router, the Wi-Fi radio. And the switching fabric is the high-speed internal highway that moves packets from an incoming interface to an outgoing one without bothering the processor at all.
+
+That split between the control plane and the data plane is the key to a router's speed. The processor makes the decisions slowly and carefully, in software. The data plane carries them out fast, in hardware — often in specialised chips called ASICs that can forward millions of packets per second. On a home router the split is modest. On a core router in the middle of the internet, the data plane is a marvel of engineering: line cards that process terabits per second, with the routing table held in a special kind of memory called TCAM that can look up any address in a single clock cycle.
+
+Your home router adds a few extra jobs on top of forwarding. It is usually also a Wi-Fi access point, a network switch for your wired devices, a DHCP server that hands out local IP addresses, and a firewall that blocks unsolicited traffic from the internet. It wears many hats because, in a home, one box has to do everything. A core router in a data centre does almost none of that. It does one thing — forward packets between networks — and it does it at a scale a home router could never approach.
+
+| | Home router | Core router |
+| --- | --- | --- |
+| Job | Connects a home LAN to the internet, plus Wi-Fi, DHCP, and firewall duties | Forwards packets between large networks at internet scale |
+| Throughput | Hundreds of megabits to a few gigabits per second | Tens of terabits per second |
+| Routing table | A handful of entries, mostly a default route to the ISP | The full internet routing table — hundreds of thousands of networks |
+| Hardware | One small processor and a few ports | Specialised forwarding chips, dozens of high-speed line cards |
+| Who manages it | The household, rarely and reluctantly | A network engineering team, constantly |
+
+## IP addresses, subnets, and the routing table
+
+A router's decisions are driven by IP addresses. Every device on the internet has one, and the address does two jobs at once: it identifies the device, and it says where the device is. The "where" part is what routers use. IP addresses are organised hierarchically, so a router does not need to know about every individual device — only about the networks those devices belong to.
+
+That hierarchy is expressed in subnets. An address like 192.168.1.0/24 describes a network of 256 addresses, all sharing the first 24 bits. The /24 is the prefix length: it says how many bits identify the network, and the rest identify individual devices inside it. Your home network is probably a /24. Your internet provider's network might be a /20, covering thousands of addresses. The whole internet is a nested set of prefixes like this, from the tiny /32 of a single device up to the /8 blocks that once belonged to entire organisations.
+
+The routing table is the router's map. Each entry says: to reach this prefix, send packets to this next hop, out of this interface. When a packet arrives, the router looks at the destination address and finds the longest matching prefix in its table — the most specific network that contains the address. Longest-prefix matching is the rule that makes the whole system work: a packet bound for an address inside a /24 is sent according to the /24 entry, even if a broader /16 entry also matches. Specificity wins.
+
+Most routers also have a default route, written as 0.0.0.0/0, which matches everything. It is the "if you don't know where this goes, send it here" entry. Your home router has exactly one meaningful route: the default, pointing at your internet provider. The provider's routers have thousands of entries, plus their own defaults. And the core routers of the internet hold the full table, learned from their neighbours, covering every network that is publicly reachable.
+
+```text
+A small routing table, like one a home router might hold:
+
+Destination        Next hop          Interface
+192.168.1.0/24     directly attached eth0        (your home LAN)
+10.0.0.0/8         192.168.1.1       eth1        (a VPN tunnel)
+0.0.0.0/0          203.0.113.1       eth2        (the internet — everything else)
+
+A packet for 192.168.1.42 matches the /24 entry and stays local.
+A packet for 8.8.8.8 matches only the default route, so it goes to the ISP.
+```
+
+## How a packet is forwarded, step by step
+
+Follow one packet from your laptop to a website, and the router's job becomes concrete. Your laptop wants to load a page, so it builds a packet addressed to the server's IP address and sends it to your home router — the default gateway. The router receives it on its LAN interface, reads the destination address, and looks it up in the routing table. The lookup finds the default route, pointing out of the WAN interface toward your internet provider. The router decrements the packet's time-to-live, or TTL, by one — a countdown that prevents packets from looping forever — recalculates the header checksum, and sends the packet on its way.
+
+At the provider's router, the same thing happens: look up the address, find the next hop, forward. The packet crosses a backbone link, arrives at another provider's router, and the process repeats. At each hop, the router knows only the next step. After a dozen or so hops, the packet reaches the router that serves the server's network, which delivers it directly to the server. The server's reply makes the same kind of journey in reverse. The whole trip typically takes tens of milliseconds, and most of it is spent travelling through fibre at nearly the speed of light, not in the routers themselves — a modern router forwards a packet in microseconds.
+
+Two details make this work smoothly. First, routers forward packets independently. They do not set up a connection, keep state about your session, or remember that they saw your packet a moment ago. Each packet is handled on its own, which means routers can fail, reboot, or be replaced without breaking the connections passing through them — the next packet simply takes whatever path is available. Second, the TTL field guarantees that a packet caught in a routing loop will eventually die. Every router subtracts one, and when the TTL reaches zero, the packet is discarded. Without that, a single misconfigured route could fill a network with packets circling forever.
+
+## Static routes and dynamic routing
+
+Small networks use static routes: a human writes the routing table by hand. Your home router's table is effectively static, and so is the table in a small office. Static routes are simple, predictable, and perfectly adequate when the network rarely changes. But they do not scale. Nobody could hand-write the routing table of the internet, and nobody could update it fast enough when a link fails or a new network appears.
+
+Large networks use dynamic routing protocols: routers that talk to each other and build their tables automatically. Inside a single organisation, the usual protocol is OSPF, the Open Shortest Path First protocol. Every router in the network tells its neighbours what it is connected to, and each router builds a complete map of the network and computes the shortest path to every destination. When a link fails, the routers notice within seconds, recompute, and route around the failure. It is the reason a cable cut inside a data centre is an incident, not a catastrophe.
+
+Between organisations, the protocol is BGP — the Border Gateway Protocol. BGP is how networks announce which address ranges they own and learn which ranges their neighbours can reach. It is the protocol that holds the entire internet together, and it works on trust: a network announces "I can reach these addresses," and its neighbours believe it. That trust is also BGP's famous weakness. A network that announces addresses it does not own can divert traffic meant for someone else, and this has happened repeatedly, sometimes by mistake and sometimes on purpose. The long-running fix is to add cryptographic signatures to those announcements, so routers can verify that an announcement comes from the network that actually owns the addresses. Adoption has been slow, because it requires the whole internet to change at once, and the internet changes one network at a time.
+
+## NAT: how one address serves a whole household
+
+There is a detail of home networking that puzzles almost everyone who notices it. Your internet provider gives your household a single public IP address. Yet your laptop, your phone, your television, and your printer all use the internet at the same time. How can one address serve so many devices?
+
+The answer is Network Address Translation, or NAT. Your home router gives every device on your LAN a private address — typically in the 192.168.x.x range — that is only meaningful inside your home. When a device sends a packet to the internet, the router rewrites the packet's source address to the household's single public address, and records the translation in a table: this outgoing connection belongs to that device. When the reply comes back, the router looks up the connection in its table, rewrites the destination back to the device's private address, and delivers it.
+
+NAT was invented as a stopgap. The original internet gave every device its own public address, but IPv4 only has about four billion of them, and the world ran out. NAT let millions of homes share a single address each, and it bought the internet two extra decades while the replacement, IPv6, slowly rolled out. It has a side effect that many people consider a feature: because devices on a home LAN have no public address, the internet cannot reach them directly. Unsolicited traffic from outside hits the router, which has no translation-table entry for it, and drops it. That is not a real firewall — it is a side effect of address translation — but it does mean a home network is closed by default, which is a surprisingly good default.
+
+The cost of NAT is that it breaks the internet's original model. The internet was designed so that any device could talk to any other device, directly. NAT means your devices can start conversations with the outside world, but the outside world cannot start conversations with them. Peer-to-peer applications, video calls, and online games all have to work around this, using techniques with names like hole punching and relaying. IPv6, with its effectively unlimited addresses, removes the need for NAT entirely — every device can have its own public address again, and the internet can go back to being end-to-end. The transition is still under way, and it will probably take years more.
+
+## The router in your living room
+
+The box your internet provider gave you is doing far more than routing, and understanding its other jobs explains a lot of everyday mysteries — like why your Wi-Fi slows down when the microwave runs, or why restarting the router fixes so many problems.
+
+As a Wi-Fi access point, the router broadcasts a radio signal and lets your devices join the network. Wi-Fi is a shared medium: every device on the same channel takes turns talking, and the more devices, the more they wait. That is why a crowded household can feel slow even when the internet connection itself is fast — the bottleneck is the airwaves in your living room, not the fibre in the street. The 2.4 GHz band reaches further through walls but is crowded and slow; the 5 GHz band is faster but fades quickly through plaster and brick. A router that offers both lets each device pick the trade-off that suits it.
+
+As a DHCP server, the router hands out private IP addresses to devices as they join. DHCP is the reason you never have to configure an address by hand: your phone asks, the router answers with an address, a subnet mask, a gateway, and a DNS server, and the phone is online. The addresses are leased, not owned — the router can reclaim and reassign them, which is why your laptop's address sometimes changes after a restart, and why nothing breaks when it does.
+
+And as a firewall, the router inspects traffic crossing between your LAN and the internet and blocks what should not pass. The rules are usually simple: allow traffic that belongs to a connection your devices started, block everything else. More capable routers let you add port forwarding — deliberately opening a door so an outside service can reach a specific device inside, which is how you host a game server or reach a home security camera remotely. Every open door is a risk, which is why port forwarding should be used sparingly and deliberately, never by accident.
+
+Restarting the router fixes so many problems because the router holds state: the NAT translation table, the DHCP leases, the Wi-Fi associations, the routing table. When that state gets tangled — a stale entry, a wedged process, a memory leak in the firmware — traffic starts failing in confusing ways. A restart clears the state and starts clean. It is the networking equivalent of turning a computer off and on again, and it works for the same reason: most of the router's problems are in its temporary state, not its configuration.
+
+## Routing failures, and why the internet survives them
+
+Routers fail. Links get cut. A backhoe digs through a fibre cable, a power supply dies, a software update goes wrong. The internet survives because its routing protocols were designed with failure as the normal case, not the exception.
+
+When a link between two routers goes down, the routers on either side notice — usually because the periodic hello messages they exchange stop arriving — and tell their neighbours. The routing protocol recomputes the map, and traffic shifts to an alternative path. Inside a single network, OSPF can do this in seconds. Between networks, BGP is slower: announcements have to propagate around the world, and the standard timers mean a full recovery can take a minute or more. That is why a major outage feels like a minute of nothing, and then everything is back. The routers were not idle during that minute. They were arguing about the new shape of the internet and agreeing on it, one announcement at a time.
+
+The more dramatic failures come from the routing system itself. A misconfigured router can announce that it owns addresses it does not, and neighbouring routers, trusting the announcement, send it traffic meant for someone else. This is called a route leak or a hijack, and it has taken whole services offline. The most famous cases involved a small ISP accidentally announcing a huge chunk of the internet's addresses, and the traffic of the world briefly flowing toward a network that could not handle it. The defence is filtering: large networks are supposed to check announcements against the registered owner of the address range and reject the ones that do not match. The more networks that filter, the fewer hijacks succeed. The work of making the internet's routing trustworthy — through filtering and through cryptographic signatures — is slow, unglamorous, and absolutely essential, and it is still not finished.
+
+## FAQ
+
+**Is my Wi-Fi router the same thing as a modem?**
+Not quite, though they are often sold in one box. A modem translates between the signal on the line coming into your home — fibre, cable, or DSL — and the digital data your network understands. A router connects networks and forwards packets between them. Many home devices combine both jobs, which is why the distinction is confusing. If your provider's box has a fibre or cable input and also broadcasts Wi-Fi, it is doing both.
+
+**Why does my router need a password, and why is the default one a bad idea?**
+The router's admin password controls its configuration: the Wi-Fi password, the firewall rules, the DNS settings. The default passwords are printed in manuals and posted on the internet, so anyone who can reach the router's admin page — including malware on your own network — can take it over. Change the admin password to something unique, and keep the router's firmware updated. An unpatched router is one of the easiest ways into a home network.
+
+**What is the difference between a router and a switch?**
+A switch connects devices inside one network; a router connects networks to each other. Your home router contains a switch — the Ethernet ports on the back — and that switch moves traffic between your wired devices. The routing part only gets involved when traffic has to leave your home network. Switches forward by MAC address, which is a hardware identifier; routers forward by IP address, which describes location. They work at different layers, and they complement each other.
+
+**Do I need a better router, or faster internet?**
+It depends where the bottleneck is. If a wired speed test shows your full internet speed but Wi-Fi feels slow, the router — or its placement — is the problem. If the wired test is slow too, the internet connection is the limit, and no router will help. A common fix costs nothing: move the router to the centre of the home, up high, away from thick walls and metal objects, and away from the microwave. Radio waves are not magic; they are physics, and physics rewards good placement.
+
+## The bottom line
+
+A router is a machine that reads addresses and forwards packets, and that simple job is what makes the internet possible. Without routers, the internet would be a collection of isolated networks, each unable to reach the others. With them, a packet can cross the planet by hopping from neighbour to neighbour, each router knowing only the next step — and if one path fails, the routers find another.
+
+The next time a web page loads in a blink, spare a thought for the chain of decisions behind it. Your home router handed the packet to your provider, the provider's routers handed it across backbones and borders, and a dozen machines you will never meet each made one small, correct choice. That is routing: not one grand map in one grand machine, but thousands of small maps, constantly updated, each pointing the way to the next hop.

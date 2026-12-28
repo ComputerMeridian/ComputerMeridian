@@ -1,0 +1,129 @@
+import { Callout} from '@/components/Callout';
+
+Every web page you have ever read was served by a web server: a program that waits, listens, and answers. Your browser asks a question — "send me this page" — and somewhere, in a data centre you will never visit, a web server hears it, finds the answer, and sends it back. The whole web is built from this one simple exchange, repeated billions of times a day. But behind the simplicity sits a remarkable piece of engineering: a server must answer thousands of questions at once, from strangers all over the world, without mixing up the answers, without falling over, and without keeping anyone waiting.
+
+A web server is both a piece of software and, confusingly, the machine it runs on. The software is a program like Apache, Nginx, or Caddy. The machine is a computer in a rack, or a virtual machine rented by the hour. People use the same words for both, and the context usually makes it clear. When we say "the web server is down," we usually mean the software stopped answering. When we say "we bought a new web server," we usually mean the machine. This post is mostly about the software — the program that turns a request into a response — because that is where the interesting decisions live.
+
+<Callout title="The short version" tone="green">
+A web server is a program that listens for HTTP requests, finds or builds the requested content, and sends it back as an HTTP response — thousands of times a second, for thousands of clients at once.
+</Callout>
+
+## The request-response cycle
+
+Everything a web server does starts with a request. Your browser opens a TCP connection to the server — usually on port 443, the port reserved for HTTPS — and sends a short text message. The first line names the method and the resource: `GET /about HTTP/1.1` means "fetch the page at /about." Then come headers: the browser's identity, the kinds of content it accepts, the cookies it holds for this site, and more. Then, for requests that send data — a form submission, a login — a body follows.
+
+The server reads that message, decides what it means, and builds a response. The response starts with a status line: `HTTP/1.1 200 OK` means success. Then come headers of its own: the content type, the length, caching instructions, security policies. Then the body: the HTML of the page, the bytes of an image, the JSON of an API answer. The browser receives it, renders the page, and the exchange is over — at least until the next click.
+
+The status code is the server's short verdict on the request, and the codes fall into families. The 200s mean success. The 300s mean redirection — the resource has moved, try this other address. The 400s mean the client made a mistake: 404, the most famous code in computing, means the resource does not exist; 403 means the server understood the request but refuses it; 401 means you need to log in first. The 500s mean the server itself failed: 500 is a generic error, 503 means the server is temporarily unavailable. A good server uses these codes precisely, because browsers, search engines, and APIs all make decisions based on them. A page that returns 200 when it should return 404 will be indexed by search engines as if it existed. A login page that returns 403 instead of 401 confuses every client that tries to help the user log in.
+
+The cycle looks simple, and for one request it is. The difficulty is scale. A popular site receives thousands of requests a second, each from a different client, each expecting an answer in milliseconds. The server cannot handle them one at a time — that would make the thousandth client wait for the 999 before it. It must handle them concurrently, and the way it does that is one of the most important design decisions in all of server engineering.
+
+## Static content, dynamic content, and the work in between
+
+The simplest thing a web server can do is serve a file. The request asks for /images/logo.png, the server reads that file from disk, and sends it back. This is static content: the same bytes for every visitor, every time. Static serving is fast, because the work is just reading a file and writing it to the network. It is also safe, because the server never runs any code on behalf of the request. Most of the images, stylesheets, and scripts on the web are served this way, and modern static sites — blogs, documentation, landing pages — are built entirely from static files.
+
+Dynamic content is everything else. When you load your inbox, the server cannot send you a pre-written file; it has to ask a database what your messages are, build a page from them, and send that. When you search, the server has to run the search. When you buy something, the server has to charge your card. Dynamic content means the server runs code for every request — application code, database queries, calls to other services — and that code is where most of the interesting failures happen: a slow database query, a bug in the application, a service that is down.
+
+Between the pure cases sits a large middle ground. A server can cache a dynamic page for a minute and serve the cached copy to everyone who asks in that minute, which is fast and almost always fresh enough. It can pre-render pages when the underlying data changes, so the request gets a static file that was built a moment ago. And it can split the job: the web server serves the static shell of the page instantly, and the browser fills in the personal parts by asking an API. Most real websites are a mix of all of these, chosen per page by how often the content changes and how personal it is.
+
+| Approach | What the server does per request | When it fits |
+| --- | --- | --- |
+| Static file | Reads a file from disk and sends it | Content that rarely changes: images, styles, docs, blogs |
+| Cached dynamic page | Serves a copy built recently, rebuilds on expiry | Pages that change slowly: homepages, article lists |
+| Dynamic page | Runs code and queries a database for each request | Personal content: inboxes, dashboards, search results |
+| API + client rendering | Serves a static shell; the browser fetches data separately | Interactive apps: maps, editors, social feeds |
+
+## Concurrency: how a server answers everyone at once
+
+The first web servers handled one request at a time, and that was fine when the web had a handful of users. It stopped being fine very quickly. The first solution was to give each request its own process: the server would fork a copy of itself for every connection, and the operating system would juggle them. That worked, but processes are heavy — each one needs its own memory — and a server could only run a few hundred before it ran out of resources. This was the era of the "C10K problem": the challenge of handling ten thousand simultaneous connections, which was once considered an extreme target and is now routine.
+
+The next solution was threads: lighter than processes, sharing the same memory, cheaper to create. A server could run a pool of worker threads and hand each incoming request to a free one. Threads made servers much more capable, but they brought their own problems. Threads that share memory can corrupt it if two of them write to the same place at the same time, so programmers had to guard every shared piece of data with locks — and locks, used carelessly, cause deadlocks, where two threads each wait for the other forever. Threaded servers are still common today, and they work well, but they demand discipline.
+
+The modern answer, popularised by Nginx and Node.js, is the event loop. Instead of a thread per request, a single thread runs a loop: wait for something to happen — a new connection, data arriving, a database answer coming back — and handle it, then go back to waiting. While one request is waiting for the database, the loop is free to handle another. Nothing is ever blocked, because the server never waits for anything; it registers interest and moves on. The event loop can handle tens of thousands of connections with a single thread, because most connections spend most of their time waiting, not working.
+
+The trade-off is that the event loop must never be blocked. If a request handler does a long computation — resizing a huge image, sorting a million rows — the whole loop stalls, and every other request waits. So event-driven servers push heavy work elsewhere: to worker processes, to background queues, to other services. The rule is simple to state and hard to follow: the loop handles events, and everything slow happens somewhere else. Servers that follow the rule are famously fast. Servers that break it are famously mysterious — everything is fine, and then, once an hour, every request freezes for a second.
+
+```text
+What a request looks like on the wire:
+
+Client sends:
+  GET /about HTTP/1.1
+  Host: example.com
+  User-Agent: Mozilla/5.0 ...
+  Accept: text/html
+
+Server replies:
+  HTTP/1.1 200 OK
+  Content-Type: text/html; charset=utf-8
+  Content-Length: 4821
+  Cache-Control: max-age=3600
+
+  <!doctype html>
+  <html>... the page ...</html>
+```
+
+## The server's neighbours: proxies, caches, and load balancers
+
+A web server rarely faces the internet alone. In front of it usually stands a reverse proxy: a server whose job is to receive requests from the world and pass them to the servers behind it. The reverse proxy is the public face; the application servers behind it are private, reachable only through the proxy. This arrangement is so common that it is almost the default, and it earns its place in several ways at once.
+
+First, the proxy terminates TLS. Encryption is expensive, and doing it once at the edge — on a machine built for it — frees the application servers to spend their time on application work. The connection from the proxy to the application server is usually plain HTTP on a private network, where encryption adds little. Second, the proxy serves static files directly, so a request for an image never reaches the application at all. Third, the proxy can cache responses, answering repeated requests from memory instead of bothering the application. And fourth, the proxy balances load: when there are several application servers, it spreads requests across them, and if one dies, it stops sending it traffic.
+
+Load balancing deserves a closer look, because it is how websites survive being popular. A single server can only do so much. When traffic grows past that, you add more servers and put a load balancer in front. The balancer's job is to choose which server handles each request. The simplest policy is round robin: request one goes to server A, request two to server B, request three to server C, then back to A. More sophisticated balancers weigh the servers by capacity, or send a request to the server with the fewest active connections, or route a user to the same server they used last time — called sticky sessions — because that server holds their session data in memory.
+
+The catch is that a load balancer is itself a single point of failure. If it dies, the whole site dies, no matter how many servers stand behind it. So load balancers come in pairs, with a standby ready to take over, and the pair is presented to the world as a single address. It is turtles all the way down: every layer of reliability is built by adding redundancy to the layer below, and the art of running a website is deciding where to stop.
+
+## Security: the server as a gatekeeper
+
+A web server is a public-facing program that runs code on behalf of strangers, and that makes it a target. Its security posture is a layered set of habits, not a single feature.
+
+The first layer is TLS — the encryption that turns HTTP into HTTPS. Without it, everything between the browser and the server travels in plain text: passwords, cookies, the pages themselves. With it, the connection is encrypted, the server's identity is verified by a certificate, and nobody in the middle can read or modify the traffic. TLS is no longer optional. Browsers mark plain HTTP sites as insecure, search engines rank them lower, and modern web features simply refuse to work without it. The good news is that certificates are now free and automated, and a modern server can obtain and renew one without human intervention.
+
+The second layer is headers: short instructions the server sends with every response, telling the browser how to behave. A strict transport security header tells the browser to always use HTTPS for this site, even if the user types HTTP. A content security policy tells the browser which sources of scripts and styles are allowed, which limits the damage if an attacker injects a script into a page. An X-Content-Type-Options header stops the browser from guessing a file's type, which prevents a class of attacks where an uploaded image is treated as executable code. These headers cost nothing to send, and they close real holes.
+
+The third layer is input validation. Every piece of data a client sends — a form field, a URL parameter, a file upload — is untrusted until proven otherwise. The server must check it: is this the right type, the right length, the right shape? The two classic failures are SQL injection, where a crafted input becomes part of a database query and the attacker reads or deletes data, and cross-site scripting, where an attacker's input is stored and later shown to other users as if it were part of the page. Both are prevented by the same habit: never trust input, and never mix data with code — use parameterised queries for the database, and escape output before it reaches the browser.
+
+## Scaling: from one server to a fleet
+
+No website starts at planetary scale, and no server should be built as if it will. The usual story is a series of thresholds, each crossed when the previous setup stops being enough.
+
+At the start, one server does everything: it serves the pages, runs the application, and holds the database. This is the right design for a small site, because it is simple, cheap, and easy to reason about. The first thing to break is usually the database, so it moves to its own machine. Then the application servers multiply behind a load balancer, and the database gets a read replica — a copy that handles read queries while the original handles writes. Then the static files move to a content delivery network, a CDN: a fleet of servers around the world that cache images and scripts close to the users, so a visitor in Tokyo downloads them from Tokyo, not from a data centre in Virginia.
+
+The CDN deserves a mention, because it changes what a web server is for. Once static content is served from the edge, the origin server — the one that runs the application — only handles the requests that truly need it: the dynamic pages, the API calls, the logins. Everything else never reaches it. The result is a site that feels fast everywhere, because the slow part — the distance — has been removed from most requests. The origin server's job shrinks to the interesting work, and the boring work of handing out files is done by machines whose entire purpose is handing out files quickly.
+
+The final threshold is the database, and it is the hardest one, because data is the one thing that cannot simply be duplicated. You can run a hundred identical web servers, but a database must agree on one version of the truth. The solutions — sharding the data across many databases, accepting eventual consistency, moving state into specialised stores — are whole fields of their own. The good news is that most websites never reach that threshold. The bad news is that the ones that do discover it at the worst possible moment: when they are already popular.
+
+## Choosing a server: Apache, Nginx, and the rest
+
+The two names you will meet most often are Apache and Nginx, and they represent two eras of server design. Apache, first released in 1995, is the elder: modular, enormously configurable, and built around the process-and-thread model, with one worker per connection. It can do almost anything — run code in a dozen languages, rewrite URLs in baroque ways, authenticate users against a directory — and its configuration files are famous for their flexibility and their length. For a site that needs Apache's modules, there is no substitute.
+
+Nginx, first released in 2004, was built to answer the C10K problem directly. It uses an event-driven architecture: a small number of worker processes, each running an event loop, handling thousands of connections apiece. It is famously fast at serving static files and famously good as a reverse proxy and load balancer, which is why it often sits in front of other servers — including Apache. Many large sites run both: Nginx at the edge, handling connections and static files, and Apache or an application server behind it, doing the dynamic work.
+
+The newer generation includes Caddy, which trades configuration complexity for automation: it obtains and renews TLS certificates by itself, and its configuration file is a fraction of the length of Apache's. And behind the web servers sit the application servers: Node.js, which runs JavaScript on an event loop; Python's Gunicorn and uWSGI; Java's Tomcat; Go's built-in server, which is famously simple to deploy. The choice matters less than the folklore suggests. A well-tuned server of any kind will outperform a poorly tuned server of the fashionable kind, and the bottleneck is almost always the application or the database, not the web server.
+
+| Server | Architecture | Best known for |
+| --- | --- | --- |
+| Apache HTTP Server | Process/thread per connection, modular | Flexibility, modules, shared hosting |
+| Nginx | Event-driven, asynchronous | Static files, reverse proxy, load balancing |
+| Caddy | Event-driven, automatic TLS | Simplicity, automatic certificates |
+| Node.js | Event loop, JavaScript | Real-time apps, APIs, single-language stacks |
+| Go's net/http | Goroutines, lightweight threads | Simple deployment, high concurrency |
+
+## FAQ
+
+**What is the difference between a web server and an application server?**
+A web server speaks HTTP: it receives requests and sends responses. An application server runs the business logic: the code that checks passwords, queries databases, and builds pages. In practice the line blurs — many programs do both — but the distinction helps when things break. If the page returns a 404, the web server is involved. If the page loads but the data is wrong, the application is the place to look.
+
+**Why do some sites load instantly and others crawl?**
+Usually the difference is not the server's speed but the amount of work each request requires. A static page served from a CDN loads instantly because almost no work happens. A page that triggers a dozen database queries, calls three external services, and builds a large response will be slow no matter how good the server is. The other common cause is the number of requests: a page that loads a hundred images, scripts, and fonts takes a hundred round trips, and the total time adds up.
+
+**What does "serverless" mean if there is still a server?**
+It means you do not manage one. In a serverless setup, you upload a function, and the cloud provider runs it whenever a request arrives, on a machine you never see. The server still exists — it is the provider's problem now, not yours. You pay per request instead of per machine, and you scale automatically, because the provider can run as many copies of your function as there are requests. The trade-off is control: you cannot tune a machine you do not own, and a function that runs rarely can suffer a cold start — a delay while the provider wakes it up.
+
+**How do I know if my website's server is the problem?**
+Test in layers. If the site is slow for everyone, check the server: its CPU, its memory, its database. If it is slow only from one place, the problem is the network between that place and the server. If one page is slow and the rest are fast, the problem is that page's work — usually a query or an external call. And if the site is down entirely, check the simplest things first: is the server process running, is the disk full, did a certificate expire? The unglamorous causes are the common ones.
+
+## The bottom line
+
+A web server is a program that listens, answers, and does it again — thousands of times a second, for strangers it will never meet. Its design is a series of trade-offs: static against dynamic, processes against event loops, one machine against a fleet. The right choice depends on the site, and it changes as the site grows, which is why the best servers are the ones that can change shape without being rebuilt.
+
+The next time a page appears the instant you click, remember what happened in between. Your browser sent a few lines of text across the planet. A server read them, found the answer — from a disk, from a cache, from a database, from code running just for you — and sent it back, while doing the same for thousands of other people at the same moment. The web feels instantaneous because, behind every click, a server is doing its quiet, relentless job.

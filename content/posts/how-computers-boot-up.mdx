@@ -1,0 +1,133 @@
+import { Callout} from '@/components/Callout';
+
+You press the power button. The fan spins up, a logo appears, a spinner turns, and a few seconds later you are staring at your desktop, ready to work. It feels like one event, but it is really a relay race: a chain of small programs, each one waking up just enough of the machine to load the next, bigger one. This post follows that chain from the first flicker of electricity to the moment your desktop appears — the firmware, the bootloader, the kernel, and the services that turn a pile of silent hardware into a working computer.
+
+<Callout title="The short version" tone="green">
+Booting is a staged handover. When power arrives, the processor wakes up and runs firmware stored in a chip on the motherboard — the BIOS or UEFI — which tests the hardware and finds a bootable drive. The firmware loads a bootloader from that drive, the bootloader loads the operating system kernel into memory, the kernel takes over the hardware and starts the first user process, and that process launches the services and the login screen. Each stage exists because the previous one is too small to do the next one's job: the firmware cannot read a filesystem, so it loads a bootloader that can, and the bootloader cannot run your programs, so it loads a kernel that can.
+</Callout>
+
+## The chicken-and-egg problem
+
+A computer that is switched off has a problem: to do anything, it needs a program, and programs live on the disk — but reading the disk needs a program. This is the bootstrap problem, named after the old phrase "pulling yourself up by your bootstraps", and the whole boot process is the solution to it.
+
+The escape hatch is a tiny program that does not need to be loaded, because it is built into the hardware itself. On the motherboard sits a small flash memory chip holding the firmware — the first code the machine ever runs. The moment power stabilises, the processor is hard-wired to start executing from a fixed address, and that address points into the firmware. From there, everything else is a series of handovers, each one loading something slightly larger and more capable than itself.
+
+This is also why a computer with a dead drive can still show a screen, and why a computer with corrupted firmware often shows nothing at all. The firmware is the one piece of software that cannot be fetched from anywhere; if it is gone, there is no first step.
+
+## Step one: power and the firmware
+
+Pressing the power button does not instantly start the processor. First, the power supply unit converts mains electricity into the low voltages the components need, and the motherboard waits for those voltages to stabilise. A signal called Power Good tells the board the power is clean, and only then does the processor reset and begin executing.
+
+On older machines the firmware was called the BIOS — the Basic Input/Output System — a small program that lived in a chip and dated, in spirit, to the first IBM PC in 1981. On modern machines it is UEFI, the Unified Extensible Firmware Interface, which is larger, more capable, and written with modern expectations: it understands big disks, it can show a graphical screen, it can read files, and it can verify that the software it loads has not been tampered with.
+
+Whatever its name, the firmware does the same job in the same order. It runs a Power-On Self-Test, or POST: it checks that the processor is working, that memory is present and responding, that the keyboard, storage, and display are connected. If something essential is missing, it stops and tells you — the beeps on an old machine, or an error message on a modern one, are the firmware's way of saying it cannot go on. Then it builds a picture of the hardware — which drives exist, how much memory there is, what devices are attached — and hands that inventory to whatever comes next.
+
+On a modern machine, the firmware also runs Secure Boot. The firmware holds a set of trusted keys, and before it loads the bootloader it checks the bootloader's digital signature against those keys. If the signature does not match, the firmware refuses to run it. This is the first line of defence against bootkits — malware that installs itself before the operating system and therefore hides from every antivirus running inside it. It is not perfect, and it can be disabled, but it closes a door that used to be wide open.
+
+## Step two: finding the bootloader
+
+Once the hardware is checked, the firmware has to find something to boot from. It consults its boot order — a list you can change in the firmware's settings screen — which says where to look first: the hard drive, the solid-state drive, a USB stick, the network. For each candidate, it looks for a sign that the device is bootable.
+
+On an old BIOS system, that sign was a tiny piece of code in the very first sector of the disk, the Master Boot Record. The firmware loaded that 512-byte sector into memory and ran it, and that code's only job was to find and load the real bootloader. On a modern UEFI system, the disk has an EFI System Partition, a small partition formatted with a filesystem the firmware understands, and the bootloader is an ordinary file sitting in it — usually under a path like `/EFI/BOOT/bootx64.efi`. UEFI reads the file and runs it directly. No sector tricks, no 512-byte limits.
+
+This difference is why a modern computer can boot from a disk the old system could not even address, and why the firmware's settings screen can show you a list of named boot entries instead of a list of drives. The bootloader is now a file, managed like any other file, and the firmware is a small operating system in its own right.
+
+| Stage | What runs | Where it lives | What it can do |
+| --- | --- | --- | --- |
+| Firmware (BIOS/UEFI) | The first program | Flash chip on the motherboard | Test hardware, find a boot device |
+| Bootloader | GRUB, Windows Boot Manager, systemd-boot | EFI partition or boot sector | Read filesystems, load the kernel |
+| Kernel | Linux, Windows NT, macOS XNU | On the disk, loaded into memory | Manage hardware, run processes |
+| Init / first process | systemd, launchd, Session Manager | Part of the operating system | Start services, show the login screen |
+
+## Step three: the bootloader
+
+The bootloader is the middle manager of the boot process. It is small enough for the firmware to load, but capable enough to do real work: it understands filesystems, it can read configuration files, and it can present you with a menu.
+
+If you have ever seen a screen that says "Ubuntu" and "Windows" and asks which one to start, that screen is the bootloader. Its job is to decide which operating system to load, and then to load that operating system's kernel — the core of the OS — into memory, along with an initial RAM disk, a small temporary filesystem containing the drivers the kernel needs to find the real disk. Then it hands control to the kernel and steps out of the way.
+
+On a Linux machine the bootloader is usually GRUB, the GRand Unified Bootloader. On Windows it is the Windows Boot Manager. On a Mac the firmware and the bootloader are so tightly integrated that you rarely see the boundary at all. The details differ, but the shape is the same: a menu, a choice, and a handover to the kernel.
+
+The bootloader is also where recovery lives. If the operating system will not start, the bootloader can often start it in a safe mode, or load an older kernel, or drop you into a shell where you can repair the disk. When a computer "will not boot", the fault is often here — a bootloader that was overwritten by another operating system's installer, or a configuration file pointing at a kernel that no longer exists.
+
+## Step four: the kernel takes over
+
+The kernel is the heart of the operating system, and its arrival is the moment the machine stops being a collection of parts and starts being a computer. The bootloader loads the kernel image into memory and jumps to its entry point, and from that moment the kernel is in charge of everything.
+
+The kernel's first job is to set up the world it will manage. It initialises the processor's memory management, so that each program gets its own protected address space and cannot read another program's memory. It starts the scheduler, the part of the kernel that decides which process runs on which processor core and for how long. It probes the hardware — now with the full set of drivers, not the firmware's minimal ones — and mounts the real root filesystem from the disk, replacing the temporary initial RAM disk.
+
+This is also the moment the kernel's size becomes visible. The firmware is a few megabytes; a bootloader is smaller still. A kernel is tens of megabytes, plus hundreds of drivers that load as modules when their hardware is detected. The boot process is a crescendo: each stage loads something bigger, because each stage needs more capability than the last one had.
+
+Once the filesystem is mounted, the kernel starts the first user-space process. On Linux this is almost always systemd, with process ID 1 — the ancestor of every other process on the system. On macOS it is launchd. On Windows it is the Session Manager and then the Windows subsystem. Whatever its name, this first process is the one that never exits while the machine is running, and if it dies, the kernel panics and the machine stops. It is the root of the process tree, and everything you run descends from it.
+
+```text
+Power button
+  └─ Firmware (BIOS / UEFI) — POST, Secure Boot, find boot device
+       └─ Bootloader (GRUB / Boot Manager) — menu, load kernel + initramfs
+            └─ Kernel — memory, scheduler, drivers, mount root filesystem
+                 └─ Init (systemd / launchd) — PID 1
+                      └─ Services — networking, logging, display manager
+                           └─ Login screen → desktop
+```
+
+## Step five: services and the desktop
+
+The first process does not show you a desktop. It starts services — the background programs that make the machine useful — in dependency order. Networking comes up so the machine can reach the internet. Logging starts so that everything else can record what it does. The display manager starts, which is the program responsible for the login screen. Device services claim the hardware: Bluetooth, printers, the sound card.
+
+Modern systems start these services in parallel, which is one reason booting feels faster than it used to. systemd, the init system on most Linux distributions, builds a graph of dependencies — this service needs the network, that one needs the disk — and starts everything that can run at the same time. A machine that once booted services one by one, in a fixed order, now starts dozens of them concurrently.
+
+Then the display manager appears: the login screen. When you type your password, the display manager checks it, starts your session, and launches the desktop environment — the window manager, the taskbar, the file manager, the background programs that restore your open windows. Only now, seconds after you pressed the button, is the machine yours.
+
+All of this happens quickly enough that it is easy to miss how much work it is. A modern boot involves millions of lines of code across four or five layers, each written by different people, over decades, and each layer trusting the one below it to have done its job.
+
+## Why booting used to be slow — and what changed
+
+Anyone who used a computer twenty years ago remembers waiting a minute or more for the desktop. Three things changed, and together they cut that time to seconds.
+
+The first was the storage. A spinning hard drive reads data by moving a mechanical head across a platter, and booting reads thousands of small files scattered across the disk — the worst possible workload for a mechanical drive. A solid-state drive has no moving parts and reads small files hundreds of times faster. The single biggest upgrade to boot time in the history of personal computing was swapping the hard drive for an SSD.
+
+The second was parallelism. Old init systems started services one at a time, in a fixed sequence, so a slow service delayed everything behind it. Modern init systems start services in parallel and only wait where a real dependency exists. The boot is now limited by the slowest chain of dependencies, not by the sum of everything.
+
+The third was the firmware itself. UEFI initialises hardware faster than the BIOS did, and features like fast boot skip some of the legacy checks entirely. Some machines also remember the hardware configuration from the last boot and skip re-detecting devices that have not changed. The price is that the firmware's settings screen can be harder to reach — the window in which the machine listens for the keypress is now a fraction of a second.
+
+| Era | Typical boot time | Main bottleneck |
+| --- | --- | --- |
+| 1990s, BIOS + hard drive | 1–2 minutes | Slow disk, sequential startup |
+| 2000s, BIOS + hard drive | 45–90 seconds | Disk seeks, one service at a time |
+| 2010s, UEFI + SSD | 15–30 seconds | Service startup, still partly sequential |
+| Today, UEFI + NVMe SSD | 5–15 seconds | Firmware checks, slowest dependency chain |
+
+The numbers are approximate — every machine is different — but the direction is clear. Booting is a race between the hardware getting faster and the software doing more, and for once the hardware is winning.
+
+## When booting goes wrong
+
+Because booting is a chain, a failure at any link produces a different symptom, and the symptom tells you where to look.
+
+- **Nothing at all — no lights, no fan.** The problem is before the firmware: power supply, power cable, or the motherboard itself. The processor never woke up.
+- **Fans spin, but the screen stays black.** The firmware started but POST failed, or the display is not connected. The beeps on older machines are the firmware's error code.
+- **A message like "no bootable device".** The firmware finished POST but found nothing to boot from — the drive is disconnected, the boot order is wrong, or the bootloader is gone.
+- **The bootloader menu appears, then the kernel fails.** The bootloader works, but the kernel or its initial RAM disk is damaged or mismatched. This is the classic symptom of an update interrupted halfway through.
+- **The kernel starts, then panics or hangs.** The kernel loaded but could not mount the root filesystem or start the first process. A wrong disk identifier in the configuration is a common cause.
+- **The login screen never appears.** The kernel and init are fine, but a service — usually the display manager or graphics driver — is failing. The machine is often still reachable over the network, which is how administrators fix it remotely.
+
+The practical lesson is to fix the earliest broken stage first. There is no point reinstalling the operating system when the firmware cannot see the drive, and no point replacing the drive when the problem is a power cable. The chain is the diagnostic tool.
+
+## Frequently asked questions
+
+**What is the difference between BIOS and UEFI?**
+BIOS is the original firmware interface from 1981: small, text-based, limited to disks under two terabytes, and dependent on the Master Boot Record. UEFI is its modern replacement: it understands large disks, has a graphical interface, supports Secure Boot, and loads bootloaders as files from a dedicated partition. Almost every computer sold in the last decade uses UEFI, often with a compatibility mode that emulates the old BIOS.
+
+**What is Secure Boot, and should I turn it off?**
+Secure Boot is the firmware checking the bootloader's digital signature against trusted keys before running it, which blocks bootkits that try to load before the operating system. Leave it on unless you have a specific reason to turn it off — usually installing an operating system or a driver that is not signed. Turning it off removes a layer of protection, so turn it back on when you are done.
+
+**Why does my computer sometimes boot straight to the firmware settings?**
+Usually because it failed to find a bootable device, so the firmware gives up and shows its settings instead. Check that the drive is connected and that the boot order lists it. It can also happen if a firmware update reset the boot order to its defaults.
+
+**What is hibernation, and is it the same as booting?**
+No. Hibernation saves the entire contents of memory to the disk and powers the machine off completely; on the next start, the bootloader restores the saved memory image instead of starting the operating system fresh. It is faster than a cold boot because it skips the kernel and service startup, but it is not the same as the machine being on. Sleep is different again: the machine stays powered, memory stays alive, and waking up takes a fraction of a second.
+
+**Can a computer boot from the network?**
+Yes. Network booting, usually via PXE, lets the firmware download a bootloader from a server instead of a local disk. It is how large fleets of computers are installed and repaired — an administrator can boot a hundred machines from one server image — and how thin clients with no disk at all get their operating system.
+
+## The bottom line
+
+Booting is not one event but a chain of handovers, each stage loading something a little bigger and more capable than itself. The firmware wakes the hardware and finds a bootloader; the bootloader reads the disk and loads the kernel; the kernel takes over the machine and starts the first process; that process starts the services and the login screen. The whole design exists to solve one problem: a switched-off computer has no program running, so it must start with the smallest program that is built into the hardware and climb, step by step, to a full operating system. The next time your desktop appears a few seconds after you press the button, that is the chain you have just watched — firmware, bootloader, kernel, init — each one doing its small job and then getting out of the way.

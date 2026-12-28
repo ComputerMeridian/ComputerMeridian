@@ -1,0 +1,125 @@
+import { Callout} from '@/components/Callout';
+
+Every piece of software you rely on — your bank app, your car's brakes, the plane you flew in on holiday — was tested before it reached you, or it should have been. When testing is skipped, the results make the news: rockets that self-destruct, hospital systems that mix up patients, trading algorithms that lose hundreds of millions in minutes. Testing is the discipline of finding those failures on purpose, in a safe place, before your users find them in the wild. This post explains how software testing actually works: the different levels of testing, the techniques testers use to choose what to check, the automation that runs thousands of checks in minutes, and the uncomfortable truth that testing can never prove software is perfect — only that it has survived everything you thought to throw at it.
+
+<Callout title="The short version" tone="green">
+Software testing is the process of running a program under controlled conditions and comparing what it does with what it should do. Testers work at several levels — small unit tests for individual functions, integration tests for how parts work together, system tests for the whole product, and acceptance tests for whether it meets the user's needs. Good testing is not random clicking: it uses techniques like equivalence partitioning and boundary analysis to pick a small set of inputs that cover a large space of possible behaviour. Automated tests let teams re-run thousands of checks on every change, which is what makes continuous delivery possible. And the golden rule: testing shows the presence of bugs, never their absence.
+</Callout>
+
+## Why testing matters more than most people think
+
+Software is the only engineering discipline where the product is invisible, infinitely copyable, and routinely shipped with known defects. A bridge with a crack is closed; a program with a bug ships on Tuesday and gets patched on Friday, if anyone notices. That tolerance for defects is not laziness — it is a consequence of complexity. A modern application has millions of lines of code, written by hundreds of people, running on hardware and networks nobody fully controls. Nobody can hold the whole thing in their head, so nobody can be sure it is right just by reading it. Testing is how teams replace confidence based on hope with confidence based on evidence.
+
+The cost of finding a bug grows steeply the later it is found. A mistake caught while writing the code costs minutes to fix. The same mistake found in testing costs hours, because someone has to reproduce it, report it, and verify the fix. Found by a customer after release, it costs support tickets, refunds, reputation, and sometimes legal liability. The most famous illustration is the Ariane 5 rocket, which exploded 37 seconds after launch in 1996 because of a software error converting a 64-bit number to 16 bits — a bug that a single test of that conversion would have caught. Testing does not eliminate risk, but it moves the discovery of failure to the cheapest possible moment.
+
+There is also a subtler reason testing matters: it forces teams to say what "correct" means. You cannot test a program without a specification of what it should do, even an informal one. Writing a test is an act of pinning down behaviour — "when the user enters a negative age, the form must show an error, not crash" — and that clarity alone prevents a large class of bugs. Many teams discover that the most valuable part of testing is not the tests themselves but the conversations they force about expected behaviour.
+
+## The levels of testing: from a single function to the whole product
+
+Testing is organised in levels, each asking a different question. The lowest level is the unit test, which checks a single small piece of code in isolation — one function, one method, one class. A unit test for a function that calculates a discount would feed it a price and a percentage and check the answer, including awkward cases like zero, negative numbers, and a 100 percent discount. Unit tests are fast, often running in milliseconds, and developers write them as they write the code. A healthy codebase can have thousands of them, and they run every time the code changes.
+
+One level up is the integration test, which checks that two or more pieces work together. A unit test can prove that the payment function is correct and that the database function is correct, but neither proves that the payment function talks to the database correctly — that the amounts arrive in the right currency, that a failed payment rolls back the order, that a timeout does not leave a half-written record. Integration tests catch the bugs that live in the seams between components, which is where a surprising fraction of real failures hide.
+
+System testing treats the whole application as a black box, the way a user would. Testers install it, log in, click through the real workflows, and check that the complete product behaves as specified. This is where performance is measured, where the software is run on the operating systems and browsers it claims to support, and where security testing probes for weaknesses. System testing is slower and more expensive than unit testing, so teams run it less often — typically before a release rather than on every small change.
+
+The top level is acceptance testing, which asks a different question entirely: not "does it work as specified?" but "does it do what the user actually needs?" A program can pass every unit, integration, and system test and still be useless, because the specification was wrong or the user's real workflow was misunderstood. Acceptance testing puts the software in front of the people who will use it, with their real data and real tasks, and asks them to judge. User acceptance testing is the last line of defence against building the wrong thing correctly.
+
+## The testing pyramid
+
+The four levels are usually drawn as a pyramid, and the shape carries a lesson. At the bottom, the wide base, are the many fast, cheap unit tests. In the middle, fewer integration tests. At the top, a small number of slow, expensive end-to-end tests that drive the whole system through a browser or a device. The pyramid warns against the most common testing mistake: building an inverted pyramid, where a team relies on a handful of slow, flaky end-to-end tests and has almost no unit tests. When the end-to-end tests fail, nobody knows which component broke; when they pass, nobody knows what they actually covered. The pyramid is not a rule, but teams that ignore it usually regret it.
+
+| Level | What it checks | Speed | Who writes it | When it runs |
+| --- | --- | --- | --- | --- |
+| Unit | One function or class in isolation | Milliseconds | Developers | On every change |
+| Integration | How components work together | Seconds | Developers | On every change |
+| System | The whole product as a user sees it | Minutes | Testers | Before release |
+| Acceptance | Whether it meets the user's needs | Hours to days | Users and testers | Before delivery |
+
+## Choosing what to test: you cannot test everything
+
+A function that takes a single 32-bit integer has over four billion possible inputs. Testing all of them would take years. A real application has effectively infinite inputs, so the central skill of testing is choosing a small set of test cases that stand in for the whole space. Testers use a handful of techniques to do this, and they are worth knowing because they apply far beyond software.
+
+Equivalence partitioning divides inputs into groups that the program should treat the same way. An age field that accepts ages 18 to 65 has three partitions: below 18, 18 to 65, and above 65. One test from each partition tells you nearly as much as testing every age in the range, because the program's behaviour should be identical within a partition. If it is not identical, the partition was drawn wrong — which is itself useful information.
+
+Boundary value analysis focuses on the edges of those partitions, because that is where bugs live. Programmers write conditions like "age &gt;= 18" and "age &lt;= 65", and the most common mistake is getting the boundary wrong by one — accepting 17, rejecting 65, or crashing on exactly 18. So testers check 17, 18, 65, and 66, the values just inside and just outside each boundary. Decades of bug reports confirm that boundary errors are among the most common defects in software, and this technique finds them cheaply.
+
+Decision tables and state-transition testing handle logic with many combinations. A discount rule that depends on membership level, purchase amount, and day of the week has dozens of combinations; a decision table lists them all and makes sure each one is tested at least once. State-transition testing maps out the states a system can be in — a shopping cart can be empty, filled, checked out, paid, or cancelled — and checks every transition between them, including the ones that should be impossible, like paying for a cancelled order.
+
+Then there is the technique with the least glamorous name and the most surprising power: exploratory testing. Instead of following a script, an experienced tester explores the software freely, following hunches, trying odd combinations, and learning as they go. Scripted tests only check what someone thought to write down; exploratory testing finds the bugs nobody predicted, the ones hiding in the interaction between two features that were never designed to meet. The best teams use both.
+
+## Test-driven development: writing the test first
+
+One practice deserves special attention because it reverses the usual order of work. In test-driven development, or TDD, the developer writes a test before writing the code it will test. The cycle is short and strict: write a failing test, write the smallest amount of code that makes it pass, then clean up the code while the tests keep it honest. Repeat, dozens of times a day.
+
+The benefits are real but indirect. The test forces the developer to think about the interface before the implementation, which usually produces cleaner designs. The failing test first proves the test can actually fail — a test that has never failed might not be testing anything. And the growing suite of tests becomes a safety net: any change that breaks existing behaviour is caught within seconds. But TDD is not magic. It works best for logic with clear inputs and outputs, and it is awkward for user interfaces and exploratory work. Teams that adopt it dogmatically, testing everything, often drown in brittle tests that break whenever an implementation detail changes. The art is knowing which code deserves a test and which does not.
+
+## Automation: thousands of checks in minutes
+
+Manual testing — a human clicking through an application — is slow, expensive, and inconsistent. The same person testing the same feature twice will do it differently, and will get bored and miss things. Automation replaces the repetition with code: scripts that drive the application, feed it inputs, and check the outputs, running in minutes what would take a person days.
+
+The most common form is the automated unit test suite, run by a continuous integration server every time code is submitted. A developer pushes a change, the server builds the software, runs thousands of tests, and reports back within minutes. If a test fails, the change is blocked or the team is alerted immediately, while the change is still fresh in the developer's mind. This tight feedback loop is what makes modern software development possible at all: without it, teams would be afraid to change anything, and the codebase would slowly freeze.
+
+End-to-end automation is harder. Tools drive a real browser or mobile app, clicking buttons and filling forms the way a user would. These tests are valuable because they exercise the real system, but they are also fragile: a changed button label, a slow network, or a pop-up can break them for reasons that have nothing to do with the software's correctness. Teams learn to keep end-to-end tests few, focused on the most important user journeys, and to make them resilient — waiting for elements instead of sleeping for fixed times, and testing stable identifiers rather than layout.
+
+There is also a category of testing that needs no test cases at all. Fuzz testing feeds a program random or malformed inputs — random bytes, enormous strings, corrupted files — and watches for crashes. It sounds crude, but it has found security vulnerabilities in everything from image parsers to network stacks, because programmers rarely consider what their code does with input that was never supposed to exist. Property-based testing is a smarter cousin: instead of specific examples, the tester states a property that should always hold — "sorting a list twice gives the same result as sorting it once" — and the framework generates hundreds of random inputs to try to break it.
+
+```python
+# A tiny example: testing a discount function with unit tests
+def apply_discount(price, percent):
+    if percent < 0 or percent > 100:
+        raise ValueError("percent must be between 0 and 100")
+    if price < 0:
+        raise ValueError("price cannot be negative")
+    return price * (1 - percent / 100)
+
+def test_discount():
+    assert apply_discount(100, 10) == 90        # normal case
+    assert apply_discount(100, 0) == 100        # boundary: no discount
+    assert apply_discount(100, 100) == 0        # boundary: free
+    assert apply_discount(0, 50) == 0           # boundary: zero price
+
+# A property test: the result must never exceed the original price
+# (a property-based framework would generate hundreds of random
+#  prices and percentages and check this holds for all of them)
+```
+
+## Performance, security, and other kinds of testing
+
+Functional testing — does it do the right thing — is only part of the picture. Non-functional testing asks whether it does it well enough. Performance testing measures how the software behaves under load: how many users it can serve at once, how response times grow as the database fills, and where it breaks. Load testing applies the expected traffic; stress testing applies far more, to find the breaking point; soak testing applies moderate load for hours or days, to catch memory leaks and other slow failures that only appear over time.
+
+Security testing tries to break into the system the way an attacker would. Some of it is automated — scanners that probe for known vulnerabilities, dependency checkers that flag libraries with published flaws. Some of it is manual penetration testing, where a security expert tries to bypass authentication, inject malicious input, or escalate privileges. The uncomfortable finding, repeated across the industry, is that most successful attacks exploit bugs that basic testing would have found: unvalidated input, error messages that leak information, default passwords left in place.
+
+Usability testing and accessibility testing ask whether real people can actually use the software. Usability testing watches people try to complete tasks and notes where they hesitate, misclick, or give up. Accessibility testing checks that the software works with screen readers, keyboard-only navigation, and high-contrast displays — not as a favour to a minority, but because a significant share of users depends on these features, and because accessible software is usually better software for everyone.
+
+Finally, there is regression testing, which is less a kind of testing than a discipline: every time the software changes, re-run the tests that passed before, to make sure the change did not break something that used to work. The test suite is the team's memory. Without it, every fix risks creating a new bug somewhere else, and teams learn to fear their own code. With it, they can change things confidently, because the suite will shout if they break something.
+
+## What testing cannot do
+
+Testing has limits, and honest testers are the first to admit them. The most famous formulation comes from Edsger Dijkstra: testing can show the presence of bugs, but never their absence. No amount of testing can prove a program correct, because the space of possible inputs and states is effectively infinite. A test suite that passes tells you the program survived everything you thought to try — which is genuinely useful, but not the same as a proof.
+
+Testing also cannot fix a bad design, a wrong specification, or a misunderstood user. If the team built the wrong thing, testing will only confirm that the wrong thing works as specified. And testing has a cost: every hour spent testing is an hour not spent building features, and at some point the marginal test is worth less than the feature it delays. The judgement call — how much testing is enough — is one of the hardest decisions in software engineering, and the right answer depends on the stakes. The testing regime for a social media app and for a pacemaker should not look the same, and usually does not.
+
+The other limit is human. Testers get tired, automated tests go stale, and teams under deadline pressure skip the tests they promised themselves they would write. The most effective defence against this is not willpower but process: tests that run automatically on every change, a definition of done that includes tests, and a culture where a failing test is treated as information, not blame. Software quality is a team property, not a department.
+
+## Frequently asked questions
+
+**How much of a codebase should be covered by tests?**
+Coverage measures what fraction of the code is executed by tests, and teams often aim for 70 to 90 percent. But coverage is a weak metric: a test can execute a line without actually checking its result. High coverage with weak assertions is theatre. Use coverage to find untested code, not as a target to game.
+
+**Is manual testing obsolete now that automation exists?**
+No. Automation is excellent at repetition and terrible at judgement. Exploratory testing, usability testing, and acceptance testing all need a human brain. The usual division is: automate the checks you repeat, keep humans for the exploration you cannot script.
+
+**What is the difference between a bug and a defect?**
+In practice they are synonyms. Some teams distinguish them — a defect is a flaw in the code, a bug is the visible failure it causes — but most people use the words interchangeably, and nobody will correct you for it.
+
+**Should developers test their own code?**
+They should, and they should also have someone else test it. Developers are the worst people to test their own code, because they test the program they think they wrote, not the one they actually wrote. Independent testers, code review, and automated tests all compensate for that blind spot.
+
+**How do you test something with no specification?**
+You start by testing the obvious invariants: it should not crash, it should not lose data, it should behave consistently. Then you talk to the people who use it and write down what they expect. Often the act of testing reveals the specification that was missing.
+
+## The bottom line
+
+Software testing is the discipline of looking for trouble on purpose. It works at several levels, from a single function to the whole product in the hands of real users. It uses techniques like equivalence partitioning and boundary analysis to choose a small set of tests that stand in for an infinite space of possibilities. Automation makes it possible to re-run thousands of checks on every change, which is what lets teams move fast without breaking everything. And it has honest limits: it can find bugs, but it can never prove they are all gone.
+
+The teams that ship reliable software are not the ones with the most tests. They are the ones that treat testing as part of building, not as a chore done afterwards — writing tests alongside the code, running them automatically, and paying attention when they fail. A passing test suite is not a guarantee. It is evidence, gathered systematically, that the software has survived everything the team could think of so far. And that, in a field where the product is invisible and the failure modes are endless, is the best confidence money can buy.
