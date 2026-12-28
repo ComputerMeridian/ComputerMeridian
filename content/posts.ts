@@ -49,7 +49,7 @@ import HowResponsiveDesignWorks from './posts/how-responsive-design-works.mdx';
 import HowWifiSecurityWorks from './posts/how-wifi-security-works.mdx';
 import WhatIsKubernetes from './posts/what-is-kubernetes.mdx';
 import HowVoiceAssistantsWork from './posts/how-voice-assistants-work.mdx';
-import WhatIsEdgeComputing from './posts/how-edge-computing.mdx';
+import WhatIsEdgeComputing from './posts/what-is-edge-computing.mdx';
 import HowJavascriptFrameworksWork from './posts/how-javascript-frameworks-work.mdx';
 import WhatIsBigData from './posts/what-is-big-data.mdx';
 import HowSocialMediaAlgorithmsWork from './posts/how-social-media-algorithms-work.mdx';
@@ -77,7 +77,7 @@ import HowBranchingStrategiesWork from './posts/how-branching-strategies-work.md
 import HowWebAccessibilityWorks from './posts/how-web-accessibility-works.mdx';
 import WhatIsDataCleaning from './posts/what-is-data-cleaning.mdx';
 import HowBluetoothWorks from './posts/how-bluetooth-works.mdx';
-import HowReinforcementLearning from './posts/how-reinforcement-learning.mdx';
+import WhatIsReinforcementLearning from './posts/what-is-reinforcement-learning.mdx';
 import HowRansomwareNegotiatorsWork from './posts/how-ransomware-negotiators-work.mdx';
 import HowDebuggersWork from './posts/how-debuggers-work.mdx';
 import HowWebFontsWork from './posts/how-web-fonts-work.mdx';
