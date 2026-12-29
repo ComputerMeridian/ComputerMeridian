@@ -206,6 +206,12 @@ import HowDronesWork from './posts/how-drones-work.mdx';
 import WhatIsASmartHome from './posts/what-is-a-smart-home.mdx';
 import HowProjectorsWork from './posts/how-projectors-work.mdx';
 import HowMicrophonesWork from './posts/how-microphones-work.mdx';
+import HowWebcamsWork from './posts/how-webcams-work.mdx';
+import WhatIsNetworkAttachedStorage from './posts/what-is-network-attached-storage.mdx';
+import HowEInkDisplaysWork from './posts/how-e-ink-displays-work.mdx';
+import HowGameControllersWork from './posts/how-game-controllers-work.mdx';
+import HowSmartTvsWork from './posts/how-smart-tvs-work.mdx';
+import HowDashcamsWork from './posts/how-dashcams-work.mdx';
 
 export type Category = 'Artificial Intelligence' | 'Computer Science' | 'Cybersecurity' | 'Data Science' | 'Web Development' | 'Programming';
 
@@ -3684,6 +3690,119 @@ export const posts: Post[] = [
       { name: 'Add Audio to Video', url: 'https://meridianparagon.com/add-audio-to-video' },
     ],
     Content: HowMicrophonesWork,
+    {
+    slug: 'how-webcams-work',
+    tags: ['webcams', 'video calls', 'image sensor', 'usb video', 'streaming'],
+    title: 'How Webcams Work',
+    description: 'A webcam turns light into a live video stream through a lens, an image sensor, a signal processor, and a codec, and this post follows every step of that journey.',
+    category: 'Computer Science', date: '2026-06-02', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-webcams-work.webp', popular: 12,
+    tools: [
+      { name: 'Camera Test', url: 'https://meridianparagon.com/camera-test' },
+      { name: 'Webcam Recorder', url: 'https://meridianparagon.com/webcam-recorder' },
+      { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Video Converter', url: 'https://meridianparagon.com/video-converter' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Video to GIF', url: 'https://meridianparagon.com/video-to-gif' },
+      ],
+    Content: HowWebcamsWork,
+  },
+  {
+    slug: 'what-is-network-attached-storage',
+    tags: ['nas', 'network storage', 'raid', 'backup', 'file server'],
+    title: 'What Is Network Attached Storage (NAS)?',
+    description: 'Network attached storage is a small computer that shares files over your network, protects them with RAID, and backs up every device you own.',
+    category: 'Computer Science', date: '2026-06-01', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/what-is-network-attached-storage.webp', popular: 10,
+    tools: [
+      { name: 'Speed Test', url: 'https://meridianparagon.com/speed-test' },
+      { name: 'IP Lookup', url: 'https://meridianparagon.com/ip-lookup' },
+      { name: 'DNS Lookup', url: 'https://meridianparagon.com/dns-lookup' },
+      { name: 'Ping Port Checker', url: 'https://meridianparagon.com/ping-port-checker' },
+      { name: 'Password Generator', url: 'https://meridianparagon.com/password-generator' },
+      { name: 'Password Strength Checker', url: 'https://meridianparagon.com/password-strength-checker' },
+      { name: 'Data Size Converter', url: 'https://meridianparagon.com/data-size-converter' },
+      { name: 'SHA Hash Generator', url: 'https://meridianparagon.com/sha-hash-generator' },
+      ],
+    Content: WhatIsNetworkAttachedStorage,
+  },
+  {
+    slug: 'how-e-ink-displays-work',
+    tags: ['e-ink', 'e-ink display', 'e-reader', 'electronic paper', 'display technology'],
+    title: 'How E-Ink Displays Work',
+    description: 'An E-Ink display forms its image from charged black and white pigment particles moved by an electric field, and because the particles stay put without power, the screen reads like paper and runs for weeks on a charge.',
+    category: 'Computer Science', date: '2026-05-31', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-e-ink-displays-work.webp', popular: 8,
+    tools: [
+      { name: 'PDF Reader', url: 'https://meridianparagon.com/pdf-reader' },
+      { name: 'Image Compressor', url: 'https://meridianparagon.com/image-compressor' },
+      { name: 'Image Resizer', url: 'https://meridianparagon.com/image-resizer' },
+      { name: 'Color Picker', url: 'https://meridianparagon.com/color-picker' },
+      { name: 'Contrast Checker', url: 'https://meridianparagon.com/contrast-checker' },
+      { name: 'Screen Flashlight', url: 'https://meridianparagon.com/screen-flashlight' },
+      { name: 'Word Counter', url: 'https://meridianparagon.com/word-counter' },
+      { name: 'PDF to Text', url: 'https://meridianparagon.com/pdf-to-text' },
+      ],
+    Content: HowEInkDisplaysWork,
+  },
+  {
+    slug: 'how-game-controllers-work',
+    tags: ['game controller', 'controller', 'gaming', 'hall effect', 'input device'],
+    title: 'How Game Controllers Work',
+    description: 'A game controller turns the movements of your hands into a stream of digital reports, and the sensors, polling loop, and wireless link inside it decide how fast and how faithfully the game responds.',
+    category: 'Computer Science', date: '2026-05-30', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-game-controllers-work.webp', popular: 6,
+    tools: [
+      { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
+      { name: 'Voice Recorder', url: 'https://meridianparagon.com/voice-recorder' },
+      { name: 'Sound Level Meter', url: 'https://meridianparagon.com/sound-level-meter' },
+      { name: 'Audio Converter', url: 'https://meridianparagon.com/audio-converter' },
+      { name: 'Video Converter', url: 'https://meridianparagon.com/video-converter' },
+      { name: 'QR Code Generator', url: 'https://meridianparagon.com/qr-code-generator' },
+      { name: 'Random Number Generator', url: 'https://meridianparagon.com/random-number-generator' },
+      { name: 'Stopwatch', url: 'https://meridianparagon.com/stopwatch' },
+      ],
+    Content: HowGameControllersWork,
+  },
+  {
+    slug: 'how-smart-tvs-work',
+    tags: ['smart tv', 'television', 'streaming', 'oled', '4k'],
+    title: 'How Smart TVs Work',
+    description: 'A smart TV is a computer with a very large screen, and this post explains how its panel, processor, and operating system turn a stream of data into the picture on your wall.',
+    category: 'Web Development', date: '2026-05-29', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-smart-tvs-work.webp', popular: 4,
+    tools: [
+      { name: 'Video Converter', url: 'https://meridianparagon.com/video-converter' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Screen Recorder', url: 'https://meridianparagon.com/screen-recorder' },
+      { name: 'Video Resizer', url: 'https://meridianparagon.com/video-resizer' },
+      { name: 'Add Subtitles to Video', url: 'https://meridianparagon.com/add-subtitles-to-video' },
+      { name: 'Video to MP3', url: 'https://meridianparagon.com/video-to-mp3' },
+      { name: 'Video Info', url: 'https://meridianparagon.com/video-info' },
+      { name: 'Video Trimmer', url: 'https://meridianparagon.com/video-trimmer' },
+      ],
+    Content: HowSmartTvsWork,
+  },
+  {
+    slug: 'how-dashcams-work',
+    tags: ['dashcam', 'dashboard camera', 'car camera', 'loop recording', 'g-sensor'],
+    title: 'How Dashcams Work',
+    description: 'A dashcam records everything your car sees, and this post explains how its lens, sensor, loop recording, and G-sensor turn an ordinary drive into a trustworthy record.',
+    category: 'Computer Science', date: '2026-05-28', readTime: 18, author: AUTHOR,
+    authorInitials: INITIALS, image: '/images/how-dashcams-work.webp', popular: 2,
+    tools: [
+      { name: 'Video Converter', url: 'https://meridianparagon.com/video-converter' },
+      { name: 'Video Compressor', url: 'https://meridianparagon.com/video-compressor' },
+      { name: 'Video Trimmer', url: 'https://meridianparagon.com/video-trimmer' },
+      { name: 'Video Splitter', url: 'https://meridianparagon.com/video-splitter' },
+      { name: 'Video to GIF', url: 'https://meridianparagon.com/video-to-gif' },
+      { name: 'Video to Frames', url: 'https://meridianparagon.com/video-to-frames' },
+      { name: 'Video Metadata', url: 'https://meridianparagon.com/video-metadata' },
+      { name: 'Video to MP3', url: 'https://meridianparagon.com/video-to-mp3' },
+      ],
+    Content: HowDashcamsWork,
   },
 ];
 
