@@ -3690,6 +3690,7 @@ export const posts: Post[] = [
       { name: 'Add Audio to Video', url: 'https://meridianparagon.com/add-audio-to-video' },
     ],
     Content: HowMicrophonesWork,
+  },
     {
     slug: 'how-webcams-work',
     tags: ['webcams', 'video calls', 'image sensor', 'usb video', 'streaming'],
