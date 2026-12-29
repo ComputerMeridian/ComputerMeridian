@@ -1,0 +1,138 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A computer that happens to show pictures" tone="green">
+A smart TV is a computer with a very large screen. Behind the glass sits a processor, memory, storage, a network connection, and an operating system, all working together to fetch video from the other side of the world, decode it, and paint it onto millions of tiny pixels sixty times a second. This post explains how a smart TV works, from the panel that makes the picture to the software that decides what you watch next.
+</Callout>
+
+## What a smart TV actually is
+
+A traditional television did one job: it received a broadcast signal, tuned to a channel, and displayed whatever arrived. A smart TV keeps that job and adds another one entirely. It runs apps, connects to the network, streams video on demand, responds to voice commands, and talks to the other devices in your home. The screen is the most visible part, but the computer inside is what makes it smart.
+
+Every smart TV has the same core parts. There is a display panel that produces the picture, a backlight or self-emitting pixels that produce light, a system on a chip that does the computing, memory and storage for the operating system and apps, a network interface for Wi-Fi and Ethernet, an audio system, and a set of ports for external devices. The remote control, the microphones, and the sensors around the frame are the interface between you and all of it.
+
+The shift from broadcast to streaming changed what the television has to do. A broadcast signal arrives at a fixed rate and the TV simply displays it. A stream arrives as data packets over a network that varies in speed, and the TV must request the right quality, buffer enough video to survive a slow moment, decode compressed data in real time, and keep the audio and the picture in sync. That is a computing workload, and it is why the processor inside a modern TV matters as much as the panel.
+
+## How the picture is made
+
+The picture on a smart TV is a grid of pixels, and a 4K television has about 8.3 million of them, arranged in 3,840 columns and 2,160 rows. Each pixel is made of three subpixels — red, green, and blue — and the TV controls the brightness of each subpixel to mix any colour. Refresh the whole grid sixty times a second and the eye sees smooth motion.
+
+Most smart TVs use one of three panel technologies, and each makes light in a different way.
+
+| Panel type | How it makes light | Strengths | Weaknesses |
+| --- | --- | --- | --- |
+| LED-LCD | A backlight shines through liquid-crystal pixels that act as shutters | Bright, affordable, available in very large sizes | Blacks look grey in dark rooms, viewing angles are limited |
+| QLED | An LED backlight plus a quantum-dot layer that sharpens colour | Very bright, vivid colour, good for bright rooms | Still uses a backlight, so blacks are not perfect |
+| OLED | Each pixel produces its own light and can switch fully off | Perfect blacks, superb contrast, wide viewing angles | More expensive, can be dimmer in bright rooms, risk of image retention over years |
+
+In an LED-LCD television, a layer of light-emitting diodes sits behind or around the edges of the panel and provides the light. In front of it, a layer of liquid crystals twists to let more or less light through each subpixel, and colour filters add the red, green, and blue. The crystals do not produce light themselves; they are shutters. That is why an LCD television can never show a truly black pixel — the backlight is always on somewhere, and a little light leaks through even a closed shutter. Local dimming helps by switching off zones of the backlight behind dark parts of the picture, but the zones are far larger than individual pixels, so some glow remains.
+
+A QLED television is an LED-LCD television with an extra layer of quantum dots — tiny semiconductor crystals that glow in a precise colour when struck by blue light. The dots convert the backlight into purer reds and greens, which widens the range of colours the TV can show and makes bright scenes look more vivid. The picture is still built by shutters in front of a backlight, so the black-level limits of LCD remain, but the brightness and colour are a clear step up.
+
+An OLED television works differently. Each pixel is made of organic material that emits light when current passes through it, so a pixel showing black simply receives no current and emits nothing at all. That gives OLED its famous contrast: a star field is genuinely black around genuinely bright stars, and the viewing angle is wide because there is no backlight layer to wash out the picture from the side. The trade-off is that organic pixels age with use, and a static image left on screen for many hours can leave a faint ghost, known as burn-in, though modern TVs use pixel shifting and brightness limits to reduce the risk.
+
+## The system on a chip
+
+The brain of a smart TV is a system on a chip, often called a SoC, which packs a central processor, a graphics processor, a video decoder, memory controllers, and network hardware onto a single piece of silicon. When you open an app, the central processor runs its code. When a video plays, a dedicated hardware decoder unpacks the compressed stream far more efficiently than the general processor ever could. When the TV upscales a 1080p show to fill a 4K screen, the graphics processor fills in the missing pixels.
+
+Video decoding deserves a closer look, because it is the hardest job the chip does. A 4K video stream at sixty frames a second contains far too much raw data to send over a home network — roughly 12 gigabits per second uncompressed. Compression shrinks it to a few tens of megabits per second by storing only the changes between frames and discarding detail the eye is unlikely to notice. The decoder reverses that process in real time, rebuilding every frame from the compressed data. Modern TVs support several codecs, including H.264, HEVC (H.265), VP9, and AV1, and the newest chips decode AV1 in hardware, which squeezes the same quality into a smaller stream.
+
+The chip also runs the TV's image processing. Upscaling takes a lower-resolution picture and enlarges it, using edge detection and pattern matching to keep lines sharp rather than blurry. Motion smoothing inserts extra frames between the real ones to make sports and camera pans look smoother, though many viewers turn it off for films because it makes them look like video. Noise reduction cleans up grain in dark scenes, and tone mapping squeezes high-dynamic-range content into the brightness range the panel can actually produce. All of this happens in milliseconds, frame after frame.
+
+Memory and storage matter too. A smart TV typically has 2 to 4 gigabytes of RAM and 8 to 32 gigabytes of storage for apps and cached data. That is modest by phone standards, which is why a TV with too many apps installed can feel slow: the system has less room to work, and switching apps means loading them from storage again.
+
+## The operating system and the apps
+
+A smart TV runs a full operating system, and the one it runs usually decides what the TV can do. The main systems are Google TV (built on Android TV), Samsung's Tizen, LG's webOS, Roku OS, and Amazon's Fire TV. Each has its own app store, its own home screen, and its own way of organising content, but they all do the same fundamental job: launch apps, manage the network, and draw the interface on screen.
+
+An app on a smart TV is a small program, much like an app on a phone, but built for a screen ten feet away and a remote control instead of a touchscreen. When you open a streaming app, it contacts the service's servers, fetches a catalogue of titles, and shows you a grid of posters. When you press play, it requests the video stream, and the TV's decoder takes over. The app also remembers where you stopped, what you have watched, and what to suggest next, syncing that state with your account so you can continue on your phone later.
+
+The home screen is where the operating system shows its hand. Modern TV systems do not simply list apps; they aggregate content from many services into one place, so a search for a film shows you every service that carries it and what each one charges. Recommendations are built from your viewing history, and the row of suggestions on the home screen is generated by the same kind of ranking system that powers a streaming service's own front page. If you want to change the shape of a clip before watching it on the big screen, a free [Video Resizer](https://meridianparagon.com/video-resizer) can adjust its dimensions without re-encoding the whole file.
+
+Updates arrive over the network, and they matter more on a TV than on most devices. A firmware update can add a new codec, fix a security flaw, or improve the picture processing. Most TVs install updates automatically overnight, and a TV that never updates gradually loses access to apps as services drop support for old versions.
+
+## How streaming reaches the screen
+
+When you press play on a smart TV, the video does not arrive as one continuous flow. It arrives as a series of short segments, usually two to ten seconds long, fetched one after another over the network. This is adaptive bitrate streaming, and it is the reason a film keeps playing when your network slows down instead of freezing completely.
+
+The streaming service stores each title at several quality levels — for example, 480p, 720p, 1080p, and 4K — and chops each version into segments. The TV downloads a playlist that lists all the segments and their quality levels, then starts with a modest quality and measures how fast each segment arrives. If segments arrive quickly, the player steps up to a higher quality; if they arrive slowly, it steps down before the buffer runs dry. The buffer is a reservoir of a few seconds of video held in memory, and its job is to absorb the network's ups and downs so playback never stutters.
+
+Two protocols dominate this work. HLS, developed by Apple, is the most widely used, and DASH is the open standard used by many other services. Both work the same way: a manifest file lists the segments, and the player fetches them over ordinary HTTPS. A simplified HLS manifest looks like this:
+
+```text
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=640x360
+360p.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=2800000,RESOLUTION=1280x720
+720p.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=8000000,RESOLUTION=1920x1080
+1080p.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=16000000,RESOLUTION=3840x2160
+2160p.m3u8
+```
+
+Each line starting with `#EXT-X-STREAM-INF` describes one quality level: how many bits per second it needs and what resolution it delivers. The player reads the list, picks the level that fits the current network speed, and switches between levels as conditions change, always keeping a few seconds of video buffered ahead of the picture you are watching.
+
+High dynamic range, or HDR, is a separate layer on top of resolution. HDR video carries brightness information that tells the TV which parts of a scene should be dazzlingly bright and which should stay in deep shadow, using standards such as HDR10, Dolby Vision, and HLG. A 4K television without HDR can show more pixels than a 1080p set, but an HDR picture often looks like the bigger upgrade, because the eye is more sensitive to contrast and brightness than to pixel count alone. The TV reads HDR metadata frame by frame and adjusts its backlight or pixel brightness to match, which is why the same film can look different on two televisions with the same resolution.
+
+Audio travels with the video, and the TV has to keep the two in sync. The stream carries timestamps on every audio and video segment, and the player uses them to line up sound and picture to within a few dozen milliseconds — close enough that the eye cannot detect a mismatch. If you use a soundbar or a home theatre system, the TV passes the audio through HDMI ARC or eARC, a return channel that carries high-quality sound, including Dolby Atmos, back down the same cable that brings video in.
+
+## How the TV connects to everything
+
+A smart TV is a network device first and a display second. Most connect over Wi-Fi, and newer models support Wi-Fi 6, which handles crowded home networks better than older standards. Ethernet is still the most reliable option: a cable removes wireless interference entirely, and for 4K streaming it is often the difference between a stable picture and one that drops in quality at busy hours. Bluetooth connects the remote, wireless headphones, game controllers, and keyboards.
+
+HDMI is the main wired route for everything else. A modern television has several HDMI ports, and the latest standard, HDMI 2.1, carries enough bandwidth for 4K at 120 frames per second, which matters for gaming consoles and high-end PCs. One of the ports is usually labelled ARC or eARC for the sound system. Another feature, HDMI-CEC, lets devices control each other over the same cable, so your TV remote can adjust the volume of a soundbar or switch on a connected console. The related standard, HDCP, encrypts the video on the cable so that protected content cannot be copied in transit; if a device in the chain does not support the required HDCP version, a streaming app will refuse to play in full quality.
+
+Casting and screen mirroring let a phone hand video to the TV. With Google Cast, the phone does not send the video itself — it tells the TV the address of the stream, and the TV fetches the video directly from the service, which is why the picture keeps playing when you lock the phone or take a call. Apple's AirPlay works the same way for iPhones and iPads. Older mirroring methods send the phone's screen itself, pixel by pixel, which uses more bandwidth and drains the battery faster.
+
+The remote control has changed as well. Infrared remotes need a clear line of sight; Bluetooth remotes work through walls and carry voice. Many smart TVs also have far-field microphones built into the frame, so you can speak a command from across the room and the TV's voice assistant will search across services and start the result.
+
+## Voice control, data, and privacy
+
+A smart TV collects data, and the scale of it surprises many owners. The operating system records which apps you open, what you watch, how long you watch, and what you search for. Many TVs also run automatic content recognition, a system that samples the picture or the audio fingerprint of whatever is on screen — including content from a connected Blu-ray player or game console — and matches it against a database to identify the programme. That data feeds the recommendations on the home screen and, on many models, the advertising the TV displays.
+
+You can limit most of this. The settings menu on every major TV platform has privacy controls: turn off content recognition, disable personalised advertising, and decline the data-sharing prompts that appear during setup. A TV that is not connected to the network at all becomes a plain display, and you can still use it with an external streaming stick or a computer — the smart features are a choice, not a requirement. If you record a clip from the TV's screen to share, a free [Screen Recorder](https://meridianparagon.com/screen-recorder) can capture the same content from a computer instead, without touching the TV's own settings.
+
+Security matters too. A smart TV is a computer on your home network, so install firmware updates when they arrive, use a strong Wi-Fi password, and put the TV on a guest network if your router supports it, so a compromised TV cannot reach your laptop or files. Never install apps from outside the TV's official store.
+
+## Choosing a smart TV and looking after it
+
+Buying a smart TV is mostly a matter of matching the panel and the software to the room and the way you watch.
+
+- **Room brightness decides the panel.** A bright living room with large windows favours a bright LED or QLED television; a dark room for films favours OLED, where the perfect blacks matter most.
+- **Viewing distance decides the size.** At a normal sofa distance, a 55-inch 4K television is a good fit for most rooms; go larger if the room allows, because the step from 55 to 65 inches changes the experience more than the step from 1080p to 4K.
+- **The operating system decides the apps.** Check that the services you use are available on the TV's platform before you buy, and that the platform still receives updates for the model you are considering.
+- **Ports decide the future.** Look for at least one HDMI 2.1 port if you own a modern console, and an eARC port if you plan to add a soundbar.
+- **Sound is almost always an afterthought.** Thin televisions have thin speakers, so budget for a soundbar if films and dialogue matter to you.
+
+Once the TV is home, a few habits keep it working well:
+
+1. Keep the firmware updated, and let the TV check for updates automatically.
+2. Uninstall apps you do not use, so the limited storage and memory stay free for the ones you do.
+3. Clean the screen with a dry microfibre cloth, and never spray cleaner directly onto the panel.
+4. Turn the TV fully off rather than leaving it in standby for weeks, and let an OLED television run its automatic pixel-refresh cycle.
+5. Restart the TV occasionally, exactly as you would a phone — it clears cached data and fixes the sluggishness that builds up over weeks of use.
+
+## Frequently asked questions
+
+**Do smart TVs need the internet to work?**
+No. A smart TV works as a plain display without a network connection, and you can watch broadcast channels or anything connected over HDMI. The streaming apps, voice control, and updates are the parts that need the network.
+
+**Why does my smart TV get slow over time?**
+The most common causes are a full storage drive, too many apps running in the background, and an outdated firmware version. Uninstall unused apps, restart the TV, and install any pending update. If the TV is several years old, a streaming stick can be a cheaper fix than a new television.
+
+**Is OLED or QLED better?**
+Neither is better in every room. OLED wins on contrast, black levels, and viewing angle, which makes it the stronger choice for a dark room and for films. QLED wins on brightness and colour volume, which makes it the stronger choice for a bright room and for daytime viewing. Both are excellent, and the room usually decides.
+
+**Can a smart TV spy on me?**
+A smart TV collects viewing data by design, and many models run content recognition that identifies what is on screen. This is disclosed in the privacy settings, and you can switch it off. The TV's microphones only listen for a wake word when voice control is enabled, and you can disable the microphone or mute it with the physical switch many models now include.
+
+**Why does 4K sometimes look no better than 1080p?**
+Three things have to line up: the content must actually be 4K, the network must be fast enough for the TV to stream the 4K version rather than stepping down, and you must sit close enough to see the extra pixels. If any one of those is missing, the picture will look the same as a good 1080p stream.
+
+**How long should a smart TV last?**
+The panel typically lasts seven to ten years, but the software ages faster. Streaming services stop supporting old apps after a few years, so many owners add an external streaming device to an otherwise healthy television rather than replacing the whole set.
+
+## The bottom line
+
+A smart TV is a display, a computer, and a network device in one box. The panel decides how good the picture can look, the system on a chip decides how smoothly video is decoded and processed, and the operating system decides which services you can reach and how easily you can find something to watch. Streaming works by fetching short segments of video at whatever quality your network can sustain, and the TV rebuilds each frame in real time, keeping sound and picture in step. Understand those three layers — picture, processor, and platform — and you can choose a television for the room you have, keep it fast and private, and know exactly what to do when it starts to feel slow.

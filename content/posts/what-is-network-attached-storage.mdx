@@ -1,0 +1,115 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A private cloud that lives in your home or office" tone="green">
+Network attached storage, usually shortened to NAS, is a small computer whose only job is to store files and share them over a network. It sits on your desk or in a cupboard, holds one or more hard drives, connects to your router with an Ethernet cable, and makes its storage available to every phone, laptop, and computer on the network at once. This post explains how NAS works, how it differs from an external drive and from cloud storage, how its drives protect your data, and how to choose and run one.
+</Callout>
+
+## What network attached storage is
+
+A NAS device is a specialised file server. At its simplest it is a box containing a processor, some memory, one or more drive bays, and a network port, running an operating system designed for storage. You plug it into your home or office network, fill it with hard drives or solid-state drives, and from then on any device on the network can open, save, and back up files on it as though the storage were local. A family can keep all its photographs in one place and view them from any phone. A small business can keep its documents on the NAS and share them between desks without passing USB sticks around. A photographer can edit video stored on the NAS from a laptop in another room.
+
+The key idea is that the storage is attached to the network, not to one computer. An external hard drive belongs to the computer it is plugged into; unplug it and it is gone, and only that computer can use it. A NAS belongs to the network. It runs all the time, it is reachable from every device, and it keeps working even when your laptop is switched off or out of the house. It also runs services of its own: a media server, an automatic backup target, a private photo library, or a small server running containers.
+
+NAS devices come in two broad forms. The most common is a ready-made appliance from a maker such as Synology, QNAP, or Asustor: a tidy box with two, four, or eight drive bays, a polished web interface, and an app store of extra services.
+
+## NAS compared with the alternatives
+
+Storage comes in several shapes, and NAS is only one of them. Understanding the differences is the fastest way to decide whether a NAS is the right answer for you.
+
+| Option | Attached to | Who can use it | Works when your PC is off | Typical use |
+| --- | --- | --- | --- | --- |
+| External hard drive | One computer by USB | One computer at a time | No | Carrying files, one-off backups |
+| Direct attached storage (DAS) | One computer by USB or Thunderbolt | One computer at a time | No | Fast video editing on one machine |
+| Network attached storage (NAS) | The network by Ethernet | Every device on the network | Yes | Shared files, backups, media serving |
+| Cloud storage | The internet | Any device, anywhere | Yes | Access from anywhere, off-site backup |
+| Internal drive | Inside one computer | That computer only | No | Operating system and applications |
+
+An external drive wins on simplicity and price per terabyte for a single user. A NAS wins the moment more than one person or more than one device needs the same files, or the moment you want backups to happen automatically without thinking about them. Cloud storage wins on access from anywhere and on protection against a fire or theft at your home, because your files live in a data centre far away, but it costs a monthly fee that grows with the amount you store, and your files travel over the internet, which is slower than a local network and depends on your broadband. Many people end up using both: a NAS at home for fast local storage and a cloud service for an off-site copy of the most important files. That combination is the practical form of the backup rule that matters most: keep three copies of anything important, on two different kinds of storage, with one copy somewhere else entirely.
+
+## Inside the box: processor, memory, and network
+
+A NAS is a computer, and its components are chosen for storage work rather than for speed at running applications. The processor is usually a modest multi-core chip, often an ARM processor in small two-bay boxes and an Intel or AMD processor in larger ones. It does not need to be fast in the way a gaming processor is fast; it needs to be efficient, cool, and capable of handling several file transfers at once while running background tasks like checking drives for errors and indexing photographs. Larger NAS devices add hardware acceleration for video transcoding, so they can convert a 4K film into a smaller stream a phone can play without stuttering.
+
+Memory is more important than many buyers expect. The operating system uses RAM as a cache, holding recently used files in memory so the next request is served instantly instead of waiting for a spinning disk. A NAS with 2 GB of RAM is enough for simple file sharing, but one that runs a media server, a photo library, and a few containers will be noticeably happier with 8 GB or more. 
+
+The network port is the bottleneck that decides how fast the NAS feels. A single gigabit Ethernet port carries about 125 megabytes per second in theory and a little less in practice, which is faster than a single hard drive and fast enough for most homes. A NAS with a 2.5-gigabit port is about two and a half times faster, which matters when several people use it at once or when you edit video directly from it. Larger NAS devices offer two or more ports that can be bonded together, so two computers can each use a full gigabit connection at the same time, or one port can take over if the other fails. Wireless is not the way to connect a NAS: a wired Ethernet connection is faster, more stable, and free of the interference that slows Wi-Fi down, so the NAS itself should always be wired to the router, even if the devices using it connect over Wi-Fi. If your transfers feel slow, run a [speed test](https://meridianparagon.com/speed-test) on the connection between your computer and the router before blaming the NAS, because a weak Wi-Fi link is the most common cause of a slow NAS.
+
+The drives are where the money goes. Most NAS devices use 3.5-inch hard drives, which offer the lowest cost per terabyte, and a growing number also accept 2.5-inch solid-state drives, which are silent and far faster but cost much more per terabyte. Some NAS boxes add slots for small, fast NVMe solid-state drives used as a cache: frequently accessed data is copied to the fast drive, so reads feel like they come from an SSD even though the bulk of the data sits on cheap hard drives. Hard drives made for NAS use are built to run around the clock and to vibrate less in a multi-drive enclosure, which is why they cost a little more than desktop drives and last longer in this job. A NAS that is on all day and all night needs drives designed for exactly that.
+
+## RAID: how several drives protect your data
+
+The feature that makes a NAS more than a shared external drive is RAID, which spreads data across several drives so that the failure of one drive does not mean the loss of your files. RAID is not a backup, and that distinction matters: it protects against a drive failing, not against files being deleted, overwritten, or encrypted by malware. A deleted file is deleted on every drive in the array at once. RAID buys you time and continuity; backups buy you recovery. You need both.
+
+- **RAID 0 (striping).** Data is split across two or more drives, and every drive works at once, so reads and writes are fast. But if any single drive fails, everything is lost. RAID 0 is for speed where the data can be recreated, never for anything you cannot afford to lose.
+- **RAID 1 (mirroring).** The same data is written to two drives at once. Either drive can fail and the other still holds a complete copy. You pay for two drives and get the capacity of one, which is a fair price for simple, solid protection. RAID 1 is the natural choice for a two-bay NAS.
+- **RAID 5.** Data and parity information are spread across three or more drives. Any one drive can fail and the array keeps working; a replacement drive is rebuilt from the parity data. You lose the capacity of one drive to parity, so three 4 TB drives give you 8 TB of usable space. RAID 5 is the classic choice for a four-bay NAS.
+- **RAID 6.** Like RAID 5, but with two sets of parity, so any two drives can fail at once. You lose the capacity of two drives, and writes are slower, but the protection is stronger, which matters as drives get larger and rebuilds take longer. RAID 6 suits NAS devices with five or more bays holding important data.
+- **RAID 10.** Two mirrored pairs are striped together. It is fast and it survives one failure per pair, but you lose half the capacity. RAID 10 is the choice when speed and safety both matter and the budget allows.
+- **SHR and other flexible systems.** Some NAS makers offer their own systems, such as Synology Hybrid RAID, which let you mix drive sizes and grow the array later by swapping in larger drives. These are friendlier than classic RAID for home users who add storage gradually, at the cost of tying you to that maker's system.
+
+Choosing a RAID level is a trade between capacity, speed, and safety. A home user with two bays should use RAID 1. A small office with four bays should usually use RAID 5. Anyone storing data that cannot be recreated should consider RAID 6 and, just as importantly, a separate backup of the NAS itself. When a drive fails, the NAS will warn you, often by email and with a red light on the bay, and you should replace the failed drive promptly. Running a degraded array is like driving on a spare tyre: it works, but you have no protection left until the repair is done.
+
+## File systems and the software layer
+
+Above the RAID array sits a file system, the structure that organises files on the disks. The common choices in NAS devices are ext4, a reliable and well-tested Linux file system; Btrfs, which adds checksums that detect silent data corruption and snapshots that let you roll back to an earlier version of a folder; and ZFS, a heavyweight file system used by TrueNAS that adds strong data integrity checking and advanced features at the cost of needing more memory. The NAS operating system is the other half of the experience. It provides a web interface for managing users, shared folders, and permissions, and an app store for services such as media servers, photo libraries, and backup tools. It handles user accounts, so each person in a household or office gets their own login and sees only the folders they are allowed to see. It handles quotas, so one user cannot fill the whole NAS with video. It sends alerts when a drive is failing or the storage is nearly full. A good NAS operating system is the difference between a box that quietly does its job for years and one that becomes a chore, so read reviews of the software, not just the hardware, before buying.
+
+## How devices talk to a NAS: protocols
+
+A shared folder on a NAS is useless until your devices can reach it, and that is the job of network file protocols. Each protocol is a language for asking a server for files, and different devices speak different ones.
+
+SMB, also known as CIFS, is the protocol Windows uses and the one most homes should use. Modern SMB supports encryption, fast transfers, and multi-channel connections that use several network links at once. When you open a shared folder in Windows Explorer or the macOS Finder, you are almost always using SMB. NFS is the equivalent in the world of Linux and Unix, and it is the right choice for Linux computers, virtual machines, and some media servers. Apple devices also speak SMB now, and the older Apple Filing Protocol is effectively retired. iSCSI is different: it presents NAS storage as though it were a local disk attached to one computer, which suits virtual machines and databases. FTP and its secure cousin SFTP transfer files one at a time and are useful for remote access and for scripts, though they are clumsier than SMB for everyday browsing.
+
+Setting up a share is straightforward. Create a shared folder on the NAS, decide which users may read and write it, and then connect from your computer using the NAS address. On a Linux computer, a share can be mounted permanently by adding a line to the file systems table, so it appears as an ordinary folder every time the computer starts:
+
+```bash
+# Mount a NAS share at boot: NAS address, share name, mount point, options
+# cifs is the Linux name for SMB; credentials live in a separate protected file
+//192.168.1.50/documents   /mnt/nas-documents   cifs   credentials=/home/user/.nas-credentials,uid=1000,gid=1000,iocharset=utf8   0   0
+```
+
+## Backups: the job a NAS does best
+
+The strongest reason to own a NAS is backups. A backup is a copy of your data made so that the original can be lost, and a NAS makes backups automatic, which is the only kind of backup that actually happens. Every major operating system has a backup tool that targets a NAS: Time Machine on macOS can back up to a NAS share, Windows File History and third-party tools can do the same, and phones can upload photographs automatically when they join the home Wi-Fi.
+
+A sound backup plan has three layers. First, each computer backs up to the NAS automatically, daily or continuously, so a deleted file or a failed laptop drive is a small inconvenience. Second, the NAS keeps snapshots of its shared folders, so a file deleted last week or a folder damaged by a bad synchronisation can be restored from a snapshot. Third, the most important data on the NAS is copied somewhere else, off site, whether that is a cloud storage service, an external drive kept at another address, or a second NAS at a relative's house. The third layer is the one people skip, and it is the one that saves you when the risks that RAID cannot help with arrive: a fire, a flood, a burglary, or ransomware that encrypts everything it can reach on the network.
+
+## Security and remote access
+
+A NAS holds everything you care about, so its security deserves real attention. Start with the basics: change the default administrator password immediately, use a long unique password generated by a [password generator](https://meridianparagon.com/password-generator), turn on two-factor authentication, and create a separate account for daily use instead of working as the administrator. Keep the NAS software updated, because makers regularly patch vulnerabilities, and an unpatched NAS exposed to the internet is one of the most commonly compromised devices in home networks.
+
+Remote access, reaching your NAS from outside your home, is the feature most likely to cause trouble. The convenient way is the maker's relay service, which lets you reach the NAS through their servers without opening ports on your router. It is easy and usually safe, but it depends on the maker's infrastructure. The stronger way is a virtual private network, or VPN, into your home network, which encrypts the connection and exposes nothing to the public internet. The risky way is opening ports on your router so the NAS is directly reachable from the internet, which invites automated attacks within hours. Whatever you choose, never expose the NAS management interface to the internet, never use the default ports, and check the NAS logs occasionally for failed login attempts from unfamiliar addresses. A NAS that is quietly being probed is telling you it needs attention.
+
+## Choosing a NAS
+
+Buying a NAS is a decision about capacity, bays, and time. The number of drive bays decides how much storage you can have and which RAID levels you can use. Two bays are enough for a household that wants mirrored storage for photographs and documents. Four bays suit a family with a large media library or a small office, because they allow RAID 5 and leave room to grow. Six or eight bays suit video work, larger offices, and anyone who expects their storage needs to double. Buying more bays than you need today is usually cheaper than replacing the whole box in two years.
+
+1. **Count your users and devices.** One person with a laptop needs a two-bay box; a household of four with phones, laptops, and a television needs four bays and a faster processor.
+2. **Decide what the NAS will do.** File sharing alone needs little power. A media server, photo library, and backups running together need more memory and a faster processor.
+3. **Check the network.** A NAS with a 2.5-gigabit port is wasted on a gigabit network, and a gigabit NAS will feel slow if you edit video from it. Match the NAS to the network you actually have.
+4. **Budget for the drives.** The box is often half the cost; the drives are the other half. Price the complete system, not just the enclosure.
+5. **Read about the software.** The web interface and app store are what you will live with. A polished, well-maintained operating system is worth paying for.
+6. **Plan the backup.** Decide before you buy how the NAS itself will be backed up, and budget for that copy too.
+
+## Frequently asked questions
+
+**Is a NAS the same as cloud storage?**
+No. A NAS is hardware you own, sitting on your own network, and you pay for it once. Cloud storage is space rented on someone else's computers, paid for monthly, and reached over the internet. A NAS is faster at home and costs nothing per month; cloud storage is reachable from anywhere and protects you against disaster at home. Many people use both.
+
+**How long do NAS hard drives last?**
+A hard drive in a NAS typically lasts three to five years of continuous use, though many last longer. The NAS monitors each drive's health and warns you when one starts to fail, which is why you should check its alerts and replace a failing drive promptly rather than waiting for it to die.
+
+**Can I use a NAS without any technical skill?**
+Yes, for the basics. A ready-made NAS is set up through a web wizard: create an account, create a shared folder, and connect from your devices. The deeper features, such as RAID choices and remote access, repay a little reading, and this post covers the decisions that matter most.
+
+**Is RAID a backup?**
+No. RAID protects against a drive failing. It does not protect against deleted files, overwritten files, ransomware, theft, or fire, because all of those affect the array as a whole. Keep a separate backup of the NAS, ideally off site.
+
+**Can I access my NAS from outside my home?**
+Yes, through the maker's relay service or a VPN into your home network. A VPN is the safer choice. Avoid opening ports on your router to expose the NAS directly to the internet.
+
+**Should I use hard drives or solid-state drives in a NAS?**
+Hard drives for capacity and cost, solid-state drives for speed and silence. Most homes should use hard drives for the bulk of their storage and, if the NAS supports it, a small solid-state drive as a cache for the files used most often.
+
+## The bottom line
+
+Network attached storage is a simple idea executed well: a small computer whose only job is to keep your files safe and within reach of every device you own. It turns scattered storage into one shared place, makes backups automatic instead of aspirational, and protects your data against a failing drive with RAID. It is not a backup by itself, it is not a replacement for an off-site copy, and it needs the same security care as any computer that holds everything you value. Set it up with the right RAID level, keep its software updated, back it up somewhere else, and it will quietly do its job for years, which is exactly what storage should do.

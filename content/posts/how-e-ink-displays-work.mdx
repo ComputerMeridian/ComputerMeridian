@@ -1,0 +1,169 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="Ink that holds still: the display that only spends power when it changes" tone="green">
+An E-Ink display is the closest thing electronics has to printed paper. Its image is made of tiny capsules of black and white pigment, moved into place by an electric field and then left alone — no backlight, no refresh, no power needed to keep the picture there. That single property explains the whole technology: why an e-reader battery lasts for weeks, why the screen is readable in bright sunlight, and why the same screen is a poor choice for video. This post explains how electronic ink works, from the charged particles inside each microcapsule to the colour filters and front lights built on top of it.
+</Callout>
+
+## What an E-Ink display actually is
+
+The display most people mean by "E-Ink" is an electrophoretic display. The name describes the mechanism: charged particles suspended in a fluid are moved by an electric field — electrophoresis. The display is a thin sandwich. On the bottom sits a layer of electronics, a grid of transistors that can set the voltage under each tiny region of the screen. Above that is the ink layer itself, millions of microscopic capsules, each about the width of a human hair. Above the ink layer is a transparent electrode, and on top of that a protective sheet.
+
+Each microcapsule contains a clear fluid and two kinds of pigment particles: white particles carrying a positive charge and black particles carrying a negative charge. When the electronics under a capsule apply a positive voltage, the negatively charged black particles are pulled toward the bottom and the positively charged white particles are pushed to the top, so that spot looks white. Reverse the voltage and the black particles rise to the surface, so the spot looks black. Vary the voltage and the timing, and a mixture of black and white particles sits near the surface, producing a shade of grey.
+
+The crucial detail is what happens when the voltage is switched off. The particles stay where they are: the fluid inside the capsule is thick enough that they do not drift, and no force pulls them back. The image is therefore bistable — it holds its state indefinitely without any power. A conventional LCD or OLED display must be driven continuously, refreshing dozens of times per second, and the moment power stops the picture vanishes. An E-Ink display only spends energy when the image changes.
+
+That is why an e-reader can show a page for weeks on one charge. The battery is used in short bursts — turning pages, waking the processor, running the front light — and between those bursts the display draws effectively zero power. It is also why E-Ink screens are used for price tags in shops and departure boards: the content changes rarely, and the power budget is tiny.
+
+## The microcapsule in detail
+
+The microcapsule is the unit of the whole technology, and understanding it explains most of the behaviour you see on the screen. A capsule is a sphere roughly 40 to 50 micrometres across, filled with a transparent oil-like fluid. Inside it float the pigment particles, each about one micrometre in size. The white particles are typically titanium dioxide, the same pigment that makes white paint white; the black particles are usually carbon black. Each particle carries a surface charge, and the charges are opposite so that an electric field pulls them in opposite directions.
+
+When a page turns, the display driver does not simply set each capsule once. It runs a waveform — a sequence of voltage pulses over a fraction of a second — designed to move the particles reliably to their target positions. The waveform matters because the particles do not move instantly and they do not all move at the same speed, so the driver must compensate for where each particle started. That is why the driver needs to know what the screen showed before: the update is calculated from the difference between the old image and the new one.
+
+Temperature affects the fluid. Cold fluid is more viscous, so the particles move more slowly, and the display needs longer waveforms in cold weather — one reason an e-reader left in a cold car turns pages sluggishly until it warms up. Heat has the opposite effect: the fluid thins, the particles move faster, and the same waveform can overshoot, leaving faint traces of the previous image.
+
+The capsules are spread across the layer like a coat of paint, millions of them, and a single screen pixel covers many capsules. That randomness is a strength: there is no fixed pixel structure to produce moiré patterns, and a damaged capsule is invisible because its neighbours carry the same image.
+
+## How the screen is driven
+
+Below the ink layer sits the backplane, a thin-film transistor array printed on glass or on flexible plastic. It is the same kind of technology used to drive LCD screens, but with a different job. Each transistor controls the voltage under one pixel, and the backplane switches those voltages in sequence, row by row, to build up the image.
+
+The driver chip holds a lookup table of waveforms — different pulse sequences for different transitions, such as white to black or black to grey — and for different temperatures. When you turn a page, the driver compares the old frame with the new frame, picks the right waveform for every pixel, and plays the sequence.
+
+Modern displays offer several update modes, trading speed against quality:
+
+- **Full refresh.** Every pixel is driven through the complete waveform. Slowest, but produces the cleanest image with no leftover traces. Used when turning a page of text.
+- **Partial refresh.** Only the pixels that change are updated, and with a shorter waveform. Much faster, and good enough for menus, keyboards, and handwriting. The cost is ghosting — faint traces of earlier content that build up over many partial updates until a full refresh clears them.
+- **Fast mode.** An aggressive short waveform that updates in tens of milliseconds, fast enough for simple animation or scrolling. Image quality drops noticeably, with visible ghosting and reduced contrast, so it is used only where speed matters more than looks.
+
+The choice of mode is made by software, and a well-designed e-reader switches modes constantly: full refresh for a new page of text, partial refresh for the on-screen keyboard, fast mode for a swipe animation.
+
+## Why it looks like paper
+
+A display that emits light and a display that reflects light behave very differently, and the difference is the reason E-Ink feels like paper. An LCD or OLED screen is a light source: it shines light into your eyes, and in bright sunlight you must compete with the sun. An E-Ink screen is a reflector: it bounces the ambient light back to your eyes, exactly as a printed page does. The white pigment reflects light across the visible spectrum, the black pigment absorbs it, and the contrast comes from that difference — not from any light the screen produces.
+
+This has three practical consequences. First, readability in sunlight is excellent: the brighter the surroundings, the more light there is to reflect, so an E-Ink screen gets easier to read outdoors while an emissive screen gets harder. Second, the viewing angle is very wide, because the pigment scatters light in all directions. Third, there is no flicker: an E-Ink display does not refresh at all between page turns, so there is nothing to pulse, and long reading sessions are easier on the eyes.
+
+The reflectance of a good E-Ink screen is similar to that of newsprint, and the contrast ratio is in the same range as a printed book. The screen is smooth glass or plastic rather than fibrous paper, but the optical behaviour is the same: light comes from the room, bounces off pigment, and reaches your eye.
+
+There is one catch: a reflective display needs light to reflect, so in a dark room an E-Ink screen is as unreadable as a book with the lights off. That is why nearly every modern e-reader has a front light.
+
+## The front light: lighting the page without a backlight
+
+The front light is not a backlight. A backlight sits behind the image and shines through it, which is impossible here because the ink layer is opaque. Instead, a front light sits at the edges of the screen and shines across the surface, like a lamp held over a book. Tiny LEDs are mounted along one edge, and a thin light-guide layer spreads their light evenly across the whole display, bouncing it down onto the pigment and back up to your eyes.
+
+Because the light is reflected rather than transmitted, it feels softer than a backlight. It does not shine into your eyes directly, and it does not wash out the contrast the way a bright backlight can. The current generation of front lights adds warm and cool LEDs that can be mixed to change the colour temperature — cool white in the morning, warm amber at night — reducing the blue light that can disturb sleep.
+
+The front light is the only part of an E-Ink e-reader that draws continuous power while you read. With the light off, the display draws nothing at all.
+
+## Colour E-Ink: how a black-and-white technology learned colour
+
+For years, E-Ink was black and white with shades of grey, and that was enough for novels. But comics, magazines, charts, and textbooks need colour, and the industry has spent two decades solving that problem. There are two main approaches, and both are instructive about the trade-offs of the technology.
+
+The first approach adds a colour filter array on top of a black-and-white E-Ink panel. The filter is a grid of tiny red, green, and blue cells, like the filter on a camera sensor, and each E-Ink pixel sits under one coloured cell. By setting the greyscale level under each coloured cell, the display can produce a range of colours — a pixel under a red filter set to dark grey shows dark red, set to light grey shows pale red. It works, but the filter absorbs a large fraction of the reflected light, so the screen is dimmer and the colours are muted. The resolution also drops, because three filter cells are needed to make one full-colour pixel.
+
+The second approach puts coloured pigment particles inside the capsules themselves. Instead of black and white, a capsule might contain black, white, red, and yellow particles, each with its own charge, moved independently by different voltage levels. This is the principle behind the colour electronic shelf labels now common in shops: they can show red for a sale price and yellow for a promotion, with full brightness because there is no filter absorbing light. The palette is small — four pigments — but for labels and signs it is exactly what is needed.
+
+The newest colour panels combine both ideas, and colour e-readers now show comics and illustrated books recognisably well, though the colours remain softer than an OLED screen and the refresh is slower. The physics explains why: every colour you add means more particles to move, more voltage levels to control, and more light lost to filters. Colour E-Ink will keep getting better, but it will never match an emissive screen for saturation, and that is a deliberate trade — brightness and battery life in exchange for colour richness. If you prepare illustrated documents or comic pages for a colour reader, running them through an [image compressor](https://meridianparagon.com/image-compressor) first keeps the files small enough to transfer and store easily without visibly hurting the artwork.
+
+## E-Ink versus LCD and OLED
+
+| Property | E-Ink | LCD | OLED |
+| --- | --- | --- | --- |
+| Image formation | Reflective pigment particles | Liquid crystal shutter over a backlight | Self-emitting pixels |
+| Power to hold an image | Zero | Continuous | Continuous |
+| Readability in sunlight | Excellent, improves with brightness | Poor, washed out | Fair, limited by peak brightness |
+| Refresh speed | 100–500 ms per update | About 16 ms per frame | Under 1 ms per frame |
+| Colour range | Limited, muted | Wide | Widest, most saturated |
+| Viewing angle | Very wide | Narrow to moderate | Very wide |
+| Flicker | None | Possible, from backlight dimming | Possible, from pulse-width dimming |
+| Typical battery life in a reader | Weeks | Hours to a day | Hours to a day |
+| Best use | Reading, signs, labels | General computing, video | Video, photography, phones |
+
+The table makes the trade-offs plain. E-Ink wins wherever the image changes slowly and the reader wants long battery life and comfortable reading. LCD and OLED win wherever the image changes fast, colour matters, or video is involved. There is no single best display technology, only the right one for the job.
+
+The comparison also explains why E-Ink has spread far beyond e-readers. Electronic shelf labels are the largest market by unit volume: a shop can update thousands of prices from a central system, and the labels hold their image for years on a small battery. Public transport signs, hospital ward boards, and museum labels use the same principle — the image rarely changes, the power budget is tiny, and the display must be readable in whatever light the room provides.
+
+## Where E-Ink struggles
+
+No technology is without limits, and E-Ink's limits are direct consequences of its mechanism. Refresh speed is the first. Moving pigment through fluid takes tens to hundreds of milliseconds, and a full-colour update can take over a second. Video at any reasonable frame rate is impossible, and even scrolling a web page feels sluggish.
+
+Ghosting is the second. Because particles do not all move at the same speed, a fast update can leave faint traces of the previous image. The full refresh cycle clears ghosting, but it costs time and produces the black-and-white flashing that some users find distracting. Modern readers ghost far less than early ones, but the physics remains: pigment in fluid does not move perfectly.
+
+Colour is the third, as described above. The muted colours of a filter-based panel and the limited palette of a particle-based panel are both real compromises, and a colour E-Ink screen will not satisfy anyone who compares it side by side with a tablet.
+
+Temperature is the fourth. Cold fluid is thick fluid, and an E-Ink display in a cold room updates slowly and can show uneven greys. Heat has the opposite problem: the fluid thins and the particles can overshoot, leaving faint artefacts. Most devices are used indoors at comfortable temperatures, so this rarely matters.
+
+## How to choose and use an E-Ink device
+
+If you are choosing an e-reader or a note-taking device, the display specifications matter more than the processor or the storage. Here is what to look for:
+
+1. **Resolution, measured in pixels per inch.** A 300 ppi screen renders text almost indistinguishable from print; a 167 ppi screen looks noticeably softer, especially in small fonts.
+2. **Front light quality.** Look for a light with adjustable colour temperature, so you can shift to warm amber at night, and check that the light is even across the screen, with no bright spots at the edges.
+3. **Refresh behaviour.** Ask how often the device does a full refresh. Some let you set it: every page, every few pages, or only when needed. More frequent full refreshes mean cleaner text and more visible flashing.
+4. **Colour or black and white.** If you read mostly novels, black and white is sharper, brighter, and cheaper. If you read comics, illustrated books, or documents with colour charts, a colour panel is worth the trade in sharpness and brightness.
+5. **Screen size.** A 6-inch screen is pocketable and fine for novels. A 7- or 8-inch screen is better for PDFs and larger type. A 10- or 13-inch screen is a note-taking device, not a pocket reader.
+6. **File support and ecosystem.** The display is only half the device. Check which book formats it reads, whether it connects to your library, and whether you can load your own files. A [PDF reader](https://meridianparagon.com/pdf-reader) on your computer is handy for preparing documents before sending them to the device, and converting scanned pages to clean, compact files makes a visible difference on a small screen.
+
+Using the device well is mostly about working with the technology rather than against it. Keep it warm in cold weather if you want fast page turns, use the front light at the lowest comfortable brightness, and remember that the battery lasts for weeks because the display draws nothing between updates.
+
+## The code behind the screen: simulating a capsule
+
+The physics of a microcapsule is simple enough to simulate in a few lines of code. The model below moves a particle through a viscous fluid under an electric field, with the drag force proportional to velocity — the same Stokes drag that governs the real capsules. It is a toy, not a driver, but it shows why the waveform matters.
+
+```python
+# Simulate one pigment particle moving inside an E-Ink microcapsule
+# Units: micrometres, milliseconds, volts
+
+CAPSULE_WIDTH = 45.0      # capsule diameter in micrometres
+PARTICLE_CHARGE = 1.6e-19 # elementary charge, coulombs
+DRAG = 0.08               # viscous drag coefficient of the fluid
+DT = 0.5                  # simulation step in milliseconds
+
+def update_particle(position, velocity, voltage, steps=200):
+    """Move a charged particle under a voltage for a number of steps."""
+    field = voltage / CAPSULE_WIDTH
+    for _ in range(steps):
+        force = PARTICLE_CHARGE * field * 1e12  # scaled for readability
+        acceleration = force - DRAG * velocity
+        velocity += acceleration * DT
+        position += velocity * DT
+        position = max(0.0, min(CAPSULE_WIDTH, position))
+    return position, velocity
+
+# Start at the bottom (black) and drive toward the top (white)
+pos, vel = update_particle(position=2.0, velocity=0.0, voltage=15.0)
+print(f"After the pulse: particle at {pos:.1f} um of {CAPSULE_WIDTH} um")
+
+# Reverse the field: the same particle travels back
+pos, vel = update_particle(position=pos, velocity=0.0, voltage=-15.0)
+print(f"After reversing: particle at {pos:.1f} um of {CAPSULE_WIDTH} um")
+```
+
+The important behaviour the simulation shows is that the particle does not teleport: it accelerates, moves, and stops, and the distance it covers depends on the duration and strength of the field. Real drivers exploit exactly this. A short pulse moves a particle part of the way, producing a grey; a long pulse moves it all the way, producing black or white.
+
+## Frequently asked questions
+
+**Does an E-Ink screen use any power when it is showing a static image?**
+
+No. Once the pigment particles are in place, they stay there without any voltage. The display draws power only while the image is changing, plus whatever the front light and the processor use.
+
+**Why does my e-reader flash black when I turn a page?**
+
+The driver is running a full refresh waveform that drives all the particles through a complete cycle to clear any residue of the previous image. The flashing is deliberate, and it keeps the text crisp and free of ghosting.
+
+**Can E-Ink displays show video?**
+
+Not in any practical sense. A full update takes a tenth of a second or more, far too slow for video frame rates. Fast update modes can show simple animation, but with visible ghosting and reduced contrast.
+
+**Is an E-Ink screen better for your eyes than a tablet screen?**
+
+For long reading sessions, most readers find it more comfortable. It reflects ambient light like paper instead of shining light into your eyes, and it does not flicker, because it never refreshes a static image.
+
+**How long does an E-Ink display last?**
+
+The ink layer itself is durable, with no backlight to dim and no organic material to degrade the way OLED pixels do. The battery and the electronics usually wear out long before the display does, and shelf labels have run for years on a single small battery.
+
+## The bottom line
+
+E-Ink works because it is ink, not light. Millions of microcapsules, each holding charged black and white pigment in a clear fluid, are switched by an electric field and then left alone, holding their image without power. That single mechanism gives the technology everything people love about it — paper-like readability in sunlight, weeks of battery life, no flicker — and everything that limits it: slow updates, ghosting, muted colour, and sensitivity to cold. If you read for hours a day, there is still no better screen for the job, and the reason is written into the physics: the image is pigment on a surface, and pigment does not need power to stay put.

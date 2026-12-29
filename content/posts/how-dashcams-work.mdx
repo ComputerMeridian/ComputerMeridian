@@ -1,0 +1,138 @@
+import { Callout} from '@/components/Callout';
+
+<Callout title="A silent witness on your windscreen" tone="green">
+A dashcam is a small video camera that records everything your car sees, all the time, without you ever pressing a button. It switches on with the ignition, records in a loop, locks away the seconds that matter when something goes wrong, and quietly overwrites the rest. This post explains how dashcams work, from the lens and the sensor to the loop recording, the G-sensor, and the GPS that stamps every frame with a time and a place.
+</Callout>
+
+## What a dashcam is
+
+A dashcam, short for dashboard camera, is a compact video camera mounted on a car's windscreen or dashboard, pointed at the road ahead. Some models also record the cabin or the road behind, using a second lens or a separate rear camera wired through the car. The device has one job: to keep a continuous, trustworthy record of the drive, so that if there is a collision, a dispute, or an unexpected event, there is video to show what actually happened.
+
+The reason dashcams became common is simple. In a collision, the two drivers often remember the same moment differently, and witnesses are rare. A dashcam settles the question with footage, and insurers in many countries now accept dashcam video as evidence when deciding a claim. Beyond collisions, dashcams capture hit-and-run incidents in car parks and record dangerous driving by others.
+
+A dashcam is not a camera you operate. It is designed to be forgotten. It draws power from the car, starts recording when the engine starts, and stops when the engine stops. There is no record button to remember, no battery to charge daily, and no memory card to empty by hand. Everything about its design — the loop recording, the automatic event detection, the wide-angle lens — exists to make that forgetfulness possible.
+
+## The lens and the image sensor
+
+The first thing a dashcam has to do is see the road, and it does that with a wide-angle lens in front of a digital image sensor. The lens is usually a fixed-focus design with a field of view between 130 and 170 degrees, wide enough to cover several lanes of traffic, the pavements on both sides, and the road signs above. The wide view is deliberate: a dashcam is not trying to make a beautiful picture, it is trying to capture as much of the scene as possible, including a number plate in the next lane or a pedestrian stepping off the kerb.
+
+Behind the lens sits the image sensor, almost always a CMOS sensor of the kind used in phones and action cameras. Light passes through the lens and falls on millions of tiny light-sensitive cells, each of which measures how much light hits it. The sensor reads those measurements many times a second and turns them into digital frames — the raw material of the video. The quality of the sensor decides how much detail the camera captures in bright sunlight and how usable the footage is at night, when headlights, street lamps, and deep shadows exist in the same frame.
+
+Night performance is where cheap and good dashcams part company. A sensor with larger light-sensitive cells gathers more light per cell, so the image stays cleaner in the dark. Wide dynamic range, or WDR, helps the camera hold detail in both the brightest and darkest parts of a frame at once — a headlight that would otherwise blow out into a white blob, and a shadowed number plate that would otherwise vanish into black. Many dashcams also use an infrared-cut filter that keeps colours accurate by day and sensitivity high after dark.
+
+The lens aperture matters too. A wide aperture, such as f/1.8, lets in more light than a narrow one, which helps at night and in tunnels. The lens is fixed in place and never refocused, so the factory setting is a compromise that keeps the road ahead sharp from a few metres out to the horizon.
+
+## How the video is processed and compressed
+
+The sensor produces an enormous amount of raw data, and the dashcam's processor has to turn it into a video file in real time. The processor, a small system on a chip, reads each frame from the sensor, applies corrections for colour and exposure, adds the timestamp and any GPS data, and hands the frame to a hardware video encoder. The encoder compresses the video using a codec, most commonly H.264, with newer models using H.265, which stores the same quality in a smaller file at the cost of more processing power.
+
+Compression is essential because of the storage limits. Uncompressed 1080p video at 30 frames per second needs roughly 1.5 gigabits per second; a 64-gigabyte card would fill in under six minutes. H.264 compression shrinks that to about 15 to 20 megabits per second, so the same card holds around eight hours of footage. The encoder achieves this by storing only the differences between frames and discarding fine detail the eye is unlikely to notice.
+
+Resolution and frame rate are the two settings that most affect both quality and storage. Most dashcams record at 1080p, and higher-end models record at 1440p or 4K, which captures more detail — a number plate is far easier to read at 4K than at 720p, and the extra pixels help when a frame is enlarged. Frame rate is usually 30 frames per second, which is smooth enough for road footage; some cameras offer 60 frames per second, which makes fast motion clearer and freeze-frames sharper, at the cost of roughly double the storage. The table below shows how the common settings compare.
+
+| Setting | Detail level | Storage per hour | Best for |
+| --- | --- | --- | --- |
+| 720p at 30 fps | Basic | About 2 GB | Budget cameras, short commutes |
+| 1080p at 30 fps | Good | About 4 GB | Most drivers, everyday use |
+| 1440p at 30 fps | Very good | About 6 GB | Reading plates, longer trips |
+| 4K at 30 fps | Excellent | About 10 GB | Maximum detail, evidence quality |
+| 1080p at 60 fps | Good, smoother motion | About 8 GB | Fast roads, sharp freeze-frames |
+
+The numbers are approximate, because the encoder's bitrate — how many bits it spends per second — changes with the scene. A quiet country road compresses easily, while a busy city street full of moving cars, signs, and pedestrians needs far more data. Most dashcams let you set the bitrate directly, and a higher bitrate preserves more detail in complex scenes at the cost of storage.
+
+## Loop recording and the G-sensor
+
+The defining feature of a dashcam is loop recording. The camera writes video in short segments — usually one, three, or five minutes long — and when the memory card fills up, it deletes the oldest segment and records over it. The camera never stops because the card is full, and you never have to delete anything by hand. On a 64-gigabyte card at 1080p, the loop holds roughly eight hours of driving before the oldest footage is overwritten, which is more than enough for most drivers, since anything worth keeping will have been locked away long before it reaches the end of the loop.
+
+Locking is the job of the G-sensor, a small accelerometer inside the camera that measures forces in three directions. Under normal driving, the forces are small: gentle acceleration, braking, and cornering. A collision produces a sudden spike — a sharp deceleration, a sideways jolt, or a violent shake — and when the G-sensor detects a force above a threshold, it marks the current segment as protected. Protected files are never overwritten by the loop, so the footage of the collision stays on the card until you delete it yourself.
+
+The threshold matters. Set it too sensitive and every pothole and speed bump locks a file, filling the card with protected clips of nothing. Set it too loose and a minor collision might not trigger a lock at all. Most dashcams offer three sensitivity levels, and the middle one suits most cars. Many cameras also have a manual lock button on the body, so you can protect a segment yourself when you see something worth keeping.
+
+The segments themselves are a design choice with a practical purpose. If the camera wrote one giant file, a power cut during a collision could corrupt the entire recording. Short segments mean that at most a few minutes of footage is at risk, and most dashcams also keep a small capacitor or battery inside that gives the processor a few seconds of power after the car loses power — just enough to close the current file cleanly and save it. That final file is often the most important one of all.
+
+## Storage: the memory card
+
+A dashcam writes to its memory card constantly, every second of every drive, which is far harder work than a card faces in a phone or a camera. The card is overwritten again and again, thousands of times over its life, and it sits in a hot car in summer and a freezing one in winter. That is why dashcams use microSD cards rated for endurance, and why a cheap card is the most common cause of dashcam failure.
+
+Endurance cards use higher-quality flash memory and are rated for many more write cycles than ordinary cards — often ten times as many. A standard card in a dashcam may start dropping frames or corrupting files within months, while an endurance card lasts years. The card's speed class matters too: a Class 10 or UHS-I U3 card sustains the write speeds a 4K camera needs, while a slow card can cause the camera to skip frames or stop recording entirely.
+
+Card size decides how much history the loop holds. A 32-gigabyte card is the practical minimum, holding about four hours at 1080p. A 64-gigabyte card doubles that, and a 128-gigabyte card is a good fit for a 4K camera. Whatever the size, the card should be formatted in the camera itself every few months, which clears away file-system errors that build up from constant overwriting.
+
+When you need to pull a clip off the card, the simplest route is to remove it and read it on a computer, but many dashcams now offer Wi-Fi, so you can download a segment to your phone without touching the card. The footage is usually stored as MP4 files, one per segment, with the date, time, and often the GPS coordinates embedded in the file name or in the video itself. If you want to know exactly when and where a clip was recorded, the free [Video Metadata](https://meridianparagon.com/video-metadata) tool can read those details straight from the file.
+
+## Power: how the camera stays on
+
+A dashcam normally draws power from the car's 12-volt socket or from a USB port, through a cable that runs up the windscreen pillar and out of sight. When the ignition switches on, power flows and the camera starts recording within a few seconds; when the ignition switches off, the camera stops. This is the simplest setup, and it is how most dashcams are installed.
+
+Parking mode is the more advanced option, and it keeps the camera watching while the car is parked and the engine is off. Time-lapse mode records one frame every second or two, compressing hours of parking into a short file. Motion-detection mode records only when the camera sees movement, and impact-detection mode keeps the camera asleep and wakes it when the G-sensor feels a knock. The best cameras combine motion and impact detection, so a car park scrape is captured from both angles of time.
+
+Parking mode needs power that does not come from the ignition, so it is usually wired to the car's fuse box through a hardwire kit. The kit includes a voltage cut-off that stops the camera drawing power when the car battery drops below a safe level — typically around 12 volts — so the camera never leaves you with a flat battery. Some drivers use a separate battery pack instead, charged while driving and used to run the camera while parked, which keeps the car battery entirely out of the picture.
+
+The camera's own internal power source deserves a mention. Most modern dashcams use a supercapacitor instead of a lithium battery, because a capacitor survives the heat of a parked car in summer far better than a battery, which can swell and fail. The capacitor holds only a few seconds of charge, but that is all it needs: enough to finish writing the current file when the power cuts out.
+
+## GPS, speed, and driver-assistance features
+
+Many dashcams include a GPS receiver, and it adds more than a map pin. The receiver tracks the car's position, speed, and direction, and stamps that data onto the video, either burned into the picture itself or stored alongside it. The speed stamp is useful evidence in a dispute, and the position log lets you retrace a route on a map after the fact. A GPS receiver also sets the camera's clock automatically, so the timestamp on the footage is accurate without you ever setting the time. A few high-end models add a cabin camera and a rear camera, recording the driver and the road behind as well as the road ahead; a rear camera is wired through the car to the back window and records in sync with the front, so a rear-end collision is captured from both sides.
+
+## Working with the footage
+
+Dashcam video is most useful when you can find the right minute quickly and share it cleanly. The files are named by date and time, so the segment covering a collision is easy to locate, and the G-sensor's protected files are usually stored in a separate folder on the card. Once you have the file, a few simple operations cover almost every need.
+
+Cutting a long segment down to the minute that matters is the most common task, and the command-line tool ffmpeg does it without re-encoding the video, which keeps the quality identical to the original:
+
+```bash
+ffmpeg -ss 00:02:30 -i 2026-05-28_14-22-10.mp4 -t 00:01:00 -c copy incident-clip.mp4
+```
+
+The `-ss` flag sets the start point at two minutes and thirty seconds into the file, `-t` takes the next sixty seconds, and `-c copy` tells ffmpeg to copy the video and audio streams exactly as they are, rather than decoding and re-encoding them. The result is a one-minute clip that is ready to send to an insurer or to keep as a record, produced in seconds because no re-encoding takes place. If the clip still needs trimming to the exact second, a free [Video Trimmer](https://meridianparagon.com/video-trimmer) can do the same job in a browser without installing anything.
+
+Sharing dashcam footage carries its own rules. A clip that shows a collision is straightforward evidence, but a clip that shows other people is personal data in many countries. Sharing footage with your insurer or the police is generally fine, while posting it publicly with number plates and faces visible can raise privacy issues. Blurring plates and faces before posting is a simple courtesy and, in some places, a legal expectation.
+
+## The law and privacy
+
+Dashcams are legal in most countries, but the rules around them differ. In the United States, dashcams are broadly legal, though some states restrict where on the windscreen a camera may sit, and audio recording inside the car can fall under wiretapping laws that require the consent of everyone in the vehicle. In the United Kingdom and most of Europe, dashcams are legal for personal use, but the footage is treated as personal data under data-protection law, so you should not publish it indiscriminately or keep it longer than necessary. In a few countries, including Austria and Portugal, dashcam use is restricted for private drivers, and in Germany the courts have allowed dashcam evidence in specific cases while the authorities discourage continuous recording.
+
+A few practical rules cover most situations. Mount the camera where it does not block your view of the road — behind the rear-view mirror is the usual spot, and in some places it is the only legal one. Turn off cabin audio recording if you carry passengers who have not agreed to be recorded. Do not keep footage longer than you need it, and delete old protected files once a claim is settled. And if you are involved in a collision, tell the other driver and the police that you have footage; a calm statement that the camera recorded the event is far more useful than a surprise later.
+
+## Choosing a dashcam and looking after it
+
+Choosing a dashcam is a matter of matching the camera to the car and the way you drive.
+
+- **Resolution first.** A 1080p camera is the minimum worth buying; 1440p is the sweet spot for reading number plates, and 4K is the choice when evidence quality matters most.
+- **Night performance second.** Look for a large sensor, a wide aperture, and wide dynamic range rather than a high megapixel count, which says little about low-light quality.
+- **A second camera if you need it.** A rear camera records rear-end collisions; a cabin camera suits rideshare and taxi drivers. Each one adds storage demands.
+- **GPS is worth having.** It stamps speed and position onto the footage and sets the clock automatically, which removes two common arguments about a clip.
+- **Parking mode if you park on the street.** A hardwire kit with a voltage cut-off protects the car battery while the camera watches the parked car.
+- **The mount matters.** A suction mount is easy to move between cars; an adhesive mount is more secure and vibrates less, which keeps the picture steadier.
+
+Once the camera is fitted, a few habits keep it reliable:
+
+1. Buy an endurance-rated microSD card from the manufacturer's recommended list, and format it in the camera every two or three months.
+2. Check the footage once a month — pull a random segment and confirm the picture is clear, the timestamp is correct, and the audio, if enabled, is recording.
+3. Clean the lens and the patch of windscreen in front of it regularly; a smeared lens turns night footage into a blur of headlight glare.
+4. Update the firmware when the manufacturer releases a new version, since updates often fix recording bugs and add codec support.
+5. Keep the G-sensor on the middle sensitivity to start, and adjust it only if potholes keep locking files or a real jolt fails to lock one.
+
+## Frequently asked questions
+
+**Will a dashcam drain my car battery?**
+Not in normal use, because the camera only runs while the engine is on. In parking mode it draws a small current, but a hardwire kit with a voltage cut-off stops the camera before the battery drops to a level that would prevent starting.
+
+**How long does dashcam footage last on the card?**
+It depends on the card size and the recording quality. A 64-gigabyte card holds roughly eight hours at 1080p, and the loop then overwrites the oldest footage. Protected files are never overwritten, so they stay until you delete them.
+
+**Do dashcams record sound?**
+Most do, using a small microphone built into the camera. You can switch audio recording off in the settings. The video is unaffected either way.
+
+**Can dashcam footage lower my insurance?**
+Some insurers offer a discount for a fitted dashcam, and many more will settle a claim faster when the footage clearly shows what happened. Ask your insurer directly, since discounts vary widely.
+
+**Is a dashcam legal where I live?**
+In most countries, yes, for personal use. A few places restrict them, and the rules about audio recording and publishing footage vary. Check the rules for your country before fitting one, and mount it where it does not block your view.
+
+**What happens if the camera loses power in a crash?**
+The supercapacitor inside gives the processor a few seconds of power — enough to close the current video file cleanly and save it. That final file is usually intact, which is why the moments of a collision are so often preserved.
+
+## The bottom line
+
+A dashcam is a simple idea executed by a chain of small engineering choices. A wide-angle lens and a sensitive image sensor capture the road in daylight and at night; a hardware encoder compresses that picture into files a memory card can hold; loop recording keeps the camera running forever without filling the card; and a G-sensor locks away the moments that matter the instant they happen. Add GPS for time and place, a capacitor to survive a power cut, and a parking mode to watch the car while you are away, and you have a device that asks nothing of you and gives you a record of the one moment you most need it.
